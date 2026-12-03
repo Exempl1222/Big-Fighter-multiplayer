@@ -40,25 +40,43 @@ export class Smoother {
 }
 
 /**
- * Accepts each (tick, type, ids) event once so a rollback resim cannot replay cosmetic fx.
- * Expects to be fed each tick's events as they are produced (RollbackClient exposes
- * `world.events` only for the latest simulated tick, and it is empty right after adopting
- * a snapshot at the present tick). Positions and damage are not part of the key: a resim
- * may shift them and it is still the same event.
+ * Accepts each (tick, type, ids, ordinal) event once so a rollback resim cannot replay
+ * cosmetic fx. Positions and damage are not part of the key: a resim may shift them and
+ * it is still the same event. The ordinal counts earlier events in the same batch with the
+ * same base key, because distinct same-tick hits (hitbox + projectile + afterimage) share
+ * attacker and target; the sim emits events in deterministic order, so it is stable.
+ *
+ * The scene should use acceptTick with each tick's full event list. RollbackClient exposes
+ * `world.events` only for the latest simulated tick, and they are empty right after adopting
+ * a snapshot at the present tick, so the scene must feed events tick by tick as it steps.
  */
 export class EventDedupe {
   private seen = new Map<string, number>();
   private newest = -Infinity;
 
-  accept(tick: number, e: SimEvent): boolean {
+  /** Returns the events of this tick not seen before. */
+  acceptTick(tick: number, events: readonly SimEvent[]): SimEvent[] {
     if (tick > this.newest) {
       this.newest = tick;
       for (const [k, t] of this.seen) if (t < tick - FORGET_TICKS) this.seen.delete(k);
     }
-    const key = `${tick}:${keyOf(e)}`;
-    if (this.seen.has(key)) return false;
-    this.seen.set(key, tick);
-    return true;
+    const counts = new Map<string, number>();
+    const out: SimEvent[] = [];
+    for (const e of events) {
+      const base = keyOf(e);
+      const n = counts.get(base) ?? 0;
+      counts.set(base, n + 1);
+      const key = `${tick}:${base}:${n}`;
+      if (this.seen.has(key)) continue;
+      this.seen.set(key, tick);
+      out.push(e);
+    }
+    return out;
+  }
+
+  /** Single-event form (ordinal 0). Prefer acceptTick. */
+  accept(tick: number, e: SimEvent): boolean {
+    return this.acceptTick(tick, [e]).length === 1;
   }
 }
 
