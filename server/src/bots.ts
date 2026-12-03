@@ -2,7 +2,7 @@
  * Headless network clients for the netload exit test (tools/netload.mjs). Each one is a real Colyseus client: it
  * joins a room by code, picks a random fighter, readies, and then plays through the same MatchSession /
  * RollbackClient / ServerClock / TapAccumulator sequence the browser's OnlineVersusScene uses, over the same
- * client-side LagSim. (These are not the server-side AI seats from `addBot`; those have no network connection.)
+ * client-side OrderedLag (the browser's `?lag=` simulator). (These are not the server-side AI seats from `addBot`; those have no network connection.)
  *
  * CLI: tsx src/bots.ts --url ws://127.0.0.1:2567 [--host --expect 8 | --join CODE] --seed N --seconds 60
  *        [--lag 150 --jitter 30 --loss 0.02] [--dropAt 20] [--name Bot1]
@@ -10,10 +10,10 @@
  */
 import { Client, type Room } from '@colyseus/sdk';
 import {
-  Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng,
+  Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng, dataVersion,
   type ChecksumMsg, type LobbyMsg, type MatchStart, type Rng, type SnapshotMsg, type TickInputs, type World,
 } from '@bf/shared';
-import type { LagParams } from '../../client/src/net/lagsim';
+import { OrderedLag, type LagParams } from '../../client/src/net/lagsim';
 import { ServerClock, TapAccumulator } from '../../client/src/net/clock';
 import { MatchSession, type NetMsg } from '../../client/src/net/session';
 import { botInput, createBotMind, type BotMind } from './botAi';
@@ -79,27 +79,6 @@ export interface BotReport {
   checks: [number, number][];
 }
 
-/**
- * Same latency +- jitter and loss as the client's LagSim, but delivery stays in order, as a TCP/WebSocket connection's
- * does (jitter shows up as head-of-line delay, never as reordering). Loss still drops messages (the periodic snapshot is
- * the repair path under test), except while `reliable()` is true.
- */
-class OrderedLag {
-  private readonly lastAt = new Map<object, number>();
-  constructor(private readonly opts: LagParams, private readonly rand: () => number, private readonly reliable: () => boolean) {}
-
-  wrap<T>(deliver: (m: T) => void): (m: T) => void {
-    const key = {};
-    return (m: T) => {
-      if (!this.reliable() && this.rand() < this.opts.loss) return;
-      const now = performance.now();
-      const at = Math.max(this.lastAt.get(key) ?? 0, now + Math.max(0, this.opts.latencyMs + (this.rand() * 2 - 1) * this.opts.jitterMs));
-      this.lastAt.set(key, at);
-      setTimeout(() => deliver(m), at - now);
-    };
-  }
-}
-
 /** Alternates 2-4 s phases: fight (the AI's input) or wander (held directions, an occasional Defend, no attacks). */
 class Script {
   private left = 0;
@@ -122,13 +101,15 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   const log = opts.log ?? (() => {});
   const { registry, stage } = loadGameData();
   const rng = createRng(opts.seed);
-  // Loss is paused for the reconnect handshake (drop -> synced): a TCP connection cannot lose the resync messages, and one
-  // lost snapshot or tick would just add up to a second (the wait for the next periodic snapshot) to the measurement.
-  const lag = new OrderedLag(opts.lag, rng.next, () => dropped && reconnectSyncMs === null);
+  // Same shape as the browser's `?lag=`: everything the server sends goes through one ordered, lossless stream (like a TCP
+  // connection); only the inputs sent upstream (redundant, so loss is survivable) can be lost.
+  const downLag = new OrderedLag(opts.lag, rng.next, false);
+  const upLag = new OrderedLag(opts.lag, rng.next, true);
   const extraRtt = opts.lag.latencyMs * 2;
 
   const client = new Client(opts.url);
-  const room: Room = opts.host ? await client.create('match', { name: opts.name }) : await client.joinById(opts.join!, { name: opts.name });
+  const joinOpts = { name: opts.name, dataVersion: dataVersion(registry, stage) };
+  const room: Room = opts.host ? await client.create('match', joinOpts) : await client.joinById(opts.join!, joinOpts);
   log(`joined ${room.roomId} as ${opts.name}`);
 
   // ---- bytes, counted on the SDK connection so they survive reconnects -----------------------------------------
@@ -182,9 +163,9 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   let lastCheck = -1;
   let sentBegin = false;
 
-  room.onMessage('seat', (m: { seat: number }) => { seat = m.seat; });
-  room.onMessage('lobby', (m: LobbyMsg) => { lobby = m; maybeBegin(); });
-  room.onMessage('start', (m: MatchStart) => {
+  room.onMessage('seat', downLag.wrap((m: { seat: number }) => { seat = m.seat; }));
+  room.onMessage('lobby', downLag.wrap((m: LobbyMsg) => { lobby = m; maybeBegin(); }));
+  room.onMessage('start', downLag.wrap((m: MatchStart) => {
     if (!started) {
       started = m;
       // create the session now, so ticks that follow `start` immediately are not lost (the browser uses a backlog)
@@ -197,16 +178,16 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     resyncStart = m; // resent after a reconnect
     if (dropped) sawResync = true;
     session?.beginResync();
-  });
+  }));
   for (const type of ['tick', 'checksum', 'snapshot'] as const) {
-    room.onMessage(type, lag.wrap((payload: TickInputs | ChecksumMsg | SnapshotMsg) => handle({ type, payload } as NetMsg)));
+    room.onMessage(type, downLag.wrap((payload: TickInputs | ChecksumMsg | SnapshotMsg) => handle({ type, payload } as NetMsg)));
   }
   room.onDrop(() => { connected = false; });
   room.onReconnect(() => { connected = true; });
   room.onLeave(() => { connected = false; closed = true; });
   const pingTimer = setInterval(() => room.ping((ms: number) => { rtt = ms + extraRtt; }), PING_EVERY_MS);
 
-  const send = lag.wrap((m: unknown) => { if (!closed && connected) room.send('input', m); });
+  const send = upLag.wrap((m: unknown) => { if (!closed && connected) room.send('input', m); });
 
   function maybeBegin(): void {
     if (!opts.host || sentBegin || !lobby) return;

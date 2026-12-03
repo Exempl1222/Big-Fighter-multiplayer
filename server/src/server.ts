@@ -15,11 +15,15 @@ export const WS_DEFLATE = {
   zlibDeflateOptions: { level: 3 },
 } as const;
 
+/** Inbound message cap. Colyseus defaults to 4 KB; real client messages (lobby actions, <= 64 input frames) are far smaller
+ *  than this, so it only bounds what a misbehaving client can make the server parse. */
+export const WS_MAX_PAYLOAD = 64 * 1024;
+
 export function buildServer() {
   const data = loadGameData();
   class ConfiguredMatchRoom extends MatchRoom { protected data = data; }
   return defineServer({
-    transport: new WebSocketTransport({ perMessageDeflate: { ...WS_DEFLATE, zlibDeflateOptions: { ...WS_DEFLATE.zlibDeflateOptions } } }),
+    transport: new WebSocketTransport({ maxPayload: WS_MAX_PAYLOAD, perMessageDeflate: { ...WS_DEFLATE, zlibDeflateOptions: { ...WS_DEFLATE.zlibDeflateOptions } } }),
     rooms: { match: defineRoom(ConfiguredMatchRoom) },
   });
 }

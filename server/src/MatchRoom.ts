@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from 'colyseus';
 import {
-  MAX_SEATS, ServerMatch, createRng, makeRoomCode,
+  DATA_MISMATCH_MESSAGE, MAX_SEATS, ServerMatch, createRng, dataVersion, makeRoomCode,
   type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
 } from '@bf/shared';
 import { botInput, createBotMind, type BotMind } from './botAi';
@@ -33,6 +33,9 @@ export class MatchRoom extends Room {
   protected data!: MatchRoomData;
 
   private code = '';
+  private version = 0;
+  /** Session id of the host (always a human); moves to the first remaining human when the host leaves. */
+  private hostSessionId: string | null = null;
   private seats: Seat[] = [];
   private match: ServerMatch | null = null;
   private start: MatchStart | null = null;
@@ -47,6 +50,7 @@ export class MatchRoom extends Room {
     }
     if (!this.code) throw new Error('no free room code');
     liveCodes.add(this.code);
+    this.version = dataVersion(this.data.registry, this.data.stage);
     this.roomId = this.code;
 
     this.onMessage('pick', (client, m) => {
@@ -69,7 +73,7 @@ export class MatchRoom extends Room {
     });
     this.onMessage('addBot', (client, m) => {
       const s = this.humanSeat(client);
-      if (!s || s.seat !== 0 || this.match || this.seats.length >= MAX_SEATS) return;
+      if (!s || !this.isHost(s) || this.match || this.seats.length >= MAX_SEATS) return;
       const defId = isObj(m) && typeof m.defId === 'string' && this.data.registry[m.defId] ? m.defId : DEFAULT_DEF;
       const seat = this.seats.length;
       this.seats.push({ seat, name: `Bot ${seat + 1}`, defId, team: seat, ready: true, connected: true, bot: true, sessionId: null, zeroed: false });
@@ -77,7 +81,7 @@ export class MatchRoom extends Room {
     });
     this.onMessage('begin', (client) => {
       const s = this.humanSeat(client);
-      if (!s || s.seat !== 0 || this.match) return;
+      if (!s || !this.isHost(s) || this.match) return;
       if (this.seats.length < 2 || !this.seats.every((x) => x.ready)) return;
       this.beginMatch();
     });
@@ -89,7 +93,8 @@ export class MatchRoom extends Room {
     });
   }
 
-  onAuth(): boolean {
+  onAuth(_client: Client, options?: { dataVersion?: unknown }): boolean {
+    if (options?.dataVersion !== this.version) throw new Error(DATA_MISMATCH_MESSAGE);
     if (this.match) throw new Error('match already started');
     if (this.seats.length >= MAX_SEATS) throw new Error('room full');
     return true;
@@ -99,6 +104,7 @@ export class MatchRoom extends Room {
     const seat = this.seats.length;
     const name = typeof options?.name === 'string' && options.name.trim() ? options.name.trim().slice(0, 16) : `P${seat + 1}`;
     this.seats.push({ seat, name, defId: DEFAULT_DEF, team: seat, ready: false, connected: true, bot: false, sessionId: client.sessionId, zeroed: false });
+    this.hostSessionId ??= client.sessionId;
     this.sendLobby();
   }
 
@@ -131,13 +137,19 @@ export class MatchRoom extends Room {
     }
     this.seats.splice(s.seat, 1);
     this.seats.forEach((x, i) => { x.seat = i; });
-    if (!this.seats.some((x) => !x.bot)) { this.disconnect(); return; }
+    const firstHuman = this.seats.find((x) => !x.bot);
+    if (!firstHuman) { this.disconnect(); return; }
+    if (client.sessionId === this.hostSessionId) this.hostSessionId = firstHuman.sessionId;
     this.sendLobby();
     for (const c of this.clients) { const me = this.humanSeat(c); if (me) c.send('seat', { seat: me.seat }); }
   }
 
   onDispose(): void {
     liveCodes.delete(this.code);
+  }
+
+  private isHost(s: Seat): boolean {
+    return s.sessionId !== null && s.sessionId === this.hostSessionId;
   }
 
   private humanSeat(client: Client): Seat | undefined {
@@ -147,6 +159,7 @@ export class MatchRoom extends Room {
   private lobby(): LobbyMsg {
     return {
       code: this.code,
+      host: this.seats.find((s) => this.isHost(s))?.seat ?? 0,
       seats: this.seats.map(({ seat, name, defId, team, ready, connected, bot }) => ({ seat, name, defId, team, ready, connected, bot })),
     };
   }

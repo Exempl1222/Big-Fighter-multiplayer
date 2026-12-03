@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
-import { Button, createRng, createWorld, addFighter, step, validateStage, type LobbyMsg } from '@bf/shared';
+import { Button, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
 import { loadGameData } from '../src/data';
 import { botInput, createBotMind } from '../src/botAi';
@@ -35,8 +35,9 @@ const connect = async (fn: (c: Client) => Promise<Room>) => {
   clients.push(p.room);
   return p;
 };
-const host = () => connect((c) => c.create('match', {}));
-const guest = (code: string) => connect((c) => c.joinById(code, {}));
+const DATA_VERSION = (() => { const d = loadGameData(); return dataVersion(d.registry, d.stage); })();
+const host = () => connect((c) => c.create('match', { dataVersion: DATA_VERSION }));
+const guest = (code: string) => connect((c) => c.joinById(code, { dataVersion: DATA_VERSION }));
 
 beforeAll(async () => {
   const port = await freePort();
@@ -89,7 +90,7 @@ describe('MatchRoom', () => {
   it('9th client is rejected', async () => {
     const a = await host();
     for (let i = 0; i < 7; i++) await guest(a.room.roomId);
-    await expect(new Client(url).joinById(a.room.roomId, {})).rejects.toBeDefined();
+    await expect(new Client(url).joinById(a.room.roomId, { dataVersion: DATA_VERSION })).rejects.toBeDefined();
   });
 
   it('match starts when host begins with 2 ready', async () => {
@@ -172,6 +173,59 @@ describe('MatchRoom', () => {
     await until(() => (a.msgs.tick ?? []).length > 60, 3000, '60 ticks');
     expect((a.msgs.tick as any[]).some((t) => t.inputs[1] !== 0)).toBe(true);
     expect((a.msgs.tick as any[]).every((t) => t.inputs[0] === 0)).toBe(true);
+  });
+});
+
+describe('MatchRoom fixes', () => {
+  it('rejects create and join when the client data hash differs or is missing, with a clear message', async () => {
+    await expect(new Client(url).create('match', { dataVersion: DATA_VERSION + 1 })).rejects.toThrow(DATA_MISMATCH_MESSAGE);
+    await expect(new Client(url).create('match', {})).rejects.toThrow(DATA_MISMATCH_MESSAGE);
+    const a = await host();
+    await expect(new Client(url).joinById(a.room.roomId, { dataVersion: DATA_VERSION ^ 1 })).rejects.toThrow(DATA_MISMATCH_MESSAGE);
+    await guest(a.room.roomId); // the matching hash still joins
+  });
+
+  it('host is always a human: when the host leaves, the next human becomes host and can add a bot and begin', async () => {
+    const a = await host();
+    a.room.send('addBot', { defId: 'brakka' });
+    await until(() => a.last('lobby')?.seats.length === 2, 2000, 'bot');
+    const b = await guest(a.room.roomId);
+    await until(() => b.last('lobby')?.seats.length === 3, 2000, 'guest in lobby');
+    expect(b.last('lobby').host).toBe(0);
+    await a.room.leave(true);
+    await until(() => b.last('lobby')?.seats.length === 2, 2000, 'host gone');
+    const lobby: LobbyMsg = b.last('lobby');
+    const mySeat = b.last('seat').seat;
+    expect(lobby.seats[mySeat].bot).toBe(false);
+    expect(lobby.host).toBe(mySeat);
+    b.room.send('addBot', {});
+    await until(() => b.last('lobby').seats.length === 3, 2000, 'second bot added by new host');
+    b.room.send('ready', { ready: true });
+    await until(() => b.last('lobby').seats[mySeat].ready, 2000, 'ready');
+    b.room.send('begin', {});
+    await until(() => !!b.last('start'), 2000, 'new host begins');
+  });
+
+  it('a consented leave in a match zeroes the seat (the fighter goes idle)', async () => {
+    const { a, b } = await startTwo();
+    await until(() => (a.msgs.tick ?? []).length > 5, 2000, 'ticks');
+    const from = a.last('tick').tick;
+    b.room.send('input', { fromTick: from + 3, frames: Array(60).fill(Button.Right) });
+    await until(() => (a.msgs.tick as any[]).some((t) => t.tick === from + 5 && t.inputs[1] === Button.Right), 2000, 'seat 1 input applied');
+    await b.room.leave(true);
+    await until(() => a.last('lobby').seats[1].connected === false, 2000, 'seat marked gone');
+    const mark = a.last('tick').tick;
+    await until(() => a.last('tick').tick > mark + 10, 2000, 'ticks after leave');
+    const after = (a.msgs.tick as any[]).filter((t) => t.tick > mark + 2);
+    expect(after.length).toBeGreaterThan(5);
+    expect(after.every((t) => t.inputs[1] === 0)).toBe(true);
+  });
+
+  it('accepts inbound messages up to 64 KB (Colyseus defaults to 4 KB)', async () => {
+    const a = await host();
+    await until(() => !!a.last('lobby'), 2000, 'lobby');
+    a.room.send('ready', { ready: true, pad: 'x'.repeat(20_000) });
+    await until(() => a.last('lobby').seats[0].ready === true, 2000, 'a 20 KB message was handled, connection still open');
   });
 });
 
