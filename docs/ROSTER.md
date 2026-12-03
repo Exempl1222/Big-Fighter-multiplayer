@@ -1,0 +1,75 @@
+# Big Fighter Roster Spec (v1, 10 fighters)
+
+All fighters are original. Inputs: **D** = Defend, **>** = forward, **v** = down, **^** = up, **A** = Attack, **J** = Jump (e.g. `D>A` = Defend, forward, Attack). Numbers are starting values for playtest tuning, not final balance.
+
+## 1. Stats
+
+| Fighter | Archetype | Theme | hp | walkX | walkZ | runX | jumpVy | weight | hurtbox w×h | rigScale | tint | accent | weapon |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kael | All-rounder | Wind | 500 | 4 | 2.5 | 9 | 13 | 1.0 | 36×88 | 1.00 | 0x4fb3a5 | 0xe8f6f3 | none |
+| Brakka | Grappler | Earth | 600 | 3.4 | 2.2 | 7.5 | 11.5 | 1.4 | 44×100 | 1.15 | 0x8a6a3b | 0xd9c08c | none |
+| Morrow | Mage | Arcane | 420 | 3.6 | 2.3 | 8 | 12.5 | 0.9 | 34×86 | 0.98 | 0x7b5cd6 | 0xd9ccff | staff (len 40) |
+| Vesh | Rushdown | Shadow | 450 | 4.6 | 2.8 | 10.5 | 13.5 | 0.9 | 34×86 | 0.97 | 0x3a3a52 | 0x9c7bd6 | none |
+| Tide | Control | Water | 520 | 3.8 | 2.4 | 8.5 | 12.5 | 1.05 | 38×90 | 1.02 | 0x2f7fd0 | 0xbfe6ff | none |
+| Pyra | Burst | Fire | 480 | 4.2 | 2.6 | 9.5 | 13 | 1.0 | 36×88 | 1.00 | 0xd9542b | 0xffd27a | none |
+| Sable | Swordsman | Steel | 520 | 4 | 2.5 | 9 | 12.5 | 1.1 | 38×90 | 1.03 | 0x9aa3ad | 0xe9eef2 | blade (len 44) |
+| Wren | Archer | Forest | 450 | 4.3 | 2.7 | 9.5 | 13.5 | 0.95 | 34×86 | 0.98 | 0x4f8a3c | 0xd8c58a | bow (len 36) |
+| Rook *(new)* | Summoner | Clockwork | 540 | 3.6 | 2.3 | 8 | 12 | 1.2 | 40×92 | 1.05 | 0xb5862e | 0x5e4a2a | wrench (len 26) |
+| Echo *(new)* | Mimic | Sound/Glitch | 460 | 4.4 | 2.7 | 10 | 13 | 0.95 | 34×86 | 0.98 | 0xd64fa3 | 0x6ff0e6 | none |
+
+Basic attacks (attack1-3, runAttack, jumpAttack) follow Kael's existing pattern: damage 25/30/45, runAttack 50, jumpAttack 40, attack3/runAttack/jumpAttack fall 60. Heavy fighters (weight ≥ 1.2) use round(1.2×) damage with +2 windup ticks (as Brakka). Weapon fighters (Sable, Morrow, Wren, Rook) get +20 px hitbox reach on basics.
+
+## 2. Status effects
+
+| Status | Effect | Visual |
+|---|---|---|
+| burn | 3 damage every 10 ticks, can't drop below 1 hp from burn | orange flicker + ember particles |
+| slow | walk/run/z speed × 0.5 | blue tint |
+| stun | no input; plays `hurt` pose | yellow stars |
+| snare | no x/z self-movement (can still attack/defend) | green vines at feet |
+| invisible | rendered at alpha 0.12 to everyone (HP bar stays) | fade |
+| shield | absorbs the next N damage, then breaks | translucent bubble in theme accent |
+
+Re-applying a status refreshes its duration (no stacking). Shield amounts do not stack; the larger wins.
+
+## 3. Special kits
+
+| Fighter | Input | Special | Mechanic | mp | Key numbers |
+|---|---|---|---|---|---|
+| Kael | D>A | Gale Shot | projectile | 50 | speed 11, dmg 45, kb [6,3], hitstun 12, fall 30, ttl 60 |
+| Kael | D^A | Updraft | launcher (existing spinKick) | 100 | vy 10, dmg 60, kb [4,9], fall 60 |
+| Kael | D>J | Cyclone Dash | multi-hit dash | 100 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 20, last hit fall 60 |
+| Brakka | D>A | Boulder Toss | arcing projectile | 75 | vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
+| Brakka | DvA | Ground Slam | radial hitbox (existing) | 100 | x -80 w 160, dmg 80, kb [3,9], fall 100 |
+| Brakka | D>J | Fault Line | ground projectile, pierce | 100 | speed 8, y 0, h 20, pierce 3, dmg 50, kb [2,8], fall 60, ttl 70 |
+| Morrow | D>A | Seeker Orbs | 2 homing projectiles | 75 | speed 7, turn 0.25 px/tick², dmg 30 each, hitstun 12, ttl 90, spawn z ±10 |
+| Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
+| Morrow | D>J | Blink | teleport forward | 50 | 160 px forward, invuln 6 ticks |
+| Morrow | DvJ | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
+| Vesh | D>A | Umbral Claw | multi-hit lunge | 50 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
+| Vesh | D>J | Shade Step | teleport behind nearest enemy | 60 | lands 40 px behind, faces them, invuln 6 ticks |
+| Vesh | DvJ | Smoke Veil | invisible | 100 | 90 ticks |
+| Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
+| Tide | DvA | Frost Pool | stationary area, rehits | 100 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 5 + slow 30 per hit |
+| Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
+| Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 75 | speed 12, dmg 20 each + burn 60 |
+| Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 70, fall 100, burn 90 |
+| Pyra | DvA | Flare Burst | radial hitbox | 100 | x -90 w 180, dmg 60, fall 60, burn 90 |
+| Sable | D>A | Crescent Slash | wide arc | 50 | hitbox x 10 w 90 h 60, dmg 55, kb [6,4], fall 60 |
+| Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
+| Sable | D>J | Blade Rush | multi-hit dash | 100 | vx 11 for 16 ticks, rehit 4, 4 hits × 18, last fall 60 |
+| Wren | D>A | Volley | 3 arrows fanned in z | 50 | speed 14, vz -2/0/+2, dmg 25 each, ttl 50 |
+| Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 75 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
+| Wren | DvA | Snare Arrow | projectile + snare | 75 | speed 13, dmg 20, snare 45 |
+| Rook | DvA | Deploy Turret | helper | 125 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
+| Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
+| Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
+| Echo | DvA | Replay | afterimage helper | 125 | replays owner's last 90 ticks (position, pose, hitboxes) from the cast moment, hits at 50% damage, ttl 90 |
+| Echo | D>A | Feedback | short projectile + stun | 75 | speed 9, ttl 25, dmg 15, stun 30 |
+| Echo | D>J | Skip | teleport to own position 60 ticks ago | 75 | invuln 6 ticks |
+
+A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
+
+## 4. Hit feel (all hits)
+- **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).
+- **Client only:** white flash on the target (2 frames), screen shake on knockdown hits, 6-10 particles in the attacker's theme accent colour, element-specific particles for burn/slow/snare.

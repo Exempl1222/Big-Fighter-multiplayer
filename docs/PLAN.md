@@ -29,19 +29,8 @@
 4. **Arena mode:** free-for-all and team battles (2v2v2v2, 4v4), bots fill empty slots, stock or HP rules, results screen.
 5. **Campaign mode:** co-op stage progression (waves of enemies, mini-bosses, final boss), playable solo or online co-op (up to 4 players).
 
-### 2.2 Proposed roster (all original, placeholder names)
-| # | Name | Archetype | Theme | Signature |
-|---|---|---|---|---|
-| 1 | Kael | All-rounder | Wind | Dash-palm, spinning kick |
-| 2 | Brakka | Grappler | Earth | Throws, ground slam |
-| 3 | Lumen | Zoner | Light | Projectile beams |
-| 4 | Vesh | Rushdown | Shadow | Teleport strike |
-| 5 | Tide | Control | Water | Slows, area pools |
-| 6 | Pyra | Burst | Fire | Charge-up explosions |
-| 7 | **Rook** *(new)* | Summoner | Clockwork | Deploys a turret/drone that acts independently |
-| 8 | **Echo** *(new)* | Mimic | Sound/Glitch | Records your last 3 seconds and replays an afterimage that repeats your moves |
-
-The two new characters are deliberately mechanics-first: they stress-test the engine (independent entities, input recording) early, which makes future characters cheap.
+### 2.2 Roster (10 fighters, all original)
+Full stats and kits: `docs/ROSTER.md`. Kael (wind all-rounder), Brakka (earth grappler), Morrow (arcane mage), Vesh (shadow rushdown), Tide (water control), Pyra (fire burst), Sable (swordsman), Wren (archer), **Rook** *(new, turret summoner)*, **Echo** *(new, afterimage mimic)*.
 
 ### 2.3 Out of scope for v1 (parking lot)
 Ranked matchmaking, accounts/login, mobile touch controls, character editor, spectator mode, replays, leaderboards.
@@ -109,6 +98,7 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | **3. Roster + themes** | 3 to 4 | 8 characters incl. Rook & Echo, themes, 4 to 6 stages, hitbox viewer tool | Each character has 6+ moves and a theme; balance pass |
 | **4. Arena mode** | 1 to 2 | FFA, teams, bots, rules config, results screen | Full 8-player match start to finish online |
 | **5. Campaign mode** | 2 to 3 | Stage scripting, enemy AI, waves, 2 bosses, co-op scaling | 3 to 5 stage campaign clearable solo and in 4-player co-op |
+| **1.5. Specials engine + full roster** | 3 to 4 | Projectiles, status effects, helpers, move effects (teleport, counter, charge, multi-hit), hit-stop + effects, weapons on rig, all 10 kits, character select | Every special works in a local match; playtest notes |
 | **6. Polish + launch** | 2 | Audio, menus, settings, deploy, 2 public playtests | Live URL, no crash in a 1-hour 8-player session |
 | **Total** | **13 to 18** | | |
 
@@ -171,3 +161,5 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | 2026-12-03 | Roster: 6 archetypes + Rook and Echo as the 2 new characters |
 | 2026-12-03 | Budget: US$0. Phaser 4, Kenney CC0 art with cutout animation, free hosting tiers |
 | 2026-12-03 | Character theme = element/palette, VFX, theme track, home stage (assumed, not objected to) |
+| 2026-12-03 | Roster option C: 10 fighters (Morrow replaces Lumen; add Sable swordsman, Wren archer). All 10 kits built in Phase 1.5, before online play |
+| 2026-12-03 | One air attack per jump |
