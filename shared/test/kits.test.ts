@@ -33,7 +33,7 @@ const frames = (cmd: Cmd): number[] => {
 const dummyDef = (): CharacterDef => testChar({ stats: { hp: 5000 } });
 
 interface Spot { dx: number; dz?: number }
-interface Ctx { w: World; a: Fighter; dummies: Fighter[]; x0: number; z0: number; mp0: number; move: MoveDef; def: CharacterDef }
+interface Ctx { w: World; a: Fighter; dummies: Fighter[]; x0: number; z0: number; mp0: number; /** hit events by the attacker so far */ hits: number; move: MoveDef; def: CharacterDef }
 
 /** Attacker (id 0, spawn 0 facing right) plus one dummy per spot (team 1) at the given offsets from the attacker. */
 function arena(def: CharacterDef, spots: Spot[]): { w: World; a: Fighter; dummies: Fighter[] } {
@@ -56,12 +56,13 @@ interface Row {
 }
 
 const hpLoss = (d: Fighter) => dummyDef().stats.hp - d.hp;
-const hitEvents = (w: World) => w.events.filter((e) => e.type === 'hit');
+const hitEvents = (w: World) => w.events.flatMap((e) => (e.type === 'hit' ? [e] : []));
 const frameWithHitbox = (m: MoveDef) => m.frames.filter((f) => f.hitbox).map((f) => f.hitbox!);
 const sumHits = (m: MoveDef) => frameWithHitbox(m).reduce((s, h) => s + h.damage, 0);
 const invulnTicks = (m: MoveDef) => m.frames.filter((f) => f.invuln).reduce((s, f) => s + f.ticks, 0);
 const pin = (i: number, dx: number) => (c: Ctx) => { c.dummies[i]!.x = c.a.x + dx; };
 
+const EXACT_POOL_HITS = 8; // ttl 120 at rehit 15, observed and deterministic
 const rows: Row[] = [
   // ---- Kael
   { label: 'Kael D>A Gale Shot', fighter: 'kael', cmd: 'D>A', moveId: 'galeShot', mp: 50, spots: [{ dx: 200 }], ticks: 40,
@@ -80,7 +81,7 @@ const rows: Row[] = [
     } },
   { label: 'Kael D>J Cyclone Dash', fighter: 'kael', cmd: 'D>J', moveId: 'cyclone', mp: 90, spots: [{ dx: 40 }], ticks: 40,
     each: pin(0, 40),
-    check: ({ move, dummies, w }) => {
+    check: ({ move, dummies, hits }) => {
       const hbs = frameWithHitbox(move);
       expect(hbs).toHaveLength(3);
       expect(hbs.map((h) => h.damage)).toEqual([24, 24, 24]);
@@ -88,7 +89,7 @@ const rows: Row[] = [
       expect(hbs[2]!.fall).toBe(60);
       expect(move.frames.filter((f) => f.vx === 10).reduce((s, f) => s + f.ticks, 0)).toBe(12);
       expect(hpLoss(dummies[0]!)).toBe(sumHits(move));
-      expect(hitEvents(w)).toBeDefined();
+      expect(hits).toBe(3);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
   // ---- Brakka
@@ -148,7 +149,8 @@ const rows: Row[] = [
   // ---- Vesh
   { label: 'Vesh D>A Umbral Claw', fighter: 'vesh', cmd: 'D>A', moveId: 'umbralClaw', mp: 60, spots: [{ dx: 40 }], ticks: 40,
     each: pin(0, 40),
-    check: ({ move, dummies }) => {
+    check: ({ move, dummies, hits }) => {
+      expect(hits).toBe(3);
       const hbs = frameWithHitbox(move);
       expect(hbs.map((h) => h.damage)).toEqual([18, 18, 18]);
       expect(hbs.map((h) => h.rehit)).toEqual([3, 3, 3]);
@@ -187,13 +189,15 @@ const rows: Row[] = [
       expect(d.x).toBeLessThan(a.x + 150);
     } },
   { label: 'Tide DvA Frost Pool', fighter: 'tide', cmd: 'DvA', moveId: 'frostPool', mp: 80, spots: [{ dx: 80, dz: 25 }], ticks: 130,
-    check: ({ def, dummies, w }) => {
+    check: ({ def, dummies, w, hits }) => {
       const p = def.projectiles!.frostPool!;
       expect(p).toMatchObject({ w: 120, ttl: 120, rehit: 15, zRange: 30, stationary: true, spawn: { x: 80 }, hit: { damage: 8, status: { kind: 'slow', ticks: 30 } } });
       const d = dummies[0]!;
       expect(hpLoss(d)).toBeGreaterThanOrEqual(2 * p.hit!.damage);
       expect(hpLoss(d) % p.hit!.damage).toBe(0);
-      expect(hasStatus(d, 'slow') || hpLoss(d) > 0).toBe(true);
+      expect(hasStatus(d, 'slow')).toBe(true);
+      expect(hits).toBe(hpLoss(d) / p.hit!.damage);
+      expect(hits).toBe(EXACT_POOL_HITS);
       expect(w.projectiles).toHaveLength(0); // expired at ttl
     } },
   { label: 'Tide DvJ Ice Wall', fighter: 'tide', cmd: 'DvJ', moveId: 'iceWall', mp: 75, spots: [{ dx: 300 }], ticks: 10,
@@ -220,14 +224,15 @@ describe('kits: one row per special', () => {
       expect(move.mpCost).toBe(row.mp);
 
       const { w, a, dummies } = arena(def, row.spots);
-      const ctx: Ctx = { w, a, dummies, x0: a.x, z0: a.z, mp0: a.mp, move, def };
+      const ctx: Ctx = { w, a, dummies, x0: a.x, z0: a.z, mp0: a.mp, hits: 0, move, def };
       expect(a.mp).toBe(MP_MAX);
-      for (const f of frames(row.cmd)) { tickAll(w, f); row.each?.(ctx); }
+      const count = () => { ctx.hits += hitEvents(w).filter((e) => e.attacker === a.id).length; };
+      for (const f of frames(row.cmd)) { tickAll(w, f); count(); row.each?.(ctx); }
       // MP: exactly the spec cost left the pool on the cast tick (plus that tick's regen).
       expect(MP_MAX - a.mp).toBe(row.mp - MP_REGEN_PER_TICK);
       expect(a.moveId).toBe(row.moveId);
 
-      for (let i = 0; i < row.ticks; i++) { tickAll(w); row.each?.(ctx); }
+      for (let i = 0; i < row.ticks; i++) { tickAll(w); count(); row.each?.(ctx); }
       row.check(ctx);
     });
   }
@@ -274,11 +279,18 @@ describe('kits: extra effects', () => {
     expect(far.a.statuses.find((s) => s.kind === 'shield')?.amount).toBe(80);
   });
 
-  it('Ward absorbs the next 80 damage', () => {
-    const { w, a } = arena(char('morrow'), []);
-    for (const f of frames('DvJ')) tickAll(w, f);
-    const sh = a.statuses.find((s) => s.kind === 'shield')!;
-    expect(sh.amount).toBe(80);
+  it('Ward absorbs the next hit: hp unchanged, shield reduced by the damage', () => {
+    const w = createWorld(stage, 1);
+    const a = addFighter(w, char('morrow'), 0, 0);
+    const foe = addFighter(w, char('kael'), 1, 1);
+    foe.x = a.x + 40; foe.z = a.z; // adjacent, facing left
+    for (const f of frames('DvJ')) step(w, { 0: f, 1: 0 });
+    expect(a.statuses.find((s) => s.kind === 'shield')!.amount).toBe(80);
+    const dmg = char('kael').moves.attack1!.frames.find((f) => f.hitbox)!.hitbox!.damage;
+    const hp0 = a.hp;
+    for (let i = 0; i < 15; i++) step(w, { 0: 0, 1: i === 0 ? A : 0 });
+    expect(a.hp).toBe(hp0);
+    expect(a.statuses.find((s) => s.kind === 'shield')!.amount).toBe(80 - dmg);
   });
 
   it('Ice Wall stops an enemy projectile that would otherwise hit', () => {

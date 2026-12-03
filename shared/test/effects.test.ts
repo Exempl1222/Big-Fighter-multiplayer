@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Button, addFighter, createWorld, hasStatus, step,
+  Button, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, addFighter, createWorld, hasStatus, step,
   type CharacterDef, type Hitbox, type MoveDef, type MoveFrame, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
@@ -50,20 +50,25 @@ describe('multi-hit rehit counts active ticks, not hit-stopped ones (R7)', () =>
     const a = addFighter(w, dash, 0, 0);
     const b = addFighter(w, testChar({ stats: { weight: 1000, hp: 5000 } }), 1, 1);
     b.x = 440; b.facing = -1;
+    if (airborneTarget) b.y = 5; // airborne target: every hit is a knockdown hit
     const at: number[] = [];
-    let start = -1;
+    let start = -1, stopAtFirstHit = -1;
     for (let i = 0; i < 80; i++) {
       tick(w, i === 0 ? A : 0);
       if (airborneTarget) { b.y = 5; b.vy = 0; b.state = 'idle'; b.hitstop = Math.min(b.hitstop, 0); }
-      if (w.events.some((e) => e.type === 'hit')) { if (start < 0) start = a.activeTicks; at.push(a.activeTicks - start); }
+      if (w.events.some((e) => e.type === 'hit')) { if (start < 0) { start = a.activeTicks; stopAtFirstHit = a.hitstop; } at.push(a.activeTicks - start); }
     }
-    return at;
+    return { at, stopAtFirstHit };
   };
   it('a rehit-4 frame hits on active ticks 0, 4, 8 across a 3-tick hit-stop', () => {
-    expect(activeHitTicks(false).slice(0, 3)).toEqual([0, 4, 8]);
+    const r = activeHitTicks(false);
+    expect(r.at.slice(0, 3)).toEqual([0, 4, 8]);
+    expect(r.stopAtFirstHit).toBe(HITSTOP_NORMAL);
   });
   it('and across a 6-tick knockdown hit-stop', () => {
-    expect(activeHitTicks(true).slice(0, 3)).toEqual([0, 4, 8]);
+    const r = activeHitTicks(true);
+    expect(r.at.slice(0, 3)).toEqual([0, 4, 8]);
+    expect(r.stopAtFirstHit).toBe(HITSTOP_KNOCKDOWN);
   });
 });
 
