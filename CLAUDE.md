@@ -6,12 +6,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 
 - Run `npm test` before every commit (and `npm run build` when touching config or client).
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
-- Commits end with these attribution lines:
-
-```
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_011hgw5wVC1MGfQyjmNc6g3p
-```
+- End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
 
 ## Global Constraints
 
@@ -21,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_011hgw5wVC1MGfQyjmNc6g3p
 - Screen projection: `screenX = x - cameraX`, `screenY = stage.horizonY + z - y`.
 - Every asset under `assets/` is CC0 or self-made and listed in `assets/LICENSES.md`. No Little Fighter names, sprites, sounds, music or data files.
 - Character, rig and stage data live in `data/` as JSON and must pass the validator (Task 2) in a Vitest test.
-- Commits end with the session's attribution lines (see `CLAUDE.md`).
+- Commits end with the attribution lines given by the committing session (see Rules above).
 
 ## File Structure
 
