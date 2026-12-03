@@ -14,6 +14,7 @@ export interface Fighter {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; facing: 1 | -1;
   hp: number; mp: number; fall: number; /** remaining hitstun ticks while in 'hurt' */ stun: number; state: StateId; stateTick: number;
   moveId: string | null; frameIndex: number; frameTick: number; chainQueued: boolean;
+  /** true once this jump's single air attack has been used; reset on each new jump */ airAttackUsed: boolean;
   hitTargets: number[]; heldItemId: number | null; input: InputBuffer;
 }
 
@@ -48,7 +49,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
     x: spawn.x, y: 0, z: spawn.z, vx: 0, vy: 0, vz: 0,
     facing: spawn.x < w.stage.width / 2 ? 1 : -1,
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
-    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false,
+    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
   };
   w.fighters.push(f);

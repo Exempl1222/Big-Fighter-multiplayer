@@ -101,6 +101,7 @@ function groundLocomotion(w: World, f: Fighter): void {
     f.vx = f.state === 'run' ? f.facing * s.runX : dx * s.walkX;
     f.vz = 0;
     f.vy = s.jumpVy;
+    f.airAttackUsed = false;
     setState(f, 'jump');
     return;
   }
@@ -148,8 +149,9 @@ function groundLocomotion(w: World, f: Fighter): void {
 }
 
 function jumping(f: Fighter): void {
-  if (f.input.pressed(Button.Attack)) {
+  if (!f.airAttackUsed && f.input.pressed(Button.Attack)) {
     const { vx, vz } = f; // airborne moves keep their momentum
+    f.airAttackUsed = true; // one air attack per jump
     startMove(f, 'jumpAttack');
     f.vx = vx; f.vz = vz;
     applyFrame(f);

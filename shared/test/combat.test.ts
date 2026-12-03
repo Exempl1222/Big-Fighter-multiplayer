@@ -308,6 +308,22 @@ describe('combat', () => {
     expect(a.y).toBe(0);
   });
 
+  it('only one jump attack per jump; the next jump allows one again', () => {
+    const { w, a } = duel(); // fixture jumpAttack is 1 frame, so the fighter is back in 'jump' quickly
+    tick(w, J); tick(w); tick(w, A);
+    expect(a.moveId).toBe('jumpAttack');
+    tick(w); tick(w);
+    expect(a.state).toBe('jump');
+    tick(w, A);
+    expect(a.moveId).toBeNull();
+    expect(a.state).toBe('jump');
+    let n = 0;
+    while (a.state === 'jump' && n++ < 60) tick(w);
+    expect(a.state).toBe('idle');
+    tick(w, J); tick(w); tick(w, A);
+    expect(a.moveId).toBe('jumpAttack');
+  });
+
   it('dash jump + attack keeps horizontal momentum through jumpAttack until landing', () => {
     const char = charWith({ jumpAttack: { frames: [{ ticks: 100, pose: 'idle' }] } });
     const { w, a } = duel(char);
