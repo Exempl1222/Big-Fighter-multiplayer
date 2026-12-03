@@ -106,7 +106,7 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
     const candidates = w.fighters.filter((t) => t.team !== p.team && !isInvulnerable(t) && projectileHits(p, t))
       .sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || a.id - b.id);
     for (const t of candidates) {
-      if (p.hitsLeft <= 0) break;
+      if (!p.def.stationary && p.hitsLeft <= 0) break;
       const prior = p.hitTargets.find((h) => h.id === t.id);
       if (prior && (p.def.rehit === undefined || p.age - prior.at < p.def.rehit)) continue;
       if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });

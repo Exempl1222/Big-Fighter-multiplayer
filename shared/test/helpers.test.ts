@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Button, MP_MAX, addFighter, createWorld, step, type CharacterDef, type Hitbox, type ProjectileDef, type World,
+  Button, MP_MAX, addFighter, createWorld, spawnProjectiles, step, type CharacterDef, type Hitbox, type ProjectileDef, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
 
@@ -287,5 +287,58 @@ describe('determinism', () => {
   }
   it('600-tick determinism with turret + afterimage + projectiles', () => {
     expect(run()).toBe(run());
+  });
+});
+
+/** The whole World as plain data: every def / input / stage reference dropped (they are rebuilt from the roster), rng reduced to its state. */
+function snapshot(w: World) {
+  return {
+    tick: w.tick, nextId: w.nextId, over: w.over, rng: w.rng.state(), events: w.events, items: w.items,
+    fighters: w.fighters.map(({ def: _d, input: _i, ...f }) => f),
+    projectiles: w.projectiles.map(({ def: _d, ...p }) => p),
+    helpers: w.helpers,
+  };
+}
+
+describe('serialisation', () => {
+  const pool: ProjectileDef = {
+    w: 140, h: 40, speed: 0, ttl: 200, stationary: true, rehit: 10, element: 'ice', spawn: { x: 40, y: 0 },
+    hit: { damage: 2, knockback: [0, 0], hitstun: 0, fall: 0, status: { kind: 'slow', ticks: 30 } },
+  };
+  function busyWorld() {
+    const w = createWorld(testStage(), 11);
+    const a = addFighter(w, rook({ projectiles: { bolt, pool } }), 0, 0);
+    const b = addFighter(w, testChar({ stats: { weight: 1000, hp: 100000 } }), 1, 1);
+    b.x = a.x + 90; b.facing = -1;
+    cast(w, B.Right); // turret
+    spawnProjectiles(w, a, { projectile: 'pool' });
+    cast(w, B.Right, B.Jump); // afterimage
+    for (let i = 0; i < 25; i++) tick(w);
+    return { w, a, b };
+  }
+
+  it('the World survives a JSON round trip unchanged (no Infinity, no undefined holes)', () => {
+    const { w } = busyWorld();
+    expect(w.projectiles.some((p) => p.def.stationary)).toBe(true);
+    expect(w.helpers.length).toBeGreaterThan(0);
+    expect(w.fighters[1]!.statuses.length).toBeGreaterThan(0);
+    const s = snapshot(w);
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+
+  it('a stationary area revived from JSON keeps hitting on schedule', () => {
+    const run = (roundTrip: boolean) => {
+      const { w, b } = busyWorld();
+      if (roundTrip) {
+        const revived = JSON.parse(JSON.stringify(w.projectiles.map(({ def: _d, ...p }) => p))) as Omit<World['projectiles'][number], 'def'>[];
+        w.projectiles = revived.map((p) => ({ ...p, def: w.fighters[p.ownerId]!.def.projectiles![p.defKey]! }));
+      }
+      const hp0 = b.hp;
+      for (let i = 0; i < 60; i++) tick(w);
+      return hp0 - b.hp;
+    };
+    const control = run(false);
+    expect(control).toBeGreaterThan(2); // the pool really rehits
+    expect(run(true)).toBe(control);
   });
 });

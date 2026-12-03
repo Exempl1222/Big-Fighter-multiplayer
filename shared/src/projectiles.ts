@@ -6,7 +6,7 @@ export interface Projectile {
   id: number; ownerId: number; team: number; defKey: string; def: ProjectileDef;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number;
   /** owner's facing at spawn: knockback direction fallback when vx is 0 */ facing: 1 | -1;
-  hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
+  /** pierce budget; stationary areas are never consumed and keep 0 (JSON-safe, unlike Infinity) */ hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
   /** current top speed (charge-scaled); homing clamps |(vx,vz)| to this */ speed: number;
   /** false while a delayed projectile is an inert marker (no movement, no hits); the client draws it as a ring */ armed: boolean;
   /** ticks of marker time left before a delayed projectile arms */ delayLeft: number;
@@ -38,7 +38,7 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): voi
       id: w.nextId++, ownerId: owner.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
-      age: 0, facing: owner.facing, hitsLeft: def.stationary ? Infinity : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
+      age: 0, facing: owner.facing, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
       speed, armed: true, delayLeft: 0, landed: false,
     };
     if (victim) { // delayed: inert marker on the victim's spot (fixed at cast) until `delay` ticks pass
