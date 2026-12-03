@@ -285,6 +285,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               if (typeof t.to !== 'string' || !TELEPORT_TO.includes(t.to)) errors.push(`${fp}.teleport.to: expected one of ${TELEPORT_TO.join(', ')}`);
               optNum(t, 'dist', `${fp}.teleport`, errors);
               optNum(t, 'ticksAgo', `${fp}.teleport`, errors);
+              if (t.to === 'history' && !(isNum(t.ticksAgo) && t.ticksAgo > 0)) errors.push(`${fp}.teleport.ticksAgo: expected positive number (required for to: "history")`);
             }
           }
           if (fo.selfStatus !== undefined) status(fo.selfStatus, `${fp}.selfStatus`, errors);
@@ -300,7 +301,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
           }
           if (fo.charge !== undefined) {
             const c = obj(fo.charge, `${fp}.charge`, errors);
-            if (c) num(c, 'maxTicks', `${fp}.charge`, errors);
+            if (c && !(isNum(c.maxTicks) && c.maxTicks > 0)) errors.push(`${fp}.charge.maxTicks: expected positive number`);
           }
           if (fo.helper !== undefined) {
             const hl = obj(fo.helper, `${fp}.helper`, errors);

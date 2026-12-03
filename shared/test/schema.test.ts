@@ -188,6 +188,23 @@ describe('schema', () => {
         expect(errs(j)).toContain('projectiles.wall.zRange: expected positive number');
       }
     });
+    it('rejects a non-positive charge.maxTicks', () => {
+      const j = v2Json();
+      for (const bad of [0, -3]) {
+        j.moves.special.frames[0].charge.maxTicks = bad;
+        expect(errs(j)).toContain('charge.maxTicks: expected positive number');
+      }
+      j.moves.special.frames[0].charge.maxTicks = 1;
+      expect(errs(j)).toBe('');
+    });
+    it("requires a positive ticksAgo for teleport to 'history'", () => {
+      const j = v2Json();
+      const tp = (v: unknown) => { j.moves.special.frames[1].teleport = v === undefined ? { to: 'history' } : { to: 'history', ticksAgo: v }; return errs(j); };
+      expect(tp(undefined)).toContain('teleport.ticksAgo: expected positive number');
+      expect(tp(0)).toContain('teleport.ticksAgo: expected positive number');
+      expect(tp(-4)).toContain('teleport.ticksAgo: expected positive number');
+      expect(tp(30)).toBe('');
+    });
     it('rejects turret def projectile that is unknown', () => {
       const j = v2Json();
       j.turret.projectile = 'nope';
