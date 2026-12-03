@@ -177,12 +177,13 @@ export class VersusScene extends Phaser.Scene {
     for (const f of w.fighters) {
       const [sx, sy] = this.project(f.x, f.y, f.z);
       const [, gy] = this.project(f.x, 0, f.z);
-      this.shadows.fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
-      const view = this.views[f.id]!;
       const look = statusVisual(f.statuses, w.tick);
+      this.shadows.fillStyle(0x000000, 0.35 * look.alpha).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
+      this.shadows.fillStyle(0x000000, 0.35);
+      const view = this.views[f.id]!;
       view.setLook(look.tint, look.alpha);
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, f.z);
-      this.statusViews[f.id]!.draw(f, w.tick, sx, gy);
+      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha);
     }
     for (const c of w.items) {
       const [sx, sy] = this.project(c.x, c.y, c.z);

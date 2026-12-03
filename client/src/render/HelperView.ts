@@ -59,8 +59,12 @@ export class HelperViews {
   private drawGhost(w: World, h: Extract<Helper, { kind: 'afterimage' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
     const owner = w.fighters[h.ownerId];
     const e = afterimageEntry(h.tape, h.age);
-    if (!owner || !e) return;
     let v = this.ghosts.get(h.id);
+    if (!owner || !e) {
+      // nothing to replay: never leave a frozen ghost on screen
+      if (v) { v.destroy(); this.ghosts.delete(h.id); }
+      return;
+    }
     if (!v) {
       v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon);
       v.setLook(null, AFTERIMAGE_ALPHA);

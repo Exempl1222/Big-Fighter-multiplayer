@@ -13,9 +13,9 @@ export class StatusView {
   }
 
   /** `sx, sy` is the fighter's feet on screen. */
-  draw(f: Fighter, tick: number, sx: number, sy: number): void {
+  draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1): void {
     const v = statusVisual(f.statuses, tick);
-    const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5);
+    const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5).setAlpha(alpha);
     const h = BODY_H * f.def.rigScale;
     const w = 44 * f.def.rigScale;
     if (v.bubble) {
