@@ -1,9 +1,16 @@
 import { DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, Z_HIT_RANGE } from './constants';
 import { currentFrame, isInvulnerable, setState } from './fighter';
 import type { Hitbox } from './schema';
-import type { Fighter, World } from './world';
+import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
+import type { Fighter, Item, World } from './world';
 
-interface Hit { attacker: Fighter; target: Fighter; hb: Hitbox; defended: boolean }
+interface Hit {
+  attackerId: number; target: Fighter;
+  damage: number; /** signed x knockback before weight */ kbx: number; kby: number; fall: number; hitstun: number;
+  defended: boolean;
+  /** Fighter hits remember their victim so a move hits each target once; crate hits have no such memory. */
+  source: Fighter | null;
+}
 
 /** Strict overlap: boxes that merely touch do not hit. */
 const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
@@ -16,50 +23,87 @@ function hitboxHits(a: Fighter, hb: Hitbox, t: Fighter): boolean {
     && Math.abs(a.z - t.z) <= Z_HIT_RANGE;
 }
 
-/** Detect every hit first, then apply them in (attacker id, target id) order so fighter array order never matters. */
-export function resolveHits(w: World): void {
-  const hits: Hit[] = [];
+function crateHits(c: Item, t: Fighter): boolean {
+  const hurt = t.def.stats.hurtbox;
+  return overlaps(c.x - CRATE_SIZE / 2, c.x + CRATE_SIZE / 2, t.x - hurt.w / 2, t.x + hurt.w / 2)
+    && overlaps(c.y, c.y + CRATE_SIZE, t.y, t.y + hurt.h)
+    && Math.abs(c.z - t.z) <= Z_HIT_RANGE;
+}
+
+/** Snapshot defend state at collection time so earlier hits this tick cannot change the outcome of later ones. */
+const isDefending = (t: Fighter, attackerX: number): boolean => {
+  const dir = Math.sign(attackerX - t.x);
+  return t.state === 'defend' && (dir === 0 || t.facing === dir);
+};
+
+function collectFighterHits(w: World, hits: Hit[]): void {
   for (const a of w.fighters) {
     const hb = a.state === 'move' ? currentFrame(a)?.hitbox : undefined;
     if (!hb) continue;
     for (const t of w.fighters) {
       if (t === a || t.team === a.team || isInvulnerable(t) || a.hitTargets.includes(t.id)) continue;
       if (!hitboxHits(a, hb, t)) continue;
-      // Snapshot defend state now so earlier hits this tick cannot change the outcome of later ones.
-      const dir = Math.sign(a.x - t.x);
-      hits.push({ attacker: a, target: t, hb, defended: t.state === 'defend' && (dir === 0 || t.facing === dir) });
+      hits.push({
+        attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
+        fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x), source: a,
+      });
     }
   }
-  hits.sort((p, q) => p.attacker.id - q.attacker.id || p.target.id - q.target.id);
+}
+
+/** A thrown crate hits the first (lowest id) opposing fighter it overlaps, then settles; it also settles on landing. */
+function collectCrateHits(w: World, hits: Hit[]): void {
+  for (const c of w.items) {
+    if (c.thrownBy === null) continue;
+    const thrower = w.fighters[c.thrownBy];
+    const t = w.fighters.find((f) => f.team !== thrower?.team && !isInvulnerable(f) && crateHits(c, f));
+    if (t) {
+      hits.push({
+        attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
+        kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), source: null,
+      });
+    }
+    if (t || c.y <= 0) settleCrate(c);
+  }
+}
+
+/** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
+export function resolveHits(w: World): void {
+  const hits: Hit[] = [];
+  collectFighterHits(w, hits);
+  collectCrateHits(w, hits);
+  hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id);
 
   let anyKo = false;
-  for (const { attacker: a, target: t, hb, defended } of hits) {
+  for (const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } of hits) {
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
-    a.hitTargets.push(t.id);
-    const kbx = (hb.knockback[0] * a.facing) / t.def.stats.weight;
-    const damage = defended ? Math.round(hb.damage * DEFEND_DAMAGE_MULT) : hb.damage;
+    source?.hitTargets.push(t.id);
+    const kbx = rawKbx / t.def.stats.weight;
+    const damage = defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage;
     t.hp -= damage;
-    w.events.push({ type: 'hit', attacker: a.id, target: t.id, damage, defended });
+    w.events.push({ type: 'hit', attacker: attackerId, target: t.id, damage, defended });
 
     if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
     } else {
-      t.fall += hb.fall;
+      dropItem(w, t);
+      t.fall += fall;
       t.moveId = null; t.chainQueued = false;
       t.vx = kbx;
       t.vz = 0;
       if (t.fall >= FALL_KNOCKDOWN || t.y > 0) {
         t.fall = 0;
-        t.vy = Math.max(hb.knockback[1] / t.def.stats.weight, 4);
+        t.vy = Math.max(kby / t.def.stats.weight, 4);
         setState(t, 'fall');
       } else {
-        t.stun = hb.hitstun;
+        t.stun = hitstun;
         setState(t, 'hurt');
       }
       t.stateTick = 0;
     }
 
     if (t.hp <= 0) {
+      dropItem(w, t);
       t.state = 'ko'; t.stateTick = 0; t.moveId = null;
       t.vx = 0; t.vy = 0; t.vz = 0; t.y = 0;
       w.events.push({ type: 'ko', id: t.id });

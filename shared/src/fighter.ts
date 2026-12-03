@@ -1,6 +1,7 @@
 import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
+import { nearbyPickable, pickUp } from './items';
 import type { Fighter, StateId, World } from './world';
 
 export function setState(f: Fighter, s: StateId): void {
@@ -21,19 +22,19 @@ export function isInvulnerable(f: Fighter): boolean {
 }
 
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
-export function updateFighter(_w: World, f: Fighter): void {
+export function updateFighter(w: World, f: Fighter): void {
   if (f.state === 'ko') return; // frozen
   f.fall = Math.max(0, f.fall - FALL_DECAY_PER_TICK);
   const prev = f.state;
   switch (f.state) {
     case 'idle': case 'walk': case 'run': case 'defend':
-      groundLocomotion(f);
+      groundLocomotion(w, f);
       break;
     case 'jump':
       jumping(f);
       break;
     case 'move': case 'getUp':
-      updateMove(f);
+      updateMove(w, f);
       break;
     case 'hurt':
       hurt(f);
@@ -67,7 +68,7 @@ function airStep(f: Fighter): boolean {
   return false;
 }
 
-function groundLocomotion(f: Fighter): void {
+function groundLocomotion(w: World, f: Fighter): void {
   const { input, def } = f;
   const s = def.stats;
   const left = input.held(Button.Left), right = input.held(Button.Right);
@@ -105,7 +106,14 @@ function groundLocomotion(f: Fighter): void {
   }
 
   if (input.pressed(Button.Attack)) {
-    startMove(f, f.state === 'run' ? 'runAttack' : 'attack1');
+    // Holding a crate: attack throws it. Otherwise a crate in reach is picked up in place of attack1.
+    let moveId = f.state === 'run' ? 'runAttack' : 'attack1';
+    if (f.heldItemId !== null) moveId = 'throw';
+    else {
+      const crate = nearbyPickable(w, f);
+      if (crate) { pickUp(f, crate); moveId = 'pick'; }
+    }
+    startMove(f, moveId);
     applyFrame(f);
     return;
   }
@@ -166,9 +174,9 @@ function startMove(f: Fighter, moveId: string, state: StateId = 'move'): void {
   f.vx = 0; f.vz = 0;
 }
 
-function updateMove(f: Fighter): void {
+function updateMove(w: World, f: Fighter): void {
   const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
-  if (!move) { endMove(f, null); return; }
+  if (!move) { endMove(w, f, null); return; }
   if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
   f.frameTick++;
   if (f.frameTick >= move.frames[f.frameIndex]!.ticks) {
@@ -176,7 +184,7 @@ function updateMove(f: Fighter): void {
     f.frameIndex++;
     if (f.frameIndex >= move.frames.length) {
       if (move.loop) f.frameIndex = 0;
-      else { endMove(f, move); return; }
+      else { endMove(w, f, move); return; }
     }
   }
   applyFrame(f);
@@ -198,7 +206,7 @@ function applyFrame(f: Fighter): void {
   }
 }
 
-function endMove(f: Fighter, move: MoveDef | null): void {
+function endMove(w: World, f: Fighter, move: MoveDef | null): void {
   const target = (f.chainQueued && move?.chain) || move?.next;
   f.moveId = null;
   if (target) {
@@ -208,6 +216,6 @@ function endMove(f: Fighter, move: MoveDef | null): void {
     setState(f, 'jump'); // airborne move ran out: keep falling
   } else {
     setState(f, 'idle');
-    groundLocomotion(f);
+    groundLocomotion(w, f);
   }
 }

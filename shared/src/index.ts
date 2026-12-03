@@ -6,3 +6,4 @@ export * from './loop';
 export * from './input';
 export * from './world';
 export * from './combat';
+export * from './items';

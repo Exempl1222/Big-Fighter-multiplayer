@@ -4,6 +4,7 @@ import { createRng, type Rng } from './rng';
 import type { CharacterDef, StageDef } from './schema';
 import { resolveHits } from './combat';
 import { updateFighter } from './fighter';
+import { updateItems } from './items';
 
 export type StateId =
   | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko';
@@ -62,7 +63,8 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   // Phase 2: per-fighter update
   for (const f of w.fighters) updateFighter(w, f);
 
-  // Phase 3: items (Task 9), combat
+  // Phase 3: items, then combat
+  updateItems(w);
   resolveHits(w);
 
   // Phase 4: clamp and bookkeeping
