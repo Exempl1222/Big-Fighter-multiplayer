@@ -1,0 +1,15 @@
+export const TICK_HZ = 30;
+export const TICK_MS = 1000 / 30;
+export const SNAPSHOT_HZ = 20;
+export const MAX_CATCHUP_STEPS = 5;
+export const GRAVITY = 1.2;
+export const Z_HIT_RANGE = 14;
+export const DOUBLE_TAP_TICKS = 8;
+export const COMMAND_WINDOW_TICKS = 12;
+export const FALL_KNOCKDOWN = 60;
+export const FALL_DECAY_PER_TICK = 1;
+export const LYING_TICKS = 30;
+export const DEFEND_DAMAGE_MULT = 0.1;
+export const DEFEND_KNOCKBACK_MULT = 0.3;
+export const MP_MAX = 300;
+export const MP_REGEN_PER_TICK = 0.5;

@@ -1,0 +1,20 @@
+{
+  "name": "big-fighter",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "client"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "build": "npm run build -w @bf/shared && npm run build -w @bf/client",
+    "dev": "npm run dev -w @bf/client"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

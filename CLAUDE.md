@@ -1,0 +1,59 @@
+# Big Fighter
+
+Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client` (Phaser 4), later `server` (Colyseus).
+
+## Rules for working in this repo
+
+- Run `npm test` before every commit (and `npm run build` when touching config or client).
+- Do not add dependencies to `shared/`. It has zero runtime dependencies.
+- Commits end with these attribution lines:
+
+```
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011hgw5wVC1MGfQyjmNc6g3p
+```
+
+## Global Constraints
+
+- All code TypeScript with `"strict": true`. Node 22.
+- `shared/src/**` must not import Phaser, DOM APIs, `Math.random`, `Date`, or `performance`. Randomness only via the seeded RNG (Task 6).
+- Sim tick rate `TICK_HZ = 30`. Units: pixels and ticks. `x` = horizontal, `z` = depth (0 = back, `stage.depth` = front), `y` = height above ground (≥ 0, up is positive).
+- Screen projection: `screenX = x - cameraX`, `screenY = stage.horizonY + z - y`.
+- Every asset under `assets/` is CC0 or self-made and listed in `assets/LICENSES.md`. No Little Fighter names, sprites, sounds, music or data files.
+- Character, rig and stage data live in `data/` as JSON and must pass the validator (Task 2) in a Vitest test.
+- Commits end with the session's attribution lines (see `CLAUDE.md`).
+
+## File Structure
+
+```
+package.json                 workspaces: shared, client, server; scripts test/build/dev/smoke
+tsconfig.base.json           strict, ES2022, moduleResolution bundler
+CLAUDE.md                    conventions for any model working in the repo
+assets/LICENSES.md           asset licence log
+data/rigs/humanoid.json      shared cutout rig: parts + named poses
+data/characters/kael.json    Kael frame data
+data/characters/brakka.json  Brakka frame data
+data/stages/training-yard.json
+shared/src/constants.ts      tick rate, physics constants
+shared/src/schema.ts         data types + validateRig / validateCharacter / validateStage
+shared/src/rig.ts            pose interpolation + forward kinematics
+shared/src/rng.ts            seeded RNG
+shared/src/loop.ts           FixedStepper
+shared/src/input.ts          Button bits, InputBuffer, command detection
+shared/src/world.ts          World/Fighter/Item types, createWorld, addFighter, step
+shared/src/fighter.ts        per-fighter state machine (locomotion, moves, specials, MP)
+shared/src/combat.ts         hit detection + damage/knockback/defend/fall resolution
+shared/src/items.ts          crate pickup, throw, flight, landing
+shared/src/index.ts          barrel export
+shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters
+client/index.html, client/src/main.ts       Phaser boot
+client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
+client/src/scenes/VersusScene.ts            local 2-player match
+client/src/render/RigView.ts                draws a solved rig (shapes or sprites)
+client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
+client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
+client/src/hud.ts                           HP/MP bars, KO banner
+client/test/mapping.test.ts
+spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by game code)
+tools/smoke.mjs              Playwright smoke test of the versus scene
+```

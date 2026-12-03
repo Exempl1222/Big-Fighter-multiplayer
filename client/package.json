@@ -1,0 +1,15 @@
+{
+  "name": "@bf/client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@bf/shared": "*",
+    "phaser": "^4.2.1"
+  }
+}
