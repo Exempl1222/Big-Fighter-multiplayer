@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Button, MP_MAX, addFighter, applyStatus, createWorld, spawnProjectiles, step, type CharacterDef, type Fighter, type ProjectileDef, type World,
+  Button, GRAVITY, MP_MAX, addFighter, applyStatus, createWorld, spawnProjectiles, step, type CharacterDef, type Fighter, type ProjectileDef, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
 
@@ -88,6 +88,22 @@ describe('projectiles', () => {
     expect(w.projectiles).toHaveLength(1);
     for (let i = 0; i < 70; i++) tick(w);
     expect(w.projectiles).toHaveLength(0); // ttl 100
+  });
+
+  it('a gravity projectile still hits on its landing tick, then is removed', () => {
+    const boulder: ProjectileDef = { w: 20, h: 20, speed: 4, vy: 8, gravity: true, ttl: 200, element: 'earth', hit: HIT, spawn: { x: 0, y: 30 } };
+    // where is the boulder on the tick it reaches the ground? (same arithmetic as updateProjectiles)
+    const a0 = setup({ boulder }).a;
+    let x = a0.x, y = 30, vy = 8, last = x;
+    do { last = x; x += 4; y += vy; vy -= GRAVITY; } while (y > 0);
+    // target placed so the boulder only overlaps it once it has landed (one tick earlier it is 4 px further out)
+    const reach = 20 / 2 + 36 / 2;
+    const { w, a, b } = setup({ boulder }, x + reach - 1);
+    expect(last + reach).toBeLessThan(x + reach - 1 + 4);
+    fire(w, a, { projectile: 'boulder' });
+    for (let i = 0; i < 60 && w.projectiles.length; i++) tick(w);
+    expect(b.hp).toBe(500 - 40);
+    expect(w.projectiles).toHaveLength(0);
   });
 
   it('gravity projectile arcs and is removed on landing', () => {

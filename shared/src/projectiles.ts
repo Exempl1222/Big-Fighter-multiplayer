@@ -111,13 +111,12 @@ export function updateProjectiles(w: World): void {
     if (p.def.homing) steer(w, p);
     p.x += p.vx; p.z += p.vz; p.y += p.vy;
     if (p.def.gravity) p.vy -= GRAVITY;
-    if (p.def.target && p.y <= 0) { p.y = 0; p.landed = true; }
+    if ((p.def.target || p.def.gravity) && p.y <= 0) { p.y = 0; p.landed = true; }
   }
   const walls = w.projectiles.filter((p) => p.armed && p.def.blocksProjectiles);
   w.projectiles = w.projectiles.filter((p) => {
     if (p.age >= p.def.ttl) return false;
     if (p.x < -OOB_X_MARGIN || p.x > w.stage.width + OOB_X_MARGIN || p.y < OOB_Y_MIN) return false;
-    if (p.def.gravity && p.y <= 0) return false;
     if (p.armed && !p.def.blocksProjectiles && walls.some((wl) => wl.team !== p.team && projectilesOverlap(wl, p))) return false;
     return true;
   });
