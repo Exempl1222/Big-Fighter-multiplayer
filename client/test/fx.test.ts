@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import type { SimEvent } from '@bf/shared';
+import { effectsFor, fxHash, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
+
+const ctx: FxContext = {
+  accentOf: (id) => (id === 0 ? 0x11aa33 : id === 1 ? 0xcc2244 : undefined),
+  position: (id) => ({ x: 100 + id * 50, y: 0, z: 40 }),
+};
+const hit = (o: Partial<Extract<SimEvent, { type: 'hit' }>> = {}): SimEvent => ({
+  type: 'hit', attacker: 0, target: 1, damage: 25, defended: false, x: 200, y: 30, z: 60, element: 'none', knockdown: false, ...o,
+});
+const kinds = (e: SimEvent) => effectsFor(e, ctx).map((f) => f.kind);
+
+describe('effectsFor', () => {
+  it('flashes the target for 2 frames on a clean hit', () => {
+    const fl = effectsFor(hit(), ctx).find((f) => f.kind === 'flash');
+    expect(fl).toEqual({ kind: 'flash', fighter: 1, frames: FLASH_FRAMES });
+    expect(FLASH_FRAMES).toBe(2);
+  });
+  it('defended hit yields no flash', () => {
+    expect(kinds(hit({ defended: true }))).not.toContain('flash');
+  });
+  it('knockdown hit yields a 4px / 150ms shake; plain hit does not', () => {
+    const sh = effectsFor(hit({ knockdown: true }), ctx).find((f) => f.kind === 'shake');
+    expect(sh).toEqual({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
+    expect([SHAKE_PX, SHAKE_MS]).toEqual([4, 150]);
+    expect(kinds(hit())).not.toContain('shake');
+  });
+  it('hit particles: 6-10, attacker accent colour, at the hit position', () => {
+    for (const damage of [1, 25, 50, 200]) for (const defended of [false, true]) {
+      const p = effectsFor(hit({ damage, defended }), ctx).find((f) => f.kind === 'particles')!;
+      expect(p.kind === 'particles' && p.count).toBeGreaterThanOrEqual(6);
+      expect(p.kind === 'particles' && p.count).toBeLessThanOrEqual(10);
+      expect(p).toMatchObject({ color: 0x11aa33, x: 200, y: 30, z: 60, style: 'spark' });
+    }
+  });
+  it('crate / unknown attacker uses the neutral colour', () => {
+    const p = effectsFor(hit({ attacker: 99 }), ctx).find((f) => f.kind === 'particles');
+    expect(p).toMatchObject({ color: NEUTRAL_COLOR });
+  });
+  it('is pure: same input, same output', () => {
+    expect(effectsFor(hit({ knockdown: true }), ctx)).toEqual(effectsFor(hit({ knockdown: true }), ctx));
+  });
+  it('status burn yields ember particles at the target', () => {
+    const fx = effectsFor({ type: 'status', id: 1, kind: 'burn' }, ctx);
+    expect(fx).toHaveLength(1);
+    expect(fx[0]).toMatchObject({ kind: 'particles', style: 'ember', x: 150, z: 40 });
+  });
+  it('slow and snare yield their own particle styles; other statuses none', () => {
+    expect(effectsFor({ type: 'status', id: 0, kind: 'slow' }, ctx)[0]).toMatchObject({ style: 'frost' });
+    expect(effectsFor({ type: 'status', id: 0, kind: 'snare' }, ctx)[0]).toMatchObject({ style: 'leaf' });
+    for (const kind of ['stun', 'invisible', 'shield'] as const) expect(effectsFor({ type: 'status', id: 0, kind }, ctx)).toEqual([]);
+  });
+  it('teleport yields a puff at the old and the new spot', () => {
+    const fx = effectsFor({ type: 'teleport', id: 1, fromX: 10, fromZ: 20 }, ctx);
+    expect(fx).toHaveLength(2);
+    expect(fx[0]).toMatchObject({ kind: 'particles', style: 'puff', x: 10, z: 20, y: 0 });
+    expect(fx[1]).toMatchObject({ kind: 'particles', style: 'puff', x: 150, z: 40 });
+  });
+  it('ko/win/draw yield nothing', () => {
+    expect(effectsFor({ type: 'ko', id: 0 }, ctx)).toEqual([]);
+    expect(effectsFor({ type: 'win', team: 0 }, ctx)).toEqual([]);
+    expect(effectsFor({ type: 'draw' }, ctx)).toEqual([]);
+  });
+});
+
+describe('fxHash', () => {
+  it('is deterministic and in [0,1)', () => {
+    expect(fxHash(7)).toBe(fxHash(7));
+    for (let i = 0; i < 100; i++) { const v = fxHash(i); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
+    expect(fxHash(1)).not.toBe(fxHash(2));
+  });
+});

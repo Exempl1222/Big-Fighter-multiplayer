@@ -15,10 +15,15 @@ import { ProjectileViews } from '../render/ProjectileView';
 import { HelperViews } from '../render/HelperView';
 import { StatusView } from '../render/StatusView';
 import { statusVisual } from '../render/visuals';
+import { effectsFor, fxHash, type Effect, type FxContext, type ParticleStyle } from '../fx';
 
 const SCREEN_W = 960;
 const SCREEN_H = 540;
 const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
+const PARTICLE_LIFE_MS = 420;
+
+interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number }
+
 const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
 
 declare global {
@@ -74,6 +79,10 @@ export class VersusScene extends Phaser.Scene {
   private statusViews: StatusView[] = [];
   private projViews: ProjectileViews | null = null;
   private helperViews: HelperViews | null = null;
+  private flash: number[] = [];
+  private particles: Particle[] = [];
+  private fxGfx!: Phaser.GameObjects.Graphics;
+  private fxSeq = 0;
   private hud!: Hud;
   private hudCam!: Phaser.Cameras.Scene2D.Camera;
   private worldObjs: Phaser.GameObjects.GameObject[] = [];
@@ -122,6 +131,9 @@ export class VersusScene extends Phaser.Scene {
     this.projViews?.destroy();
     this.helperViews?.destroy();
     this.hud?.destroy();
+    this.fxGfx?.destroy();
+    this.particles = [];
+    this.flash = [];
     this.world = createWorld(this.stage, 1);
     const fighters = [addFighter(this.world, this.chars[0], 0, 0), addFighter(this.world, this.chars[1], 1, 1)];
     this.views = fighters.map((f) => new RigView(this, this.rig, f.def.theme.tint, f.def.rigScale, f.id * 0.0001, f.def.weapon));
@@ -131,9 +143,10 @@ export class VersusScene extends Phaser.Scene {
     const hideFromHud = (o: Phaser.GameObjects.GameObject) => this.hudCam.ignore(o);
     this.projViews = new ProjectileViews(this, hideFromHud);
     this.helperViews = new HelperViews(this, this.rig, fighterPose, hideFromHud);
+    this.fxGfx = this.add.graphics().setDepth(100000);
     this.hud = new Hud(this, fighters);
     this.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([...this.worldObjs, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx)]);
+    this.hudCam.ignore([...this.worldObjs, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx]);
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   }
 
@@ -147,9 +160,55 @@ export class VersusScene extends Phaser.Scene {
       for (const e of this.world.events) {
         if (e.type === 'win') this.hud.showBanner(`${this.world.fighters.find((f) => f.team === e.team)!.def.name.toUpperCase()} WINS`);
         else if (e.type === 'draw') this.hud.showBanner('DRAW');
+        for (const fx of effectsFor(e, this.fxContext())) this.applyEffect(fx);
       }
     });
+    this.updateParticles(dt);
     this.render();
+  }
+
+  private fxContext(): FxContext {
+    const fs = this.world.fighters;
+    return { accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]! };
+  }
+
+  private applyEffect(fx: Effect): void {
+    if (fx.kind === 'flash') this.flash[fx.fighter] = fx.frames;
+    else if (fx.kind === 'shake') this.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
+    else {
+      for (let i = 0; i < fx.count; i++) {
+        const a = fxHash(this.fxSeq++) * Math.PI * 2;
+        const sp = 40 + fxHash(this.fxSeq++) * 120;
+        const up = fx.style === 'ember' || fx.style === 'leaf' ? -1 : 1;
+        this.particles.push({
+          style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
+          vx: Math.cos(a) * sp * (fx.style === 'ember' ? 0.3 : 1), vy: Math.abs(Math.sin(a)) * sp * 0.8 * up * (fx.style === 'puff' ? 0.4 : 1),
+        });
+      }
+    }
+  }
+
+  /** Particles live in world space (x, height y, depth z); y is height so +vy moves up. */
+  private updateParticles(dtMs: number): void {
+    const dt = Math.min(dtMs, 50) / 1000;
+    for (const p of this.particles) {
+      p.age += dt * 1000;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.style === 'spark') p.vy -= 260 * dt; // gravity
+    }
+    this.particles = this.particles.filter((p) => p.age < PARTICLE_LIFE_MS);
+  }
+
+  private drawParticles(): void {
+    const g = this.fxGfx.clear();
+    for (const p of this.particles) {
+      const k = 1 - p.age / PARTICLE_LIFE_MS;
+      const [sx, sy] = this.project(p.x, p.y, p.z);
+      g.fillStyle(p.color, k);
+      if (p.style === 'puff') g.fillCircle(sx, sy, 5 + (1 - k) * 8);
+      else if (p.style === 'spark') g.fillRect(sx - 2, sy - 2, 4, 4);
+      else g.fillCircle(sx, sy, 2 + k * 2);
+    }
   }
 
   private project(x: number, y: number, z: number): [number, number] {
@@ -181,7 +240,9 @@ export class VersusScene extends Phaser.Scene {
       this.shadows.fillStyle(0x000000, 0.35 * look.alpha).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
       this.shadows.fillStyle(0x000000, 0.35);
       const view = this.views[f.id]!;
-      view.setLook(look.tint, look.alpha);
+      const flashing = (this.flash[f.id] ?? 0) > 0;
+      if (flashing) this.flash[f.id]!--;
+      view.setLook(flashing ? 0xffffff : look.tint, look.alpha); // flash overrides the status tint for its frames only
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, f.z);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha);
     }
@@ -196,6 +257,7 @@ export class VersusScene extends Phaser.Scene {
     }
     this.helperViews!.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews!.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
+    this.drawParticles();
     this.hud.update();
   }
 }

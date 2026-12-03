@@ -1,0 +1,72 @@
+// Pure hit-feel mapping: sim event + context -> effect descriptors. No Phaser, no sim RNG.
+import type { SimEvent } from '@bf/shared';
+
+export const FLASH_FRAMES = 2;
+export const SHAKE_PX = 4;
+export const SHAKE_MS = 150;
+/** Colour for hits whose attacker is not a fighter (crates). */
+export const NEUTRAL_COLOR = 0xd9c7a0;
+
+export type ParticleStyle = 'spark' | 'ember' | 'frost' | 'leaf' | 'puff';
+
+export type Effect =
+  | { kind: 'flash'; fighter: number; frames: number }
+  | { kind: 'shake'; px: number; ms: number }
+  | { kind: 'particles'; style: ParticleStyle; x: number; y: number; z: number; count: number; color: number };
+
+export interface FxContext {
+  /** Theme accent of a fighter id; undefined when the id is not a fighter. */
+  accentOf(id: number): number | undefined;
+  /** Current world position of a fighter. */
+  position(id: number): { x: number; y: number; z: number };
+}
+
+const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>> = {
+  burn: { style: 'ember', color: 0xff8a2b },
+  slow: { style: 'frost', color: 0x6fa8ff },
+  snare: { style: 'leaf', color: 0x5fbf4a },
+};
+
+/** Particle count (6-10) from damage only, so it never depends on sim RNG. */
+function hitCount(damage: number, defended: boolean): number {
+  return defended ? 6 : Math.min(10, 6 + Math.floor(damage / 15));
+}
+
+export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
+  switch (e.type) {
+    case 'hit': {
+      const out: Effect[] = [];
+      if (!e.defended) out.push({ kind: 'flash', fighter: e.target, frames: FLASH_FRAMES });
+      if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
+      out.push({
+        kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z,
+        count: hitCount(e.damage, e.defended), color: ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR,
+      });
+      return out;
+    }
+    case 'status': {
+      const s = STATUS_FX[e.kind];
+      if (!s) return [];
+      const p = ctx.position(e.id);
+      return [{ kind: 'particles', style: s.style, x: p.x, y: p.y, z: p.z, count: 8, color: s.color }];
+    }
+    case 'teleport': {
+      const p = ctx.position(e.id);
+      return [
+        { kind: 'particles', style: 'puff', x: e.fromX, y: 0, z: e.fromZ, count: 8, color: 0xffffff },
+        { kind: 'particles', style: 'puff', x: p.x, y: p.y, z: p.z, count: 8, color: 0xffffff },
+      ];
+    }
+    default:
+      return [];
+  }
+}
+
+/** Small deterministic hash -> [0,1), for particle jitter (client side only). */
+export function fxHash(n: number): number {
+  let h = Math.imul(n | 0, 0x9e3779b1) ^ 0x85ebca6b;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
