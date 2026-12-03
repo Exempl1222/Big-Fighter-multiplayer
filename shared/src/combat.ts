@@ -87,7 +87,7 @@ function projectileHits(p: Projectile, t: Fighter): boolean {
 }
 
 /**
- * Projectiles hit opposing fighters in ascending (projectile id, fighter id) order. Non-stationary ones spend one
+ * Projectiles hit opposing fighters in ascending projectile id order, each against its nearest candidates first (R5). Non-stationary ones spend one
  * `hitsLeft` per distinct target and are removed at 0; stationary ones (ruling R1) are never consumed and re-hit a
  * target once `rehit` ticks have passed since its last hit.
  */
@@ -95,9 +95,14 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
   for (const p of w.projectiles) {
     const spec = p.def.hit;
     if (!spec || p.def.blocksProjectiles && spec.damage <= 0) continue;
-    for (const t of w.fighters) {
+    // R5: nearest first along the travel direction (stationary / vx 0: |dx| then |dz|); fighter id only breaks exact ties.
+    const forward = !p.def.stationary && p.vx !== 0 ? Math.sign(p.vx) : 0;
+    const key = (t: Fighter): [number, number] =>
+      forward !== 0 ? [(t.x - p.x) * forward, 0] : [Math.abs(t.x - p.x), Math.abs(t.z - p.z)];
+    const candidates = w.fighters.filter((t) => t.team !== p.team && !isInvulnerable(t) && projectileHits(p, t))
+      .sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || a.id - b.id);
+    for (const t of candidates) {
       if (p.hitsLeft <= 0) break;
-      if (t.team === p.team || isInvulnerable(t) || !projectileHits(p, t)) continue;
       const prior = p.hitTargets.find((h) => h.id === t.id);
       if (prior && (p.def.rehit === undefined || p.age - prior.at < p.def.rehit)) continue;
       if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });

@@ -153,6 +153,22 @@ describe('projectiles', () => {
     expect(w.projectiles).toHaveLength(0);
   });
 
+  it('a limited-pierce projectile hits the nearest enemy in front, even with a higher id (R5)', () => {
+    for (const dir of [1, -1] as const) {
+      const { w, a, b } = setup({ bolt }, 0); // b: id 1, placed behind the near one
+      const c = addFighter(w, testChar(), 1, 1); // id 2
+      a.x = 800; a.facing = dir;
+      // overlapping both at spawn: projectile at x = 800 + 30*dir, w 20 -> spans +-10; hurtbox w 36
+      b.x = 800 + dir * 30 + dir * 20; // farther along travel
+      c.x = 800 + dir * 30 + dir * 5;  // nearer, higher id
+      fire(w, a);
+      tick(w);
+      expect(c.hp).toBe(460);
+      expect(b.hp).toBe(500);
+      expect(w.projectiles).toHaveLength(0);
+    }
+  });
+
   it('uses the default spawn offset (30 forward, 40 up) when the def has none', () => {
     const noSpawn: ProjectileDef = { w: 20, h: 20, speed: 0, ttl: 5, element: 'none' };
     const { w, a } = setup({ bolt, noSpawn });
@@ -221,7 +237,7 @@ describe('projectiles', () => {
     expect(rev).toEqual(fwd);
   });
 
-  it('a pierce-1 projectile overlapping two enemies hits the lowest fighter id (tie broken by id, so order-dependent)', () => {
+  it('a pierce-1 projectile overlapping two enemies hits the lowest fighter id when exactly co-located (id is the final tie-break)', () => {
     const fwd = trade(false, 1), rev = trade(true, 1);
     // A's bolt hits only one of B/C: whichever was created first. B's and C's own bolts still hit A.
     expect(fwd.hp).toEqual({ A: 420, B: 460, C: 500 });
