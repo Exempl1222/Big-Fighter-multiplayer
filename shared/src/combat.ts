@@ -1,6 +1,9 @@
-import { DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, Z_HIT_RANGE } from './constants';
-import { currentFrame, isInvulnerable, setState } from './fighter';
-import type { Hitbox } from './schema';
+import {
+  DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
+} from './constants';
+import { currentFrame, enterStun, isInvulnerable, setState } from './fighter';
+import type { Hitbox, StatusApply } from './schema';
+import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import type { Fighter, Item, World } from './world';
 
@@ -10,7 +13,12 @@ interface Hit {
   defended: boolean;
   /** Fighter hits remember their victim so a move hits each target once; crate hits have no such memory. */
   source: Fighter | null;
+  status?: StatusApply; element: string;
+  /** impact point: target centre at collection time */ x: number; y: number; z: number;
+  sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
 }
+
+const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z: t.z });
 
 /** Strict overlap: boxes that merely touch do not hit. */
 const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
@@ -46,6 +54,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x), source: a,
+        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter',
       });
     }
   }
@@ -61,6 +70,7 @@ function collectCrateHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
         kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), source: null,
+        element: 'crate', ...impact(t), sourceKind: 'crate',
       });
     }
     if (t || c.y <= 0) settleCrate(c);
@@ -75,13 +85,21 @@ export function resolveHits(w: World): void {
   hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id);
 
   let anyKo = false;
-  for (const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } of hits) {
+  for (const h of hits) {
+    const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
     source?.hitTargets.push(t.id);
     const kbx = rawKbx / t.def.stats.weight;
-    const damage = defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage;
+    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
     t.hp -= damage;
-    w.events.push({ type: 'hit', attacker: attackerId, target: t.id, damage, defended });
+    const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
+    w.events.push({
+      type: 'hit', attacker: attackerId, target: t.id, damage, defended,
+      x: h.x, y: h.y, z: h.z, element: h.element, knockdown,
+    });
+    const stop = defended ? HITSTOP_DEFENDED : knockdown ? HITSTOP_KNOCKDOWN : HITSTOP_NORMAL;
+    t.hitstop = Math.max(t.hitstop, stop);
+    if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, stop);
 
     if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
@@ -91,7 +109,7 @@ export function resolveHits(w: World): void {
       t.moveId = null; t.chainQueued = false;
       t.vx = kbx;
       t.vz = 0;
-      if (t.fall >= FALL_KNOCKDOWN || t.y > 0) {
+      if (knockdown) {
         t.fall = 0;
         t.vy = Math.max(kby / t.def.stats.weight, 4);
         setState(t, 'fall');
@@ -100,6 +118,11 @@ export function resolveHits(w: World): void {
         setState(t, 'hurt');
       }
       t.stateTick = 0;
+      if (h.status) {
+        applyStatus(t, h.status);
+        w.events.push({ type: 'status', id: t.id, kind: h.status.kind });
+        if (h.status.kind === 'stun') enterStun(w, t);
+      }
     }
 
     if (t.hp <= 0) {

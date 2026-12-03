@@ -38,12 +38,16 @@ describe('combat', () => {
     expect(b.hp).toBe(470);
     expect(b.state).toBe('hurt');
     expect(b.vx).toBe(3);
-    expect(w.events).toContainEqual({ type: 'hit', attacker: 0, target: 1, damage: 30, defended: false });
+    expect(w.events).toContainEqual({
+      type: 'hit', attacker: 0, target: 1, damage: 30, defended: false,
+      x: 440, y: 44, z: 110, element: 'none', knockdown: false,
+    });
   });
 
   it('hurt target is pushed back, decaying, then recovers after hitstun', () => {
     const { w, b } = duel();
     tick(w, A); tick(w);
+    for (let i = 0; i < 3; i++) tick(w); // hit-stop freezes both fighters 3 ticks
     tick(w);
     expect(b.x).toBe(443);
     expect(b.vx).toBe(1.5);
@@ -118,7 +122,10 @@ describe('combat', () => {
     expect(b.state).toBe('defend');
     expect(b.fall).toBe(0);
     expect(b.x).toBeCloseTo(440.9, 5);
-    expect(w.events).toContainEqual({ type: 'hit', attacker: 0, target: 1, damage: 3, defended: true });
+    expect(w.events).toContainEqual({
+      type: 'hit', attacker: 0, target: 1, damage: 3, defended: true,
+      x: 440, y: 44, z: 110, element: 'none', knockdown: false,
+    });
   });
 
   it('defending with back turned takes full damage', () => {
@@ -138,8 +145,10 @@ describe('combat', () => {
     const { w, b } = duel(char);
     tick(w, A);
     expect(b.state).toBe('hurt'); expect(b.fall).toBe(25);
+    for (let i = 0; i < 3; i++) tick(w); // hit-stop freezes both fighters 3 ticks
     tick(w, 0); tick(w, A);
     expect(b.state).toBe('hurt'); expect(b.fall).toBe(48);
+    for (let i = 0; i < 3; i++) tick(w); // hit-stop freezes both fighters 3 ticks
     tick(w, 0); tick(w, A);
     expect(b.state).toBe('fall');
     expect(b.hp).toBe(470);
@@ -193,20 +202,20 @@ describe('combat', () => {
   it('attack chain goes attack1 -> attack2 when Attack pressed during attack1', () => {
     const char = charWith({ attack1: attack3f(HB, { chain: 'attack2' }), attack2: attack3f() });
     const queued = duel(char);
-    [A, 0, A, 0].forEach((i) => tick(queued.w, i));
+    [A, 0, 0, 0, 0, A, 0].forEach((i) => tick(queued.w, i));
     expect(queued.a.state).toBe('move');
     expect(queued.a.moveId).toBe('attack2');
     expect(queued.a.hitTargets).toEqual([]);
 
     const unqueued = duel(char);
-    [A, 0, 0, 0].forEach((i) => tick(unqueued.w, i));
+    [A, 0, 0, 0, 0, 0, 0].forEach((i) => tick(unqueued.w, i));
     expect(unqueued.a.state).toBe('idle');
   });
 
   it('move next link is followed when no chain was queued', () => {
     const char = charWith({ attack1: attack3f(HB, { next: 'attack2' }), attack2: attack3f() });
     const { w, a } = duel(char);
-    [A, 0, 0, 0].forEach((i) => tick(w, i));
+    [A, 0, 0, 0, 0, 0, 0].forEach((i) => tick(w, i)); // 3 of them are hit-stop
     expect(a.moveId).toBe('attack2');
   });
 
@@ -250,7 +259,9 @@ describe('combat', () => {
     const hb: Hitbox = { ...HB, knockback: [30, 0] };
     const { w, a, b } = duel(charWith({ attack1: attack3f(hb) }));
     a.x = 1575; b.x = 1595;
-    tick(w, A); tick(w); tick(w);
+    tick(w, A); tick(w);
+    for (let i = 0; i < 3; i++) tick(w); // hit-stop freezes both fighters 3 ticks
+    tick(w);
     expect(b.hp).toBe(470);
     expect(b.x).toBe(1600);
   });

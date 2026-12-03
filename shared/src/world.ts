@@ -1,10 +1,11 @@
 import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
 import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
-import type { CharacterDef, StageDef } from './schema';
+import type { CharacterDef, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
 import { updateFighter } from './fighter';
 import { updateItems } from './items';
+import { tickStatuses, type Status } from './status';
 
 export type StateId =
   | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko';
@@ -16,7 +17,13 @@ export interface Fighter {
   moveId: string | null; frameIndex: number; frameTick: number; chainQueued: boolean;
   /** true once this jump's single air attack has been used; reset on each new jump */ airAttackUsed: boolean;
   hitTargets: number[]; heldItemId: number | null; input: InputBuffer;
+  statuses: Status[];
+  /** ticks left frozen by hit-stop (the fighter skips its update) */ hitstop: number;
+  chargeTicks: number;
+  /** recent positions, filled in a later task */ history: HistoryEntry[];
 }
+
+export interface HistoryEntry { x: number; y: number; z: number; facing: 1 | -1 }
 
 export interface Item {
   id: number; kind: 'crate'; x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -24,7 +31,10 @@ export interface Item {
 }
 
 export type SimEvent =
-  | { type: 'hit'; attacker: number; target: number; damage: number; defended: boolean }
+  | { type: 'hit'; attacker: number; target: number; damage: number; defended: boolean;
+      x: number; y: number; z: number; element: string; knockdown: boolean }
+  | { type: 'status'; id: number; kind: StatusKind }
+  | { type: 'teleport'; id: number; fromX: number; fromZ: number }
   | { type: 'ko'; id: number } | { type: 'draw' } | { type: 'win'; team: number };
 
 export interface World {
@@ -51,26 +61,31 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
+    statuses: [], hitstop: 0, chargeTicks: 0, history: [],
   };
   w.fighters.push(f);
   return f;
 }
 
-/** Advance one tick. Phases: inputs, per-fighter update, (items, combat: later tasks), clamp/bookkeeping. */
+/**
+ * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
+ * (hitstop > 0: decrement and skip; else stun gate + updateFighter), [updateHelpers, updateProjectiles: later tasks],
+ * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), [record history: later task], tick++.
+ */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
   w.events = [];
 
-  // Phase 1: read inputs
   for (const f of w.fighters) f.input.push(inputs[f.id] ?? 0);
 
-  // Phase 2: per-fighter update
-  for (const f of w.fighters) updateFighter(w, f);
+  for (const f of w.fighters) {
+    if (f.hitstop > 0) { f.hitstop--; continue; }
+    updateFighter(w, f);
+  }
 
-  // Phase 3: items, then combat
   updateItems(w);
   resolveHits(w);
+  tickStatuses(w);
 
-  // Phase 4: clamp and bookkeeping
   for (const f of w.fighters) {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);

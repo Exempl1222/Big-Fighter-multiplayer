@@ -1,7 +1,8 @@
 import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
-import { nearbyPickable, pickUp } from './items';
+import { dropItem, nearbyPickable, pickUp } from './items';
+import { hasStatus, speedMult } from './status';
 import type { Fighter, StateId, World } from './world';
 
 export function setState(f: Fighter, s: StateId): void {
@@ -24,6 +25,7 @@ export function isInvulnerable(f: Fighter): boolean {
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
 export function updateFighter(w: World, f: Fighter): void {
   if (f.state === 'ko') return; // frozen
+  if (hasStatus(f, 'stun') && stunGate(w, f)) return;
   f.fall = Math.max(0, f.fall - FALL_DECAY_PER_TICK);
   const prev = f.state;
   switch (f.state) {
@@ -51,7 +53,32 @@ export function updateFighter(w: World, f: Fighter): void {
   if (f.state === prev) f.stateTick++;
 }
 
+/**
+ * Entering stun: cancel move/charge, drop the crate and go to `hurt` (airborne fighters fall instead).
+ * Fallen, lying and KO'd fighters are left alone. Returns true when the fighter is held in place this tick.
+ */
+export function enterStun(w: World, f: Fighter): boolean {
+  if (f.state === 'fall' || f.state === 'ko') return false;
+  if (f.state === 'lying') return true;
+  dropItem(w, f);
+  f.moveId = null; f.chainQueued = false; f.chargeTicks = 0;
+  if (f.y > 0 || f.vy > 0) { setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
+  if (f.state !== 'hurt') { setState(f, 'hurt'); f.vx = 0; f.vz = 0; }
+  f.stun = Math.max(f.stun, 1); // held in hurt until the status expires
+  return true;
+}
+
+/** Per-tick stun hold: true means skip the normal update. */
+function stunGate(w: World, f: Fighter): boolean {
+  if (!enterStun(w, f)) return false;
+  if (f.state === 'hurt') slide(f); // hit knockback keeps sliding while held
+  f.stateTick++;
+  return true;
+}
+
+/** Self movement; a snared fighter cannot move itself (knockback in fall/hurt is not self movement). */
 function moveXZ(f: Fighter): void {
+  if (f.state !== 'fall' && f.state !== 'hurt' && hasStatus(f, 'snare')) return;
   f.x += f.vx;
   f.z += f.vz;
 }
@@ -70,7 +97,9 @@ function airStep(f: Fighter): boolean {
 
 function groundLocomotion(w: World, f: Fighter): void {
   const { input, def } = f;
-  const s = def.stats;
+  const s = { ...def.stats };
+  const mult = speedMult(f);
+  s.walkX *= mult; s.walkZ *= mult; s.runX *= mult;
   const left = input.held(Button.Left), right = input.held(Button.Right);
   const up = input.held(Button.Up), down = input.held(Button.Down);
   const dx = (right ? 1 : 0) - (left ? 1 : 0);
@@ -160,9 +189,13 @@ function jumping(f: Fighter): void {
   if (airStep(f)) setState(f, 'idle');
 }
 
-function hurt(f: Fighter): void {
+function slide(f: Fighter): void {
   f.x += f.vx;
   f.vx = Math.abs(f.vx * 0.5) < 0.1 ? 0 : f.vx * 0.5;
+}
+
+function hurt(f: Fighter): void {
+  slide(f);
   f.stun--;
   if (f.stun <= 0) setState(f, 'idle');
 }
