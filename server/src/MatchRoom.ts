@@ -5,7 +5,7 @@ import {
   type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
 } from '@bf/shared';
 import { botInput, createBotMind, type BotMind } from './botAi';
-import { tickStats } from './tickstats';
+import { marks, tickStats } from './tickstats';
 
 export const RECONNECT_SECONDS = 30;
 const TICK_MS = 1000 / 30;
@@ -115,6 +115,7 @@ export class MatchRoom extends Room {
     const s = this.humanSeat(client);
     if (!s || !this.match || !this.start) return;
     s.connected = true;
+    marks.rejoinAt = Date.now();
     this.resync(client, s);
     this.sendLobby();
   }

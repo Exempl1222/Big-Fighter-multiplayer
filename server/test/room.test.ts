@@ -5,6 +5,7 @@ import { Button, createRng, createWorld, addFighter, step, validateStage, type L
 import { buildServer, type GameServer } from '../src/server';
 import { loadGameData } from '../src/data';
 import { botInput, createBotMind } from '../src/botAi';
+import { marks } from '../src/tickstats';
 
 const freePort = () => new Promise<number>((resolve, reject) => {
   const s = net.createServer();
@@ -132,8 +133,11 @@ describe('MatchRoom', () => {
     const token = b.room.reconnectionToken;
     await b.room.leave(false); // unconsented drop (the SDK's own auto-reconnect needs 5 s uptime, so reconnect by token)
     await until(() => a.last('lobby').seats[1].connected === false, 2000, 'seat marked disconnected');
+    const before = Date.now();
     const b2 = probe(await new Client(url).reconnect(token));
     clients.push(b2.room);
+    expect(marks.rejoinAt).not.toBeNull(); // netload reads this to time rejoin -> in sync
+    expect(marks.rejoinAt!).toBeGreaterThanOrEqual(before);
     await until(() => !!b2.last('start') && !!b2.last('snapshot'), 3000, 'resync');
     expect(b2.last('seat')).toEqual({ seat: 1 });
     expect(b2.last('start').seats).toHaveLength(2);

@@ -29,6 +29,7 @@ const DROP_AT = env('NETLOAD_DROP_AT', 20);
 const EXTRA_LAGS = process.env.NETLOAD_EXTRA_LAGS ? process.env.NETLOAD_EXTRA_LAGS.split(',').map(Number) : [50, 100];
 const IMG_DIR = path.join(root, 'docs/playtests/img');
 
+const MIN_COMPARED = 100;
 // thresholds (Phase 2 plan, Task 8)
 const T = { tickP95Ms: 10, downKBps: 10, reconnectMs: 1000, consoleErrors: 0 };
 
@@ -50,6 +51,13 @@ async function cleanup() {
   killAllSync();
 }
 process.on('exit', killAllSync);
+for (const ev of ['unhandledRejection', 'uncaughtException']) {
+  process.on(ev, (e) => {
+    console.log(`netload: FAIL ${ev}: ${e?.stack ?? e}`);
+    printTails();
+    cleanup().finally(() => process.exit(1));
+  });
+}
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup().finally(() => process.exit(130)); });
 
 function launch(cmd, args, opts = {}) {
@@ -76,14 +84,34 @@ async function waitPort(port, ms) {
   }
   throw new Error(`port ${port} did not open`);
 }
-function lines(child, onLine) {
-  let buf = '';
-  child.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
-  });
-  child.stderr.on('data', () => {});
+const TAIL = 50;
+const tails = new Map(); // label -> last TAIL output lines, printed on FAIL
+function lines(child, onLine, label = 'proc') {
+  const ring = [];
+  tails.set(label, ring);
+  const feed = (stream, isOut) => {
+    let buf = '';
+    stream.on('data', (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const l = buf.slice(0, i);
+        buf = buf.slice(i + 1);
+        ring.push(l.slice(0, 300));
+        if (ring.length > TAIL) ring.shift();
+        if (isOut) onLine(l);
+      }
+    });
+  };
+  feed(child.stdout, true);
+  feed(child.stderr, false);
+}
+function printTails() {
+  for (const [label, ring] of tails) {
+    if (!ring.length) continue;
+    console.log(`--- last ${ring.length} lines of ${label} ---`);
+    for (const l of ring) console.log(`  ${l}`);
+  }
 }
 
 // ---- stats helpers ------------------------------------------------------------------------------------------------
@@ -96,7 +124,7 @@ async function startServer() {
   const port = await freePort();
   const child = launch(process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port) } });
   let tick = null;
-  lines(child, (l) => { if (l.startsWith('TICKSTATS ')) tick = JSON.parse(l.slice(10)); });
+  lines(child, (l) => { if (l.startsWith('TICKSTATS ')) tick = JSON.parse(l.slice(10)); }, `server:${port}`);
   await waitPort(port, 30000);
   return {
     port, child,
@@ -110,14 +138,17 @@ async function startServer() {
 }
 
 // ---- per-client counting TCP proxy: wire bytes (after permessage-deflate), one listener per client ---------------------
-function countingProxy(serverPort) {
+function countingProxy(serverPort, delayMs = 0) {
   const p = { down: 0, up: 0, port: 0, socks: new Set() };
   const srv = net.createServer((c) => {
     const u = net.connect(serverPort, '127.0.0.1');
     p.socks.add(c); p.socks.add(u);
-    c.on('data', (d) => { p.up += d.length; });
-    u.on('data', (d) => { p.down += d.length; });
-    c.pipe(u); u.pipe(c);
+    // delayMs is added in each direction (TCP stays in order: equal delays, FIFO timers), so handshakes see it too
+    const fwd = (from, to, count) => {
+      from.on('data', (d) => { p[count] += d.length; setTimeout(() => { if (!to.destroyed) to.write(d); }, delayMs); });
+      from.on('end', () => setTimeout(() => to.end(), delayMs));
+    };
+    fwd(c, u, 'up'); fwd(u, c, 'down');
     const end = () => { c.destroy(); u.destroy(); p.socks.delete(c); p.socks.delete(u); };
     c.on('error', end); u.on('error', end); c.on('close', end); u.on('close', end);
   });
@@ -141,7 +172,7 @@ function spawnBot(port, args) {
     else if (l === 'STARTED') { bot.started = true; bot.gotStarted(); }
     else if (l.startsWith('REPORT ')) { bot.report = JSON.parse(l.slice(7)); bot.done(); }
     else if (l.startsWith('ERROR ')) { bot.error = l.slice(6); bot.done(); }
-  });
+  }, `bot:${bot.name}:${port}`);
   child.on('exit', () => { if (!bot.report && !bot.error) bot.error = 'exited without a report'; bot.done(); });
   return bot;
 }
@@ -152,8 +183,7 @@ const lagArgs = (lag) => ['--lag', String(lag), '--jitter', String(JITTER), '--l
 async function startPreview() {
   const port = await freePort();
   const child = launch(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: path.join(root, 'client') });
-  child.stdout.on('data', () => {});
-  child.stderr.on('data', () => {});
+  lines(child, () => {}, `vite:${port}`);
   await waitPort(port, 30000);
   return Object.assign(child, { port });
 }
@@ -224,13 +254,19 @@ async function scenario({ label, lag, seconds, withBrowser, dropAt, screenshots 
   const total = 8;
   const bots = [];
   const proxies = [];
-  const proxyFor = async () => { const p = await countingProxy(server.port); proxies.push(p); return p; };
+  const proxyFor = async (delayMs = 0) => { const p = await countingProxy(server.port, delayMs); proxies.push(p); return p; };
   let preview = null;
   try {
     const nBots = withBrowser ? 7 : 8;
     const dropIdx = dropAt !== undefined ? 3 : -1;
     const botProxy = [];
-    const mk = async (i, extra) => { const px = await proxyFor(); botProxy[i] = px; return spawnBot(px.port, ['--name', `Bot${i}`, '--seed', String(101 + i * 17), '--seconds', String(seconds), ...lagArgs(lag), ...extra]); };
+    // the dropped bot's one-way latency is applied by its proxy (so the reconnect handshake pays it too), not by the bot
+    const mk = async (i, extra) => {
+      const dropper = i === dropIdx;
+      const px = await proxyFor(dropper ? lag : 0);
+      botProxy[i] = px;
+      return spawnBot(px.port, ['--name', `Bot${i}`, '--seed', String(101 + i * 17), '--seconds', String(seconds), ...lagArgs(dropper ? 0 : lag), ...extra]);
+    };
     const host = await mk(0, ['--host', '--expect', String(total)]);
     bots.push(host);
     const code = await Promise.race([host.codeP, sleep(30000).then(() => { throw new Error('host bot produced no room code: ' + host.log.join(' | ')); })]);
@@ -270,6 +306,16 @@ async function scenario({ label, lag, seconds, withBrowser, dropAt, screenshots 
       let stopDrive = false;
       browserCtx.driving = drive(page, () => stopDrive).catch(() => {});
       browserCtx.stopDrive = () => { stopDrive = true; };
+      // sample needsSnapshot (an unrepaired checksum mismatch) through the whole run, not only at the end
+      const mm = { episodes: 0, maxMs: 0, since: null };
+      browserCtx.mm = mm;
+      browserCtx.sampler = samplerHandle = setInterval(() => {
+        page.evaluate(() => window.__bfOnline?.needsSnapshot === true).then((bad) => {
+          const now = Date.now();
+          if (bad && mm.since === null) { mm.since = now; mm.episodes++; }
+          if (mm.since !== null) { mm.maxMs = Math.max(mm.maxMs, now - mm.since); if (!bad) mm.since = null; }
+        }).catch(() => {});
+      }, 100);
       if (screenshots) {
         const plan = [[8, 'p2-match-early.png'], [Math.min(dropAt + 6, seconds - 10), 'p2-match-after-reconnect.png'], [Math.max(seconds - 5, 12), 'p2-match-late.png']];
         for (const [at, name] of plan) {
@@ -287,6 +333,7 @@ async function scenario({ label, lag, seconds, withBrowser, dropAt, screenshots 
     if (browserCtx) {
       const { page } = browserCtx;
       browserCtx.stopDrive();
+      clearInterval(browserCtx.sampler);
       browserFinal = await page.evaluate(() => {
         const o = window.__bfOnline;
         return { t: performance.now(), tick: o.world.tick, confirmedTick: o.confirmedTick, over: o.world.over, stats: { ...o.stats }, stalls: o.stalls, needsSnapshot: o.needsSnapshot, counters: { ...o.counters }, frames: window.__frames.slice() };
@@ -316,6 +363,7 @@ async function scenario({ label, lag, seconds, withBrowser, dropAt, screenshots 
         appDownPerSec: browserFinal.bytes.down / secs, appUpPerSec: browserFinal.bytes.up / secs,
         downPerSec: wire[wire.length - 1].down, upPerSec: wire[wire.length - 1].up,
         frame: { count: dts.length, meanMs: mean(dts), p95Ms: pct(dts, 0.95), maxMs: Math.max(0, ...dts), over50: dts.filter((d) => d > 50).length },
+        mismatchEpisodes: browserCtx.mm.episodes, mismatchMaxMs: browserCtx.mm.maxMs,
         consoleErrors: browserCtx.errors, shots: browserCtx.shots,
       });
     }
@@ -337,13 +385,19 @@ async function scenario({ label, lag, seconds, withBrowser, dropAt, screenshots 
     if (preview) killTree(preview);
   }
 }
-async function closeBrowser() { if (browser) { await browser.close().catch(() => {}); browser = null; } }
+let samplerHandle = null;
+async function closeBrowser() { clearInterval(samplerHandle); if (browser) { await browser.close().catch(() => {}); browser = null; } }
 
 async function shot(page, name) {
   mkdirSync(IMG_DIR, { recursive: true });
   const file = path.join(IMG_DIR, name);
   await page.screenshot({ path: file });
   return { name, bytes: statSync(file).size };
+}
+
+function reconnectTimes(c, tick) {
+  if (!c || c.syncedAtEpoch == null || c.dropAtEpoch == null) return null;
+  return { dropToSyncMs: c.syncedAtEpoch - c.dropAtEpoch, rejoinToSyncMs: tick?.rejoinAt != null ? c.syncedAtEpoch - tick.rejoinAt : null };
 }
 
 // ---- evaluation ---------------------------------------------------------------------------------------------------
@@ -355,14 +409,19 @@ function evaluate(main) {
   const short = main.clients.filter((c) => !c.error && (c.matchOver || c.matchSeconds < main.seconds - 1));
   add('match ran the full duration (not over early)', short.length === 0, short.length ? short.map((c) => `${c.name} over=${c.matchOver} ${f(c.matchSeconds)}s`).join('; ') : `${main.seconds}s`);
   const unrepaired = main.clients.filter((c) => c.needsSnapshot);
+  const slow = main.clients.filter((c) => (c.mismatchMaxMs ?? 0) > 3000);
   const mism = main.clients.reduce((a, c) => a + (c.stats?.mismatches ?? 0), 0);
-  add('unrepaired desyncs = 0', unrepaired.length === 0 && main.crossCheck.disagreeing.length === 0,
-    `needsSnapshot at end: ${unrepaired.length}; cross-client checksum disagreements: ${main.crossCheck.disagreeing.length}/${main.crossCheck.ticksCompared} ticks compared; detected+repaired mismatches: ${mism}`);
+  const episodes = main.clients.reduce((a, c) => a + (c.mismatchEpisodes ?? 0), 0);
+  add(`unrepaired desyncs = 0 (>= ${MIN_COMPARED} cross-client checksums compared)`,
+    unrepaired.length === 0 && slow.length === 0 && main.crossCheck.disagreeing.length === 0 && main.crossCheck.ticksCompared >= MIN_COMPARED,
+    `needsSnapshot at end: ${unrepaired.length}; mismatch episodes sampled (all 8 clients): ${episodes}, longest ${Math.max(0, ...main.clients.map((c) => c.mismatchMaxMs ?? 0))} ms (limit 3000); cross-client checksum disagreements: ${main.crossCheck.disagreeing.length}/${main.crossCheck.ticksCompared} ticks compared; server-checksum mismatches counted: ${mism}`);
   add(`server tick p95 < ${T.tickP95Ms} ms`, !!main.tickStats && main.tickStats.p95Ms < T.tickP95Ms, main.tickStats ? `p95 ${f(main.tickStats.p95Ms, 2)} ms, mean ${f(main.tickStats.meanMs, 2)}, max ${f(main.tickStats.maxMs, 2)} (${main.tickStats.count} ticks)` : 'no stats');
   const worstDown = Math.max(...main.clients.map((c) => c.downPerSec ?? 0)) / 1024;
   add(`down <= ${T.downKBps} KB/s per client`, worstDown <= T.downKBps, `worst ${f(worstDown, 2)} KB/s, mean ${f(mean(main.clients.map((c) => c.downPerSec ?? 0)) / 1024, 2)} KB/s`);
   const dropper = main.clients.find((c) => c.dropped);
-  add(`reconnect in sync < ${T.reconnectMs} ms`, !!dropper && dropper.reconnectSyncMs !== null && dropper.reconnectSyncMs < T.reconnectMs, dropper ? `${dropper.name}: ${dropper.reconnectSyncMs === null ? 'never synced' : f(dropper.reconnectSyncMs, 0) + ' ms'}` : 'no bot dropped');
+  const rt = reconnectTimes(dropper, main.tickStats);
+  add(`reconnect: server rejoin -> in sync < ${T.reconnectMs} ms (gate)`, !!rt && rt.rejoinToSyncMs !== null && rt.rejoinToSyncMs < T.reconnectMs,
+    rt ? `${dropper.name}: rejoin -> in sync ${f(rt.rejoinToSyncMs, 0)} ms; drop -> in sync (incl. ${main.lag} ms one-way handshake latency) ${f(rt.dropToSyncMs, 0)} ms (reported, not gated)` : 'no bot dropped or never synced');
   const br = main.clients.find((c) => c.kind === 'browser');
   add(`browser console errors = ${T.consoleErrors}`, !!br && br.consoleErrors.length === T.consoleErrors, br ? `${br.consoleErrors.length}${br.consoleErrors.length ? ': ' + br.consoleErrors.join(' | ').slice(0, 300) : ''}` : 'no browser');
   return checks;
@@ -403,7 +462,7 @@ async function main() {
     const ok = r.clients.filter((c) => !c.error);
     console.log(`  summary: stalls mean ${f(mean(ok.map((c) => c.stalls)))} max ${Math.max(...ok.map((c) => c.stalls))}; resim/s mean ${f(mean(ok.map((c) => c.resimPerSec)))} max ${f(Math.max(...ok.map((c) => c.resimPerSec)))}; mean depth ${f(mean(ok.map((c) => c.meanDepth)))}; down worst ${f(Math.max(...ok.map((c) => c.downPerSec)) / 1024, 2)} KB/s; server tick p95 ${f(r.tickStats?.p95Ms, 2)} ms; unrepaired ${ok.filter((c) => c.needsSnapshot).length}, cross-check disagreements ${r.crossCheck.disagreeing.length}`);
     if (ok.length !== 8) checks.push({ name: `extra ${lag} ms pass: all bots reported`, ok: false, detail: `${ok.length}/8` });
-    if (r.crossCheck.disagreeing.length || ok.some((c) => c.needsSnapshot)) checks.push({ name: `extra ${lag} ms pass: in sync`, ok: false, detail: 'desync' });
+    if (r.crossCheck.disagreeing.length || ok.some((c) => c.needsSnapshot || (c.mismatchMaxMs ?? 0) > 3000) || r.crossCheck.ticksCompared < 40) checks.push({ name: `extra ${lag} ms pass: in sync (>= 40 checksums compared)`, ok: false, detail: `disagree ${r.crossCheck.disagreeing.length}, compared ${r.crossCheck.ticksCompared}` });
   }
 
   console.log('\nCHECKS');
@@ -414,6 +473,7 @@ async function main() {
     writeFileSync(process.env.NETLOAD_JSON, JSON.stringify({ main: strip(out.main), extra: out.extra.map(strip), checks }, null, 1));
   }
   console.log(`\nnetload: ${ok ? 'PASS' : 'FAIL'}`);
+  if (!ok) printTails();
   return ok;
 }
 
@@ -423,6 +483,7 @@ try {
   ok = await main();
 } catch (e) {
   console.log(`netload: FAIL ${e.stack ?? e.message}`);
+  printTails();
 }
 clearTimeout(guard);
 await cleanup();

@@ -69,6 +69,12 @@ export interface BotReport {
   dropped: boolean;
   /** Drop -> synced: socket reconnected, resync snapshot adopted, and confirmedTick equal to the newest tick received. */
   reconnectSyncMs: number | null;
+  /** Date.now() at the drop and at in-sync (netload subtracts the server's rejoin time to get rejoin -> in sync). */
+  dropAtEpoch: number | null;
+  syncedAtEpoch: number | null;
+  /** needsSnapshot (a checksum mismatch not yet repaired by a snapshot) sampled every loop turn: episodes and the longest one. */
+  mismatchEpisodes: number;
+  mismatchMaxMs: number;
   /** [confirmedTick, checksumWorld(confirmedWorld)] at ticks this client landed on exactly. */
   checks: [number, number][];
 }
@@ -165,6 +171,11 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   let dropAt = 0;
   let dropped = false;
   let reconnectSyncMs: number | null = null;
+  let dropAtEpoch: number | null = null;
+  let syncedAtEpoch: number | null = null;
+  let mismatchEpisodes = 0;
+  let mismatchMaxMs = 0;
+  let mismatchSince: number | null = null;
   /** The server's post-reconnect `start` arrived (in-flight lagged ticks from before the drop must not count as synced). */
   let sawResync = false;
   const checks: [number, number][] = [];
@@ -215,6 +226,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     const rb = session.rb;
     if (sawResync && reconnectSyncMs === null && !session.isResyncing && msg.type === 'tick' && rb.confirmedTick === msg.payload.tick) {
       reconnectSyncMs = now - dropAt;
+      syncedAtEpoch = Date.now();
       log(`SYNCED ${Math.round(reconnectSyncMs)}`);
     }
     const c = rb.confirmedTick;
@@ -261,8 +273,15 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
       if (opts.dropAtSeconds !== undefined && !dropped && now - matchStartAt >= opts.dropAtSeconds * 1000) {
         dropped = true;
         dropAt = now;
+        dropAtEpoch = Date.now();
         log('DROPPED');
         room.connection.close(CLOSE_MAY_TRY_RECONNECT);
+      }
+      const bad = session!.rb.needsSnapshot;
+      if (bad && mismatchSince === null) { mismatchSince = now; mismatchEpisodes++; }
+      if (mismatchSince !== null) {
+        mismatchMaxMs = Math.max(mismatchMaxMs, now - mismatchSince);
+        if (!bad) mismatchSince = null;
       }
       if (!closed && connected && !session!.isResyncing) stepper.advance(dt, () => fixedStep(now));
       if (now - matchStartAt >= opts.seconds * 1000 || (closed && !dropped)) { clearInterval(loop); resolve(); }
@@ -281,7 +300,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     resimPerSec: s.counters.resimTicks / secs,
     meanDepth: s.counters.rebuilds > 0 ? s.counters.resimTicks / s.counters.rebuilds : 0,
     stalls, stepsRun, bytesDown, bytesUp, downPerSec: bytesDown / secs, upPerSec: bytesUp / secs,
-    maxStepGapMs, dropped, reconnectSyncMs, checks,
+    maxStepGapMs, dropped, reconnectSyncMs, dropAtEpoch, syncedAtEpoch, mismatchEpisodes, mismatchMaxMs, checks,
   };
   void room.leave(true).catch(() => {});
   return report;

@@ -21,3 +21,6 @@ export class TickStats {
 
 /** Process-wide instance written by MatchRoom.pump and printed by main.ts on SIGUSR2. */
 export const tickStats = new TickStats();
+
+/** Wall-clock marks (Date.now()) the netload tool reads: when the server last accepted a reconnection. */
+export const marks: { rejoinAt: number | null } = { rejoinAt: null };
