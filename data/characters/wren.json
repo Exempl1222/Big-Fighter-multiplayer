@@ -1,0 +1,431 @@
+{
+  "id": "wren",
+  "name": "Wren",
+  "rig": "humanoid",
+  "rigScale": 0.98,
+  "theme": {
+    "element": "forest",
+    "tint": 5212732,
+    "accent": 14206346
+  },
+  "stats": {
+    "hp": 450,
+    "walkX": 4.3,
+    "walkZ": 2.7,
+    "runX": 9.5,
+    "jumpVy": 13.5,
+    "weight": 0.95,
+    "hurtbox": {
+      "w": 34,
+      "h": 86
+    }
+  },
+  "weapon": {
+    "kind": "bow",
+    "length": 36
+  },
+  "projectiles": {
+    "arrow": {
+      "w": 24,
+      "h": 8,
+      "speed": 14,
+      "ttl": 50,
+      "element": "forest",
+      "hit": {
+        "damage": 30,
+        "knockback": [
+          3,
+          1
+        ],
+        "hitstun": 10,
+        "fall": 10
+      }
+    },
+    "chargedArrow": {
+      "w": 30,
+      "h": 10,
+      "speed": 12,
+      "ttl": 60,
+      "pierce": 3,
+      "chargeScale": {
+        "damage": [
+          30,
+          90
+        ],
+        "speed": [
+          12,
+          18
+        ]
+      },
+      "element": "forest",
+      "hit": {
+        "damage": 30,
+        "knockback": [
+          4,
+          2
+        ],
+        "hitstun": 12,
+        "fall": 20
+      }
+    },
+    "snareArrow": {
+      "w": 24,
+      "h": 8,
+      "speed": 13,
+      "ttl": 50,
+      "element": "forest",
+      "hit": {
+        "damage": 25,
+        "knockback": [
+          2,
+          1
+        ],
+        "hitstun": 10,
+        "fall": 5,
+        "status": {
+          "kind": "snare",
+          "ticks": 45
+        }
+      }
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 45,
+            "w": 65,
+            "h": 20,
+            "damage": 25,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 10,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2"
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "kickHit",
+          "hitbox": {
+            "x": 10,
+            "y": 10,
+            "w": 75,
+            "h": 25,
+            "damage": 30,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3"
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 70,
+            "h": 50,
+            "damage": 45,
+            "knockback": [
+              5,
+              7
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind",
+          "vx": 5
+        },
+        {
+          "ticks": 4,
+          "pose": "kickHit",
+          "vx": 5,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 75,
+            "h": 40,
+            "damage": 50,
+            "knockback": [
+              6,
+              6
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "kickHit",
+          "hitbox": {
+            "x": 5,
+            "y": 0,
+            "w": 75,
+            "h": 60,
+            "damage": 40,
+            "knockback": [
+              4,
+              4
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    },
+    "volley": {
+      "mpCost": 45,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "arrow",
+            "count": 3,
+            "vzSpread": 2
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "chargedShot": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "bowDraw",
+          "charge": {
+            "maxTicks": 30
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "chargedArrow"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "snareArrow": {
+      "mpCost": 50,
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "snareArrow"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "D>A": "volley",
+    "D^A": "chargedShot",
+    "DvA": "snareArrow"
+  }
+}
