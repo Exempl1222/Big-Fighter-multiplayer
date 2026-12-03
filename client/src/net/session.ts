@@ -44,6 +44,8 @@ export class MatchSession<R extends RollbackLike = RollbackLike> {
   private readonly kos = new KoAnnouncer();
   private ended = false;
   private resyncing = false;
+  /** Rebuilds of the predicted present from the confirmed state, and the ticks re-simulated by them (netload reads these). */
+  readonly counters = { rebuilds: 0, resimTicks: 0 };
 
   constructor(private readonly make: () => R) {
     this.rb = make();
@@ -81,6 +83,8 @@ export class MatchSession<R extends RollbackLike = RollbackLike> {
     this.rb.reconcile();
     const now = this.rb.world;
     if (now !== old) {
+      this.counters.rebuilds++;
+      this.counters.resimTicks += Math.max(0, now.tick - this.rb.confirmedTick);
       if (!skipSmoothing) {
         now.fighters.forEach((f, i) => {
           const b = before[i];

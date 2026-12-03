@@ -16,7 +16,8 @@ const STATS_WINDOW_MS = 1000;
 const TOAST_MS = 1500;
 
 declare global {
-  interface Window { __bfOnline?: { readonly world: World; readonly confirmedTick: number; readonly rtt: number; readonly rollbacks: number; readonly seat: number } }
+  interface Window { __bfOnline?: { readonly world: World; readonly confirmedTick: number; readonly rtt: number; readonly rollbacks: number; readonly seat: number;
+    readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } } }
 }
 
 const REGISTRY: CharacterRegistry = Object.fromEntries(ROSTER.map((c) => [c.id, c]));
@@ -64,6 +65,8 @@ export class OnlineVersusScene extends Phaser.Scene {
   private statsAt = 0;
   private statsRollbacks = 0;
   private rbPerSec = 0;
+  /** tickLocal calls that did not advance because the present was maxRollback ahead of confirmed (netload reads it). */
+  private stalls = 0;
   private off: (() => void)[] = [];
 
   constructor() {
@@ -88,7 +91,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.clock.anchor(performance.now());
     this.taps = new TapAccumulator();
     this.lost = false; this.resyncStart = null; this.toastUntil = 0;
-    this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0;
+    this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0; this.stalls = 0;
 
     const many = start.seats.length > 2;
     this.status = this.hudText(480, many ? 84 : 10, '', 13, 0.5, 0);
@@ -116,6 +119,10 @@ export class OnlineVersusScene extends Phaser.Scene {
         get rtt() { return scene.net.rtt; },
         get rollbacks() { return scene.rb.stats.rollbacks; },
         get seat() { return scene.net.seat ?? -1; },
+        get stats() { return scene.rb.stats; },
+        get stalls() { return scene.stalls; },
+        get needsSnapshot() { return scene.rb.needsSnapshot; },
+        get counters() { return scene.session.counters; },
       };
     }
   }
@@ -203,6 +210,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       const msg = this.rb.tickLocal(this.taps.frame(this.devices.read(0)));
       const advanced = this.rb.world.tick > before;
       this.taps.commit(advanced);
+      if (!advanced) this.stalls++;
       this.net.sendInput(msg);
       if (advanced) for (const f of this.session.predicted()) this.view.applyEventFx(f.event, f.world);
     }

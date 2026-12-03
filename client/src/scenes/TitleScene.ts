@@ -47,6 +47,10 @@ export class TitleScene extends Phaser.Scene {
     this.hintText = this.add.text(480, 515, '', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 1);
     onKeyDown(this, (e) => this.onKey(e));
     this.draw();
+    // test-only hook for tools/netload.mjs: `?debug=1&join=ABCD` joins that room without typing
+    const q = new URLSearchParams(location.search);
+    const joinCode = q.get('debug') === '1' ? q.get('join') : null;
+    if (joinCode && isValidCode(joinCode)) this.connect(() => NetClient.join(serverUrl(location.search), location.search, joinCode));
   }
 
   private onKey(e: KeyboardEvent): void {

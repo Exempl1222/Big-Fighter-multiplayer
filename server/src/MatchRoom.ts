@@ -5,6 +5,7 @@ import {
   type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
 } from '@bf/shared';
 import { botInput, createBotMind, type BotMind } from './botAi';
+import { tickStats } from './tickstats';
 
 export const RECONNECT_SECONDS = 30;
 const TICK_MS = 1000 / 30;
@@ -182,6 +183,7 @@ export class MatchRoom extends Room {
     this.lastTime = due > MAX_CATCHUP_TICKS ? now : this.lastTime + due * TICK_MS;
     due = Math.min(due, MAX_CATCHUP_TICKS);
     for (let i = 0; i < due; i++) {
+      const t0 = performance.now();
       const next = m.world.tick + 1;
       for (const s of this.seats) {
         if (s.bot && s.mind) m.receive(s.seat, { fromTick: next, frames: [botInput(m.world, s.seat, s.mind)] });
@@ -191,6 +193,7 @@ export class MatchRoom extends Room {
       this.broadcast('tick', out.inputs);
       if (out.checksum) this.broadcast('checksum', out.checksum);
       if (out.snapshot) this.broadcast('snapshot', out.snapshot);
+      tickStats.record(performance.now() - t0);
       if (m.world.over && this.overAt < 0) this.overAt = m.world.tick;
       if (this.overAt >= 0 && m.world.tick >= this.overAt + GRACE_TICKS_AFTER_OVER) {
         this.setSimulationInterval(undefined);

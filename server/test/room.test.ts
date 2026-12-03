@@ -80,6 +80,11 @@ describe('MatchRoom', () => {
     await until(() => a.last('lobby').seats[1].defId === 'brakka' && a.last('lobby').seats[1].team === 1, 2000, 'pick');
   });
 
+  it('negotiates permessage-deflate (an 8-seat snapshot is ~70 KB of JSON; uncompressed it is ~60 KB/s per client)', async () => {
+    const a = await host();
+    expect((a.room.connection.transport as unknown as { ws: { extensions: string } }).ws.extensions).toContain('permessage-deflate');
+  });
+
   it('9th client is rejected', async () => {
     const a = await host();
     for (let i = 0; i < 7; i++) await guest(a.room.roomId);

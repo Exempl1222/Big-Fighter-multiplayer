@@ -13,6 +13,7 @@
     "build": "npm run build -w @bf/shared && npm run build -w @bf/client && npm run build -w @bf/server",
     "dev": "npm run dev -w @bf/client",
     "smoke": "node tools/smoke.mjs",
+    "netload": "node tools/netload.mjs",
     "dev:server": "npm run dev:server -w @bf/server"
   },
   "devDependencies": {

@@ -63,4 +63,14 @@ describe('MatchSession', () => {
     s.process([tick(91)]);
     expect(s.smoother.offset('0').dx).toBe(150 - 160);
   });
+
+  it('counts rebuilds and re-simulated ticks (present rebuilt from the confirmed state), not plain steps', () => {
+    const rb = new FakeRb(world(20, [fw(0, 'idle'), fw(1, 'idle')]), world(8, [fw(0, 'idle'), fw(1, 'idle')]));
+    const s = new MatchSession(() => rb);
+    s.process([tick(9)]);
+    expect(s.counters).toEqual({ rebuilds: 0, resimTicks: 0 });
+    rb.next = world(21, [fw(0, 'idle'), fw(1, 'idle')]); // rebuilt: confirmed 8 -> present 21
+    s.process([tick(10)]);
+    expect(s.counters).toEqual({ rebuilds: 1, resimTicks: 13 });
+  });
 });
