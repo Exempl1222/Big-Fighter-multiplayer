@@ -574,6 +574,32 @@ describe('kits: extra effects', () => {
     expect(fired!.damageMult * char('wren').projectiles![char('wren').moves.chargedShot!.frames.find((f) => f.spawn)!.spawn!.projectile]!.hit!.damage).toBe(60);
   });
 
+  it('an interrupted Charged Shot loses its charge: a later tap fires the tap shot (30 dmg, speed 12)', () => {
+    const w = createWorld(stage, 1);
+    const wren = addFighter(w, char('wren'), 0, 0);
+    const kael = addFighter(w, char('kael'), 1, 1);
+    kael.x = wren.x + 40; kael.z = wren.z; kael.facing = -1;
+    const cf = frames('D^A');
+    for (let i = 0; i < 40; i++) {
+      step(w, { 0: i < 3 ? cf[i]! : A, 1: i === 8 ? A : 0 }); // hold Attack to build charge; Kael jabs mid-charge
+      if (wren.state === 'hurt' || wren.state === 'fall') break;
+    }
+    expect(['hurt', 'fall']).toContain(wren.state);
+    for (let i = 0; i < 80; i++) step(w, { 0: 0, 1: 0 }); // recover and stand up
+    kael.x = wren.x + 400;
+    expect(wren.state).toBe('idle');
+    w.projectiles.length = 0;
+    let fired: { vx: number; damageMult: number } | undefined;
+    for (let i = 0; i < 40 && !fired; i++) {
+      step(w, { 0: i < 3 ? cf[i]! : 0, 1: 0 });
+      const p = w.projectiles[0];
+      if (p) fired = { vx: p.vx, damageMult: p.damageMult };
+    }
+    const base = char('wren').projectiles![char('wren').moves.chargedShot!.frames.find((f) => f.spawn)!.spawn!.projectile]!.hit!.damage;
+    expect(fired!.vx).toBe(12);
+    expect(fired!.damageMult * base).toBe(30);
+  });
+
   it('Overclock halves the turret interval: a turret shoots twice as often while overclocked', () => {
     const bolts = (overclock: boolean) => {
       const w = createWorld(stage, 1);

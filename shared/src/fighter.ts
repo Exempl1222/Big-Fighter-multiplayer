@@ -211,6 +211,7 @@ export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): 
   f.frameIndex = 0;
   f.frameTick = 0;
   f.chainQueued = false;
+  f.chargeTicks = 0; // a new move never inherits an interrupted charge
   f.hitTargets = [];
   f.vx = 0; f.vz = 0;
 }
