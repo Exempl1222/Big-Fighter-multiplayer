@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MP_MAX, type Fighter } from '@bf/shared';
+import { hpFraction } from './hpbar';
 
 const BAR_W = 300;
 const HUD_DEPTH = 100000;
@@ -33,10 +34,10 @@ class Panel {
     return [this.g, this.name];
   }
 
-  draw(f: Fighter): void {
+  draw(f: Fighter, confirmedKo: boolean): void {
     const { g } = this;
     const { x, y, w, left, compact } = this.lay;
-    const hpFrac = Math.max(0, f.hp) / f.def.stats.hp;
+    const hpFrac = hpFraction(f.hp, f.def.stats.hp, confirmedKo);
     const mpFrac = Math.max(0, f.mp) / MP_MAX;
     const hpY = y + (compact ? 14 : 22), hpH = compact ? 10 : 18;
     const mpY = hpY + hpH + (compact ? 2 : 6), mpH = compact ? 4 : 8;
@@ -79,9 +80,14 @@ export class Hud {
     return [...this.panels.flatMap((p) => p.objects()), this.banner, this.hint];
   }
 
-  /** Redraw from the fighters of the current world (a rollback replaces them, so never hold references). */
-  update(fighters: readonly Fighter[]): void {
-    this.panels.forEach((p, i) => p.draw(fighters[i]!));
+  /** Redraw from the fighters of the current world (a rollback replaces them, so never hold references). `confirmed` is the
+   *  server-confirmed world when `fighters` are predicted: a bar only empties for a fighter KO'd there. Omit it when
+   *  `fighters` already are the authoritative state (local match). */
+  update(fighters: readonly Fighter[], confirmed: readonly Fighter[] = fighters): void {
+    this.panels.forEach((p, i) => {
+      const c = confirmed[i];
+      p.draw(fighters[i]!, !c || c.state === 'ko' || c.hp <= 0);
+    });
   }
 
   showBanner(text: string, hint?: string): void {

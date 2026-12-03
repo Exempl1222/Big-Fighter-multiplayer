@@ -8,7 +8,7 @@ import type { StageDef } from './schema';
 import { checksumWorld, restoreWorld, snapshotWorld, type CharacterRegistry } from './snapshot';
 import { step, type World } from './world';
 
-const DEFAULT_MAX_ROLLBACK = 15;
+const DEFAULT_MAX_ROLLBACK = 20;
 /** TickInputs / checksums further than this past confirmedTick are dropped (bounds memory; the next snapshot recovers). */
 const MAX_PENDING_TICKS = 300;
 /** Confirmed inputs and own checksums kept behind confirmedTick, so an older snapshot can be replayed forward. */

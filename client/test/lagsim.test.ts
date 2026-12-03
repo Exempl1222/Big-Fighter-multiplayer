@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { LagSim, parseLagParams } from '../src/net/lagsim';
+import { OrderedLag, parseLagParams, type LagParams } from '../src/net/lagsim';
 
 describe('parseLagParams', () => {
   it('returns null when absent', () => {
@@ -18,14 +18,15 @@ describe('parseLagParams', () => {
   });
 });
 
-describe('LagSim', () => {
+describe('OrderedLag', () => {
   afterEach(() => vi.useRealTimers());
+  const mk = (p: LagParams, rand: () => number, lossy = false) => new OrderedLag(p, rand, lossy, () => Date.now());
+  const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]!; };
 
-  it('with loss 0 delivers in order after the latency', () => {
+  it('delivers in order after the latency', () => {
     vi.useFakeTimers();
     const got: number[] = [];
-    const sim = new LagSim({ latencyMs: 100, jitterMs: 0, loss: 0 }, () => 0.5);
-    const send = sim.wrap<number>((m) => got.push(m));
+    const send = mk({ latencyMs: 100, jitterMs: 0, loss: 0 }, () => 0.5).wrap<number>((m) => got.push(m));
     send(1); vi.advanceTimersByTime(10); send(2); vi.advanceTimersByTime(10); send(3);
     vi.advanceTimersByTime(79);
     expect(got).toEqual([]);
@@ -35,11 +36,10 @@ describe('LagSim', () => {
     expect(got).toEqual([1, 2, 3]);
   });
 
-  it('with jitter, delivery falls within latency +- jitter', () => {
+  it('with jitter, delivery falls within latency +- jitter (lower bound)', () => {
     vi.useFakeTimers();
     const got: number[] = [];
-    const sim = new LagSim({ latencyMs: 100, jitterMs: 30, loss: 0 }, () => 0); // rand 0 -> -jitter
-    sim.wrap<number>((m) => got.push(m))(1);
+    mk({ latencyMs: 100, jitterMs: 30, loss: 0 }, () => 0).wrap<number>((m) => got.push(m))(1); // rand 0 -> -jitter
     vi.advanceTimersByTime(69); expect(got).toEqual([]);
     vi.advanceTimersByTime(2); expect(got).toEqual([1]);
   });
@@ -47,18 +47,40 @@ describe('LagSim', () => {
   it('upper jitter bound: rand ~1 delivers at latency + jitter', () => {
     vi.useFakeTimers();
     const got: number[] = [];
-    const sim = new LagSim({ latencyMs: 100, jitterMs: 30, loss: 0 }, () => 0.999999);
-    sim.wrap<number>((m) => got.push(m))(1);
+    mk({ latencyMs: 100, jitterMs: 30, loss: 0 }, () => 0.999999).wrap<number>((m) => got.push(m))(1);
     vi.advanceTimersByTime(125); expect(got).toEqual([]);
     vi.advanceTimersByTime(6); expect(got).toEqual([1]);
   });
 
-  it('drops a message when rand < loss', () => {
+  it('never reorders under jitter, across message types sharing one stream', () => {
+    vi.useFakeTimers();
+    const got: string[] = [];
+    // first message draws +jitter (130 ms), the next two draw -jitter (70 ms): without ordering they would overtake it
+    const lag = mk({ latencyMs: 100, jitterMs: 30, loss: 0 }, seq(1, 0, 0));
+    const tick = lag.wrap<string>((m) => got.push(`tick:${m}`));
+    const snapshot = lag.wrap<string>((m) => got.push(`snapshot:${m}`));
+    const start = lag.wrap<string>((m) => got.push(`start:${m}`));
+    snapshot('a'); tick('b'); start('c');
+    vi.advanceTimersByTime(129); expect(got).toEqual([]);
+    vi.advanceTimersByTime(5);
+    expect(got).toEqual(['snapshot:a', 'tick:b', 'start:c']);
+  });
+
+  it('downstream (not lossy) never drops, even at the maximum loss setting', () => {
     vi.useFakeTimers();
     const got: number[] = [];
-    const sim = new LagSim({ latencyMs: 10, jitterMs: 0, loss: 0.5 }, () => 0.1);
-    sim.wrap<number>((m) => got.push(m))(1);
+    const send = mk({ latencyMs: 10, jitterMs: 0, loss: 0.5 }, () => 0.1, false).wrap<number>((m) => got.push(m));
+    for (let i = 0; i < 20; i++) send(i);
     vi.advanceTimersByTime(100);
-    expect(got).toEqual([]);
+    expect(got).toHaveLength(20);
+  });
+
+  it('upstream (lossy) drops a message when rand < loss, and keeps the rest in order', () => {
+    vi.useFakeTimers();
+    const got: number[] = [];
+    const send = mk({ latencyMs: 10, jitterMs: 0, loss: 0.5 }, seq(0.1, 0.9, 0.5, 0.9, 0.5), true).wrap<number>((m) => got.push(m));
+    send(1); send(2); send(3);
+    vi.advanceTimersByTime(100);
+    expect(got).toEqual([2, 3]);
   });
 });

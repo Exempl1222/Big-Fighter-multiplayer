@@ -87,6 +87,28 @@ describe('ServerMatch', () => {
     }
   });
 
+  it('a silent seat repeats its last input for 30 late ticks, then goes neutral (still late), and resumes on a real input', () => {
+    const m = mk();
+    m.receive(0, { fromTick: 1, frames: [Button.Right] });
+    m.receive(1, { fromTick: 1, frames: Array(1).fill(Button.Left) });
+    m.step(); // tick 1: both real
+    for (let t = 2; t <= 31; t++) { // seat 1 late for ticks 2..31 = 30 late ticks, all repeating
+      const r = m.step();
+      expect(r.inputs.inputs[1]).toBe(Button.Left);
+      expect(r.inputs.lateSeats).toContain(1);
+    }
+    for (let t = 32; t <= 60; t++) { // the 31st consecutive late tick onwards: neutral, still listed late
+      const r = m.step();
+      expect(r.inputs.inputs[1]).toBe(0);
+      expect(r.inputs.lateSeats).toContain(1);
+    }
+    m.receive(1, { fromTick: 61, frames: [Button.Jump] });
+    const r = m.step();
+    expect(r.inputs.inputs[1]).toBe(Button.Jump);
+    expect(r.inputs.lateSeats).toEqual([0]);
+    expect(m.step().inputs.inputs[1]).toBe(Button.Jump); // late again: repeats again (counter restarted)
+  });
+
   it('a seat silent for 60 ticks resumes without error', () => {
     const m = mk();
     m.receive(0, { fromTick: 1, frames: [Button.Right] });

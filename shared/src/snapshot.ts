@@ -54,9 +54,8 @@ export function restoreWorld(s: WorldSnapshot, stage: StageDef, registry: Charac
   };
 }
 
-/** FNV-1a 32-bit over the UTF-16 code units of the snapshot JSON (all ASCII in practice). */
-export function checksumWorld(w: World): number {
-  const str = JSON.stringify(snapshotWorld(w));
+/** FNV-1a 32-bit over the UTF-16 code units of a string. */
+export function fnv1a(str: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
@@ -64,3 +63,26 @@ export function checksumWorld(w: World): number {
   }
   return h >>> 0;
 }
+
+/** FNV-1a over the snapshot JSON (all ASCII in practice). */
+export function checksumWorld(w: World): number {
+  return fnv1a(JSON.stringify(snapshotWorld(w)));
+}
+
+/** JSON with object keys sorted at every depth (array order is kept), so equal data hashes equal whatever the key order. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (typeof v === 'object' && v !== null) {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+/** Hash of the game data a match depends on (character registry + stage). Client and server must agree before a match. */
+export function dataVersion(registry: CharacterRegistry, stage: StageDef): number {
+  return fnv1a(canonical({ registry, stage }));
+}
+
+/** Shown to the player when client and server data differ (join/create is refused). */
+export const DATA_MISMATCH_MESSAGE = 'Client and server game data differ - reload the page / restart the server';

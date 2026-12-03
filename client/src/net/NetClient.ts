@@ -1,6 +1,7 @@
 import { Client, type Room } from '@colyseus/sdk';
 import type { ChecksumMsg, ClientInput, LobbyMsg, MatchStart, SnapshotMsg, TickInputs } from '@bf/shared';
-import { LagSim, parseLagParams } from './lagsim';
+import { clientDataVersion } from '../gameData';
+import { OrderedLag, parseLagParams } from './lagsim';
 
 export const DEFAULT_SERVER_URL = 'ws://localhost:2567';
 /** How long a dropped connection may keep trying to come back before the client gives up. */
@@ -11,6 +12,9 @@ const PING_EVERY_MS = 1000;
 export function serverUrl(search: string): string {
   return new URLSearchParams(search).get('server') || import.meta.env.VITE_SERVER_URL || DEFAULT_SERVER_URL;
 }
+
+/** Options for create/join: the data hash (the server refuses a mismatch) and the optional name. */
+const joinOptions = (name?: string) => ({ dataVersion: clientDataVersion(), ...(name ? { name } : {}) });
 
 export interface NetEvents {
   lobby: LobbyMsg; seat: { seat: number }; start: MatchStart;
@@ -39,7 +43,8 @@ export class NetClient {
 
   private readonly listeners = new Map<string, Set<Listener>>();
   private readonly backlog: { type: MatchType; payload: unknown }[] = [];
-  private readonly lag: LagSim | null;
+  /** `?lag=`: one ordered, lossless stream for everything the server sends; one lossy ordered stream for inputs. */
+  private readonly down: OrderedLag | null;
   private readonly extraRtt: number;
   private readonly pingTimer: ReturnType<typeof setInterval>;
   private readonly conn = new Set<() => void>();
@@ -47,32 +52,33 @@ export class NetClient {
 
   private constructor(readonly room: Room, search: string) {
     const lag = parseLagParams(search);
-    this.lag = lag ? new LagSim(lag, Math.random) : null;
+    this.down = lag ? new OrderedLag(lag, Math.random, false) : null;
     this.extraRtt = lag ? lag.latencyMs * 2 : 0;
-    this.sendInputWrapped = this.lag ? this.lag.wrap((m: ClientInput) => this.room.send('input', m)) : (m) => this.room.send('input', m);
+    this.sendInputWrapped = lag ? new OrderedLag(lag, Math.random, true).wrap((m: ClientInput) => this.room.send('input', m)) : (m) => this.room.send('input', m);
 
     room.reconnection.maxRetries = 40;
     room.reconnection.maxDelay = 2000;
     room.reconnection.minUptime = 0;
 
     for (const type of ['lobby', 'seat', 'start', 'tick', 'checksum', 'snapshot'] as const) {
-      const isMatch = (MATCH_TYPES as readonly string[]).includes(type);
       const deliver = (payload: unknown) => this.dispatch(type, payload);
-      const handler = isMatch && this.lag ? this.lag.wrap(deliver) : deliver;
-      room.onMessage(type, handler);
+      room.onMessage(type, this.down ? this.down.wrap(deliver) : deliver);
     }
     room.onDrop(() => { this.connected = false; this.emitConn(); });
     room.onReconnect(() => { this.connected = true; this.emitConn(); });
     room.onLeave(() => { this.connected = false; this.closed = true; this.emitConn(); });
-    this.pingTimer = setInterval(() => room.ping((ms) => { this.rtt = ms + this.extraRtt; }), PING_EVERY_MS);
+    // first measurement right away (the clock and the lead target need an rtt), then once a second
+    const ping = () => room.ping((ms) => { this.rtt = ms + this.extraRtt; });
+    ping();
+    this.pingTimer = setInterval(ping, PING_EVERY_MS);
   }
 
   static async host(url: string, search: string, name?: string): Promise<NetClient> {
-    return new NetClient(await new Client(url).create('match', name ? { name } : {}), search);
+    return new NetClient(await new Client(url).create('match', joinOptions(name)), search);
   }
 
   static async join(url: string, search: string, code: string, name?: string): Promise<NetClient> {
-    return new NetClient(await new Client(url).joinById(code, name ? { name } : {}), search);
+    return new NetClient(await new Client(url).joinById(code, joinOptions(name)), search);
   }
 
   get code(): string { return this.room.roomId; }

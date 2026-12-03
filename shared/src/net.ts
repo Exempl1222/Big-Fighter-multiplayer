@@ -44,6 +44,7 @@ export function makeRoomCode(rng: Rng): string {
   return s;
 }
 
-/** server -> clients on every lobby change. Seat 0 is the host. */
+/** server -> clients on every lobby change. `host` is the seat number of the host, always a human; only the host may add
+ *  bots and begin. It starts as the creator and passes to the first remaining human when the host leaves. */
 export interface LobbySeat { seat: number; name: string; defId: string; team: number; ready: boolean; connected: boolean; bot: boolean }
-export interface LobbyMsg { code: string; seats: LobbySeat[] }
+export interface LobbyMsg { code: string; host: number; seats: LobbySeat[] }

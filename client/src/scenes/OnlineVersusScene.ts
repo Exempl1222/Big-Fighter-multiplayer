@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import {
-  FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, validateStage, type CharacterRegistry, type ChecksumMsg, type MatchStart, type SnapshotMsg, type StageDef, type TickInputs, type World,
+  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
-import stageJson from '../../../data/stages/training-yard.json';
-import { RIG, ROSTER } from '../roster';
+import { REGISTRY, loadStage } from '../gameData';
+import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import { MatchView } from '../render/MatchView';
 import { MatchSession, type NetMsg } from '../net/session';
 import { ServerClock, TapAccumulator } from '../net/clock';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
+import { seatTags } from '../net/lobby';
 import { onKeyDown } from '../ui';
 
 const HUD_DEPTH = 100001;
@@ -20,19 +21,12 @@ declare global {
     readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } } }
 }
 
-const REGISTRY: CharacterRegistry = Object.fromEntries(ROSTER.map((c) => [c.id, c]));
-
-function loadStage(): StageDef {
-  const r = validateStage(stageJson);
-  if (!r.ok) throw new Error(`invalid stage: ${r.errors.join('; ')}`);
-  return r.value;
-}
-
 /** Same-character fighters get their accent colour as tint so they can be told apart (the local mirror-match rule). */
 export function seatTints(start: MatchStart): number[] {
   const seen = new Set<string>();
   return start.seats.map((s) => {
-    const def = REGISTRY[s.defId]!;
+    const def = REGISTRY[s.defId];
+    if (!def) throw new Error(DATA_MISMATCH_MESSAGE);
     const dup = seen.has(s.defId);
     seen.add(s.defId);
     return dup ? def.theme.accent : def.theme.tint;
@@ -67,6 +61,7 @@ export class OnlineVersusScene extends Phaser.Scene {
   private rbPerSec = 0;
   /** tickLocal calls that did not advance because the present was maxRollback ahead of confirmed (netload reads it). */
   private stalls = 0;
+  private tags: string[] = [];
   private off: (() => void)[] = [];
 
   constructor() {
@@ -81,8 +76,10 @@ export class OnlineVersusScene extends Phaser.Scene {
     const net = this.net;
     const start = net.started;
     if (!start || net.seat === null) { this.scene.start('title', { message: 'Match data missing' }); return; }
+    if (start.seats.some((s) => !REGISTRY[s.defId])) { this.net.leave(); this.scene.start('title', { message: DATA_MISMATCH_MESSAGE }); return; }
     this.stage = loadStage();
     const seat = net.seat;
+    this.tags = seatTags(seat, start.seats.length);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, REGISTRY));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
     this.devices = new Devices();
@@ -199,7 +196,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     }
     this.view.updateParticles(dt);
     this.session.smoother.tick();
-    this.view.render(this.rb.world, (id) => this.session.smoother.offset(String(id)));
+    this.view.render(this.rb.world, (id) => this.session.smoother.offset(String(id)), this.rb.confirmedWorld, this.tags);
     this.drawStatus(now);
   }
 

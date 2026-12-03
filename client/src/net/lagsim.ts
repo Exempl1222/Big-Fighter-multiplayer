@@ -14,16 +14,36 @@ export function parseLagParams(search: string): LagParams | null {
   };
 }
 
-/** Client-side lag injection for manual testing: wrap a delivery callback to delay (and maybe drop) each message by one-way
- *  latency +- jitter via setTimeout. Wrap both the send and receive callbacks to delay both directions. Not order-preserving under jitter. */
-export class LagSim {
-  constructor(private readonly opts: LagParams, private readonly rand: () => number) {}
+/**
+ * Lag injection for one direction of a connection, shaped like a WebSocket/TCP stream: every message wrapped by the same
+ * instance goes through ONE ordered stream (latency +- jitter, but never reordered: jitter shows up as head-of-line delay),
+ * so messages of different types keep their relative order (a tick cannot overtake the snapshot sent before it).
+ * Downstream (server -> client) streams are lossless; only the upstream stream (client -> server inputs, which carry
+ * redundant frames) is `lossy`, where a message is dropped when rand < loss.
+ */
+export class OrderedLag {
+  private readonly queue: { ready: boolean; run: () => void }[] = [];
+  private lastAt = 0;
+
+  constructor(
+    private readonly opts: LagParams, private readonly rand: () => number, private readonly lossy: boolean,
+    private readonly now: () => number = () => performance.now(),
+  ) {}
 
   wrap<T>(deliver: (m: T) => void): (m: T) => void {
     return (m: T) => {
-      if (this.rand() < this.opts.loss) return;
-      const delay = Math.max(0, this.opts.latencyMs + (this.rand() * 2 - 1) * this.opts.jitterMs);
-      setTimeout(() => deliver(m), delay);
+      if (this.lossy && this.rand() < this.opts.loss) return;
+      const now = this.now();
+      const at = Math.max(this.lastAt, now + Math.max(0, this.opts.latencyMs + (this.rand() * 2 - 1) * this.opts.jitterMs));
+      this.lastAt = at;
+      const item = { ready: false, run: () => deliver(m) };
+      this.queue.push(item);
+      // the queue (not timer resolution) decides delivery order
+      setTimeout(() => { item.ready = true; this.flush(); }, at - now);
     };
+  }
+
+  private flush(): void {
+    while (this.queue[0]?.ready) this.queue.shift()!.run();
   }
 }

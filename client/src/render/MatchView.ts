@@ -65,6 +65,7 @@ export class MatchView {
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
   private readonly fxGfx: Phaser.GameObjects.Graphics;
+  private tagTexts: Phaser.GameObjects.Text[] = [];
   private readonly backdrop: Phaser.GameObjects.Graphics;
   private flash: number[] = [];
   private particles: Particle[] = [];
@@ -101,6 +102,7 @@ export class MatchView {
     this.projViews.destroy();
     this.helperViews.destroy();
     this.hud.destroy();
+    for (const t of this.tagTexts) t.destroy();
     this.fxGfx.destroy();
     this.backdrop.destroy();
     this.shadows.destroy();
@@ -167,8 +169,22 @@ export class MatchView {
     cam.centerOn(cx, SCREEN_H / 2);
   }
 
-  /** Draw `w`. `offsetOf` (optional) shifts a fighter's drawn position, e.g. rollback smoothing. */
-  render(w: World, offsetOf?: (id: number) => Offset): void {
+  /** Small label above a fighter (online "YOU" / seat number). Created on first use; hidden when the tag is empty. */
+  private drawTag(f: Fighter, tag: string | undefined, sx: number, sy: number, z: number): void {
+    let t = this.tagTexts[f.id];
+    if (!tag) { t?.setVisible(false); return; }
+    if (!t) {
+      t = this.scene.add.text(0, 0, tag, { fontSize: '14px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 1);
+      this.hudCam.ignore(t);
+      this.tagTexts[f.id] = t;
+    }
+    t.setText(tag).setPosition(sx, sy).setDepth(z + 1000).setVisible(true);
+  }
+
+  /** Draw `w`. `offsetOf` (optional) shifts a fighter's drawn position, e.g. rollback smoothing. `confirmed` (online) is the
+   *  server-confirmed world: HP bars come from `w` but only empty for fighters KO'd in `confirmed`. `tags` (online) are
+   *  small labels floated above each fighter, indexed by fighter id. */
+  render(w: World, offsetOf?: (id: number) => Offset, confirmed?: World, tags?: readonly string[]): void {
     const off = (f: Fighter): Offset => offsetOf?.(f.id) ?? { dx: 0, dy: 0, dz: 0 };
     this.frameCamera(w.fighters.map((f) => f.x + off(f).dx));
 
@@ -187,6 +203,7 @@ export class MatchView {
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha); // flash overrides the status tint for its frames only
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha);
+      this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
     for (const c of w.items) {
       const [sx, sy] = this.project(c.x, c.y, c.z);
@@ -200,6 +217,6 @@ export class MatchView {
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
     this.drawParticles();
-    this.hud.update(w.fighters);
+    this.hud.update(w.fighters, confirmed?.fighters);
   }
 }

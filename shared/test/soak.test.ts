@@ -137,7 +137,7 @@ describe('4-client soak at 150 ms +- 30 ms, 2% loss', () => {
         const floor = res.checkEvery === 1 ? 1800 * 0.8 : (1800 * 0.8) / 10;
         expect(cl.compared, `seat ${cl.seat} compared checksums`).toBeGreaterThan(floor);
         expect(cl.bad, `seat ${cl.seat} checksum mismatches`).toBe(0);
-        expect(cl.c.stats.maxDepth).toBeLessThanOrEqual(15);
+        expect(cl.c.stats.maxDepth).toBeLessThanOrEqual(20);
         expect(cl.c.stats.mismatches).toBeLessThanOrEqual(2);
         expect(cl.c.confirmedTick).toBeGreaterThan(1700);
       }

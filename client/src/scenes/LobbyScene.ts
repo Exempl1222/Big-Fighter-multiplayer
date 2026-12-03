@@ -5,7 +5,7 @@ import { RigView } from '../render/RigView';
 import { ARCHETYPES, RIG, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
-import { canBegin, sortedSeats } from '../net/lobby';
+import { canBegin, isHost, sortedSeats } from '../net/lobby';
 import { onKeyDown, textButton } from '../ui';
 
 declare global {
@@ -138,7 +138,7 @@ export class LobbyScene extends Phaser.Scene {
 
   private begin(): void {
     const l = this.net.lobby;
-    if (l && canBegin(l.seats, this.net.seat)) this.net.send('begin');
+    if (l && canBegin(l.seats, this.net.seat, l.host)) this.net.send('begin');
   }
 
   private leave(): void {
@@ -181,17 +181,17 @@ export class LobbyScene extends Phaser.Scene {
       const mineRow = s.seat === this.net.seat;
       if (mineRow) g.fillStyle(0xffffff, 0.08).fillRect(LIST_X - 6, GRID_Y + 24 + i * ROW_H - ROW_H / 2, 340, ROW_H - 2);
       const def = ROSTER[Math.max(0, rosterIndex(s.defId))]!;
-      const tag = s.bot ? ' [bot]' : s.seat === 0 ? ' [host]' : '';
+      const tag = s.bot ? ' [bot]' : s.seat === l?.host ? ' [host]' : '';
       const state = s.bot || s.ready ? 'READY' : 'not ready';
       const link = s.connected ? '' : '  (disconnected)';
       row.setText(`${s.name}${mineRow ? ' (you)' : ''}${tag}\n${def.name} | team ${s.team + 1} | ${state}${link}`).setFontSize(12).setLineSpacing(0)
         .setColor(s.bot || s.ready ? '#9aff9a' : '#ffffff');
     });
     const me = this.me();
-    const host = this.net.seat === 0;
+    const host = !!l && isHost(this.net.seat, l.host);
     this.readyBtn.setText(me?.ready ? 'Unready (R)' : 'Ready (R)');
     this.botBtn.setVisible(host);
-    this.beginBtn.setVisible(host).setAlpha(l && canBegin(l.seats, this.net.seat) ? 1 : 0.35);
+    this.beginBtn.setVisible(host).setAlpha(l && canBegin(l.seats, this.net.seat, l.host) ? 1 : 0.35);
     this.infoText.setText(host ? 'Begin needs 2+ seats, everyone ready.' : 'Waiting for the host to begin.');
   }
 }

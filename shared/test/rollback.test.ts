@@ -157,6 +157,12 @@ describe('RollbackClient', () => {
     expect(c.world.tick).toBe(20);
   });
 
+  it('the default maxRollback is 20 ticks', () => {
+    const c = new RollbackClient(start, 0, stage, registry);
+    for (let i = 0; i < 30; i++) c.tickLocal(Button.Right);
+    expect(c.world.tick).toBe(20);
+  });
+
   it('stepsFor converges the lead to ceil(rtt/2) + 2 ticks within 2 s and lateSeats stops listing me', () => {
     const c = new RollbackClient(start, 0, stage, registry);
     expect(c.stepsFor(0, 0)).toBe(2); // target 2, at 0

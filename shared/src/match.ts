@@ -9,6 +9,9 @@ import { addFighter, createWorld, step, type World } from './world';
 const MAX_AHEAD_TICKS = 300;
 /** Frames beyond this per message are ignored. */
 const MAX_FRAMES = 64;
+/** A seat late for more than this many consecutive ticks (1 s) goes neutral until a real input arrives: a dropped socket,
+ *  half-open connection or backgrounded tab must not leave a fighter walking or defending forever. */
+export const SILENT_NEUTRAL_TICKS = 30;
 
 /** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
  *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
@@ -30,6 +33,7 @@ export class ServerMatch {
   private readonly seats: number;
   private readonly pending: Map<number, number>[];
   private readonly last: number[];
+  private readonly lateRun: number[];
 
   /** See createMatchWorld for seat/spawn rules. */
   constructor(start: MatchStart, stage: StageDef, registry: CharacterRegistry) {
@@ -37,6 +41,7 @@ export class ServerMatch {
     this.seats = this.world.fighters.length;
     this.pending = this.world.fighters.map(() => new Map());
     this.last = this.world.fighters.map(() => 0);
+    this.lateRun = this.world.fighters.map(() => 0);
   }
 
   receive(seat: number, msg: ClientInput): void {
@@ -61,7 +66,10 @@ export class ServerMatch {
     for (let i = 0; i < this.seats; i++) {
       const buf = this.pending[i];
       const got = buf.get(tick);
-      if (got === undefined) lateSeats.push(i); else this.last[i] = got;
+      if (got === undefined) {
+        lateSeats.push(i);
+        if (++this.lateRun[i] > SILENT_NEUTRAL_TICKS) this.last[i] = 0;
+      } else { this.last[i] = got; this.lateRun[i] = 0; }
       for (const t of buf.keys()) if (t <= tick) buf.delete(t);
       inputs.push(this.last[i]);
       frames[i] = this.last[i];

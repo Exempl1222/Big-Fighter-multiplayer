@@ -148,3 +148,18 @@ describe('snapshot', () => {
     }
   });
 });
+
+describe('dataVersion', () => {
+  it('is stable under key and registry order, and changes with the data', async () => {
+    const { dataVersion } = await import('../src');
+    const a = { kael: { id: 'kael', hp: 100, nested: { x: 1, y: 2 } }, brakka: { id: 'brakka', hp: 120, nested: { x: 3, y: 4 } } } as any;
+    const b = { brakka: { nested: { y: 4, x: 3 }, hp: 120, id: 'brakka' }, kael: { nested: { y: 2, x: 1 }, id: 'kael', hp: 100 } } as any;
+    const stage = { id: 's', width: 10, spawns: [{ x: 1, z: 2 }] } as any;
+    const stage2 = { spawns: [{ z: 2, x: 1 }], width: 10, id: 's' } as any;
+    expect(dataVersion(a, stage)).toBe(dataVersion(b, stage2));
+    expect(dataVersion(a, stage)).toBeGreaterThanOrEqual(0);
+    b.kael.hp = 101;
+    expect(dataVersion(a, stage)).not.toBe(dataVersion(b, stage));
+    expect(dataVersion(a, { ...stage, width: 11 })).not.toBe(dataVersion(a, stage));
+  });
+});
