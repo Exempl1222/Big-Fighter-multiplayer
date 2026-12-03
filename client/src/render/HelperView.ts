@@ -1,0 +1,84 @@
+import Phaser from 'phaser';
+import { nearestEnemy, type Fighter, type Helper, type Pose, type RigDef, type World } from '@bf/shared';
+import { RigView } from './RigView';
+import { afterimageEntry } from './visuals';
+
+type Project = (x: number, y: number, z: number) => [number, number];
+type PoseFn = (rig: RigDef, f: Fighter) => Pose;
+const AFTERIMAGE_ALPHA = 0.4;
+
+/** Per-helper views keyed by helper id: turrets are drawn shapes, afterimages are a ghost rig built from the tape. */
+export class HelperViews {
+  private readonly turrets = new Map<number, Phaser.GameObjects.Graphics>();
+  private readonly ghosts = new Map<number, RigView>();
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly rig: RigDef,
+    private readonly poseOf: PoseFn,
+    private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void,
+  ) {}
+
+  update(w: World, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    const live = new Set<number>();
+    for (const h of w.helpers) {
+      live.add(h.id);
+      if (h.kind === 'turret') this.drawTurret(w, h, project, shadows);
+      else this.drawGhost(w, h, project, shadows);
+    }
+    for (const [id, g] of this.turrets) if (!live.has(id)) { g.destroy(); this.turrets.delete(id); }
+    for (const [id, v] of this.ghosts) if (!live.has(id)) { v.destroy(); this.ghosts.delete(id); }
+  }
+
+  private drawTurret(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    let g = this.turrets.get(t.id);
+    if (!g) { g = this.scene.add.graphics(); this.turrets.set(t.id, g); this.onCreate(g); }
+    const [sx, sy] = project(t.x, 0, t.z);
+    shadows.fillEllipse(sx, sy, 44, 10);
+    const target = nearestEnemy(w, t);
+    const dx = target ? target.x - t.x : 1;
+    const dir = dx < 0 ? -1 : 1;
+    const dz = target ? (target.z - t.z) * 0.25 : 0;
+    const ang = Math.atan2(Math.max(-12, Math.min(12, dz)), 40) * dir;
+    const oc = t.overclockLeft > 0;
+    g.clear().setPosition(sx, sy).setDepth(t.z + 0.2);
+    // legs
+    g.lineStyle(3, 0x4a3d2a, 1);
+    g.lineBetween(-10, -14, -16, 0).lineBetween(10, -14, 16, 0).lineBetween(0, -14, 0, 0);
+    // box body
+    g.fillStyle(0x7a6a55, 1).fillRect(-14, -34, 28, 22);
+    g.lineStyle(2, 0x3d3223, 1).strokeRect(-14, -34, 28, 22);
+    g.fillStyle(oc ? 0xffd23a : 0x5e4a2a, 1).fillCircle(0, -23, 5);
+    // barrel pointing at the target
+    const bx = Math.cos(ang) * dir, by = Math.sin(ang);
+    g.lineStyle(7, 0x4a4a4a, 1).lineBetween(0, -26, bx * 28, -26 + by * 28 * dir);
+    g.lineStyle(3, 0x8a8a8a, 1).lineBetween(0, -26, bx * 26, -26 + by * 26 * dir);
+    if (oc) g.lineStyle(2, 0xffd23a, 0.6 + 0.3 * Math.sin(t.age)).strokeRect(-17, -37, 34, 28);
+  }
+
+  private drawGhost(w: World, h: Extract<Helper, { kind: 'afterimage' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    const owner = w.fighters[h.ownerId];
+    const e = afterimageEntry(h.tape, h.age);
+    if (!owner || !e) return;
+    let v = this.ghosts.get(h.id);
+    if (!v) {
+      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon);
+      v.setLook(null, AFTERIMAGE_ALPHA);
+      this.ghosts.set(h.id, v);
+      for (const o of v.objects()) this.onCreate(o);
+    }
+    const [sx, sy] = project(e.x, e.y, e.z);
+    const [, gy] = project(e.x, 0, e.z);
+    shadows.fillEllipse(sx, gy, 60 * owner.def.rigScale * 0.7, 10);
+    // tape entries carry the move/frame but not the in-frame tick: show the frame's own pose
+    const ghost = { ...owner, ...e, frameTick: 0, stateTick: 0 } as Fighter;
+    v.draw(this.poseOf(this.rig, ghost), e.facing, sx, sy, e.z);
+  }
+
+  destroy(): void {
+    for (const g of this.turrets.values()) g.destroy();
+    for (const v of this.ghosts.values()) v.destroy();
+    this.turrets.clear();
+    this.ghosts.clear();
+  }
+}

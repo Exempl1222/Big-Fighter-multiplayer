@@ -1,0 +1,124 @@
+import Phaser from 'phaser';
+import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
+import { projectileVisual } from './visuals';
+
+type Project = (x: number, y: number, z: number) => [number, number];
+
+/** One Graphics per live projectile, keyed by projectile id; destroyed when the id disappears. */
+export class ProjectileViews {
+  private readonly views = new Map<number, Phaser.GameObjects.Graphics>();
+
+  constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
+
+  update(projectiles: readonly Projectile[], project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    const live = new Set<number>();
+    for (const p of projectiles) {
+      live.add(p.id);
+      let g = this.views.get(p.id);
+      if (!g) {
+        g = this.scene.add.graphics();
+        this.views.set(p.id, g);
+        this.onCreate(g);
+      }
+      const vis = projectileVisual(p);
+      const [sx, sy] = project(p.x, p.y, p.z);
+      const [, gy] = project(p.x, 0, p.z);
+      if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
+      g.clear().setPosition(sx, sy).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' ? -0.5 : 0.3));
+      draw(g, p, vis.shape, vis.color, vis.trail, gy - sy);
+    }
+    for (const [id, g] of this.views) {
+      if (!live.has(id)) { g.destroy(); this.views.delete(id); }
+    }
+  }
+
+  destroy(): void {
+    for (const g of this.views.values()) g.destroy();
+    this.views.clear();
+  }
+}
+
+/** Draws around the local origin = the projectile centre; `groundDy` is the screen offset down to its ground point. */
+function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<typeof projectileVisual>['shape'], color: number, trail: boolean, groundDy: number): void {
+  const { w, h } = p.def;
+  const dir = p.vx !== 0 ? Math.sign(p.vx) : p.facing;
+  const r = Math.max(Math.min(w, h) / 2, 5);
+  const dark = Phaser.Display.Color.IntegerToColor(color).darken(40).color;
+  if (trail) {
+    for (let i = 1; i <= 4; i++) {
+      g.fillStyle(color, 0.35 - i * 0.07).fillCircle(-dir * i * 7, 0, r * (1 - i * 0.12));
+    }
+  }
+  switch (shape) {
+    case 'swirl': {
+      g.fillStyle(color, 0.7).fillCircle(0, 0, r);
+      g.lineStyle(2, 0xffffff, 0.9).beginPath();
+      const a0 = p.age * 0.6;
+      for (let i = 0; i <= 14; i++) {
+        const a = a0 + i * 0.4, rr = r * (0.2 + i / 18);
+        if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      g.strokePath();
+      break;
+    }
+    case 'rock':
+      g.fillStyle(color, 1).lineStyle(2, dark, 1);
+      g.beginPath().moveTo(-r, r * 0.3).lineTo(-r * 0.5, -r * 0.9).lineTo(r * 0.6, -r).lineTo(r, r * 0.2).lineTo(r * 0.3, r).lineTo(-r * 0.6, r * 0.9).closePath().fillPath().strokePath();
+      break;
+    case 'orb':
+      g.fillStyle(color, 0.35).fillCircle(0, 0, r * 1.5);
+      g.fillStyle(color, 1).fillCircle(0, 0, r);
+      g.fillStyle(0xffffff, 0.8).fillCircle(-r * 0.3, -r * 0.3, r * 0.35);
+      break;
+    case 'droplet':
+      g.fillStyle(color, 1).fillCircle(-dir * r * 0.2, 0, r);
+      g.fillTriangle(dir * r * 1.7, 0, -dir * r * 0.2, -r * 0.9, -dir * r * 0.2, r * 0.9);
+      g.fillStyle(0xffffff, 0.6).fillCircle(-dir * r * 0.4, -r * 0.35, r * 0.25);
+      break;
+    case 'ball':
+      g.fillStyle(0xff5a1a, 0.5).fillCircle(-dir * r * 0.8, 0, r * 0.9);
+      g.fillStyle(color, 1).fillCircle(0, 0, r);
+      g.fillStyle(0xffe08a, 1).fillCircle(0, 0, r * 0.5);
+      break;
+    case 'arrow': {
+      const len = Math.max(w, 24);
+      g.lineStyle(3, color, 1).lineBetween(-dir * len / 2, 0, dir * len / 2, 0);
+      g.fillStyle(0xeeeeee, 1).fillTriangle(dir * len / 2 + dir * 7, 0, dir * len / 2 - dir * 2, -4, dir * len / 2 - dir * 2, 4);
+      g.lineStyle(2, dark, 1).lineBetween(-dir * len / 2, -3, -dir * len / 2 - dir * 3, -5).lineBetween(-dir * len / 2, 3, -dir * len / 2 - dir * 3, 5);
+      break;
+    }
+    case 'bolt': {
+      const s = Math.max(w, 16) / 2;
+      g.fillStyle(color, 1).lineStyle(2, 0x7a5a00, 1);
+      g.beginPath().moveTo(-dir * s, -s * 0.5).lineTo(dir * s * 0.1, -s * 0.5).lineTo(-dir * s * 0.2, 0).lineTo(dir * s, s * 0.1).lineTo(-dir * s * 0.1, s * 0.6).lineTo(dir * s * 0.1, 0.0).lineTo(-dir * s, -s * 0.1).closePath().fillPath().strokePath();
+      break;
+    }
+    case 'square': {
+      const s = Math.max(w, 14);
+      const j = (p.age % 3) - 1; // glitchy jitter
+      g.fillStyle(color, 1).fillRect(-s / 2 + j * 2, -s / 2, s, s);
+      g.fillStyle(0x6ff0e6, 0.8).fillRect(-s / 2 - j * 3, -s / 6, s, s / 3);
+      break;
+    }
+    case 'slab':
+      // translucent ice wall standing on the ground
+      g.fillStyle(color, 0.45).fillRect(-w / 2, groundDy - h, w, h);
+      g.lineStyle(2, 0xdff4ff, 0.9).strokeRect(-w / 2, groundDy - h, w, h);
+      g.lineStyle(1, 0xffffff, 0.5).lineBetween(-w / 4, groundDy - h * 0.8, w / 4, groundDy - h * 0.5);
+      break;
+    case 'pool': {
+      const zr = (p.def.zRange ?? Z_HIT_RANGE) * 2;
+      const fade = Math.min(1, (p.def.ttl - p.age) / 20);
+      g.fillStyle(color, 0.4 * fade).fillEllipse(0, groundDy, w, Math.max(zr, 20));
+      g.lineStyle(2, 0xdff4ff, 0.8 * fade).strokeEllipse(0, groundDy, w, Math.max(zr, 20));
+      break;
+    }
+    case 'marker': {
+      const pulse = 1 + 0.25 * Math.sin(p.age * 0.5);
+      const rw = p.def.w * 0.5 * pulse;
+      g.lineStyle(3, color, 0.9).strokeEllipse(0, groundDy, rw * 2, rw * 0.5);
+      g.lineStyle(1, 0xffffff, 0.6).strokeEllipse(0, groundDy, rw * 1.2, rw * 0.3);
+      break;
+    }
+  }
+}

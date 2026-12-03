@@ -1,0 +1,63 @@
+import Phaser from 'phaser';
+import type { Fighter } from '@bf/shared';
+import { statusVisual } from './visuals';
+
+const BODY_H = 90;
+
+/** Overlay effects for one fighter (bubble, embers, stars, vines). Tint and alpha are applied by RigView.setLook. */
+export class StatusView {
+  readonly gfx: Phaser.GameObjects.Graphics;
+
+  constructor(scene: Phaser.Scene) {
+    this.gfx = scene.add.graphics();
+  }
+
+  /** `sx, sy` is the fighter's feet on screen. */
+  draw(f: Fighter, tick: number, sx: number, sy: number): void {
+    const v = statusVisual(f.statuses, tick);
+    const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5);
+    const h = BODY_H * f.def.rigScale;
+    const w = 44 * f.def.rigScale;
+    if (v.bubble) {
+      const a = f.def.theme.accent;
+      g.fillStyle(a, 0.18).fillEllipse(0, -h / 2, w * 1.6, h * 1.15);
+      g.lineStyle(2, a, 0.7).strokeEllipse(0, -h / 2, w * 1.6, h * 1.15);
+      g.fillStyle(0xffffff, 0.35).fillEllipse(-w * 0.4, -h * 0.75, 8, 14);
+    }
+    if (v.embers) {
+      for (let i = 0; i < 6; i++) {
+        const life = (tick * 0.07 + i / 6) % 1;
+        const px = Math.sin(i * 2.3 + tick * 0.05) * w * 0.5 + Math.sin(life * 6 + i) * 4;
+        g.fillStyle(i % 2 ? 0xff8a2b : 0xffd27a, 1 - life).fillCircle(px, -life * h, 2.5 - life);
+      }
+    }
+    if (v.stars) {
+      for (let i = 0; i < 3; i++) {
+        const a = tick * 0.15 + (i * Math.PI * 2) / 3;
+        star(g, Math.cos(a) * 18, -h - 6 + Math.sin(a) * 5, 5);
+      }
+    }
+    if (v.vines) {
+      g.lineStyle(3, 0x3f9a3a, 1);
+      for (const dx of [-16, -5, 7, 17]) {
+        g.beginPath().moveTo(dx, 2);
+        g.lineTo(dx + 4, -6).lineTo(dx - 3, -14).lineTo(dx + 3, -22).strokePath();
+        g.fillStyle(0x6fcf5a, 1).fillCircle(dx + 3, -22, 2.5);
+      }
+    }
+  }
+
+  destroy(): void {
+    this.gfx.destroy();
+  }
+}
+
+function star(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number): void {
+  g.fillStyle(0xffe84a, 1).lineStyle(1, 0xb59a00, 1).beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * 0.45 : r;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    if (i === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath().fillPath().strokePath();
+}

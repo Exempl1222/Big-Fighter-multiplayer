@@ -1,0 +1,66 @@
+// Pure draw descriptors (no Phaser): what to draw for projectiles, statuses, weapons and afterimages.
+import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
+
+export type ProjectileShape =
+  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker';
+
+export interface ProjectileVisual {
+  shape: ProjectileShape; color: number; trail: boolean;
+  /** draw a ground shadow under the projectile */ shadow: boolean;
+}
+
+const ELEMENT: Record<string, { shape: ProjectileShape; color: number; trail?: boolean }> = {
+  wind: { shape: 'swirl', color: 0xdff4f0 },
+  earth: { shape: 'rock', color: 0x8a6a3b },
+  arcane: { shape: 'orb', color: 0x9b6cff, trail: true },
+  shadow: { shape: 'orb', color: 0x4a3a6a },
+  water: { shape: 'droplet', color: 0x3f9bff },
+  fire: { shape: 'ball', color: 0xff8a2b },
+  steel: { shape: 'arrow', color: 0xc9d2da },
+  forest: { shape: 'arrow', color: 0x8fbf4a },
+  clockwork: { shape: 'bolt', color: 0xffd23a },
+  glitch: { shape: 'square', color: 0xff3fd0 },
+};
+
+export function projectileVisual(p: Projectile): ProjectileVisual {
+  const d = p.def;
+  const el = ELEMENT[d.element] ?? { shape: 'ball' as const, color: 0xffffff };
+  if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
+  if (d.stationary) return { shape: 'pool', color: 0x6fb8ff, trail: false, shadow: false };
+  if (d.target === 'nearestEnemy') {
+    return p.armed
+      ? { shape: 'rock', color: 0x9b6cff, trail: true, shadow: true }
+      : { shape: 'marker', color: 0xb48cff, trail: false, shadow: false };
+  }
+  return { shape: el.shape, color: el.color, trail: el.trail ?? false, shadow: true };
+}
+
+export const INVISIBLE_ALPHA = 0.12;
+export const SLOW_TINT = 0x6fa8ff;
+
+export interface StatusVisual {
+  alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
+}
+
+/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker. */
+export function statusVisual(statuses: readonly Status[], tick: number): StatusVisual {
+  const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
+  let tint: number | null = null;
+  if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
+  if (has('slow')) tint = SLOW_TINT;
+  return {
+    alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
+    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'),
+  };
+}
+
+export interface WeaponShape { kind: NonNullable<CharacterDef['weapon']>['kind']; length: number }
+
+export function weaponShape(w: CharacterDef['weapon'], scale: number): WeaponShape | null {
+  return w ? { kind: w.kind, length: w.length * scale } : null;
+}
+
+/** The afterimage replays tape[age - 1] (matches updateHelpers), clamped to the tape. */
+export function afterimageEntry(tape: readonly HistoryEntry[], age: number): HistoryEntry | undefined {
+  return tape[Math.min(Math.max(age - 1, 0), tape.length - 1)];
+}

@@ -11,6 +11,10 @@ import stageJson from '../../../data/stages/training-yard.json';
 import { Devices } from '../input/devices';
 import { Hud } from '../hud';
 import { RigView } from '../render/RigView';
+import { ProjectileViews } from '../render/ProjectileView';
+import { HelperViews } from '../render/HelperView';
+import { StatusView } from '../render/StatusView';
+import { statusVisual } from '../render/visuals';
 
 const SCREEN_W = 960;
 const SCREEN_H = 540;
@@ -18,7 +22,7 @@ const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
 const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
 
 declare global {
-  interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void } }
+  interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void } }
 }
 
 /** Pose for the fighter's current animation frame, lerped toward the next frame by frameTick/ticks. */
@@ -67,6 +71,9 @@ export class VersusScene extends Phaser.Scene {
   private views: RigView[] = [];
   private shadows!: Phaser.GameObjects.Graphics;
   private crates: Phaser.GameObjects.Graphics[] = [];
+  private statusViews: StatusView[] = [];
+  private projViews: ProjectileViews | null = null;
+  private helperViews: HelperViews | null = null;
   private hud!: Hud;
   private hudCam!: Phaser.Cameras.Scene2D.Camera;
   private worldObjs: Phaser.GameObjects.GameObject[] = [];
@@ -102,6 +109,8 @@ export class VersusScene extends Phaser.Scene {
           const f = scene.world.fighters[id]!;
           f.x = x; f.z = z;
         },
+        /** Test hook: restart the match with other (already validated) characters. */
+        setChars(a: CharacterDef, b: CharacterDef) { scene.chars = [a, b]; scene.startMatch(); },
       } as Window['__bf'];
     }
   }
@@ -109,14 +118,22 @@ export class VersusScene extends Phaser.Scene {
   private startMatch(): void {
     for (const v of this.views) v.destroy();
     for (const c of this.crates) c.destroy();
+    for (const v of this.statusViews) v.destroy();
+    this.projViews?.destroy();
+    this.helperViews?.destroy();
     this.hud?.destroy();
     this.world = createWorld(this.stage, 1);
     const fighters = [addFighter(this.world, this.chars[0], 0, 0), addFighter(this.world, this.chars[1], 1, 1)];
-    this.views = fighters.map((f) => new RigView(this, this.rig, f.def.theme.tint, f.def.rigScale, f.id * 0.0001));
+    this.views = fighters.map((f) => new RigView(this, this.rig, f.def.theme.tint, f.def.rigScale, f.id * 0.0001, f.def.weapon));
     this.crates = this.world.items.map(() => this.add.graphics());
+    this.statusViews = fighters.map(() => new StatusView(this));
+    // objects created later (projectiles, helpers) are hidden from the HUD camera as they appear
+    const hideFromHud = (o: Phaser.GameObjects.GameObject) => this.hudCam.ignore(o);
+    this.projViews = new ProjectileViews(this, hideFromHud);
+    this.helperViews = new HelperViews(this, this.rig, fighterPose, hideFromHud);
     this.hud = new Hud(this, fighters);
     this.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([...this.worldObjs, ...this.views.flatMap((v) => v.objects()), ...this.crates]);
+    this.hudCam.ignore([...this.worldObjs, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx)]);
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   }
 
@@ -161,7 +178,11 @@ export class VersusScene extends Phaser.Scene {
       const [sx, sy] = this.project(f.x, f.y, f.z);
       const [, gy] = this.project(f.x, 0, f.z);
       this.shadows.fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
-      this.views[f.id]!.draw(fighterPose(this.rig, f), f.facing, sx, sy, f.z);
+      const view = this.views[f.id]!;
+      const look = statusVisual(f.statuses, w.tick);
+      view.setLook(look.tint, look.alpha);
+      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, f.z);
+      this.statusViews[f.id]!.draw(f, w.tick, sx, gy);
     }
     for (const c of w.items) {
       const [sx, sy] = this.project(c.x, c.y, c.z);
@@ -172,6 +193,8 @@ export class VersusScene extends Phaser.Scene {
       g.fillStyle(0x8b5a2b, 1).fillRect(sx - CRATE_SIZE / 2, sy - CRATE_SIZE, CRATE_SIZE, CRATE_SIZE);
       g.lineStyle(2, 0x4a2e12, 1).strokeRect(sx - CRATE_SIZE / 2, sy - CRATE_SIZE, CRATE_SIZE, CRATE_SIZE);
     }
+    this.helperViews!.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
+    this.projViews!.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
     this.hud.update();
   }
 }
