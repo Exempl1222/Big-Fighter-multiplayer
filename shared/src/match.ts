@@ -10,6 +10,20 @@ const MAX_AHEAD_TICKS = 300;
 /** Frames beyond this per message are ignored. */
 const MAX_FRAMES = 64;
 
+/** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
+ *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
+export function createMatchWorld(start: MatchStart, stage: StageDef, registry: CharacterRegistry): World {
+  const world = createWorld(stage, start.seed);
+  const seats = [...start.seats].sort((a, b) => a.seat - b.seat);
+  seats.forEach((s, i) => {
+    if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`);
+    const def = registry[s.defId];
+    if (!def) throw new Error(`unknown character ${s.defId}`);
+    addFighter(world, def, s.team, i % stage.spawns.length);
+  });
+  return world;
+}
+
 /** Pure authoritative match: buffers inputs per seat and tick, steps the world. No I/O, no clocks. */
 export class ServerMatch {
   readonly world: World;
@@ -17,19 +31,12 @@ export class ServerMatch {
   private readonly pending: Map<number, number>[];
   private readonly last: number[];
 
-  /** Seat index = fighter id (seats must be listed in seat order 0..n-1). Spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
+  /** See createMatchWorld for seat/spawn rules. */
   constructor(start: MatchStart, stage: StageDef, registry: CharacterRegistry) {
-    this.world = createWorld(stage, start.seed);
-    const seats = [...start.seats].sort((a, b) => a.seat - b.seat);
-    seats.forEach((s, i) => {
-      if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`);
-      const def = registry[s.defId];
-      if (!def) throw new Error(`unknown character ${s.defId}`);
-      addFighter(this.world, def, s.team, i % stage.spawns.length);
-    });
-    this.seats = seats.length;
-    this.pending = seats.map(() => new Map());
-    this.last = seats.map(() => 0);
+    this.world = createMatchWorld(start, stage, registry);
+    this.seats = this.world.fighters.length;
+    this.pending = this.world.fighters.map(() => new Map());
+    this.last = this.world.fighters.map(() => 0);
   }
 
   receive(seat: number, msg: ClientInput): void {

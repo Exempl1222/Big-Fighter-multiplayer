@@ -6,6 +6,8 @@ export const LEAD_MARGIN_TICKS = 2;
 export const SNAPSHOT_EVERY = 30;
 export const CHECKSUM_EVERY = 10;
 export const REDUNDANT_INPUTS = 8;
+/** Ticks between pressing a button and the tick it is applied to (Ruling R4). Tunable per client. */
+export const DEFAULT_INPUT_DELAY = 1;
 export const MAX_SEATS = 8;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
