@@ -1,0 +1,19 @@
+{
+  "name": "@bf/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "spike:server": "tsx ../spikes/netcode/server.ts",
+    "spike:bots": "tsx ../spikes/netcode/bots.ts",
+    "spike:page": "vite ../spikes/netcode --port 5174"
+  },
+  "dependencies": {
+    "@colyseus/schema": "5.0.52",
+    "@colyseus/sdk": "0.18.10",
+    "colyseus": "0.18.12"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}

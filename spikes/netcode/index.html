@@ -1,0 +1,29 @@
+<!doctype html>
+<html><body style="margin:0;background:#111;color:#ccc;font:12px monospace">
+<canvas id="c" width="800" height="500"></canvas>
+<div id="s">connecting...</div>
+<script type="module">
+import { Client } from '@colyseus/sdk';
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const boxes = {}; window.__boxes = boxes;
+const room = await new Client(`ws://${location.hostname}:2567`).joinOrCreate('spike');
+document.getElementById('s').textContent = 'joined as ' + room.sessionId;
+window.__me = room.sessionId;
+room.onStateChange((state) => {
+  for (const k of Object.keys(boxes)) if (!state.boxes.has(k)) delete boxes[k];
+  state.boxes.forEach((b, id) => { boxes[id] = { x: b.x, y: b.y }; });
+});
+const keys = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8 };
+let mask = 0;
+const send = () => room.send('input', mask);
+addEventListener('keydown', (e) => { if (keys[e.key]) { mask |= keys[e.key]; send(); e.preventDefault(); } });
+addEventListener('keyup', (e) => { if (keys[e.key]) { mask &= ~keys[e.key]; send(); } });
+(function draw() {
+  g.clearRect(0, 0, 800, 500);
+  for (const [id, b] of Object.entries(boxes)) {
+    g.fillStyle = id === room.sessionId ? '#4af' : '#fa4';
+    g.fillRect(b.x - 10, b.y - 10, 20, 20);
+  }
+  requestAnimationFrame(draw);
+})();
+</script></body></html>
