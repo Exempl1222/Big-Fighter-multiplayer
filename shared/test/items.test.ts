@@ -6,12 +6,12 @@ const A = Button.Attack;
 const HB = { x: 20, y: 40, w: 40, h: 30, damage: 30, knockback: [3, 0] as [number, number], hitstun: 10, fall: 20 };
 
 /** a (team 0) at x=400 facing right; b (team 1) at bx facing left; crate at crateX. */
-function setup(crateX = 420, bx = 440) {
+function setup(crateX = 420, bx = 440, aMoves: Record<string, MoveDef> = {}) {
   const stage = { ...testStage(), crates: [{ x: crateX, z: 110 }] };
   const w = createWorld(stage, 1);
   const base = testChar().moves;
   const attack1: MoveDef = { frames: [{ ticks: 1, pose: 'idle', hitbox: HB }] };
-  const a = addFighter(w, testChar({ moves: { ...base, attack1 } }), 0, 0);
+  const a = addFighter(w, testChar({ moves: { ...base, attack1, ...aMoves } }), 0, 0);
   const b = addFighter(w, testChar(), 1, 1);
   b.x = bx; b.facing = -1;
   return { w, a, b, crate: w.items[0]! };
@@ -45,13 +45,16 @@ describe('crates', () => {
   });
 
   it('holder cannot attack1 or pick another crate; attack throws', () => {
-    const { w, a, b, crate } = setup(420, 1000);
+    const { w, a, b, crate } = setup(420, 440); // b stands inside attack1 range
     pickUp(w);
+    expect(a.heldItemId).toBe(crate.id);
+    expect(b.hp).toBe(500);
     w.items.push({ id: 1, kind: 'crate', x: 400, y: 0, z: 110, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null });
     tick(w, A);
     expect(a.moveId).toBe('throw');
     expect(w.items[1]!.heldBy).toBeNull();
-    expect(crate.heldBy).toBeNull();
+    expect(a.heldItemId).toBeNull();
+    expect(crate.thrownBy).toBe(a.id);
     expect(b.hp).toBe(500);
   });
 
@@ -154,5 +157,63 @@ describe('crates', () => {
     expect(crate.y).toBe(0);
     expect(crate.x).toBe(a.x);
     expect(crate.vx).toBe(0);
+  });
+
+  it('crate that hit an opponent falls to the ground and can be picked up again', () => {
+    const { w, a, b, crate } = setup(420, 640);
+    pickUp(w);
+    tick(w, A);
+    for (let i = 0; i < 40 && b.hp === 500; i++) tick(w);
+    expect(b.hp).toBe(440);
+    expect(crate.thrownBy).toBeNull();
+    expect(crate.vx).toBe(0);
+    for (let i = 0; i < 40 && crate.y > 0; i++) tick(w);
+    expect(crate.y).toBe(0);
+    expect(crate.vy).toBe(0);
+    a.x = crate.x - 10; a.z = crate.z;
+    tick(w); tick(w, A);
+    expect(crate.heldBy).toBe(a.id);
+  });
+
+  describe('3-frame throw', () => {
+    const q = { ticks: 1, pose: 'idle' };
+    const throw3: MoveDef = { frames: [q, q, q] };
+
+    it('crate stays held until the last frame, then launches', () => {
+      const { w, a, crate } = setup(420, 1000, { throw: throw3 });
+      pickUp(w);
+      tick(w, A);
+      expect(a.frameIndex).toBe(0);
+      expect(crate.heldBy).toBe(a.id);
+      expect(crate.vx).toBe(0);
+      tick(w);
+      expect(a.frameIndex).toBe(1);
+      expect(crate.heldBy).toBe(a.id);
+      expect(crate.thrownBy).toBeNull();
+      tick(w);
+      expect(a.frameIndex).toBe(2);
+      expect(crate.heldBy).toBeNull();
+      expect(crate.vx).toBe(14);
+      expect(crate.thrownBy).toBe(a.id);
+    });
+
+    it('a hit on the holder during wind-up drops the crate instead of throwing it', () => {
+      const { w, a, b, crate } = setup(420, 440, { throw: throw3 });
+      const base = testChar().moves;
+      b.def = testChar({ moves: { ...base, attack1: { frames: [{ ticks: 1, pose: 'idle', hitbox: HB }] } } });
+      pickUp(w);
+      tick(w, A);
+      expect(crate.heldBy).toBe(a.id);
+      tick(w, 0, A);
+      expect(a.hp).toBe(470);
+      expect(a.heldItemId).toBeNull();
+      expect(crate.heldBy).toBeNull();
+      expect(crate.thrownBy).toBeNull();
+      expect(crate.x).toBe(a.x);
+      expect(crate.y).toBe(0);
+      for (let i = 0; i < 5; i++) tick(w);
+      expect(crate.vx).toBe(0);
+      expect(crate.thrownBy).toBeNull();
+    });
   });
 });

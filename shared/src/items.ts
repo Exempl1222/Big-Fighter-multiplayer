@@ -26,7 +26,7 @@ export function pickUp(f: Fighter, c: Item): void {
   f.heldItemId = c.id;
 }
 
-/** A crate that hit something or landed: inert and pickable again. */
+/** A crate that hit something or landed: stops thrown flight (any remaining height is fallen under gravity) and becomes pickable once on the ground. */
 export function settleCrate(c: Item): void {
   c.vx = 0; c.vy = 0; c.vz = 0;
   c.thrownBy = null;
@@ -59,10 +59,13 @@ export function updateItems(w: World): void {
       }
       continue;
     }
-    if (c.thrownBy === null) continue;
+    if (c.thrownBy === null && c.y === 0) continue; // resting
     c.x += c.vx; c.z += c.vz; c.y += c.vy; c.vy -= GRAVITY;
     c.x = Math.min(Math.max(c.x, 0), w.stage.width);
     c.z = Math.min(Math.max(c.z, 0), w.stage.depth);
-    if (c.y <= 0) c.y = 0; // resolveHits settles it after checking for a landing hit
+    if (c.y <= 0) { // a thrown crate is settled by resolveHits after its landing-hit check
+      c.y = 0;
+      if (c.thrownBy === null) c.vy = 0;
+    }
   }
 }
