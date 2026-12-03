@@ -4,7 +4,7 @@ import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { ARCHETYPES, RIG, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
-import type { NetClient } from '../net/NetClient';
+import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { canBegin, sortedSeats } from '../net/lobby';
 import { onKeyDown, textButton } from '../ui';
 
@@ -36,6 +36,8 @@ export class LobbyScene extends Phaser.Scene {
   private botBtn!: Phaser.GameObjects.Text;
   private beginBtn!: Phaser.GameObjects.Text;
   private off: (() => void)[] = [];
+  private dropTimer: ReturnType<typeof setTimeout> | null = null;
+  private notice!: Phaser.GameObjects.Text;
 
   constructor() {
     super('lobby');
@@ -51,7 +53,7 @@ export class LobbyScene extends Phaser.Scene {
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') window.__bfLobby = { get code() { return net.code; }, get seat() { return net.seat; } };
     this.devices = new Devices();
     this.prev = 0;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; if (this.dropTimer) clearTimeout(this.dropTimer); this.dropTimer = null; });
 
     this.codeText = this.add.text(480, 12, '', { fontSize: '72px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5, 0);
     this.add.text(480, 100, 'Share this code. Friends choose Join on the title screen.', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 0);
@@ -90,11 +92,27 @@ export class LobbyScene extends Phaser.Scene {
     this.off.push(net.on('lobby', () => this.refresh()));
     this.off.push(net.on('seat', () => this.refresh()));
     this.off.push(net.on('start', () => { if (this.scene.isActive()) this.scene.start('online', { net }); }));
-    this.off.push(net.onConnection(() => { if (net.closed && this.scene.isActive()) this.scene.start('title', { message: 'Disconnected from the room' }); }));
+    this.notice = this.add.text(480, 270, '', { fontSize: '48px', color: '#ffffff', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
+    this.off.push(net.onConnection(() => this.onConnection()));
 
     const mine = net.lobby?.seats.find((s) => s.seat === net.seat);
     this.cursor = Math.max(0, rosterIndex(mine?.defId ?? null));
     this.refresh();
+  }
+
+  /** A lobby client is removed by the server on drop, so a reconnect usually fails: show it, give up after 30 s. */
+  private onConnection(): void {
+    const net = this.net;
+    if (!this.scene.isActive()) return;
+    if (net.closed) { this.scene.start('title', { message: 'Connection lost' }); return; }
+    if (!net.connected) {
+      this.notice.setText('Reconnecting...');
+      if (!this.dropTimer) this.dropTimer = setTimeout(() => { net.leave(); if (this.scene.isActive()) this.scene.start('title', { message: 'Connection lost' }); }, RECONNECT_GIVE_UP_MS);
+    } else {
+      this.notice.setText('');
+      if (this.dropTimer) clearTimeout(this.dropTimer);
+      this.dropTimer = null;
+    }
   }
 
   private tile(i: number): { x: number; y: number } {

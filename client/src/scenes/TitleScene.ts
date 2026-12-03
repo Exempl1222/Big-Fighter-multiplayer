@@ -3,6 +3,7 @@ import { NetClient, serverUrl } from '../net/NetClient';
 import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
 
+const CONNECT_TIMEOUT_MS = 10_000;
 const ITEMS = ['Local match', 'Host online', 'Join'] as const;
 type Item = (typeof ITEMS)[number];
 
@@ -12,6 +13,8 @@ export class TitleScene extends Phaser.Scene {
   private mode: 'menu' | 'join' = 'menu';
   private code = '';
   private busy = false;
+  private attempt = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private status = '';
   private labels: Phaser.GameObjects.Text[] = [];
   private codeText!: Phaser.GameObjects.Text;
@@ -31,7 +34,8 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('select');
       return;
     }
-    this.cursor = 0; this.mode = 'menu'; this.code = ''; this.busy = false;
+    this.cursor = 0; this.mode = 'menu'; this.code = ''; this.busy = false; this.timer = null;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearTimer());
     this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     this.labels = ITEMS.map((label, i) =>
       this.add.text(480, 200 + i * 60, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
@@ -46,7 +50,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (this.busy) return;
+    if (this.busy) {
+      if (e.key === 'Escape') this.abort('Cancelled');
+      return;
+    }
     if (this.mode === 'join') {
       if (e.key === 'Escape') { this.mode = 'menu'; this.status = ''; }
       else if (e.key === 'Enter') this.submitJoin();
@@ -77,16 +84,34 @@ export class TitleScene extends Phaser.Scene {
 
   private connect(open: () => Promise<NetClient>): void {
     this.busy = true;
-    this.status = 'Connecting...';
+    this.status = 'Connecting... (Esc to cancel)';
     this.draw();
+    const mine = ++this.attempt;
+    this.timer = setTimeout(() => { if (this.attempt === mine) this.abort('Could not connect: timed out'); }, CONNECT_TIMEOUT_MS);
     open().then(
-      (net) => { if (this.scene.isActive()) this.scene.start('lobby', { net }); else net.leave(); },
+      (net) => {
+        if (this.attempt !== mine || !this.scene.isActive()) { net.leave(); return; } // cancelled or timed out meanwhile
+        this.clearTimer();
+        this.scene.start('lobby', { net });
+      },
       (err: unknown) => {
-        this.busy = false;
-        this.status = `Could not connect: ${err instanceof Error ? err.message : String(err)}`;
-        if (this.scene.isActive()) this.draw();
+        if (this.attempt === mine) this.abort(`Could not connect: ${err instanceof Error ? err.message : String(err)}`);
       },
     );
+  }
+
+  /** Give up on the pending connection (a late success is discarded) and re-enable input. */
+  private abort(message: string): void {
+    this.attempt++;
+    this.clearTimer();
+    this.busy = false;
+    this.status = message;
+    if (this.scene.isActive()) this.draw();
+  }
+
+  private clearTimer(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
   }
 
   private draw(): void {

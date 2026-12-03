@@ -6,11 +6,10 @@ import stageJson from '../../../data/stages/training-yard.json';
 import { RIG, ROSTER } from '../roster';
 import { Devices } from '../input/devices';
 import { MatchView } from '../render/MatchView';
+import { MatchSession, type NetMsg } from '../net/session';
 import { ServerClock, TapAccumulator } from '../net/clock';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
-import { KoAnnouncer, outcomeOf } from '../net/outcome';
 import { onKeyDown } from '../ui';
-import { EventDedupe, Smoother } from '../net/smooth';
 
 const HUD_DEPTH = 100001;
 const STATS_WINDOW_MS = 1000;
@@ -49,21 +48,17 @@ export function seatTints(start: MatchStart): number[] {
 export class OnlineVersusScene extends Phaser.Scene {
   private net!: NetClient;
   private stage!: StageDef;
-  private rb!: RollbackClient;
+  private session!: MatchSession<RollbackClient>;
   private view!: MatchView;
   private devices!: Devices;
   private stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   private clock = new ServerClock();
   private taps = new TapAccumulator();
-  private smoother = new Smoother();
-  private dedupe = new EventDedupe();
-  private kos = new KoAnnouncer();
   private status!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private toastUntil = 0;
   private overlay!: Phaser.GameObjects.Text;
-  private ended = false;
-  private resync: MatchStart | null = null;
+  private resyncStart: MatchStart | null = null;
   private dropTimer: ReturnType<typeof setTimeout> | null = null;
   private lost = false;
   private statsAt = 0;
@@ -84,17 +79,15 @@ export class OnlineVersusScene extends Phaser.Scene {
     const start = net.started;
     if (!start || net.seat === null) { this.scene.start('title', { message: 'Match data missing' }); return; }
     this.stage = loadStage();
-    this.rb = new RollbackClient(start, net.seat, this.stage, REGISTRY);
+    const seat = net.seat;
+    this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, REGISTRY));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     this.clock = new ServerClock();
     this.clock.anchor(performance.now());
     this.taps = new TapAccumulator();
-    this.smoother = new Smoother();
-    this.dedupe = new EventDedupe();
-    this.kos = new KoAnnouncer();
-    this.ended = false; this.lost = false; this.resync = null; this.toastUntil = 0;
+    this.lost = false; this.resyncStart = null; this.toastUntil = 0;
     this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0;
 
     const many = start.seats.length > 2;
@@ -103,23 +96,16 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
-    onKeyDown(this, (e) => { if (e.code === 'Escape' && (this.ended || this.lost)) this.leave(); });
+    onKeyDown(this, (e) => { if (e.code === 'Escape' && (this.session.isEnded || this.lost)) this.leave(); });
 
     // anything that arrived between the lobby's `start` and this scene existing
-    const buffered = net.drainBacklog();
-    for (const m of buffered) {
-      if (m.type === 'tick') this.onTick(m.payload as TickInputs);
-      else if (m.type === 'checksum') this.rb.onChecksum(m.payload as ChecksumMsg);
-      else this.onSnapshot(m.payload as SnapshotMsg);
-    }
-    this.reconcile();
-    this.afterMessages();
+    this.handle(net.drainBacklog() as NetMsg[]);
 
-    this.off.push(net.on('tick', (m) => { this.onTick(m); this.reconcile(); this.afterMessages(); }));
-    this.off.push(net.on('checksum', (m) => { this.rb.onChecksum(m); this.reconcile(); this.afterMessages(); }));
-    this.off.push(net.on('snapshot', (m) => { this.onSnapshot(m); this.reconcile(); this.afterMessages(); }));
+    this.off.push(net.on('tick', (m) => this.handle([{ type: 'tick', payload: m }])));
+    this.off.push(net.on('checksum', (m) => this.handle([{ type: 'checksum', payload: m }])));
+    this.off.push(net.on('snapshot', (m) => this.handle([{ type: 'snapshot', payload: m }])));
     // the server resends start, then snapshot, after a reconnect: rebuild the client from them
-    this.off.push(net.on('start', (m) => { this.resync = m; }));
+    this.off.push(net.on('start', (m) => { this.resyncStart = m; this.session.beginResync(); }));
     this.off.push(net.onConnection(() => this.onConnection()));
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') {
@@ -159,54 +145,19 @@ export class OnlineVersusScene extends Phaser.Scene {
 
   // ---- messages -----------------------------------------------------------------------------------------------
 
-  private onTick(m: TickInputs): void {
-    if (this.resync) return; // a rebuild is pending; the snapshot that follows replaces everything
-    this.clock.seen(m.tick, performance.now());
-    this.rb.onTickInputs(m);
-  }
+  private get rb() { return this.session.rb; }
 
-  private onSnapshot(m: SnapshotMsg): void {
-    if (this.resync) {
-      this.rb = new RollbackClient(this.resync, this.net.seat!, this.stage, REGISTRY);
-      this.resync = null;
-      this.smoother = new Smoother();
-      this.taps = new TapAccumulator();
-    }
-    this.clock.seen(m.tick, performance.now());
-    this.rb.onSnapshot(m);
-  }
-
-  /** Rebuild the present after messages. Smoothing records the sim position before and after, and the offset hides the jump. */
-  private reconcile(): void {
-    const old = this.rb.world;
-    const before = old.fighters.map((f) => ({ x: f.x, y: f.y, z: f.z }));
-    this.rb.reconcile();
-    const now = this.rb.world;
-    if (now === old) return;
-    now.fighters.forEach((f, i) => {
-      const b = before[i];
-      if (b && (b.x !== f.x || b.y !== f.y || b.z !== f.z)) this.smoother.correct(String(f.id), b, f);
-    });
-    this.feedEvents(now.tick, now);
-  }
-
-  /** After any message: events of the newest confirmed tick (cosmetic, de-duplicated) and the confirmed-only banners. */
-  private afterMessages(): void {
-    const c = this.rb.confirmedWorld;
-    this.feedEvents(c.tick, c, this.rb.world);
-    for (const text of this.kos.fresh(c)) {
+  private handle(msgs: NetMsg[]): void {
+    const out = this.session.process(msgs);
+    const now = performance.now();
+    for (const t of out.seenTicks) this.clock.seen(t, now);
+    if (out.seenTicks.length > 0 && !this.session.isResyncing) this.resyncStart = null;
+    for (const f of out.fx) this.view.applyEventFx(f.event, f.world);
+    for (const text of out.kos) {
       this.toast.setText(text);
-      this.toastUntil = performance.now() + TOAST_MS;
+      this.toastUntil = now + TOAST_MS;
     }
-    const out = outcomeOf(c);
-    if (out && !this.ended) {
-      this.ended = true;
-      this.view.hud.showBanner(out.text, 'Esc: back to title');
-    }
-  }
-
-  private feedEvents(tick: number, from: World, at: World = from): void {
-    for (const e of this.dedupe.acceptTick(tick, from.events)) this.view.applyEventFx(e, at);
+    if (out.outcome) this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
   }
 
   // ---- connection ---------------------------------------------------------------------------------------------
@@ -224,7 +175,7 @@ export class OnlineVersusScene extends Phaser.Scene {
   }
 
   private giveUp(): void {
-    if (this.lost || this.ended) return;
+    if (this.lost || this.session.isEnded) return;
     this.lost = true;
     if (this.dropTimer) clearTimeout(this.dropTimer);
     this.dropTimer = null;
@@ -236,12 +187,12 @@ export class OnlineVersusScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     const now = performance.now();
-    if (!this.lost && this.net.connected && !this.resync) {
+    if (!this.lost && !this.session.isEnded && this.net.connected && !this.session.isResyncing) {
       this.stepper.advance(dt, () => this.fixedStep(now));
     }
     this.view.updateParticles(dt);
-    this.smoother.tick();
-    this.view.render(this.rb.world, (id) => this.smoother.offset(String(id)));
+    this.session.smoother.tick();
+    this.view.render(this.rb.world, (id) => this.session.smoother.offset(String(id)));
     this.drawStatus(now);
   }
 
@@ -253,7 +204,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       const advanced = this.rb.world.tick > before;
       this.taps.commit(advanced);
       this.net.sendInput(msg);
-      if (advanced) this.feedEvents(this.rb.world.tick, this.rb.world);
+      if (advanced) for (const f of this.session.predicted()) this.view.applyEventFx(f.event, f.world);
     }
   }
 
