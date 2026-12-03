@@ -417,12 +417,47 @@
           "pose": "idle"
         }
       ]
+    },
+    "arcaneNova": {
+      "mpCost": 100,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "cast"
+        },
+        {
+          "ticks": 5,
+          "pose": "castUp",
+          "hitbox": {
+            "x": -80,
+            "y": 0,
+            "w": 160,
+            "h": 80,
+            "damage": 35,
+            "knockback": [
+              5,
+              5
+            ],
+            "hitstun": 14,
+            "fall": 60,
+            "status": {
+              "kind": "stun",
+              "ticks": 20
+            }
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "seekerOrbs",
     "D^A": "starfall",
     "D>J": "blink",
-    "DvJ": "ward"
+    "DvJ": "ward",
+    "DvA": "arcaneNova"
   }
 }

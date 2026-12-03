@@ -87,6 +87,26 @@
           "ticks": 45
         }
       }
+    },
+    "arrowRain": {
+      "w": 80,
+      "h": 40,
+      "speed": 0,
+      "vy": -16,
+      "ttl": 70,
+      "target": "nearestEnemy",
+      "delay": 20,
+      "fallFrom": 250,
+      "element": "forest",
+      "hit": {
+        "damage": 50,
+        "knockback": [
+          2,
+          6
+        ],
+        "hitstun": 14,
+        "fall": 60
+      }
     }
   },
   "moves": {
@@ -421,11 +441,57 @@
           "pose": "idle"
         }
       ]
+    },
+    "retreatShot": {
+      "mpCost": 60,
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "bowDraw",
+          "vx": -8,
+          "vy": 8
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "vx": -8,
+          "spawn": {
+            "projectile": "arrow"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "arrowRain": {
+      "mpCost": 110,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "castUp",
+          "requires": "target",
+          "spawn": {
+            "projectile": "arrowRain"
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "volley",
     "D^A": "chargedShot",
-    "DvA": "snareArrow"
+    "DvA": "snareArrow",
+    "D>J": "retreatShot",
+    "DvJ": "arrowRain"
   }
 }

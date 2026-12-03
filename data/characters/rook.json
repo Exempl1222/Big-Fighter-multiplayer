@@ -40,6 +40,24 @@
         "hitstun": 8,
         "fall": 0
       }
+    },
+    "wrench": {
+      "w": 24,
+      "h": 24,
+      "speed": 9,
+      "vy": 7,
+      "gravity": true,
+      "ttl": 70,
+      "element": "clockwork",
+      "hit": {
+        "damage": 40,
+        "knockback": [
+          5,
+          4
+        ],
+        "hitstun": 12,
+        "fall": 60
+      }
     }
   },
   "turret": {
@@ -370,11 +388,63 @@
           "pose": "idle"
         }
       ]
+    },
+    "wrenchToss": {
+      "mpCost": 55,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 3,
+          "pose": "throwRelease",
+          "spawn": {
+            "projectile": "wrench"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "steamVent": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 5,
+          "pose": "slam",
+          "hitbox": {
+            "x": -80,
+            "y": 0,
+            "w": 160,
+            "h": 60,
+            "damage": 35,
+            "knockback": [
+              8,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "DvA": "deployTurret",
     "D>A": "overclock",
-    "D^A": "recall"
+    "D^A": "recall",
+    "D>J": "wrenchToss",
+    "DvJ": "steamVent"
   }
 }

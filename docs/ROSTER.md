@@ -68,6 +68,32 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Echo | D>A | Feedback | short projectile + stun | 50 | speed 9, ttl 25, dmg 15, stun 30 |
 | Echo | D>J | Skip | teleport to own position 60 ticks ago | 50 | invuln 6 ticks |
 
+### 3a. Expansion specials (five per fighter minimum, 2026-12-03)
+
+Every fighter now has at least five specials. The expansion uses only mechanics the sim already supports (no engine changes). Raw damage per MP sits slightly under the original kits (median 0.50 vs 0.62) because most new moves add a status or utility; tune in playtest.
+
+| Fighter | Input | Special | Mechanic | mp | Key numbers |
+|---|---|---|---|---|---|
+| Kael | DvA | Downburst | radial hitbox | 90 | x -70 w 140, dmg 40, kb [6,4], fall 60 |
+| Kael | D^J | Tempest Leap | rising multi-hit | 85 | vy 12, vx 4, 2 hits × 22 (rehit 4), last kb [3,8] fall 60 |
+| Brakka | D^A | Seismic Uppercut | heavy launcher | 90 | 8-tick windup, dmg 75, kb [3,12], fall 100 |
+| Brakka | DvJ | Stone Skin | self shield | 90 | absorb 100, lasts 150 ticks |
+| Morrow | DvA | Arcane Nova | radial hitbox + stun | 100 | x -80 w 160, dmg 35, fall 60, stun 20 |
+| Vesh | D^A | Nightfall Rise | rising launcher | 70 | vy 9, dmg 50, kb [3,10], fall 60 |
+| Vesh | DvA | Shadow Bind | short strike + snare | 55 | dmg 30, snare 45 |
+| Tide | D>J | Riptide Surge | multi-hit dash | 90 | vx 9 for 12 ticks, 3 hits × 20, last hit slow 30 + fall 60 |
+| Tide | D^A | Geyser | stationary column | 85 | 90 px ahead, w 50 h 120, ttl 20, rehit 10, dmg 25, kb [0,10], fall 60 |
+| Pyra | D^A | Phoenix Rise | rising launcher + burn | 95 | vy 11, dmg 55, fall 60, burn 60 |
+| Pyra | DvJ | Cinder Field | stationary area, rehits | 80 | 100×(z ±30) at 70 px ahead, ttl 90, rehit 15, dmg 6 + burn 60 per hit |
+| Sable | D^A | Rising Edge | rising slash | 80 | vy 8, dmg 55, kb [3,10], fall 60 |
+| Sable | DvJ | Severing Wave | projectile slash | 60 | speed 10, w 24 h 60, ttl 40, dmg 35 |
+| Wren | D>J | Retreat Shot | back-hop + arrow | 60 | vx -8, vy 8, fires one Volley arrow (dmg 30) |
+| Wren | DvJ | Arrow Rain | delayed strike at nearest enemy | 110 | 20-tick delay, falls from y 250 at vy -16, w 80, dmg 50, fall 60; fails with no target |
+| Rook | D>J | Wrench Toss | arcing projectile | 55 | speed 9, vy 7, gravity, dmg 40, fall 60 |
+| Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
+| Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
+| Echo | DvJ | Lag Field | stationary area, rehits | 75 | 110×(z ±30) at 80 px ahead, ttl 120, rehit 20, dmg 6 + slow 40 per hit |
+
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
 
 ## 4. Hit feel (all hits)

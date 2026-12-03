@@ -455,11 +455,82 @@
           "pose": "idle"
         }
       ]
+    },
+    "risingEdge": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 6,
+          "pose": "slashWide",
+          "vy": 8,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 70,
+            "h": 80,
+            "damage": 55,
+            "knockback": [
+              3,
+              10
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "severingWave": {
+      "mpCost": 60,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "slashWide",
+          "spawn": {
+            "projectile": "severingWave"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "crescentSlash",
     "DvA": "riposte",
-    "D>J": "bladeRush"
+    "D>J": "bladeRush",
+    "D^A": "risingEdge",
+    "DvJ": "severingWave"
+  },
+  "projectiles": {
+    "severingWave": {
+      "w": 24,
+      "h": 60,
+      "speed": 10,
+      "ttl": 40,
+      "element": "steel",
+      "hit": {
+        "damage": 35,
+        "knockback": [
+          4,
+          2
+        ],
+        "hitstun": 12,
+        "fall": 20
+      }
+    }
   }
 }

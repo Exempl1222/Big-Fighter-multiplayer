@@ -397,11 +397,78 @@
           "pose": "idle"
         }
       ]
+    },
+    "nightfallRise": {
+      "mpCost": 70,
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 6,
+          "pose": "uppercutHit",
+          "vy": 9,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 50,
+            "h": 80,
+            "damage": 50,
+            "knockback": [
+              3,
+              10
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "shadowBind": {
+      "mpCost": 55,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "lunge",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 40,
+            "damage": 30,
+            "knockback": [
+              1,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 0,
+            "status": {
+              "kind": "snare",
+              "ticks": 45
+            }
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "umbralClaw",
     "D>J": "shadeStep",
-    "DvJ": "smokeVeil"
+    "DvJ": "smokeVeil",
+    "D^A": "nightfallRise",
+    "DvA": "shadowBind"
   }
 }

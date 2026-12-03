@@ -80,6 +80,28 @@
         "y": 0
       },
       "element": "water"
+    },
+    "geyser": {
+      "w": 50,
+      "h": 120,
+      "speed": 0,
+      "ttl": 20,
+      "stationary": true,
+      "rehit": 10,
+      "spawn": {
+        "x": 90,
+        "y": 0
+      },
+      "element": "water",
+      "hit": {
+        "damage": 25,
+        "knockback": [
+          0,
+          10
+        ],
+        "hitstun": 14,
+        "fall": 60
+      }
     }
   },
   "moves": {
@@ -409,11 +431,107 @@
           "pose": "idle"
         }
       ]
+    },
+    "riptideSurge": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "dash",
+          "vx": 9,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 20,
+            "knockback": [
+              2,
+              2
+            ],
+            "hitstun": 10,
+            "fall": 10,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "dash",
+          "vx": 9,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 20,
+            "knockback": [
+              2,
+              2
+            ],
+            "hitstun": 10,
+            "fall": 10,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "dash",
+          "vx": 9,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 20,
+            "knockback": [
+              3,
+              6
+            ],
+            "hitstun": 12,
+            "fall": 60,
+            "rehit": 4,
+            "status": {
+              "kind": "slow",
+              "ticks": 30
+            }
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "geyser": {
+      "mpCost": 85,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 4,
+          "pose": "castUp",
+          "spawn": {
+            "projectile": "geyser"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "undertow",
     "DvA": "frostPool",
-    "DvJ": "iceWall"
+    "DvJ": "iceWall",
+    "D>J": "riptideSurge",
+    "D^A": "geyser"
   }
 }

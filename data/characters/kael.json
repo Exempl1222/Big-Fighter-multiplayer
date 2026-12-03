@@ -408,12 +408,96 @@
           "pose": "idle"
         }
       ]
+    },
+    "downburst": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 5,
+          "pose": "castUp",
+          "hitbox": {
+            "x": -70,
+            "y": 0,
+            "w": 140,
+            "h": 60,
+            "damage": 40,
+            "knockback": [
+              6,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "tempestLeap": {
+      "mpCost": 85,
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "spin",
+          "vy": 12,
+          "vx": 4,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 70,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 10,
+            "fall": 10,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "spin",
+          "vx": 4,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 70,
+            "damage": 22,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 12,
+            "fall": 60,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "jump"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "galeShot",
     "D^A": "spinKick",
-    "D>J": "cyclone"
+    "D>J": "cyclone",
+    "DvA": "downburst",
+    "D^J": "tempestLeap"
   },
   "projectiles": {
     "galeShot": {

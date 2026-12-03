@@ -357,12 +357,62 @@
           "pose": "idle"
         }
       ]
+    },
+    "seismicUppercut": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 5,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 90,
+            "damage": 75,
+            "knockback": [
+              3,
+              12
+            ],
+            "hitstun": 16,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
+    },
+    "stoneSkin": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "kneel",
+          "selfStatus": {
+            "kind": "shield",
+            "ticks": 150,
+            "amount": 100
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "boulderToss",
     "DvA": "groundSlam",
-    "D>J": "faultLine"
+    "D>J": "faultLine",
+    "D^A": "seismicUppercut",
+    "DvJ": "stoneSkin"
   },
   "projectiles": {
     "boulder": {

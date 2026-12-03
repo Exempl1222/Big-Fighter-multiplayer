@@ -40,6 +40,33 @@
           "ticks": 60
         }
       }
+    },
+    "cinderField": {
+      "w": 100,
+      "h": 20,
+      "speed": 0,
+      "ttl": 90,
+      "stationary": true,
+      "rehit": 15,
+      "zRange": 30,
+      "spawn": {
+        "x": 70,
+        "y": 0
+      },
+      "element": "fire",
+      "hit": {
+        "damage": 6,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 6,
+        "fall": 0,
+        "status": {
+          "kind": "burn",
+          "ticks": 60
+        }
+      }
     }
   },
   "moves": {
@@ -410,11 +437,68 @@
           "pose": "idle"
         }
       ]
+    },
+    "phoenixRise": {
+      "mpCost": 95,
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 8,
+          "pose": "castUp",
+          "vy": 11,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 80,
+            "damage": 55,
+            "knockback": [
+              3,
+              10
+            ],
+            "hitstun": 14,
+            "fall": 60,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "jump"
+        }
+      ]
+    },
+    "cinderField": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 4,
+          "pose": "kneel",
+          "spawn": {
+            "projectile": "cinderField"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "emberVolley",
     "D>J": "infernoDive",
-    "DvA": "flareBurst"
+    "DvA": "flareBurst",
+    "D^A": "phoenixRise",
+    "DvJ": "cinderField"
   }
 }
