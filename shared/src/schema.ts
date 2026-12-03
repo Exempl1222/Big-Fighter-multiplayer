@@ -4,6 +4,7 @@ export interface RigPart {
   name: string; parent: string | null; offset: Vec2; pivot: Vec2;
   length: number; width: number; shape: 'rect' | 'circle'; sprite?: string; layer: number;
 }
+/** Angles in degrees per part name; reserved key `rootY` is a vertical px offset of the root part. */
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
@@ -103,7 +104,7 @@ export function validateRig(json: unknown): Result<RigDef> {
       const po = obj(pose, `poses.${pn}`, errors);
       if (!po) continue;
       for (const [part, ang] of Object.entries(po)) {
-        if (!names.has(part)) errors.push(`poses.${pn}.${part}: unknown part "${part}"`);
+        if (part !== 'rootY' && !names.has(part)) errors.push(`poses.${pn}.${part}: unknown part "${part}"`);
         if (!isNum(ang)) errors.push(`poses.${pn}.${part}: expected number`);
       }
     }

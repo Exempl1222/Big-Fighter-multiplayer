@@ -42,4 +42,11 @@ describe('rig', () => {
     const rig: RigDef = { ...twoPartRig, parts: [{ ...twoPartRig.parts[0], layer: 5 }, { ...twoPartRig.parts[1], layer: 1 }] };
     expect(solveRig(rig, {}, 1, 1).map(p => p.name)).toEqual(['child', 'root']);
   });
+  it('rootY lowers the root before scale and is lerped', () => {
+    const t = solveRig(twoPartRig, { rootY: -4 }, 1, 2);
+    const root = t.find(p => p.name === 'root')!;
+    const child = t.find(p => p.name === 'child')!;
+    expect(root.y).toBeCloseTo(-8); expect(child.y).toBeCloseTo(-8);
+    expect(lerpPose({ rootY: 0 }, { rootY: -10 }, 0.5)).toEqual({ rootY: -5 });
+  });
 });

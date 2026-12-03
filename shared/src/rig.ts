@@ -16,6 +16,7 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
 export function solveRig(rig: RigDef, pose: Pose, facing: 1 | -1, scale: number): PartTransform[] {
   const world = new Map<string, { x: number; y: number; angle: number }>();
   const out: PartTransform[] = [];
+  const rootY = pose.rootY ?? 0; // reserved pose key: vertical px offset applied to the root part
   for (const part of rig.parts) {
     const parent = part.parent === null ? undefined : world.get(part.parent);
     const pa = parent?.angle ?? 0;
@@ -23,7 +24,7 @@ export function solveRig(rig: RigDef, pose: Pose, facing: 1 | -1, scale: number)
     const c = Math.cos(rad);
     const s = Math.sin(rad);
     const x = (parent?.x ?? 0) + part.offset[0] * c - part.offset[1] * s;
-    const y = (parent?.y ?? 0) + part.offset[0] * s + part.offset[1] * c;
+    const y = (parent?.y ?? 0) + part.offset[0] * s + part.offset[1] * c + (part.parent === null ? rootY : 0);
     const angle = pa + (pose[part.name] ?? 0);
     world.set(part.name, { x, y, angle });
     out.push({ name: part.name, x: x * scale * facing, y: y * scale, angle: angle * facing, layer: part.layer });

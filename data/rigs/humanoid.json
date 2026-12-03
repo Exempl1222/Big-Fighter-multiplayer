@@ -221,7 +221,8 @@
    "legFrontUpper": -40,
    "legFrontLower": -60,
    "armFrontUpper": 60,
-   "armFrontLower": 70
+   "armFrontLower": 70,
+   "rootY": -2
   },
   "jump": {
    "torso": -6,
@@ -322,14 +323,15 @@
   "lying": {
    "torso": 90,
    "head": 0,
-   "armBackUpper": -120,
+   "armBackUpper": 150,
    "armBackLower": 10,
-   "legBackUpper": -90,
+   "legBackUpper": 0,
    "legBackLower": 0,
-   "legFrontUpper": -90,
+   "legFrontUpper": 0,
    "legFrontLower": 0,
-   "armFrontUpper": -150,
-   "armFrontLower": 10
+   "armFrontUpper": 140,
+   "armFrontLower": 10,
+   "rootY": -42
   },
   "crouch": {
    "torso": -20,
@@ -341,7 +343,8 @@
    "legFrontUpper": 60,
    "legFrontLower": -80,
    "armFrontUpper": 40,
-   "armFrontLower": 70
+   "armFrontLower": 70,
+   "rootY": -10
   },
   "holdOverhead": {
    "torso": 2,

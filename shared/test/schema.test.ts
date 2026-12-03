@@ -36,6 +36,11 @@ const stageJson = () => ({
 });
 
 describe('schema', () => {
+  it('validateRig accepts the reserved rootY pose key', () => {
+    const j = rigJson();
+    (j.poses.stand as Record<string, number>).rootY = -5;
+    expect(validateRig(j).ok).toBe(true);
+  });
   it('accepts a minimal valid rig', () => {
     expect(validateRig(rigJson()).ok).toBe(true);
   });
