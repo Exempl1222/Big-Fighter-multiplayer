@@ -164,3 +164,5 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | 2026-12-03 | Roster option C: 10 fighters (Morrow replaces Lumen; add Sable swordsman, Wren archer). All 10 kits built in Phase 1.5, before online play |
 | 2026-12-03 | One air attack per jump |
 | 2026-12-03 | Phase 2 netcode model: server-authoritative input relay + client rollback prediction (all fighters predicted, corrections smoothed) instead of predict-self + interpolate-others; full snapshots every 1 s and checksums every 1/3 s repair drift. Sim math restricted to IEEE-exact ops for cross-browser determinism. Plan: docs/superpowers/plans/2026-12-03-phase-2-netcode.md |
+| 2026-12-03 | Campaign: enemy AI runs in the deterministic sim; Hollowed roster mini-bosses use roster kits plus stats, only the final boss is bespoke; weapons are character-bound (no sword or bow pickups), common items are shared; 5 stages designed, 3 built first. Spec: docs/superpowers/specs/2026-12-03-campaign-design.md |
+| 2026-12-03 | Phase order: arena (Phase 4) before campaign (Phase 5); arena builds the in-sim AI that campaign reuses |

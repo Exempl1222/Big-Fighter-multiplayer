@@ -1,6 +1,6 @@
 # Campaign Mode and NPC Enemies: Design
 
-**Status:** draft for the user's review. It becomes an implementation plan (writing-plans) once the decisions in §9 are taken.
+**Status:** decisions taken 2026-12-03 (§9). Becomes an implementation plan after Phase 4 (arena), per D6.
 **Phase:** `docs/PLAN.md` §4 Phase 5 (Campaign mode). Exit test there: a 3 to 5 stage campaign clearable solo and in 4-player online co-op.
 
 ## 1. Answer first
@@ -124,31 +124,31 @@ These are the plan's candidate tasks:
 |---|---|---|
 | A | **NPC data** | `data/npcs/*.json` (`CharacterDef` plus `tier` and `aiProfile`); stat multipliers; `armor` flag on move frames; validator updates |
 | B | **In-sim AI** | `shared/src/ai.ts`: pure `decide(world, id, rng) → InputFrame`; `data/ai/*.json` profiles; attack tokens; reaction delay from `history`. It replaces the Phase 2 server-side `botAi.ts` for arena bots too |
-| C | **Items** | Barrel (heavy throwable) next to crates; AI pickup and throw. Optional: weapon pickups (§9 D3) |
+| C | **Items** | Barrel (heavy throwable) next to crates; AI pickup and throw. Weapons are character-bound: armed enemies never drop swords or bows. Common items only (§9 D3) |
 | D | **Campaign director** | `shared/src/campaign.ts`: stage scripts in `data/campaign/*.json` (waves, triggers, scroll locks), co-op scaling, lives and revive. All of its state goes in `WorldSnapshot` |
 | E | **Boss systems** | HP-threshold phases (swap moves and AI profile, invulnerable transition), boss bar event |
 | F | **Scrolling stages** | Stages wider than one screen, camera follows the players and locks during waves, "GO →" prompt. Today's training yard is a single 1,600 px arena |
 | G | **Client** | Campaign select (difficulty, solo or online), stage intro, boss bar, continue and results screens |
 | H | **Content** | 7 enemy types, Malcor, 5 stages, AI profiles, Hollowed palette, recoloured Kenney CC0 art |
 
-**Sequencing recommendation:**
-1. Finish Phase 2.
-2. **Phase 5a:** A, B, E and 2 stages, solo. This proves the AI is fun.
-3. Phase 4 arena, which reuses B for bots.
+**Sequencing (decided, D6: arena first):**
+1. Finish Phase 2 (done, pending the human online playtest).
+2. **Phase 4 arena**, which builds workstream B (in-sim AI, D1) for arena bots, plus A's stat multipliers if needed.
+3. **Phase 5a:** A, E and 2 stages, solo, reusing B from arena.
 4. **Phase 5b:** C, D at full scale, F, G, H and online co-op.
 
-This builds the AI once and earliest, which is the highest-risk and most-reused piece.
+Trade-off accepted: campaign starts later, but the AI is built once, in arena, where it is easiest to tune 1v1.
 
-## 9. Decisions for you (batched, with my recommendation)
+## 9. Decisions (taken 2026-12-03)
 
-| # | Decision | Options | Recommend |
-|---|---|---|---|
-| D1 | Where AI runs | **In the sim (deterministic)** or server-side input generator | **In the sim.** Zero bandwidth, correct rollback, solo offline works |
-| D2 | Mini-boss kits | Roster kit plus stats, or bespoke boss kits per fighter | **Roster kit plus stats.** Cheapest, and it reuses balance work. Malcor alone is bespoke |
-| D3 | Weapon pickups for players (swords and bows dropped by T3 enemies) | Yes or no (v1) | **No for v1.** It needs per-fighter weapon movesets. Park it in the §2.3 parking lot |
-| D4 | Campaign length | 3 stages (minimum exit test) or 5 | **5 designed, 3 built first** (Phase 5a and 5b split) |
-| D5 | Story device | Hollowed corruption, or none (plain enemies) | **Hollowed.** It justifies roster bosses and palette reuse |
-| D6 | Phase order | Campaign AI before arena, or after | **Before** (§8 sequencing) |
+| # | Decision | Outcome |
+|---|---|---|
+| D1 | Where AI runs | **In the sim (deterministic).** As recommended |
+| D2 | Mini-boss kits | **Roster kit plus stats.** Malcor alone is bespoke. As recommended |
+| D3 | Weapon pickups | **Weapons are character-bound.** Only a fighter whose kit has a sword or bow (Sable, Wren, armed NPC types) uses one; armed enemies never drop them. Any player can pick up **common items** (crates, barrels and other shared throwables). New common items are fine later, not in v1 |
+| D4 | Campaign length | **5 designed, 3 built first.** As recommended |
+| D5 | Story device | **Hollowed.** As recommended |
+| D6 | Phase order | **Arena first**, then campaign. Changed from the recommendation; see §8 sequencing |
 
 ## 10. Counterpoints and risks (devil's advocate)
 
