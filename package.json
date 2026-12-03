@@ -11,7 +11,8 @@
   "scripts": {
     "test": "vitest run",
     "build": "npm run build -w @bf/shared && npm run build -w @bf/client",
-    "dev": "npm run dev -w @bf/client"
+    "dev": "npm run dev -w @bf/client",
+    "smoke": "node tools/smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

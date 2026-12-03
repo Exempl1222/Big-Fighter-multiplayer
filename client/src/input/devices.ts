@@ -1,0 +1,52 @@
+import { Button, type InputFrame } from '../../../shared/src/input';
+import { keysToFrame, padToFrame, P1_KEYS, P2_KEYS } from './mapping';
+
+/** Tracks held KeyboardEvent.codes and gamepads. Held keys are cleared when the window loses focus. */
+export class Devices {
+  private readonly down = new Set<string>();
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    this.down.add(e.code);
+    if (e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Space') e.preventDefault();
+  };
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    this.down.delete(e.code);
+  };
+  private readonly clear = (): void => this.down.clear();
+  private readonly onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') this.down.clear();
+  };
+
+  constructor() {
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.clear);
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  isDown(code: string): boolean {
+    return this.down.has(code);
+  }
+
+  /** Current input for player 0 or 1: keyboard OR'd with the matching gamepad. */
+  read(player: 0 | 1): InputFrame {
+    return keysToFrame(this.down, player === 0 ? P1_KEYS : P2_KEYS) | this.pad(player);
+  }
+
+  private pad(index: number): InputFrame {
+    const pad = navigator.getGamepads?.()[index];
+    if (!pad) return 0;
+    const b = (i: number): boolean => pad.buttons[i]?.pressed === true;
+    return padToFrame({
+      left: b(14), right: b(15), up: b(12), down: b(13),
+      a: b(0), b: b(1), x: b(2),
+      stickX: pad.axes[0] ?? 0, stickY: pad.axes[1] ?? 0,
+    }) & (Button.Up | Button.Down | Button.Left | Button.Right | Button.Attack | Button.Jump | Button.Defend);
+  }
+
+  destroy(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.clear);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+}

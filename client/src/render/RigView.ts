@@ -38,6 +38,11 @@ export class RigView {
       const r = Math.min(w, l) / 2;
       g.fillRoundedRect(-px, -py, w, l, r);
       g.strokeRoundedRect(-px, -py, w, l, r);
+      // joint disc at the pivot so limbs read as connected
+      g.fillStyle(tint, 1);
+      g.fillCircle(0, 0, w / 2);
+      g.lineStyle(2, dark, 1);
+      g.strokeCircle(0, 0, w / 2);
     }
     return g;
   }
@@ -50,6 +55,12 @@ export class RigView {
       o.setPosition(screenX + t.x, screenY - t.y);
       o.setAngle(-t.angle);
       o.setDepth(depth + t.layer * 0.01);
+      if (o instanceof Phaser.GameObjects.Image) {
+        // sprites: mirror and flip the pivot x so the limb hangs from the same joint
+        const part = this.rig.parts.find((p) => p.name === t.name)!;
+        o.setFlipX(facing === -1);
+        o.setOrigin(facing === -1 ? 1 - part.pivot[0] / part.width : part.pivot[0] / part.width, part.pivot[1] / part.length);
+      }
     }
   }
 
