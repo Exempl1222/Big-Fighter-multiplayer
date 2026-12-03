@@ -163,3 +163,4 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | 2026-12-03 | Character theme = element/palette, VFX, theme track, home stage (assumed, not objected to) |
 | 2026-12-03 | Roster option C: 10 fighters (Morrow replaces Lumen; add Sable swordsman, Wren archer). All 10 kits built in Phase 1.5, before online play |
 | 2026-12-03 | One air attack per jump |
+| 2026-12-03 | Phase 2 netcode model: server-authoritative input relay + client rollback prediction (all fighters predicted, corrections smoothed) instead of predict-self + interpolate-others; full snapshots every 1 s and checksums every 1/3 s repair drift. Sim math restricted to IEEE-exact ops for cross-browser determinism. Plan: docs/superpowers/plans/2026-12-03-phase-2-netcode.md |
