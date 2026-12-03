@@ -19,6 +19,8 @@ export interface FxContext {
   accentOf(id: number): number | undefined;
   /** Current world position of a fighter. */
   position(id: number): { x: number; y: number; z: number };
+  /** Hurtbox height of a fighter, for torso-height status particles. */
+  bodyHeight(id: number): number;
 }
 
 const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>> = {
@@ -48,7 +50,8 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const s = STATUS_FX[e.kind];
       if (!s) return [];
       const p = ctx.position(e.id);
-      return [{ kind: 'particles', style: s.style, x: p.x, y: p.y, z: p.z, count: 8, color: s.color }];
+      const y = e.kind === 'snare' ? p.y : p.y + ctx.bodyHeight(e.id) / 2; // vines at the feet, the rest at the torso
+      return [{ kind: 'particles', style: s.style, x: p.x, y, z: p.z, count: 8, color: s.color }];
     }
     case 'teleport': {
       const p = ctx.position(e.id);
@@ -69,4 +72,21 @@ export function fxHash(n: number): number {
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
   h ^= h >>> 15;
   return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Initial particle velocity in px/s (x horizontal, y HEIGHT: positive is up). `ang` and `mag` are in [0,1).
+ * spark/puff burst outward; ember rises; frost drifts sideways and slowly up; leaf settles gently downward
+ * (the scene clamps y >= 0 so it rests at the feet).
+ */
+export function particleVelocity(style: ParticleStyle, ang: number, mag: number): { vx: number; vy: number } {
+  const a = ang * Math.PI * 2;
+  const c = Math.cos(a), s = Math.sin(a);
+  switch (style) {
+    case 'spark': return { vx: c * (40 + mag * 120), vy: Math.abs(s) * (40 + mag * 120) * 0.8 };
+    case 'puff': return { vx: c * (30 + mag * 60), vy: Math.abs(s) * (30 + mag * 60) * 0.4 };
+    case 'ember': return { vx: c * 15, vy: 40 + mag * 60 };
+    case 'frost': return { vx: c * (20 + mag * 30), vy: 5 + mag * 15 };
+    case 'leaf': return { vx: c * 15, vy: -(10 + mag * 20) };
+  }
 }

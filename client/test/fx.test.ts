@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { SimEvent } from '@bf/shared';
-import { effectsFor, fxHash, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
+import { effectsFor, fxHash, particleVelocity, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
 
 const ctx: FxContext = {
   accentOf: (id) => (id === 0 ? 0x11aa33 : id === 1 ? 0xcc2244 : undefined),
   position: (id) => ({ x: 100 + id * 50, y: 0, z: 40 }),
+  bodyHeight: () => 80,
 };
 const hit = (o: Partial<Extract<SimEvent, { type: 'hit' }>> = {}): SimEvent => ({
   type: 'hit', attacker: 0, target: 1, damage: 25, defended: false, x: 200, y: 30, z: 60, element: 'none', knockdown: false, ...o,
@@ -44,11 +45,11 @@ describe('effectsFor', () => {
   it('status burn yields ember particles at the target', () => {
     const fx = effectsFor({ type: 'status', id: 1, kind: 'burn' }, ctx);
     expect(fx).toHaveLength(1);
-    expect(fx[0]).toMatchObject({ kind: 'particles', style: 'ember', x: 150, z: 40 });
+    expect(fx[0]).toMatchObject({ kind: 'particles', style: 'ember', x: 150, y: 40, z: 40 });
   });
   it('slow and snare yield their own particle styles; other statuses none', () => {
     expect(effectsFor({ type: 'status', id: 0, kind: 'slow' }, ctx)[0]).toMatchObject({ style: 'frost' });
-    expect(effectsFor({ type: 'status', id: 0, kind: 'snare' }, ctx)[0]).toMatchObject({ style: 'leaf' });
+    expect(effectsFor({ type: 'status', id: 0, kind: 'snare' }, ctx)[0]).toMatchObject({ style: 'leaf', y: 0 });
     for (const kind of ['stun', 'invisible', 'shield'] as const) expect(effectsFor({ type: 'status', id: 0, kind }, ctx)).toEqual([]);
   });
   it('teleport yields a puff at the old and the new spot', () => {
@@ -69,5 +70,24 @@ describe('fxHash', () => {
     expect(fxHash(7)).toBe(fxHash(7));
     for (let i = 0; i < 100; i++) { const v = fxHash(i); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
     expect(fxHash(1)).not.toBe(fxHash(2));
+  });
+});
+
+describe('particleVelocity', () => {
+  const samples = [0, 0.13, 0.37, 0.5, 0.74, 0.99];
+  it('embers always rise; frost drifts up slowly; leaves settle down', () => {
+    for (const a of samples) for (const m of samples) {
+      expect(particleVelocity('ember', a, m).vy).toBeGreaterThan(0);
+      const f = particleVelocity('frost', a, m).vy;
+      expect(f).toBeGreaterThan(0); expect(f).toBeLessThan(particleVelocity('ember', a, 0).vy);
+      expect(particleVelocity('leaf', a, m).vy).toBeLessThan(0);
+    }
+  });
+  it('sparks and puffs burst outward and never downward', () => {
+    for (const st of ['spark', 'puff'] as const) for (const a of samples) {
+      const v = particleVelocity(st, a, 0.5);
+      expect(v.vy).toBeGreaterThanOrEqual(0);
+      expect(Math.hypot(v.vx, v.vy)).toBeGreaterThan(0);
+    }
   });
 });

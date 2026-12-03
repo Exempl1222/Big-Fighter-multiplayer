@@ -15,7 +15,7 @@ import { ProjectileViews } from '../render/ProjectileView';
 import { HelperViews } from '../render/HelperView';
 import { StatusView } from '../render/StatusView';
 import { statusVisual } from '../render/visuals';
-import { effectsFor, fxHash, type Effect, type FxContext, type ParticleStyle } from '../fx';
+import { effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 
 const SCREEN_W = 960;
 const SCREEN_H = 540;
@@ -169,7 +169,7 @@ export class VersusScene extends Phaser.Scene {
 
   private fxContext(): FxContext {
     const fs = this.world.fighters;
-    return { accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]! };
+    return { accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]!, bodyHeight: (id) => fs[id]!.def.stats.hurtbox.h };
   }
 
   private applyEffect(fx: Effect): void {
@@ -177,12 +177,10 @@ export class VersusScene extends Phaser.Scene {
     else if (fx.kind === 'shake') this.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
     else {
       for (let i = 0; i < fx.count; i++) {
-        const a = fxHash(this.fxSeq++) * Math.PI * 2;
-        const sp = 40 + fxHash(this.fxSeq++) * 120;
-        const up = fx.style === 'ember' || fx.style === 'leaf' ? -1 : 1;
+        const v = particleVelocity(fx.style, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
         this.particles.push({
           style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
-          vx: Math.cos(a) * sp * (fx.style === 'ember' ? 0.3 : 1), vy: Math.abs(Math.sin(a)) * sp * 0.8 * up * (fx.style === 'puff' ? 0.4 : 1),
+          vx: v.vx, vy: v.vy,
         });
       }
     }
@@ -193,7 +191,7 @@ export class VersusScene extends Phaser.Scene {
     const dt = Math.min(dtMs, 50) / 1000;
     for (const p of this.particles) {
       p.age += dt * 1000;
-      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.x += p.vx * dt; p.y = Math.max(0, p.y + p.vy * dt);
       if (p.style === 'spark') p.vy -= 260 * dt; // gravity
     }
     this.particles = this.particles.filter((p) => p.age < PARTICLE_LIFE_MS);
