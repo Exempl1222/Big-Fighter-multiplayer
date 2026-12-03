@@ -288,39 +288,8 @@
         }
       ]
     },
-    "dashPalm": {
-      "mpCost": 75,
-      "frames": [
-        {
-          "ticks": 4,
-          "pose": "punchWind"
-        },
-        {
-          "ticks": 6,
-          "pose": "dash",
-          "vx": 12,
-          "hitbox": {
-            "x": 10,
-            "y": 35,
-            "w": 50,
-            "h": 30,
-            "damage": 70,
-            "knockback": [
-              7,
-              4
-            ],
-            "hitstun": 14,
-            "fall": 60
-          }
-        },
-        {
-          "ticks": 8,
-          "pose": "idle"
-        }
-      ]
-    },
     "spinKick": {
-      "mpCost": 100,
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 3,
@@ -349,10 +318,134 @@
           "pose": "jump"
         }
       ]
+    },
+    "galeShot": {
+      "mpCost": 50,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "cast"
+        },
+        {
+          "ticks": 2,
+          "pose": "cast",
+          "spawn": {
+            "projectile": "galeShot"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "cyclone": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 1,
+          "pose": "spin",
+          "vx": 10,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 24,
+            "knockback": [
+              2,
+              2
+            ],
+            "hitstun": 10,
+            "fall": 10,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "spin",
+          "vx": 10
+        },
+        {
+          "ticks": 1,
+          "pose": "spin",
+          "vx": 10,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 24,
+            "knockback": [
+              2,
+              2
+            ],
+            "hitstun": 10,
+            "fall": 10,
+            "rehit": 4
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "spin",
+          "vx": 10
+        },
+        {
+          "ticks": 1,
+          "pose": "spin",
+          "vx": 10,
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 24,
+            "knockback": [
+              2,
+              2
+            ],
+            "hitstun": 10,
+            "fall": 60,
+            "rehit": 7
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "spin",
+          "vx": 10
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
-    "D>A": "dashPalm",
-    "D^A": "spinKick"
+    "D>A": "galeShot",
+    "D^A": "spinKick",
+    "D>J": "cyclone"
+  },
+  "projectiles": {
+    "galeShot": {
+      "w": 30,
+      "h": 20,
+      "speed": 11,
+      "ttl": 60,
+      "element": "wind",
+      "hit": {
+        "damage": 45,
+        "knockback": [
+          6,
+          3
+        ],
+        "hitstun": 12,
+        "fall": 30
+      }
+    }
   }
 }

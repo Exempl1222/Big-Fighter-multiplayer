@@ -20,6 +20,7 @@ export interface ProjectileDef {
   w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
   pierce?: number;
   rehit?: number;
+  /** depth overlap against targets/projectiles (default Z_HIT_RANGE) */ zRange?: number;
   homing?: number;
   stationary?: boolean; blocksProjectiles?: boolean;
   spawn?: { x: number; y: number };
@@ -204,6 +205,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         for (const k of ['vy', 'pierce', 'rehit', 'homing', 'delay', 'fallFrom']) optNum(p, k, pp, errors);
         for (const k of ['gravity', 'stationary', 'blocksProjectiles']) optBool(p, k, pp, errors);
         str(p, 'element', pp, errors);
+        if (p.zRange !== undefined && !(isNum(p.zRange) && p.zRange > 0)) errors.push(`${pp}.zRange: expected positive number`);
         if (p.target !== undefined && p.target !== 'nearestEnemy') errors.push(`${pp}.target: expected "nearestEnemy"`);
         if (p.spawn !== undefined) {
           const sp = obj(p.spawn, `${pp}.spawn`, errors);

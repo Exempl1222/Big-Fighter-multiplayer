@@ -401,4 +401,23 @@ describe('projectiles', () => {
       expect(w.projectiles).toHaveLength(0);
     });
   });
+
+  describe('zRange', () => {
+    const hitAtDz = (def: ProjectileDef, dz: number): number => {
+      const { w, a, b } = setup({ bolt: def }, 480);
+      b.z = a.z + dz;
+      fire(w, a);
+      for (let i = 0; i < 10 && w.projectiles.length; i++) tick(w);
+      return 500 - b.hp;
+    };
+    it('defaults to Z_HIT_RANGE (14) in depth', () => {
+      expect(hitAtDz(bolt, 14)).toBe(40);
+      expect(hitAtDz(bolt, 20)).toBe(0);
+    });
+    it('a wider zRange hits targets farther away in depth, and not beyond it', () => {
+      expect(hitAtDz({ ...bolt, zRange: 30 }, 25)).toBe(40);
+      expect(hitAtDz({ ...bolt, zRange: 30 }, 30)).toBe(40);
+      expect(hitAtDz({ ...bolt, zRange: 30 }, 31)).toBe(0);
+    });
+  });
 });

@@ -289,7 +289,7 @@
       ]
     },
     "groundSlam": {
-      "mpCost": 100,
+      "mpCost": 120,
       "frames": [
         {
           "ticks": 8,
@@ -303,7 +303,7 @@
             "y": 0,
             "w": 160,
             "h": 30,
-            "damage": 80,
+            "damage": 60,
             "knockback": [
               3,
               9
@@ -318,40 +318,91 @@
         }
       ]
     },
-    "shoulderCharge": {
+    "boulderToss": {
       "mpCost": 75,
       "frames": [
         {
-          "ticks": 5,
-          "pose": "crouch"
+          "ticks": 8,
+          "pose": "holdOverhead"
         },
         {
-          "ticks": 8,
-          "pose": "dash",
-          "vx": 10,
-          "hitbox": {
-            "x": 10,
-            "y": 20,
-            "w": 50,
-            "h": 60,
-            "damage": 65,
-            "knockback": [
-              6,
-              4
-            ],
-            "hitstun": 14,
-            "fall": 60
+          "ticks": 4,
+          "pose": "throwRelease",
+          "spawn": {
+            "projectile": "boulder"
           }
         },
         {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "faultLine": {
+      "mpCost": 100,
+      "frames": [
+        {
           "ticks": 8,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "slam",
+          "spawn": {
+            "projectile": "faultLine"
+          }
+        },
+        {
+          "ticks": 10,
           "pose": "idle"
         }
       ]
     }
   },
   "commands": {
+    "D>A": "boulderToss",
     "DvA": "groundSlam",
-    "D>A": "shoulderCharge"
+    "D>J": "faultLine"
+  },
+  "projectiles": {
+    "boulder": {
+      "w": 36,
+      "h": 36,
+      "speed": 8,
+      "vy": 9,
+      "gravity": true,
+      "ttl": 80,
+      "element": "earth",
+      "hit": {
+        "damage": 70,
+        "knockback": [
+          7,
+          6
+        ],
+        "hitstun": 14,
+        "fall": 100
+      }
+    },
+    "faultLine": {
+      "w": 40,
+      "h": 20,
+      "speed": 8,
+      "ttl": 70,
+      "pierce": 3,
+      "spawn": {
+        "x": 30,
+        "y": 0
+      },
+      "element": "earth",
+      "hit": {
+        "damage": 50,
+        "knockback": [
+          2,
+          8
+        ],
+        "hitstun": 14,
+        "fall": 60
+      }
+    }
   }
 }

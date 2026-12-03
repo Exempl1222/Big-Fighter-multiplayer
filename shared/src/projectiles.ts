@@ -92,11 +92,11 @@ function chargeMax(owner: Fighter): number {
 
 const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
 
-/** Box of w x h centred on x, from y up, within Z_HIT_RANGE in depth. */
+/** Box of w x h centred on x, from y up, within the larger of the two zRanges (default Z_HIT_RANGE) in depth. */
 export function projectilesOverlap(a: Projectile, b: Projectile): boolean {
   return overlaps(a.x - a.def.w / 2, a.x + a.def.w / 2, b.x - b.def.w / 2, b.x + b.def.w / 2)
     && overlaps(a.y, a.y + a.def.h, b.y, b.y + b.def.h)
-    && Math.abs(a.z - b.z) <= Z_HIT_RANGE;
+    && Math.abs(a.z - b.z) <= Math.max(a.def.zRange ?? Z_HIT_RANGE, b.def.zRange ?? Z_HIT_RANGE);
 }
 
 /** Move, apply gravity, age; drop expired, landed or out-of-bounds projectiles; walls delete enemy projectiles. */

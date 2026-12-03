@@ -179,6 +179,15 @@ describe('schema', () => {
       expect(e).toContain('afterimage.damageMult');
       expect(e).toContain('refundMp');
     });
+    it('accepts a positive zRange and rejects zero, negative or non-numeric ones', () => {
+      const j = v2Json();
+      j.projectiles.wall.zRange = 30;
+      expect(errs(j)).toBe('');
+      for (const bad of [0, -5, 'wide']) {
+        j.projectiles.wall.zRange = bad;
+        expect(errs(j)).toContain('projectiles.wall.zRange: expected positive number');
+      }
+    });
     it('rejects turret def projectile that is unknown', () => {
       const j = v2Json();
       j.turret.projectile = 'nope';

@@ -87,7 +87,7 @@ function projectileHits(p: Projectile, t: Fighter): boolean {
   const hurt = t.def.stats.hurtbox;
   return overlaps(p.x - p.def.w / 2, p.x + p.def.w / 2, t.x - hurt.w / 2, t.x + hurt.w / 2)
     && overlaps(p.y, p.y + p.def.h, t.y, t.y + hurt.h)
-    && Math.abs(p.z - t.z) <= Z_HIT_RANGE;
+    && Math.abs(p.z - t.z) <= (p.def.zRange ?? Z_HIT_RANGE);
 }
 
 /**

@@ -40,41 +40,41 @@ describe('roster', () => {
     const k = char('kael'), b = char('brakka');
     expect(k.stats.hp).toBe(500);
     expect(b.stats.hp).toBe(600);
-    expect(k.commands['D>A']).toBe('dashPalm');
+    expect(k.commands['D>A']).toBe('galeShot');
     expect(b.commands['DvA']).toBe('groundSlam');
     const s = stage();
     expect(s.spawns).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
     expect(s.crates).toEqual([{ x: 800, z: 60 }, { x: 800, z: 170 }]);
   });
 
-  it('kael D>A in a sim costs 75 mp and damages a dummy by 70', () => {
+  it('kael D>A (Gale Shot) in a sim costs 50 mp and damages a dummy by 45', () => {
     const k = char('kael');
     const w = duel(k, 60);
     const a = w.fighters[0]!, d = w.fighters[1]!;
-    const dmg = k.moves.dashPalm!.frames.find((f) => f.hitbox)!.hitbox!.damage;
-    expect(dmg).toBe(70);
+    const dmg = k.projectiles!.galeShot!.hit!.damage;
+    expect(dmg).toBe(45);
     const mp0 = a.mp, hp0 = d.hp;
     const D = Button.Defend, R = Button.Right, A = Button.Attack;
     run(w, [D, D | R, D | R | A]);
     // right after the cast tick: cost paid (minus at most a few ticks of regen)
-    expect(mp0 - a.mp).toBeGreaterThan(75 - 3);
-    expect(mp0 - a.mp).toBeLessThanOrEqual(75);
-    run(w, [], 12);
+    expect(mp0 - a.mp).toBeGreaterThan(50 - 3);
+    expect(mp0 - a.mp).toBeLessThanOrEqual(50);
+    run(w, [], 20);
     expect(hp0 - d.hp).toBe(dmg);
-    expect(a.mp).toBeLessThan(mp0 - 60);
+    expect(a.mp).toBeLessThan(mp0 - 30);
   });
 
-  it('brakka DvA hits a dummy standing 70px behind him', () => {
+  it('brakka DvA (Ground Slam, 120 mp, 60 dmg) hits a dummy standing 70px behind him', () => {
     const b = char('brakka');
     const w = duel(b, -70);
     const a = w.fighters[0]!, d = w.fighters[1]!;
     const dmg = b.moves.groundSlam!.frames.find((f) => f.hitbox)!.hitbox!.damage;
-    expect(dmg).toBe(80);
+    expect(dmg).toBe(60);
     const hp0 = d.hp, mp0 = a.mp;
     const D = Button.Defend, Dn = Button.Down, A = Button.Attack;
     run(w, [D, D | Dn, D | Dn | A], 20);
     expect(hp0 - d.hp).toBe(dmg);
-    expect(mp0 - a.mp).toBeGreaterThan(80);
+    expect(mp0 - a.mp).toBeGreaterThan(100);
   });
 
   it('attack1-attack2-attack3 chain knocks down', () => {
