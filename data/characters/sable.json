@@ -379,9 +379,9 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": 0,
+            "x": -40,
             "y": 20,
-            "w": 80,
+            "w": 120,
             "h": 60,
             "damage": 20,
             "knockback": [
@@ -398,9 +398,9 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": 0,
+            "x": -40,
             "y": 20,
-            "w": 80,
+            "w": 120,
             "h": 60,
             "damage": 20,
             "knockback": [
@@ -417,9 +417,9 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": 0,
+            "x": -40,
             "y": 20,
-            "w": 80,
+            "w": 120,
             "h": 60,
             "damage": 20,
             "knockback": [
@@ -436,9 +436,9 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": 0,
+            "x": -40,
             "y": 20,
-            "w": 80,
+            "w": 120,
             "h": 60,
             "damage": 20,
             "knockback": [

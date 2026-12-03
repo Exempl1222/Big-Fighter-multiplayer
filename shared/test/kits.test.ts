@@ -292,8 +292,7 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(80); // ...and answered
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
-  { label: 'Sable D>J Blade Rush', fighter: 'sable', cmd: 'D>J', moveId: 'bladeRush', mp: 100, spots: [{ dx: 50 }], ticks: 40,
-    each: pin(0, 50),
+  { label: 'Sable D>J Blade Rush', fighter: 'sable', cmd: 'D>J', moveId: 'bladeRush', mp: 100, spots: [{ dx: 80 }], ticks: 40, // unpinned: Sable dashes through the target's hurtbox
     check: ({ move, dummies, hits, dealt }) => {
       const hbs = frameWithHitbox(move);
       expect(hbs.map((h) => h.damage)).toEqual([20, 20, 20, 20]);
