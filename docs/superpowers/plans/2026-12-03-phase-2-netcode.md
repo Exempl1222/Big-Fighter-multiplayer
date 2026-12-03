@@ -10,6 +10,24 @@
 
 **Spec:** `docs/PLAN.md` §3 (architecture, bandwidth check) and §4 Phase 2 row (exit test: 8 clients, bots + humans, one room, 150 ms simulated lag, playable). Decision log in `docs/PLAN.md` §7. Colyseus 0.18 API notes: `spikes/netcode/README.md`.
 
+## Role and Domain
+
+- **Role:** You are a senior game-networking engineer with deep experience in real-time multiplayer netcode for fighting and action games, deterministic simulation, and authoritative game servers (Node/WebSocket).
+- **Established practice applied here:**
+  - *Rollback with input prediction* (GGPO model): predict a remote player's input as their last known input, keep past states, and on a mismatch restore and re-simulate to the present. ([GGPO](https://en.wikipedia.org/wiki/GGPO), [Infil's netcode explainer](https://ki.infil.net/w02-netcode-p4.html))
+  - *Input delay as a tunable*: scheduling local input 1-2 ticks ahead trades a little latency for far fewer rollbacks; make it a setting, measure both. ([Infil](https://ki.infil.net/w02-netcode-p5.html))
+  - *Input-only wire traffic*: bandwidth scales with inputs, not entity count, as in deterministic lockstep, but without lockstep's stall because the client predicts. ([Gaffer on Games: Deterministic Lockstep](https://gafferongames.com/post/deterministic_lockstep/))
+  - *Server as input authority and time keeper*: the server timestamps each tick's inputs, never trusts client state, and drops late input; clients pace themselves to stay just ahead of the server (lead = one-way latency + margin).
+  - *Redundant input sends* (each packet repeats the last N frames) so single packet loss costs nothing.
+  - *Checksums plus periodic snapshots* to detect and repair divergence instead of assuming it never happens.
+- **Known pitfalls and their guards:**
+  - Floating-point divergence across engines ([Gaffer on Games: Floating Point Determinism](https://gafferongames.com/post/floating_point_determinism)). JavaScript helps (`+ - * /` and `Math.sqrt` are exactly specified), but `Math.hypot`, trig, `exp`, `log`, `pow` are not → banned in `shared/` (Task 1 test); checksums + snapshots repair anything that slips (Tasks 2, 4).
+  - Rollback replaying side effects (double hit sparks, phantom KOs) → `EventDedupe`, confirmed-only banners (Task 6).
+  - Unbounded buffers and rollback depth → bounded input stores (Task 2), `maxRollback` stall (Task 4).
+  - Client clock drift → `stepsFor` pacing against the server tick (Task 4) and the soak test (Task 5).
+  - Testing only on localhost → seeded latency/jitter/loss simulator in CI (Task 5) and a 150 ms end-to-end run (Task 8).
+- **Deliberate departures:** `docs/PLAN.md` §3 originally said "prediction + interpolation"; this plan predicts every fighter with rollback instead, because players hit each other and mixing timelines makes hits unfair (decision log 2026-12-03). JSON instead of a binary encoding: input traffic is tiny; revisit only if `netload` shows otherwise.
+
 ## Global Constraints
 
 - Everything in `CLAUDE.md` still binds: `shared/` has zero runtime dependencies and no Phaser, DOM, Node APIs, `Math.random`, `Date` or `performance`; seeded RNG only; TICK_HZ 30.
@@ -90,6 +108,7 @@ InputBuffer.prototype.toJSON(): InputBufferState; static InputBuffer.fromJSON(s:
 ```ts
 // net.ts
 const LEAD_MARGIN_TICKS = 2;          // clients run ahead of the server by one-way latency + this margin
+const DEFAULT_INPUT_DELAY = 1;        // local input applies this many ticks after it is read (0..3, tunable)
 const SNAPSHOT_EVERY = 30; const CHECKSUM_EVERY = 10; const REDUNDANT_INPUTS = 8;
 interface ClientInput { fromTick: number; frames: number[] }              // client → server: last REDUNDANT_INPUTS frames ending at fromTick + frames.length - 1
 interface TickInputs { tick: number; inputs: number[]; lateSeats: number[] } // server → all: one input per seat (index = fighter id); seats whose input for `tick` had not arrived
@@ -133,10 +152,10 @@ class ServerMatch {
 **Interfaces:**
 ```ts
 class RollbackClient {
-  constructor(start: MatchStart, mySeat: number, stage: StageDef, registry: CharacterRegistry, opts?: { maxRollback?: number }); // default 15 ticks
+  constructor(start: MatchStart, mySeat: number, stage: StageDef, registry: CharacterRegistry, opts?: { maxRollback?: number; inputDelay?: number }); // defaults 15 ticks, DEFAULT_INPUT_DELAY
   readonly world: World;                 // predicted present
   get confirmedTick(): number;           // highest tick with all seats' inputs known
-  tickLocal(frame: number): ClientInput; // record my input for world.tick+1, step predicted world once, return message to send (last REDUNDANT_INPUTS frames)
+  tickLocal(frame: number): ClientInput; // record my input for world.tick+1+inputDelay, step predicted world once, return message to send (last REDUNDANT_INPUTS frames)
   onTickInputs(m: TickInputs): void;     // store; if any differs from what was predicted for that tick, mark a rollback from m.tick
   onSnapshot(m: SnapshotMsg): void;      // if m.tick ≥ confirmedTick or a checksum mismatch is pending: adopt it as the confirmed state
   onChecksum(m: ChecksumMsg): void;      // compare with own confirmed checksum at m.tick; mismatch → request repair (flag `needsSnapshot`)
@@ -149,7 +168,7 @@ class RollbackClient {
 - Prediction for a remote seat = its last confirmed input. The confirmed state is kept as a `WorldSnapshot` at `confirmedTick` (advance it by stepping confirmed inputs, not by re-snapshotting each tick). If the present runs more than `maxRollback` ticks ahead of `confirmedTick`, `tickLocal` stalls (returns without stepping, sending its input anyway) so the client never predicts too far.
 - Events: `world.events` after `reconcile()` reflect the re-simulated present tick only; Task 6 dedupes across ticks.
 
-- [ ] **Step 1: Failing tests** (all in-memory with `ServerMatch`, no network): `with zero latency the client world equals the server world every tick`, `a 6-tick-late remote input causes one rollback and ends equal to the server`, `no rollback when prediction was right`, `stall when more than maxRollback ahead`, `stepsFor converges the lead to ceil(rtt/2) + 2 ticks within 2 s and lateSeats stops listing me`, `checksum mismatch (injected drift: nudge a fighter's x by 0.001) sets needsSnapshot and the next snapshot repairs it`, `reconnect: a fresh RollbackClient from MatchStart + snapshot converges within 30 ticks`.
+- [ ] **Step 1: Failing tests** (all in-memory with `ServerMatch`, no network): `with zero latency the client world equals the server world every tick`, `a 6-tick-late remote input causes one rollback and ends equal to the server`, `no rollback when prediction was right`, `stall when more than maxRollback ahead`, `stepsFor converges the lead to ceil(rtt/2) + 2 ticks within 2 s and lateSeats stops listing me`, `inputDelay 2 applies my input two ticks later and causes fewer rollbacks than inputDelay 0 under the same latent remote inputs`, `checksum mismatch (injected drift: nudge a fighter's x by 0.001) sets needsSnapshot and the next snapshot repairs it`, `reconnect: a fresh RollbackClient from MatchStart + snapshot converges within 30 ticks`.
 - [ ] **Step 2-4:** run (FAIL), implement, run (PASS).
 - [ ] **Step 5: Commit** `feat(shared): rollback client prediction`
 
@@ -166,7 +185,7 @@ class NetSim { constructor(opts: { latencyMs: number; jitterMs: number; loss: nu
 function parseLagParams(search: string): { latencyMs: number; jitterMs: number; loss: number } | null; // ?lag=150&jitter=30&loss=0.02
 class LagSim { constructor(opts, rand: () => number); wrap<T>(deliver: (m: T) => void): (m: T) => void }  // client-side; delays both directions via setTimeout
 ```
-- Soak (Review Focus 1): 4 `RollbackClient`s + `ServerMatch` over `NetSim` at 150 ms ± 30 ms, 2% loss, 1800 ticks of seeded random inputs (including specials), each client paced by `stepsFor`. Assert: every client's checksum at each confirmed tick equals the server's; `stats.maxDepth ≤ 15`; total snapshot repairs ≤ 2 per client. Record rollbacks per second in the test output.
+- Soak (Review Focus 1): 4 `RollbackClient`s + `ServerMatch` over `NetSim` at 150 ms ± 30 ms, 2% loss, 1800 ticks of seeded random inputs (including specials), each client paced by `stepsFor`. Assert: every client's checksum at each confirmed tick equals the server's; `stats.maxDepth ≤ 15`; total snapshot repairs ≤ 2 per client. Record rollbacks per second in the test output for inputDelay 0, 1 and 2.
 
 - [ ] **Step 1: Failing tests:** soak test above; `parseLagParams` cases (absent → null, values clamped to 0..1000 ms and 0..0.5 loss); `LagSim with loss 0 delivers in order after latency ± jitter`.
 - [ ] **Step 2-4:** run (FAIL), implement, run (PASS). Soak must take < 20 s.
