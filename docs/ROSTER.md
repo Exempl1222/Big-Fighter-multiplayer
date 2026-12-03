@@ -1,6 +1,6 @@
 # Big Fighter Roster Spec (v1, 10 fighters)
 
-All fighters are original. Inputs: **D** = Defend, **>** = forward, **v** = down, **^** = up, **A** = Attack, **J** = Jump (e.g. `D>A` = Defend, forward, Attack). Numbers are starting values for playtest tuning, not final balance.
+All fighters are original. Inputs: **D** = Defend, **>** = forward, **v** = down, **^** = up, **A** = Attack, **J** = Jump (e.g. `D>A` = Defend, forward, Attack). Numbers are starting values for playtest tuning, not final balance. Special costs and damage were retuned with an expected-value model (EV/MP within ±20% of median, ranged targeted 15% below melee) on 2026-12-03.
 
 ## 1. Stats
 
@@ -37,36 +37,36 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Fighter | Input | Special | Mechanic | mp | Key numbers |
 |---|---|---|---|---|---|
 | Kael | D>A | Gale Shot | projectile | 50 | speed 11, dmg 45, kb [6,3], hitstun 12, fall 30, ttl 60 |
-| Kael | D^A | Updraft | launcher (existing spinKick) | 100 | vy 10, dmg 60, kb [4,9], fall 60 |
-| Kael | D>J | Cyclone Dash | multi-hit dash | 100 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 20, last hit fall 60 |
+| Kael | D^A | Updraft | launcher (existing spinKick) | 80 | vy 10, dmg 60, kb [4,9], fall 60 |
+| Kael | D>J | Cyclone Dash | multi-hit dash | 90 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 24, last hit fall 60 |
 | Brakka | D>A | Boulder Toss | arcing projectile | 75 | vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
-| Brakka | DvA | Ground Slam | radial hitbox (existing) | 100 | x -80 w 160, dmg 80, kb [3,9], fall 100 |
+| Brakka | DvA | Ground Slam | radial hitbox (existing) | 120 | x -80 w 160, dmg 60, kb [3,9], fall 100 |
 | Brakka | D>J | Fault Line | ground projectile, pierce | 100 | speed 8, y 0, h 20, pierce 3, dmg 50, kb [2,8], fall 60, ttl 70 |
-| Morrow | D>A | Seeker Orbs | 2 homing projectiles | 75 | speed 7, turn 0.25 px/tick², dmg 30 each, hitstun 12, ttl 90, spawn z ±10 |
+| Morrow | D>A | Seeker Orbs | 2 homing projectiles | 80 | speed 7, turn 0.25 px/tick², dmg 25 each, hitstun 12, ttl 90, spawn z ±10 |
 | Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
 | Morrow | D>J | Blink | teleport forward | 50 | 160 px forward, invuln 6 ticks |
 | Morrow | DvJ | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
-| Vesh | D>A | Umbral Claw | multi-hit lunge | 50 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
-| Vesh | D>J | Shade Step | teleport behind nearest enemy | 60 | lands 40 px behind, faces them, invuln 6 ticks |
-| Vesh | DvJ | Smoke Veil | invisible | 100 | 90 ticks |
+| Vesh | D>A | Umbral Claw | multi-hit lunge | 60 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
+| Vesh | D>J | Shade Step | teleport behind nearest enemy | 70 | lands 40 px behind, faces them, invuln 6 ticks |
+| Vesh | DvJ | Smoke Veil | invisible | 70 | 90 ticks |
 | Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
-| Tide | DvA | Frost Pool | stationary area, rehits | 100 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 5 + slow 30 per hit |
+| Tide | DvA | Frost Pool | stationary area, rehits | 80 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 8 + slow 30 per hit |
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
-| Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 75 | speed 12, dmg 20 each + burn 60 |
-| Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 70, fall 100, burn 90 |
-| Pyra | DvA | Flare Burst | radial hitbox | 100 | x -90 w 180, dmg 60, fall 60, burn 90 |
-| Sable | D>A | Crescent Slash | wide arc | 50 | hitbox x 10 w 90 h 60, dmg 55, kb [6,4], fall 60 |
+| Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 25 each + burn 60 |
+| Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 55, fall 100, burn 90 |
+| Pyra | DvA | Flare Burst | radial hitbox | 120 | x -90 w 180, dmg 45, fall 60, burn 90 |
+| Sable | D>A | Crescent Slash | wide arc | 65 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
-| Sable | D>J | Blade Rush | multi-hit dash | 100 | vx 11 for 16 ticks, rehit 4, 4 hits × 18, last fall 60 |
-| Wren | D>A | Volley | 3 arrows fanned in z | 50 | speed 14, vz -2/0/+2, dmg 25 each, ttl 50 |
-| Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 75 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
-| Wren | DvA | Snare Arrow | projectile + snare | 75 | speed 13, dmg 20, snare 45 |
+| Sable | D>J | Blade Rush | multi-hit dash | 100 | vx 11 for 16 ticks, rehit 4, 4 hits × 20, last fall 60 |
+| Wren | D>A | Volley | 3 arrows fanned in z | 45 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
+| Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
+| Wren | DvA | Snare Arrow | projectile + snare | 50 | speed 13, dmg 25, snare 45 |
 | Rook | DvA | Deploy Turret | helper | 125 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
 | Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
-| Echo | DvA | Replay | afterimage helper | 125 | replays owner's last 90 ticks (position, pose, hitboxes) from the cast moment, hits at 50% damage, ttl 90 |
-| Echo | D>A | Feedback | short projectile + stun | 75 | speed 9, ttl 25, dmg 15, stun 30 |
-| Echo | D>J | Skip | teleport to own position 60 ticks ago | 75 | invuln 6 ticks |
+| Echo | DvA | Replay | afterimage helper | 90 | replays owner's last 90 ticks (position, pose, hitboxes) from the cast moment, hits at 60% damage, ttl 90 |
+| Echo | D>A | Feedback | short projectile + stun | 50 | speed 9, ttl 25, dmg 15, stun 30 |
+| Echo | D>J | Skip | teleport to own position 60 ticks ago | 50 | invuln 6 ticks |
 
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
 
