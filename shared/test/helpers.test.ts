@@ -253,6 +253,16 @@ describe('afterimage', () => {
   });
 });
 
+/** The whole World as plain data: every def / input / stage reference dropped (they are rebuilt from the roster), rng reduced to its state. */
+function snapshot(w: World) {
+  return {
+    tick: w.tick, nextId: w.nextId, over: w.over, rng: w.rng.state(), events: w.events, items: w.items,
+    fighters: w.fighters.map(({ def: _d, input: _i, ...f }) => f),
+    projectiles: w.projectiles.map(({ def: _d, ...p }) => p),
+    helpers: w.helpers,
+  };
+}
+
 describe('determinism', () => {
   function run(): string {
     const w = createWorld(testStage(), 7);
@@ -278,27 +288,12 @@ describe('determinism', () => {
     }
     expect(hits).toBeGreaterThan(5);
     expect(w.nextId).toBeGreaterThan(10);
-    const strip = (o: object) => { const { def: _d, ...r } = o as { def?: unknown }; return r; };
-    return JSON.stringify({
-      tick: w.tick, nextId: w.nextId,
-      fighters: w.fighters.map((f) => ({ id: f.id, hp: f.hp, mp: f.mp, x: f.x, z: f.z, state: f.state, hist: f.history })),
-      projectiles: w.projectiles.map(strip), helpers: w.helpers,
-    });
+    return JSON.stringify(snapshot(w)); // the whole World minus def / input / stage references
   }
   it('600-tick determinism with turret + afterimage + projectiles', () => {
     expect(run()).toBe(run());
   });
 });
-
-/** The whole World as plain data: every def / input / stage reference dropped (they are rebuilt from the roster), rng reduced to its state. */
-function snapshot(w: World) {
-  return {
-    tick: w.tick, nextId: w.nextId, over: w.over, rng: w.rng.state(), events: w.events, items: w.items,
-    fighters: w.fighters.map(({ def: _d, input: _i, ...f }) => f),
-    projectiles: w.projectiles.map(({ def: _d, ...p }) => p),
-    helpers: w.helpers,
-  };
-}
 
 describe('serialisation', () => {
   const pool: ProjectileDef = {
