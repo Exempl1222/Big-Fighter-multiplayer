@@ -7,11 +7,24 @@ export type InputFrame = number;
 // Newest frame plus COMMAND_WINDOW_TICKS older ones, plus one more so the oldest has a predecessor for edge detection.
 const CAPACITY = COMMAND_WINDOW_TICKS + 2;
 
+export interface InputBufferState { frames: number[]; used: number[] }
+
 /** Per-fighter input history. Call push() once per tick, then query. */
 export class InputBuffer {
   private frames: number[] = [];
   /** Press bits already used by a matched command, parallel to frames. */
   private used: number[] = [];
+
+  toJSON(): InputBufferState {
+    return { frames: this.frames.slice(), used: this.used.slice() };
+  }
+
+  static fromJSON(s: InputBufferState): InputBuffer {
+    const b = new InputBuffer();
+    b.frames = s.frames.slice();
+    b.used = s.used.slice();
+    return b;
+  }
 
   push(frame: InputFrame): void {
     this.frames.push(frame);

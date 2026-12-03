@@ -1,4 +1,5 @@
 import { GRAVITY, Z_HIT_RANGE } from './constants';
+import { dist } from './math';
 import type { ProjectileDef, SpawnSpec } from './schema';
 import type { Fighter, World } from './world';
 
@@ -61,13 +62,13 @@ function arm(p: Projectile): void {
 function steer(w: World, p: Projectile): void {
   const tgt = nearestEnemy(w, p);
   if (!tgt) return;
-  const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
+  const dx = tgt.x - p.x, dz = tgt.z - p.z, d = dist(dx, dz);
   if (d === 0) return;
   let ax = (dx / d) * p.speed - p.vx, az = (dz / d) * p.speed - p.vz;
-  const m = Math.hypot(ax, az), lim = p.def.homing ?? 0;
+  const m = dist(ax, az), lim = p.def.homing ?? 0;
   if (m > lim) { ax = (ax / m) * lim; az = (az / m) * lim; }
   p.vx += ax; p.vz += az;
-  const v = Math.hypot(p.vx, p.vz);
+  const v = dist(p.vx, p.vz);
   if (v > p.speed) { p.vx = (p.vx / v) * p.speed; p.vz = (p.vz / v) * p.speed; }
 }
 
@@ -76,7 +77,7 @@ export function nearestEnemy(w: World, f: { x: number; z: number; team: number }
   let best: Fighter | null = null, bd = Infinity;
   for (const t of w.fighters) {
     if (t.team === f.team || t.state === 'ko') continue;
-    const d = Math.hypot(t.x - f.x, t.z - f.z);
+    const d = dist(t.x - f.x, t.z - f.z);
     if (d < bd) { bd = d; best = t; }
   }
   return best;

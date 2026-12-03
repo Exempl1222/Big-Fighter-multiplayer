@@ -1,4 +1,5 @@
 import type { StatusApply } from './schema';
+import { dist } from './math';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
 import { deployTurret, overclockTurret, recallTurret, spawnAfterimage } from './helpers';
 import { applyStatus } from './status';
@@ -17,7 +18,7 @@ function nearestAlly(w: World, f: Fighter, range: number): Fighter | null {
   let best: Fighter | null = null, bestD = Infinity;
   for (const o of w.fighters) {
     if (o === f || o.team !== f.team || o.state === 'ko') continue;
-    const d = Math.hypot(o.x - f.x, o.z - f.z);
+    const d = dist(o.x - f.x, o.z - f.z);
     if (d <= range && d < bestD) { best = o; bestD = d; }
   }
   return best;
