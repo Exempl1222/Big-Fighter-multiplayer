@@ -1,5 +1,6 @@
 import type { StatusApply } from './schema';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
+import { deployTurret, overclockTurret, recallTurret, spawnAfterimage } from './helpers';
 import { applyStatus } from './status';
 import type { Fighter, World } from './world';
 import { currentFrame } from './fighter';
@@ -30,6 +31,13 @@ export function applyFrameEffects(w: World, f: Fighter): void {
   const frame = currentFrame(f);
   if (!frame) return;
   if (frame.spawn) spawnProjectiles(w, f, frame.spawn);
+
+  const hp = frame.helper;
+  if (hp) {
+    if ('kind' in hp) { if (hp.kind === 'turret') deployTurret(w, f); else spawnAfterimage(w, f); }
+    else if (hp.command === 'overclock') overclockTurret(w, f);
+    else recallTurret(w, f, frame.refundMp ?? 0);
+  }
 
   const tp = frame.teleport;
   if (tp) {

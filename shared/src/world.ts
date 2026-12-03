@@ -4,6 +4,7 @@ import { createRng, type Rng } from './rng';
 import type { CharacterDef, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
 import { updateFighter } from './fighter';
+import { updateHelpers, type Helper } from './helpers';
 import { updateItems } from './items';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
@@ -46,7 +47,7 @@ export interface World {
   /** Invariant: fighters[i].id === i and items[i].id === i. Never splice; Phase 2 must keep this or switch to id lookup. */
   fighters: Fighter[]; items: Item[];
   /** Removable; ids come from the monotonic `nextId` and loops run in ascending id order. */
-  projectiles: Projectile[]; nextId: number;
+  projectiles: Projectile[]; helpers: Helper[]; nextId: number;
   rng: Rng; events: SimEvent[]; over: boolean;
 }
 
@@ -54,7 +55,7 @@ export function createWorld(stage: StageDef, seed: number): World {
   const items: Item[] = stage.crates.map((c, i) => ({
     id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null,
   }));
-  return { tick: 0, stage, fighters: [], items, projectiles: [], nextId: 0, rng: createRng(seed), events: [], over: false };
+  return { tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false };
 }
 
 export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex: number): Fighter {
@@ -75,7 +76,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
- * (hitstop > 0: decrement and skip; else stun gate + updateFighter), [updateHelpers: later task], updateProjectiles,
+ * (hitstop > 0: decrement and skip; else stun gate + updateFighter), updateHelpers, updateProjectiles,
  * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
@@ -88,6 +89,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     updateFighter(w, f);
   }
 
+  updateHelpers(w);
   updateProjectiles(w);
   updateItems(w);
   resolveHits(w);

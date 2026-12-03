@@ -19,7 +19,7 @@ interface Hit {
   status?: StatusApply; element: string;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
-  /** tie-breaker after attacker and target ids; -1 for non-projectile hits */ projectileId: number;
+  /** tie-breaker after attacker and target ids: projectile or helper id; -1 for other hits */ sourceId: number;
 }
 
 const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z: t.z });
@@ -27,7 +27,7 @@ const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z:
 /** Strict overlap: boxes that merely touch do not hit. */
 const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
 
-function hitboxHits(a: Fighter, hb: Hitbox, t: Fighter): boolean {
+function hitboxHits(a: { x: number; y: number; z: number; facing: 1 | -1 }, hb: Hitbox, t: Fighter): boolean {
   const ax0 = a.facing === 1 ? a.x + hb.x : a.x - hb.x - hb.w;
   const hurt = t.def.stats.hurtbox;
   return overlaps(ax0, ax0 + hb.w, t.x - hurt.w / 2, t.x + hurt.w / 2)
@@ -60,7 +60,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x), source: a,
-        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', projectileId: -1,
+        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
       });
     }
   }
@@ -76,7 +76,7 @@ function collectCrateHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
         kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), source: null,
-        element: 'crate', ...impact(t), sourceKind: 'crate', projectileId: -1,
+        element: 'crate', ...impact(t), sourceKind: 'crate', sourceId: -1,
       });
     }
     if (t || c.y <= 0) settleCrate(c);
@@ -116,11 +116,39 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
         attackerId: p.ownerId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x), source: null,
         ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
-        sourceKind: 'projectile', projectileId: p.id,
+        sourceKind: 'projectile', sourceId: p.id,
       });
     }
   }
   w.projectiles = w.projectiles.filter((p) => p.def.stationary || p.hitsLeft > 0);
+}
+
+/**
+ * Afterimages replay their tape entry for this tick; an entry in a move frame with a hitbox hits opposing fighters at
+ * damageMult (ruling R2: computed from the def), attributed to the owner, with no attacker hit-stop. Finished ones are removed.
+ */
+function collectAfterimageHits(w: World, hits: Hit[]): void {
+  for (const im of w.helpers) {
+    if (im.kind !== 'afterimage') continue;
+    const e = im.tape[im.age - 1];
+    const owner = w.fighters[im.ownerId];
+    const hb = e && owner && e.state === 'move' && e.moveId !== null ? owner.def.moves[e.moveId]?.frames[e.frameIndex]?.hitbox : undefined;
+    if (!e || !owner || !hb) continue;
+    for (const t of w.fighters) {
+      if (t.team === im.team || isInvulnerable(t)) continue;
+      const prior = im.hitTargets.find((h) => h.id === t.id);
+      if (prior && (hb.rehit === undefined || w.tick - prior.at < hb.rehit)) continue;
+      if (!hitboxHits(e, hb, t)) continue;
+      if (prior) prior.at = w.tick; else im.hitTargets.push({ id: t.id, at: w.tick });
+      hits.push({
+        attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
+        kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x), source: null,
+        ...(hb.status ? { status: hb.status } : {}), element: owner.def.theme.element, ...impact(t),
+        sourceKind: 'afterimage', sourceId: im.id,
+      });
+    }
+  }
+  w.helpers = w.helpers.filter((h) => h.kind !== 'afterimage' || h.age < h.tape.length);
 }
 
 /** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
@@ -129,7 +157,8 @@ export function resolveHits(w: World): void {
   collectFighterHits(w, hits);
   collectCrateHits(w, hits);
   collectProjectileHits(w, hits);
-  hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.projectileId - q.projectileId);
+  collectAfterimageHits(w, hits);
+  hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.sourceId - q.sourceId);
 
   let anyKo = false;
   for (const h of hits) {

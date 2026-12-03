@@ -3,6 +3,7 @@ import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
 import { dropItem, nearbyPickable, pickUp } from './items';
 import { applyFrameEffects } from './effects';
+import { hasTurret } from './helpers';
 import { nearestEnemy } from './projectiles';
 import { hasStatus, speedMult } from './status';
 import type { Fighter, StateId, World } from './world';
@@ -218,7 +219,7 @@ export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): 
 function requirementMet(w: World, f: Fighter, move: MoveDef): boolean {
   const req = move.frames[0]?.requires;
   if (req === 'target') return nearestEnemy(w, f) !== null;
-  // 'turret' is checked in Task 6 (needs the helper list)
+  if (req === 'turret') return hasTurret(w, f);
   return true;
 }
 
