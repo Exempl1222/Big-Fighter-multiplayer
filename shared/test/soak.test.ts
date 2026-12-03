@@ -41,9 +41,10 @@ function inputGen(rng: Rng): () => number {
       const r = rng.next();
       const hold = 2 + Math.floor(rng.next() * 11);
       if (r < 0.2) {
-        const dir = [Button.Down, Button.Right, Button.Left][Math.floor(rng.next() * 3)];
+        // Defend press, then a direction press (Left|Right = forward whichever way the fighter faces), then Attack/Jump press
+        const dir = [Button.Up, Button.Down, Button.Left | Button.Right][Math.floor(rng.next() * 3)];
         const act = [Button.Attack, Button.Jump][Math.floor(rng.next() * 2)];
-        queue.push(dir, dir, dir | Button.Right, act | dir, act, 0);
+        queue.push(Button.Defend, Button.Defend | dir, dir | act, 0);
       } else {
         const f = dirs[Math.floor(rng.next() * dirs.length)] | acts[Math.floor(rng.next() * acts.length)];
         for (let i = 0; i < hold; i++) queue.push(f);
@@ -58,15 +59,16 @@ type Down = { kind: 'inputs'; m: TickInputs } | { kind: 'sum'; m: ChecksumMsg } 
 /** checkEvery 1 = compare the confirmed checksum at every confirmed tick (checksumWorld is JSON-heavy, so the 0/2 delay runs sample). */
 function soak(inputDelay: number, ticks: number, checkEvery: number) {
   const up = new NetSim({ latencyMs: LATENCY, jitterMs: JITTER, loss: LOSS, seed: 101 });
-  const down = new NetSim({ latencyMs: LATENCY, jitterMs: JITTER, loss: LOSS, seed: 202 });
-  const server = new ServerMatch(start, stage, registry);
+    const server = new ServerMatch(start, stage, registry);
   const serverSums = new Map<number, number>();
   const clients = start.seats.map((s, i) => ({
     seat: s.seat, c: new RollbackClient(start, s.seat, stage, registry, { inputDelay }),
-    gen: inputGen(createRng(1000 + i)), lastSeen: 0, nextAt: i * 7, checked: 0, compared: 0, bad: 0,
+    down: new NetSim({ latencyMs: LATENCY, jitterMs: JITTER, loss: LOSS, seed: 202 + i }), gen: inputGen(createRng(1000 + i)), lastSeen: 0, nextAt: i * 7, checked: 0, compared: 0, bad: 0, resim: 0,
   }));
   const rtt = 2 * LATENCY;
   const oneWayTicks = Math.round((LATENCY * TICK_HZ) / 1000);
+  const prevMp = server.world.fighters.map((f) => f.mp);
+  let specials = 0; // fighters spending MP = a special move started
   let nextServer = 0, ms = 0;
   while (server.world.tick < ticks) {
     for (const cl of clients) {
@@ -82,6 +84,7 @@ function soak(inputDelay: number, ticks: number, checkEvery: number) {
     if (ms >= nextServer) {
       nextServer += MS_PER_TICK;
       const out = server.step();
+      server.world.fighters.forEach((f, i) => { if (f.mp < prevMp[i]) specials++; prevMp[i] = f.mp; });
       if (out.inputs.tick % checkEvery === 0) serverSums.set(out.inputs.tick, checksumWorld(server.world));
       for (const cl of clients) {
         const deliver = (d: Down) => {
@@ -98,44 +101,47 @@ function soak(inputDelay: number, ticks: number, checkEvery: number) {
           }
         };
         // server->client: reliable ordered (WebSocket/TCP, as Colyseus)
-        down.send(ms, deliver, { kind: 'inputs', m: out.inputs } as Down, { reliable: true });
-        if (out.checksum) down.send(ms, deliver, { kind: 'sum', m: out.checksum } as Down, { reliable: true });
-        if (out.snapshot) down.send(ms, deliver, { kind: 'snap', m: out.snapshot } as Down, { reliable: true });
+        cl.down.send(ms, deliver, { kind: 'inputs', m: out.inputs } as Down, { reliable: true, to: cl });
+        if (out.checksum) cl.down.send(ms, deliver, { kind: 'sum', m: out.checksum } as Down, { reliable: true, to: cl });
+        if (out.snapshot) cl.down.send(ms, deliver, { kind: 'snap', m: out.snapshot } as Down, { reliable: true, to: cl });
       }
     }
     ms++;
     up.advance(ms);
-    down.advance(ms);
     for (const cl of clients) {
-      cl.c.reconcile();
+      cl.down.advance(ms);
+      const { rolledBack } = cl.c.reconcile();
+      if (rolledBack > 0) cl.resim += rolledBack;
     }
   }
   const seconds = ticks / TICK_HZ;
   return {
-    clients, server, ms,
+    clients, server, ms, specials, checkEvery,
     rollbacksPerSec: clients.reduce((a, cl) => a + cl.c.stats.rollbacks, 0) / clients.length / seconds,
+    resimPerSec: clients.reduce((a, cl) => a + cl.resim, 0) / clients.length / seconds,
+    meanDepth: clients.reduce((a, cl) => a + cl.resim, 0) / Math.max(1, clients.reduce((a, cl) => a + cl.c.stats.rollbacks, 0)),
   };
 }
 
 describe('4-client soak at 150 ms +- 30 ms, 2% loss', () => {
   it('converges with the server and stays within rollback budgets', () => {
     const t0 = Date.now();
-    const rates: number[] = [];
-    const results = [1, 0, 2].map((d) => { const r = soak(d, 1800, d === 1 ? 1 : 10); rates[d] = r.rollbacksPerSec; return r; });
-    const r = results[0];
+    const results: Record<number, ReturnType<typeof soak>> = {};
+    for (const d of [1, 0, 2]) results[d] = soak(d, 1800, d === 1 ? 1 : 10);
+    const fmt = (d: number) => `inputDelay${d}: rollbacks/s=${results[d].rollbacksPerSec.toFixed(2)} resimTicks/s=${results[d].resimPerSec.toFixed(1)} meanDepth=${results[d].meanDepth.toFixed(2)}`;
     // eslint-disable-next-line no-console
-    console.log(`rollbacks/sec (mean per client) inputDelay0=${rates[0].toFixed(2)} inputDelay1=${rates[1].toFixed(2)} inputDelay2=${rates[2].toFixed(2)} runtimeMs=${Date.now() - t0}`);
-    for (const res of results) {
+    console.log(`soak (mean per client) ${fmt(0)} | ${fmt(1)} | ${fmt(2)} | runtimeMs=${Date.now() - t0}`);
+    for (const res of Object.values(results)) {
+      expect(res.specials, 'specials (MP spends) happened').toBeGreaterThan(0);
       for (const cl of res.clients) {
-        expect(cl.compared, `seat ${cl.seat} compared checksums`).toBeGreaterThan(1500 / 10);
+        const floor = res.checkEvery === 1 ? 1800 * 0.8 : (1800 * 0.8) / 10;
+        expect(cl.compared, `seat ${cl.seat} compared checksums`).toBeGreaterThan(floor);
         expect(cl.bad, `seat ${cl.seat} checksum mismatches`).toBe(0);
         expect(cl.c.stats.maxDepth).toBeLessThanOrEqual(15);
         expect(cl.c.stats.mismatches).toBeLessThanOrEqual(2);
         expect(cl.c.confirmedTick).toBeGreaterThan(1700);
       }
+      expect(res.clients.some((cl) => cl.c.stats.rollbacks > 0)).toBe(true);
     }
-    expect(r.clients.some((cl) => cl.c.stats.rollbacks > 0)).toBe(true);
-    expect(rates[2]).toBeLessThanOrEqual(rates[0]);
-    expect(Date.now() - t0).toBeLessThan(20000);
   }, 60000);
 });

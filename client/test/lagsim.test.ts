@@ -44,6 +44,15 @@ describe('LagSim', () => {
     vi.advanceTimersByTime(2); expect(got).toEqual([1]);
   });
 
+  it('upper jitter bound: rand ~1 delivers at latency + jitter', () => {
+    vi.useFakeTimers();
+    const got: number[] = [];
+    const sim = new LagSim({ latencyMs: 100, jitterMs: 30, loss: 0 }, () => 0.999999);
+    sim.wrap<number>((m) => got.push(m))(1);
+    vi.advanceTimersByTime(125); expect(got).toEqual([]);
+    vi.advanceTimersByTime(6); expect(got).toEqual([1]);
+  });
+
   it('drops a message when rand < loss', () => {
     vi.useFakeTimers();
     const got: number[] = [];
