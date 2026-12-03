@@ -131,8 +131,7 @@ describe('projectiles', () => {
 
   it('projectiles removed at ttl and off-stage (no leak after 1800 ticks of spam)', () => {
     const { w, a, b } = setup({ bolt: { ...bolt, ttl: 40 } });
-    b.x = 1500; // out of the way of z? same z; keep away by parking dead-center behind
-    b.hp = 1e9;
+    b.x = 1500; // parked beyond bolt reach (ttl 40 x speed 10 = 400px from x=800), so no hit ever consumes a projectile
     let max = 0;
     for (let i = 0; i < 1800; i++) {
       if (i % 3 === 0) fire(w, a);
@@ -154,6 +153,42 @@ describe('projectiles', () => {
     expect(w.projectiles).toHaveLength(0);
   });
 
+  it('uses the default spawn offset (30 forward, 40 up) when the def has none', () => {
+    const noSpawn: ProjectileDef = { w: 20, h: 20, speed: 0, ttl: 5, element: 'none' };
+    const { w, a } = setup({ bolt, noSpawn });
+    fire(w, a, { projectile: 'noSpawn' });
+    expect(w.projectiles[0]!.x).toBe(a.x + 30);
+    expect(w.projectiles[0]!.y).toBe(a.y + 40);
+    a.facing = -1;
+    fire(w, a, { projectile: 'noSpawn' });
+    expect(w.projectiles[1]!.x).toBe(a.x - 30);
+  });
+
+  it('a non-stationary projectile with vx 0 knocks back along the owner facing at spawn', () => {
+    const still: ProjectileDef = { w: 20, h: 20, speed: 0, ttl: 5, element: 'none', hit: HIT, spawn: { x: 30, y: 40 } };
+    const { w, a, b } = setup({ still }, 370);
+    a.facing = -1;
+    b.x = a.x - 30; b.facing = 1;
+    fire(w, a, { projectile: 'still' });
+    tick(w);
+    expect(b.hp).toBe(460);
+    expect(b.vx).toBeLessThan(0);
+  });
+
+  it('opposing walls do not delete each other (R4)', () => {
+    const wall: ProjectileDef = {
+      w: 20, h: 100, speed: 0, ttl: 50, stationary: true, blocksProjectiles: true, element: 'ice',
+      hit: { damage: 0, knockback: [0, 0], hitstun: 0, fall: 0 }, spawn: { x: 0, y: 0 },
+    };
+    const { w, a, b } = setup({ wall });
+    b.def = { ...b.def, projectiles: { wall } };
+    b.x = a.x;
+    fire(w, a, { projectile: 'wall' });
+    fire(w, b, { projectile: 'wall' });
+    for (let i = 0; i < 10; i++) tick(w);
+    expect(w.projectiles).toHaveLength(2);
+  });
+
   it('ids are monotonic and never reused', () => {
     const { w, a } = setup();
     fire(w, a); tick(w);
@@ -163,26 +198,34 @@ describe('projectiles', () => {
     expect(w.projectiles[0]!.id).toBeGreaterThan(first);
   });
 
+  // All three within Z_HIT_RANGE. B and C stand on the same spot: A's pierce-2 bolt overlaps both in one tick, and
+  // B's and C's bolts both reach A in the same tick (two projectiles, one target).
+  function trade(reversed: boolean, pierce: number) {
+    const w = createWorld(testStage(), 1);
+    const roles = ['A', 'B', 'C'] as const;
+    const order = reversed ? [...roles].reverse() : [...roles];
+    const by: Record<string, Fighter> = {};
+    for (const r of order) {
+      const f = addFighter(w, shooter({ bolt: { ...bolt, pierce } }), r === 'A' ? 0 : 1, 0);
+      f.x = r === 'A' ? 400 : 600; f.z = 110; f.facing = r === 'A' ? 1 : -1;
+      by[r] = f;
+    }
+    for (const r of roles) spawnProjectiles(w, by[r]!, { projectile: 'bolt' });
+    for (let i = 0; i < 40; i++) tick(w);
+    return { hp: Object.fromEntries(roles.map((r) => [r, by[r]!.hp])), left: w.projectiles.length };
+  }
+
   it('3-fighter projectile trade identical when fighter creation order reversed', () => {
-    const run = (reversed: boolean) => {
-      const w = createWorld(testStage(), 1);
-      const roles = ['A', 'B', 'C'] as const;
-      const order = reversed ? [...roles].reverse() : [...roles];
-      const by: Record<string, Fighter> = {};
-      for (const r of order) {
-        const team = r === 'A' ? 0 : 1;
-        const f = addFighter(w, shooter({ bolt }), team, 0);
-        f.x = r === 'A' ? 400 : r === 'B' ? 700 : 400; // B mid-right, C stacked left with A
-        f.z = r === 'C' ? 150 : 110;
-        f.facing = r === 'A' ? 1 : -1;
-        by[r] = f;
-      }
-      by.B!.x = 700;
-      for (const r of roles) spawnProjectiles(w, by[r]!, { projectile: 'bolt' });
-      for (let i = 0; i < 40; i++) tick(w);
-      return roles.map((r) => by[r]!.hp);
-    };
-    expect(run(true)).toEqual(run(false));
+    const fwd = trade(false, 2), rev = trade(true, 2);
+    expect(fwd.hp).toEqual({ A: 420, B: 460, C: 460 }); // damage really happened, incl. two hits on A in one tick
+    expect(rev).toEqual(fwd);
+  });
+
+  it('a pierce-1 projectile overlapping two enemies hits the lowest fighter id (tie broken by id, so order-dependent)', () => {
+    const fwd = trade(false, 1), rev = trade(true, 1);
+    // A's bolt hits only one of B/C: whichever was created first. B's and C's own bolts still hit A.
+    expect(fwd.hp).toEqual({ A: 420, B: 460, C: 500 });
+    expect(rev.hp).toEqual({ A: 420, B: 500, C: 460 });
   });
 
   it('fan of 3 has vz -2/0/2', () => {

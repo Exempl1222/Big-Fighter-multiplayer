@@ -5,9 +5,11 @@ import type { Fighter, World } from './world';
 export interface Projectile {
   id: number; ownerId: number; team: number; defKey: string; def: ProjectileDef;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number;
+  /** owner's facing at spawn: knockback direction fallback when vx is 0 */ facing: 1 | -1;
   hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
 }
 
+export const DEFAULT_SPAWN = { x: 30, y: 40 };
 export const OOB_X_MARGIN = 100;
 export const OOB_Y_MIN = -50;
 
@@ -19,13 +21,13 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): voi
   const def = owner.def.projectiles?.[spec.projectile];
   if (!def) return;
   const count = spec.count ?? 1;
-  const off = def.spawn ?? { x: 0, y: 0 };
+  const off = def.spawn ?? DEFAULT_SPAWN;
   for (let i = 0; i < count; i++) {
     w.projectiles.push({
       id: w.nextId++, ownerId: owner.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: def.speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
-      age: 0, hitsLeft: def.stationary ? Infinity : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
+      age: 0, facing: owner.facing, hitsLeft: def.stationary ? Infinity : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
     });
   }
 }
@@ -41,7 +43,7 @@ export function projectilesOverlap(a: Projectile, b: Projectile): boolean {
 
 /** Move, apply gravity, age; drop expired, landed or out-of-bounds projectiles; walls delete enemy projectiles. */
 export function updateProjectiles(w: World): void {
-  for (const p of w.projectiles) { // ascending id (array is append-only, filtered in place)
+  for (const p of w.projectiles) { // ascending id: ids are monotonic and the array is only ever appended to or filtered
     p.x += p.vx; p.z += p.vz; p.y += p.vy;
     if (p.def.gravity) p.vy -= GRAVITY;
     p.age++;

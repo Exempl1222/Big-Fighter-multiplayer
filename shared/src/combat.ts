@@ -102,7 +102,7 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
       if (prior && (p.def.rehit === undefined || p.age - prior.at < p.def.rehit)) continue;
       if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });
       if (!p.def.stationary) p.hitsLeft--;
-      const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx);
+      const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx) || p.facing;
       hits.push({
         attackerId: p.ownerId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x), source: null,
