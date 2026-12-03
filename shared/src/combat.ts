@@ -5,6 +5,7 @@ import { currentFrame, enterStun, isInvulnerable, setState } from './fighter';
 import type { Hitbox, StatusApply } from './schema';
 import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
+import { type Projectile } from './projectiles';
 import type { Fighter, Item, World } from './world';
 
 interface Hit {
@@ -16,6 +17,7 @@ interface Hit {
   status?: StatusApply; element: string;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
+  /** tie-breaker after attacker and target ids; -1 for non-projectile hits */ projectileId: number;
 }
 
 const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z: t.z });
@@ -54,7 +56,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x), source: a,
-        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter',
+        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', projectileId: -1,
       });
     }
   }
@@ -70,11 +72,46 @@ function collectCrateHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
         kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), source: null,
-        element: 'crate', ...impact(t), sourceKind: 'crate',
+        element: 'crate', ...impact(t), sourceKind: 'crate', projectileId: -1,
       });
     }
     if (t || c.y <= 0) settleCrate(c);
   }
+}
+
+function projectileHits(p: Projectile, t: Fighter): boolean {
+  const hurt = t.def.stats.hurtbox;
+  return overlaps(p.x - p.def.w / 2, p.x + p.def.w / 2, t.x - hurt.w / 2, t.x + hurt.w / 2)
+    && overlaps(p.y, p.y + p.def.h, t.y, t.y + hurt.h)
+    && Math.abs(p.z - t.z) <= Z_HIT_RANGE;
+}
+
+/**
+ * Projectiles hit opposing fighters in ascending (projectile id, fighter id) order. Non-stationary ones spend one
+ * `hitsLeft` per distinct target and are removed at 0; stationary ones (ruling R1) are never consumed and re-hit a
+ * target once `rehit` ticks have passed since its last hit.
+ */
+function collectProjectileHits(w: World, hits: Hit[]): void {
+  for (const p of w.projectiles) {
+    const spec = p.def.hit;
+    if (!spec || p.def.blocksProjectiles && spec.damage <= 0) continue;
+    for (const t of w.fighters) {
+      if (p.hitsLeft <= 0) break;
+      if (t.team === p.team || isInvulnerable(t) || !projectileHits(p, t)) continue;
+      const prior = p.hitTargets.find((h) => h.id === t.id);
+      if (prior && (p.def.rehit === undefined || p.age - prior.at < p.def.rehit)) continue;
+      if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });
+      if (!p.def.stationary) p.hitsLeft--;
+      const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx);
+      hits.push({
+        attackerId: p.ownerId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
+        kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x), source: null,
+        ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
+        sourceKind: 'projectile', projectileId: p.id,
+      });
+    }
+  }
+  w.projectiles = w.projectiles.filter((p) => p.def.stationary || p.hitsLeft > 0);
 }
 
 /** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
@@ -82,7 +119,8 @@ export function resolveHits(w: World): void {
   const hits: Hit[] = [];
   collectFighterHits(w, hits);
   collectCrateHits(w, hits);
-  hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id);
+  collectProjectileHits(w, hits);
+  hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.projectileId - q.projectileId);
 
   let anyKo = false;
   for (const h of hits) {

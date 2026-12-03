@@ -2,6 +2,7 @@ import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
 import { dropItem, nearbyPickable, pickUp } from './items';
+import { spawnProjectiles } from './projectiles';
 import { hasStatus, speedMult } from './status';
 import type { Fighter, StateId, World } from './world';
 
@@ -33,7 +34,7 @@ export function updateFighter(w: World, f: Fighter): void {
       groundLocomotion(w, f);
       break;
     case 'jump':
-      jumping(f);
+      jumping(w, f);
       break;
     case 'move': case 'getUp':
       updateMove(w, f);
@@ -114,7 +115,7 @@ function groundLocomotion(w: World, f: Fighter): void {
     if (target !== undefined && move !== undefined && f.mp >= (move.mpCost ?? 0)) {
       f.mp -= move.mpCost ?? 0;
       startMove(f, target);
-      applyFrame(f);
+      applyFrame(w, f);
       return;
     }
   }
@@ -144,7 +145,7 @@ function groundLocomotion(w: World, f: Fighter): void {
       if (crate) { pickUp(f, crate); moveId = 'pick'; }
     }
     startMove(f, moveId);
-    applyFrame(f);
+    applyFrame(w, f);
     return;
   }
 
@@ -177,13 +178,13 @@ function groundLocomotion(w: World, f: Fighter): void {
   setState(f, dx !== 0 || dz !== 0 ? 'walk' : 'idle');
 }
 
-function jumping(f: Fighter): void {
+function jumping(w: World, f: Fighter): void {
   if (!f.airAttackUsed && f.input.pressed(Button.Attack)) {
     const { vx, vz } = f; // airborne moves keep their momentum
     f.airAttackUsed = true; // one air attack per jump
     startMove(f, 'jumpAttack');
     f.vx = vx; f.vz = vz;
-    applyFrame(f);
+    applyFrame(w, f);
     return;
   }
   if (airStep(f)) setState(f, 'idle');
@@ -225,14 +226,15 @@ function updateMove(w: World, f: Fighter): void {
       else { endMove(w, f, move); return; }
     }
   }
-  applyFrame(f);
+  applyFrame(w, f);
 }
 
 /** Apply the current frame's velocities and physics for this tick. */
-function applyFrame(f: Fighter): void {
+function applyFrame(w: World, f: Fighter): void {
   const frame = currentFrame(f);
   if (!frame) return;
   if (f.frameTick === 0 && frame.vy !== undefined) f.vy = frame.vy;
+  if (f.frameTick === 0 && frame.spawn) spawnProjectiles(w, f, frame.spawn);
   const airborne = f.y > 0 || f.vy > 0;
   if (frame.vx !== undefined) f.vx = f.facing * frame.vx;
   else if (!airborne) f.vx = 0;
@@ -249,7 +251,7 @@ function endMove(w: World, f: Fighter, move: MoveDef | null): void {
   f.moveId = null;
   if (target) {
     startMove(f, target);
-    applyFrame(f);
+    applyFrame(w, f);
   } else if (f.y > 0) {
     setState(f, 'jump'); // airborne move ran out: keep falling
   } else {

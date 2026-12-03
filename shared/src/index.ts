@@ -8,3 +8,4 @@ export * from './world';
 export * from './combat';
 export * from './items';
 export * from './status';
+export * from './projectiles';

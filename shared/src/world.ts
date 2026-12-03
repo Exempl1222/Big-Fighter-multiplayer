@@ -5,6 +5,7 @@ import type { CharacterDef, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
 import { updateFighter } from './fighter';
 import { updateItems } from './items';
+import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
 
 export type StateId =
@@ -41,6 +42,8 @@ export interface World {
   tick: number; stage: StageDef;
   /** Invariant: fighters[i].id === i and items[i].id === i. Never splice; Phase 2 must keep this or switch to id lookup. */
   fighters: Fighter[]; items: Item[];
+  /** Removable; ids come from the monotonic `nextId` and loops run in ascending id order. */
+  projectiles: Projectile[]; nextId: number;
   rng: Rng; events: SimEvent[]; over: boolean;
 }
 
@@ -48,7 +51,7 @@ export function createWorld(stage: StageDef, seed: number): World {
   const items: Item[] = stage.crates.map((c, i) => ({
     id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null,
   }));
-  return { tick: 0, stage, fighters: [], items, rng: createRng(seed), events: [], over: false };
+  return { tick: 0, stage, fighters: [], items, projectiles: [], nextId: 0, rng: createRng(seed), events: [], over: false };
 }
 
 export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex: number): Fighter {
@@ -69,7 +72,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
- * (hitstop > 0: decrement and skip; else stun gate + updateFighter), [updateHelpers, updateProjectiles: later tasks],
+ * (hitstop > 0: decrement and skip; else stun gate + updateFighter), [updateHelpers: later task], updateProjectiles,
  * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), [record history: later task], tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
@@ -82,6 +85,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     updateFighter(w, f);
   }
 
+  updateProjectiles(w);
   updateItems(w);
   resolveHits(w);
   tickStatuses(w);
