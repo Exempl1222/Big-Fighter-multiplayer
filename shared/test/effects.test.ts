@@ -18,7 +18,7 @@ const move1 = (f: MoveFrame, ticks = 4): MoveDef => ({ frames: [f, { ...quiet, t
 
 describe('multi-hit', () => {
   it('multi-hit dash hits the same target 3 times at rehit 4', () => {
-    const dash = solo({ frames: [{ ticks: 3, pose: 'idle', hitbox: { ...HB, rehit: 4 } }] });
+    const dash = solo({ frames: [{ ticks: 12, pose: 'idle', hitbox: { ...HB, rehit: 4 } }] });
     const w = createWorld(testStage(), 1);
     addFighter(w, dash, 0, 0);
     const b = addFighter(w, testChar({ stats: { weight: 1000, hp: 5000 } }), 1, 1);
@@ -28,7 +28,7 @@ describe('multi-hit', () => {
       tick(w, i === 0 ? A : 0);
       if (w.events.some((e) => e.type === 'hit')) hitTicks.push(i);
     }
-    expect(hitTicks).toEqual([0, 4, 8]);
+    expect(hitTicks).toEqual([0, 7, 14]); // active ticks 0, 4, 8; each 3-tick hit-stop pushes the next hit 3 world ticks later
   });
 
   it('a hitbox without rehit still hits once per move', () => {
@@ -39,6 +39,31 @@ describe('multi-hit', () => {
     let hits = 0;
     for (let i = 0; i < 30; i++) { tick(w, i === 0 ? A : 0); hits += w.events.filter((e) => e.type === 'hit').length; }
     expect(hits).toBe(1);
+  });
+});
+
+describe('multi-hit rehit counts active ticks, not hit-stopped ones (R7)', () => {
+  /** Attacker active-tick counter at each hit while a long rehit-4 frame is held across hit-stop. */
+  const activeHitTicks = (airborneTarget: boolean) => {
+    const dash = solo({ frames: [{ ticks: 20, pose: 'idle', hitbox: { ...HB, rehit: 4 } }] });
+    const w = createWorld(testStage(), 1);
+    const a = addFighter(w, dash, 0, 0);
+    const b = addFighter(w, testChar({ stats: { weight: 1000, hp: 5000 } }), 1, 1);
+    b.x = 440; b.facing = -1;
+    const at: number[] = [];
+    let start = -1;
+    for (let i = 0; i < 80; i++) {
+      tick(w, i === 0 ? A : 0);
+      if (airborneTarget) { b.y = 5; b.vy = 0; b.state = 'idle'; b.hitstop = Math.min(b.hitstop, 0); }
+      if (w.events.some((e) => e.type === 'hit')) { if (start < 0) start = a.activeTicks; at.push(a.activeTicks - start); }
+    }
+    return at;
+  };
+  it('a rehit-4 frame hits on active ticks 0, 4, 8 across a 3-tick hit-stop', () => {
+    expect(activeHitTicks(false).slice(0, 3)).toEqual([0, 4, 8]);
+  });
+  it('and across a 6-tick knockdown hit-stop', () => {
+    expect(activeHitTicks(true).slice(0, 3)).toEqual([0, 4, 8]);
   });
 });
 

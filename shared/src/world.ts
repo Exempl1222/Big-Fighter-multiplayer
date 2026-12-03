@@ -21,12 +21,14 @@ export interface Fighter {
   hitTargets: { id: number; at: number }[]; heldItemId: number | null; input: InputBuffer;
   statuses: Status[];
   /** ticks left frozen by hit-stop (the fighter skips its update) */ hitstop: number;
+  /** ticks this fighter has actually updated (not frozen by hit-stop); rehit gating counts these */ activeTicks: number;
   chargeTicks: number;
   /** last 90 end-of-step snapshots, newest last */ history: HistoryEntry[];
 }
 
 export interface HistoryEntry {
   x: number; y: number; z: number; facing: 1 | -1; state: StateId; moveId: string | null; frameIndex: number;
+  /** the fighter's activeTicks at this snapshot (afterimages gate rehits on it) */ activeTicks: number;
 }
 export const HISTORY_LEN = 90;
 
@@ -68,7 +70,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
-    statuses: [], hitstop: 0, chargeTicks: 0, history: [],
+    statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, history: [],
   };
   w.fighters.push(f);
   return f;
@@ -86,6 +88,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
 
   for (const f of w.fighters) {
     if (f.hitstop > 0) { f.hitstop--; continue; }
+    f.activeTicks++;
     updateFighter(w, f);
   }
 
@@ -99,7 +102,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
     f.mp = Math.min(MP_MAX, f.mp + MP_REGEN_PER_TICK);
-    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex });
+    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks });
     if (f.history.length > HISTORY_LEN) f.history.shift();
   }
   w.tick++;

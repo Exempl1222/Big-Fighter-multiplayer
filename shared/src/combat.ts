@@ -55,7 +55,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
     for (const t of w.fighters) {
       if (t === a || t.team === a.team || isInvulnerable(t)) continue;
       const prior = a.hitTargets.find((h) => h.id === t.id);
-      if (prior && (hb.rehit === undefined || w.tick - prior.at < hb.rehit)) continue;
+      if (prior && (hb.rehit === undefined || a.activeTicks - prior.at < hb.rehit)) continue;
       if (!hitboxHits(a, hb, t)) continue;
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
@@ -137,9 +137,9 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
     for (const t of w.fighters) {
       if (t.team === im.team || isInvulnerable(t)) continue;
       const prior = im.hitTargets.find((h) => h.id === t.id);
-      if (prior && (hb.rehit === undefined || w.tick - prior.at < hb.rehit)) continue;
+      if (prior && (hb.rehit === undefined || e.activeTicks - prior.at < hb.rehit)) continue;
       if (!hitboxHits(e, hb, t)) continue;
-      if (prior) prior.at = w.tick; else im.hitTargets.push({ id: t.id, at: w.tick });
+      if (prior) prior.at = e.activeTicks; else im.hitTargets.push({ id: t.id, at: e.activeTicks });
       hits.push({
         attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
         kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x), source: null,
@@ -166,7 +166,7 @@ export function resolveHits(w: World): void {
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
     if (source) {
       const prior = source.hitTargets.find((x) => x.id === t.id);
-      if (prior) prior.at = w.tick; else source.hitTargets.push({ id: t.id, at: w.tick });
+      if (prior) prior.at = source.activeTicks; else source.hitTargets.push({ id: t.id, at: source.activeTicks });
     }
     // Counter: an undefended hit on a counter frame is nullified and answered with the counter move.
     const counter = t.moveId === null ? undefined : t.def.moves[t.moveId]?.frames[t.frameIndex]?.counter;

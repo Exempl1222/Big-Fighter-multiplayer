@@ -84,12 +84,12 @@ const rows: Row[] = [
       const hbs = frameWithHitbox(move);
       expect(hbs).toHaveLength(3);
       expect(hbs.map((h) => h.damage)).toEqual([24, 24, 24]);
-      expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 7]); // ROSTER rehit 4; last frame 7 so its 6-tick knockdown hit-stop cannot re-hit
+      expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 4]);
       expect(hbs[2]!.fall).toBe(60);
       expect(move.frames.filter((f) => f.vx === 10).reduce((s, f) => s + f.ticks, 0)).toBe(12);
       expect(hpLoss(dummies[0]!)).toBe(sumHits(move));
+      expect(hitEvents(w)).toBeDefined();
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
-      void w;
     } },
   // ---- Brakka
   { label: 'Brakka D>A Boulder Toss', fighter: 'brakka', cmd: 'D>A', moveId: 'boulderToss', mp: 75, spots: [{ dx: 120 }], ticks: 40,
@@ -151,7 +151,7 @@ const rows: Row[] = [
     check: ({ move, dummies }) => {
       const hbs = frameWithHitbox(move);
       expect(hbs.map((h) => h.damage)).toEqual([18, 18, 18]);
-      expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 7]); // ROSTER rehit 3 is shorter than hit-stop re-hits, so 4/4/7 (see report)
+      expect(hbs.map((h) => h.rehit)).toEqual([3, 3, 3]);
       expect(hbs[2]!.fall).toBe(60);
       expect(move.frames.filter((f) => f.vx === 7).reduce((s, f) => s + f.ticks, 0)).toBe(9);
       expect(hpLoss(dummies[0]!)).toBe(sumHits(move));

@@ -347,7 +347,7 @@
           "pose": "crouch"
         },
         {
-          "ticks": 1,
+          "ticks": 4,
           "pose": "spin",
           "vx": 10,
           "hitbox": {
@@ -366,12 +366,7 @@
           }
         },
         {
-          "ticks": 3,
-          "pose": "spin",
-          "vx": 10
-        },
-        {
-          "ticks": 1,
+          "ticks": 4,
           "pose": "spin",
           "vx": 10,
           "hitbox": {
@@ -390,12 +385,7 @@
           }
         },
         {
-          "ticks": 3,
-          "pose": "spin",
-          "vx": 10
-        },
-        {
-          "ticks": 1,
+          "ticks": 4,
           "pose": "spin",
           "vx": 10,
           "hitbox": {
@@ -410,13 +400,8 @@
             ],
             "hitstun": 10,
             "fall": 60,
-            "rehit": 7
+            "rehit": 4
           }
-        },
-        {
-          "ticks": 3,
-          "pose": "spin",
-          "vx": 10
         },
         {
           "ticks": 8,
