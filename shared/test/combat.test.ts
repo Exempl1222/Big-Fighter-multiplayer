@@ -308,6 +308,23 @@ describe('combat', () => {
     expect(a.y).toBe(0);
   });
 
+  it('dash jump + attack keeps horizontal momentum through jumpAttack until landing', () => {
+    const char = charWith({ jumpAttack: { frames: [{ ticks: 100, pose: 'idle' }] } });
+    const { w, a } = duel(char);
+    tick(w, R); tick(w, 0); tick(w, R); tick(w, 0); tick(w, J); tick(w);
+    expect(a.state).toBe('jump');
+    const runX = a.def.stats.runX;
+    tick(w, A);
+    expect(a.moveId).toBe('jumpAttack');
+    expect(a.vx).toBe(runX);
+    const x0 = a.x;
+    tick(w);
+    expect(a.x).toBe(x0 + runX);
+    let n = 0;
+    while (a.y > 0 && n++ < 60) tick(w);
+    expect(a.vx).toBe(0);
+  });
+
   it('attack while running starts runAttack with frame vx', () => {
     const char = charWith({ runAttack: { frames: [{ ticks: 4, pose: 'idle', vx: 6 }] } });
     const { w, a } = duel(char);

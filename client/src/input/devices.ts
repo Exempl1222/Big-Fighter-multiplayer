@@ -1,19 +1,19 @@
-import { Button, type InputFrame } from '../../../shared/src/input';
-import { keysToFrame, padToFrame, P1_KEYS, P2_KEYS } from './mapping';
+import { Button, type InputFrame } from '@bf/shared';
+import { KeyLatch, padToFrame, P1_KEYS, P2_KEYS } from './mapping';
 
-/** Tracks held KeyboardEvent.codes and gamepads. Held keys are cleared when the window loses focus. */
+/** Tracks held KeyboardEvent.codes and gamepads. Taps between ticks are latched; held keys are cleared when the window loses focus. */
 export class Devices {
-  private readonly down = new Set<string>();
+  private readonly keys = new KeyLatch();
   private readonly onKeyDown = (e: KeyboardEvent): void => {
-    this.down.add(e.code);
+    this.keys.keyDown(e.code, e.repeat);
     if (e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Space') e.preventDefault();
   };
   private readonly onKeyUp = (e: KeyboardEvent): void => {
-    this.down.delete(e.code);
+    this.keys.keyUp(e.code);
   };
-  private readonly clear = (): void => this.down.clear();
+  private readonly clear = (): void => this.keys.clear();
   private readonly onVisibility = (): void => {
-    if (document.visibilityState === 'hidden') this.down.clear();
+    if (document.visibilityState === 'hidden') this.keys.clear();
   };
 
   constructor() {
@@ -24,12 +24,12 @@ export class Devices {
   }
 
   isDown(code: string): boolean {
-    return this.down.has(code);
+    return this.keys.isDown(code);
   }
 
   /** Current input for player 0 or 1: keyboard OR'd with the matching gamepad. */
   read(player: 0 | 1): InputFrame {
-    return keysToFrame(this.down, player === 0 ? P1_KEYS : P2_KEYS) | this.pad(player);
+    return this.keys.read(player === 0 ? P1_KEYS : P2_KEYS) | this.pad(player);
   }
 
   private pad(index: number): InputFrame {

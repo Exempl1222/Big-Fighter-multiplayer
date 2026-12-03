@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Button } from '../../shared/src/input';
-import { P1_KEYS, P2_KEYS, keysToFrame, padToFrame } from '../src/input/mapping';
+import { Button } from '@bf/shared';
+import { KeyLatch, P1_KEYS, P2_KEYS, keysToFrame, padToFrame } from '../src/input/mapping';
 
 const pad = (o: Partial<Parameters<typeof padToFrame>[0]> = {}) =>
   padToFrame({ left: false, right: false, up: false, down: false, a: false, b: false, x: false, stickX: 0, stickY: 0, ...o });
@@ -30,5 +30,31 @@ describe('input mapping', () => {
     expect(keysToFrame(down, P1_KEYS)).not.toBe(0);
     down.clear();
     expect(keysToFrame(down, P1_KEYS)).toBe(0);
+  });
+});
+
+describe('KeyLatch', () => {
+  it('a tap (down+up between reads) still yields the button once, not on the next read', () => {
+    const l = new KeyLatch();
+    l.keyDown('KeyJ', false);
+    l.keyUp('KeyJ');
+    expect(l.read(P1_KEYS)).toBe(Button.Attack);
+    expect(l.read(P1_KEYS)).toBe(0);
+  });
+  it('held keys persist across reads; auto-repeat does not latch', () => {
+    const l = new KeyLatch();
+    l.keyDown('KeyD', false);
+    expect(l.read(P1_KEYS)).toBe(Button.Right);
+    l.keyDown('KeyD', true);
+    expect(l.read(P1_KEYS)).toBe(Button.Right);
+    l.keyUp('KeyD');
+    expect(l.read(P1_KEYS)).toBe(0);
+  });
+  it('clear drops held and latched keys', () => {
+    const l = new KeyLatch();
+    l.keyDown('KeyJ', false);
+    l.keyDown('KeyD', false);
+    l.clear();
+    expect(l.read(P1_KEYS)).toBe(0);
   });
 });

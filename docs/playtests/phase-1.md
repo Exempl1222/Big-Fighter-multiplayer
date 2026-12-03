@@ -13,8 +13,8 @@ Method: a scripted Playwright (headless Chromium, 960x540, deviceScaleFactor 1) 
 | Jump | PASS. Mid-air y = 35 at 120 ms, lands back at y = 0. |
 | Defend | PASS. Holding L gives state `defend`, no movement. |
 | 3-hit combo | PASS with correct timing. Taps at 0 / 230 / 560 ms give attack1 -> attack2 -> attack3, damage 25 + 30 + 45 and Brakka is knocked down (`fall` -> `lying`). See feel issue 2. |
-| Kael D>A dashPalm | PASS. MP 300 -> 227.5 (cost 72.5 after regen), P1 moves forward. |
-| Kael D^A spinKick | PASS. Fires, P1 leaves the ground, MP drops 25. |
+| Kael D>A dashPalm | PASS. MP 300 -> 227.5 (data cost 75; measured delta includes regen), P1 moves forward. |
+| Kael D^A spinKick | PASS. Fires, P1 leaves the ground, MP drops by about 100 (data cost 100; measured deltas include regen). |
 | Brakka DvA groundSlam | PASS. Fires, MP 300 -> 203. |
 | Brakka D>A shoulderCharge | PASS. Fires, MP 300 -> 228. |
 | Special with too little MP | PASS. D>A at 5 MP does nothing and no plain attack leaks out. |
@@ -35,7 +35,7 @@ Method: a scripted Playwright (headless Chromium, 960x540, deviceScaleFactor 1) 
 
 ## Tuning numbers worth revisiting
 
-- Special MP costs: Kael dashPalm 72.5 and spinKick 25 versus Brakka groundSlam about 97 and shoulderCharge 72; MP regen 0.5 per tick (15 per second) means a special every 5-6 seconds. Check this feels like a resource, not a free spam.
+- Special MP costs, data values: Kael dashPalm 75 and spinKick 100 versus Brakka groundSlam 100 and shoulderCharge 75 (measured deltas include regen); MP regen 0.5 per tick (15 per second) means a special every 5-6 seconds. Check this feels like a resource, not a free spam.
 - Crate: 60 damage, knockback [8, 7], fall 100 (always knocks down) is stronger than any 3-hit combo (100 total). Possibly too strong for a pickup that spawns twice.
 - Combo damage: Kael 25 / 30 / 45 against 600 HP Brakka is 17 percent per combo; Brakka 30 / 36 / ? against 500 HP Kael. Matches last roughly 6 to 8 combos, check pace.
 - `DOUBLE_TAP_TICKS` 8 (267 ms) and `COMMAND_WINDOW_TICKS` 12 (400 ms) were reliable with scripted 30 ms holds; real hands may need more.

@@ -69,13 +69,26 @@ async function main() {
 
   await page.goto(url.toString());
   await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 15000 });
+  // Blur must release held keys: hold KeyD for P1, blur, and P1 must stop moving.
+  await page.evaluate(() => window.__bf.place(0, 200, 30));
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(300);
+  const x1 = await page.evaluate(() => window.__bf.world.fighters[0].x);
+  await page.waitForTimeout(300);
+  const x2 = await page.evaluate(() => window.__bf.world.fighters[0].x);
+  await page.keyboard.up('KeyD');
+  const blurOk = x1 > 200 && x1 === x2;
+
+  await page.evaluate(() => window.__bf.place(0, 400, 110));
   await page.evaluate(() => window.__bf.place(1, 440, 110));
   await page.keyboard.down('KeyJ');
   await page.waitForTimeout(1000);
   await page.keyboard.up('KeyJ');
   const hp = await page.evaluate(() => window.__bf.world.fighters[1].hp);
-  const ok = hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} errors=${errors.length}`);
+  const ok = blurOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }

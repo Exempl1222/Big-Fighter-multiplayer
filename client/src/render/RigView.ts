@@ -12,6 +12,8 @@ export class RigView {
     private readonly rig: RigDef,
     tint: number,
     private readonly scale: number,
+    /** Tiny per-fighter depth offset (below the layer step) so overlapping rigs draw as units. */
+    private readonly depthBias = 0,
   ) {
     for (const part of rig.parts) {
       this.objs.set(part.name, this.make(scene, part, tint));
@@ -47,6 +49,10 @@ export class RigView {
     return g;
   }
 
+  objects(): PartGfx[] {
+    return [...this.objs.values()];
+  }
+
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {
     for (const t of solveRig(this.rig, pose, facing, this.scale)) {
       const o = this.objs.get(t.name);
@@ -54,7 +60,7 @@ export class RigView {
       // solved: y up, CCW-positive degrees; Phaser: y down, clockwise-positive
       o.setPosition(screenX + t.x, screenY - t.y);
       o.setAngle(-t.angle);
-      o.setDepth(depth + t.layer * 0.01);
+      o.setDepth(depth + t.layer * 0.01 + this.depthBias);
       if (o instanceof Phaser.GameObjects.Image) {
         // sprites: mirror and flip the pivot x so the limb hangs from the same joint
         const part = this.rig.parts.find((p) => p.name === t.name)!;

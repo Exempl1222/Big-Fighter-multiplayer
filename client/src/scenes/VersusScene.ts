@@ -14,6 +14,7 @@ import { RigView } from '../render/RigView';
 
 const SCREEN_W = 960;
 const SCREEN_H = 540;
+const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
 const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
 
 declare global {
@@ -67,7 +68,8 @@ export class VersusScene extends Phaser.Scene {
   private shadows!: Phaser.GameObjects.Graphics;
   private crates: Phaser.GameObjects.Graphics[] = [];
   private hud!: Hud;
-  private cameraX = 0;
+  private hudCam!: Phaser.Cameras.Scene2D.Camera;
+  private worldObjs: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('versus');
@@ -80,10 +82,14 @@ export class VersusScene extends Phaser.Scene {
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
 
+    // World is drawn in world coordinates; the main camera pans/zooms over it. A second, fixed camera shows only the HUD.
+    this.hudCam = this.cameras.add(0, 0, SCREEN_W, SCREEN_H);
     const g = this.add.graphics().setDepth(-2);
-    g.fillStyle(this.stage.colors.sky, 1).fillRect(0, 0, SCREEN_W, this.stage.horizonY);
-    g.fillStyle(this.stage.colors.ground, 1).fillRect(0, this.stage.horizonY, SCREEN_W, SCREEN_H - this.stage.horizonY);
+    const pad = 3000; // far beyond the stage so zoomed-out views never show the void
+    g.fillStyle(this.stage.colors.sky, 1).fillRect(-pad, -pad, this.stage.width + 2 * pad, pad + this.stage.horizonY);
+    g.fillStyle(this.stage.colors.ground, 1).fillRect(-pad, this.stage.horizonY, this.stage.width + 2 * pad, pad);
     this.shadows = this.add.graphics().setDepth(-1);
+    this.worldObjs = [g, this.shadows];
 
     this.input.keyboard?.on('keydown-ENTER', () => { if (this.world.over) this.restart(); });
     this.startMatch();
@@ -106,9 +112,11 @@ export class VersusScene extends Phaser.Scene {
     this.hud?.destroy();
     this.world = createWorld(this.stage, 1);
     const fighters = [addFighter(this.world, this.chars[0], 0, 0), addFighter(this.world, this.chars[1], 1, 1)];
-    this.views = fighters.map((f) => new RigView(this, this.rig, f.def.theme.tint, f.def.rigScale));
+    this.views = fighters.map((f) => new RigView(this, this.rig, f.def.theme.tint, f.def.rigScale, f.id * 0.0001));
     this.crates = this.world.items.map(() => this.add.graphics());
     this.hud = new Hud(this, fighters);
+    this.cameras.main.ignore(this.hud.objects());
+    this.hudCam.ignore([...this.worldObjs, ...this.views.flatMap((v) => v.objects()), ...this.crates]);
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   }
 
@@ -128,13 +136,25 @@ export class VersusScene extends Phaser.Scene {
   }
 
   private project(x: number, y: number, z: number): [number, number] {
-    return [x - this.cameraX, this.stage.horizonY + z - y];
+    return [x, this.stage.horizonY + z - y];
+  }
+
+  /** Keep every fighter in view: centre on their midpoint, zoom out when they are far apart, stay inside the stage. */
+  private frameCamera(): void {
+    const xs = this.world.fighters.map((f) => f.x);
+    const spread = Math.max(...xs) - Math.min(...xs);
+    const zoom = Math.min(1, (SCREEN_W - CAMERA_MARGIN) / Math.max(spread, 1));
+    const half = SCREEN_W / 2 / zoom;
+    const mid = (Math.max(...xs) + Math.min(...xs)) / 2;
+    const cx = this.stage.width <= 2 * half ? this.stage.width / 2 : Math.min(Math.max(mid, half), this.stage.width - half);
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
+    cam.centerOn(cx, SCREEN_H / 2);
   }
 
   private render(): void {
     const w = this.world;
-    const mid = w.fighters.reduce((s, f) => s + f.x, 0) / w.fighters.length;
-    this.cameraX = Math.min(Math.max(mid - SCREEN_W / 2, 0), Math.max(0, w.stage.width - SCREEN_W));
+    this.frameCamera();
 
     this.shadows.clear().fillStyle(0x000000, 0.35);
     for (const f of w.fighters) {

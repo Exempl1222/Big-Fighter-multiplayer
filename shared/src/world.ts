@@ -27,7 +27,9 @@ export type SimEvent =
   | { type: 'ko'; id: number } | { type: 'draw' } | { type: 'win'; team: number };
 
 export interface World {
-  tick: number; stage: StageDef; fighters: Fighter[]; items: Item[];
+  tick: number; stage: StageDef;
+  /** Invariant: fighters[i].id === i and items[i].id === i. Never splice; Phase 2 must keep this or switch to id lookup. */
+  fighters: Fighter[]; items: Item[];
   rng: Rng; events: SimEvent[]; over: boolean;
 }
 

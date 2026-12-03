@@ -126,6 +126,7 @@ function groundLocomotion(w: World, f: Fighter): void {
       f.vx = f.facing * s.runX;
       f.vz = dz * s.walkZ;
       moveXZ(f);
+      if (f.x <= 0 || f.x >= w.stage.width) { setState(f, 'idle'); f.vx = 0; } // wall ends the run
       return;
     }
   }
@@ -148,7 +149,9 @@ function groundLocomotion(w: World, f: Fighter): void {
 
 function jumping(f: Fighter): void {
   if (f.input.pressed(Button.Attack)) {
+    const { vx, vz } = f; // airborne moves keep their momentum
     startMove(f, 'jumpAttack');
+    f.vx = vx; f.vz = vz;
     applyFrame(f);
     return;
   }

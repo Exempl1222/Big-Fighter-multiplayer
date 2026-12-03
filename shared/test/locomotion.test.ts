@@ -99,6 +99,25 @@ describe('locomotion', () => {
     expect(f.z).toBe(z0);
   });
 
+  it('run ends at the stage wall', () => {
+    const { w, f } = setup();
+    f.x = 20;
+    run(w, [L, 0, L]);
+    expect(f.state).toBe('run');
+    run(w, Array(20).fill(L));
+    run(w, [0]);
+    expect(f.x).toBe(0);
+    expect(f.state).toBe('idle');
+    expect(f.vx).toBe(0);
+    f.x = w.stage.width - 20;
+    run(w, [R, 0, R]);
+    expect(f.state).toBe('run');
+    run(w, Array(20).fill(R));
+    run(w, [0]);
+    expect(f.x).toBe(w.stage.width);
+    expect(f.state).toBe('idle');
+  });
+
   it('cannot walk past stage edge x', () => {
     const { w, f } = setup();
     f.x = 2;

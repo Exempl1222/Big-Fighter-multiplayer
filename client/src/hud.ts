@@ -17,6 +17,10 @@ class Panel {
       .setDepth(HUD_DEPTH);
   }
 
+  objects(): Phaser.GameObjects.GameObject[] {
+    return [this.g, this.name];
+  }
+
   draw(): void {
     const { f, g } = this;
     const x = this.left ? 20 : 960 - 20 - BAR_W;
@@ -54,6 +58,11 @@ export class Hud {
       .setOrigin(0.5)
       .setDepth(HUD_DEPTH)
       .setVisible(false);
+  }
+
+  /** Every game object the HUD owns (so a camera can include or ignore them). */
+  objects(): Phaser.GameObjects.GameObject[] {
+    return [...this.panels.flatMap((p) => p.objects()), this.banner, this.hint];
   }
 
   update(): void {
