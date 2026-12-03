@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RigViewerScene } from './scenes/RigViewerScene';
 
 class TitleScene extends Phaser.Scene {
   constructor() {
@@ -18,5 +19,5 @@ new Phaser.Game({
   height: 540,
   parent: 'game',
   backgroundColor: '#222233',
-  scene: [TitleScene],
+  scene: [new URLSearchParams(location.search).get('scene') === 'rig' ? RigViewerScene : TitleScene],
 });
