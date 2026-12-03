@@ -1,0 +1,207 @@
+import { randomInt } from 'node:crypto';
+import { Room, type Client } from 'colyseus';
+import {
+  MAX_SEATS, ServerMatch, createRng, makeRoomCode,
+  type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
+} from '@bf/shared';
+import { botInput, createBotMind, type BotMind } from './botAi';
+
+export const RECONNECT_SECONDS = 30;
+const TICK_MS = 1000 / 30;
+const MAX_CATCHUP_TICKS = 4;
+/** After the match is decided, keep ticking this long so every client sees the final ticks. */
+const GRACE_TICKS_AFTER_OVER = 30;
+const DEFAULT_DEF = 'kael';
+
+export interface MatchRoomData { registry: CharacterRegistry; stage: StageDef }
+
+interface Seat extends LobbySeat { sessionId: string | null; mind?: BotMind; zeroed: boolean }
+
+/** Room codes currently in use in this process (a code is the roomId, so it must be unique). */
+const liveCodes = new Set<string>();
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/**
+ * Lobby, then an authoritative ServerMatch behind a Colyseus room. Wire format is plain JSON messages (no Schema state):
+ * server -> client: lobby, seat, start, tick, checksum, snapshot. client -> server: pick, ready, team, addBot, begin, input.
+ */
+export class MatchRoom extends Room {
+  maxClients = MAX_SEATS;
+  /** Injected by buildServer (Colyseus constructs rooms itself, so this is set through a subclass). */
+  protected data!: MatchRoomData;
+
+  private code = '';
+  private seats: Seat[] = [];
+  private match: ServerMatch | null = null;
+  private start: MatchStart | null = null;
+  private lastTime = 0;
+  private overAt = -1;
+
+  onCreate(): void {
+    const rng = createRng(randomInt(2 ** 32));
+    for (let i = 0; i < 1000; i++) {
+      const c = makeRoomCode(rng);
+      if (!liveCodes.has(c)) { this.code = c; break; }
+    }
+    if (!this.code) throw new Error('no free room code');
+    liveCodes.add(this.code);
+    this.roomId = this.code;
+
+    this.onMessage('pick', (client, m) => {
+      const s = this.humanSeat(client);
+      if (!s || this.match || !isObj(m) || typeof m.defId !== 'string' || !this.data.registry[m.defId]) return;
+      s.defId = m.defId; s.ready = false;
+      this.sendLobby();
+    });
+    this.onMessage('ready', (client, m) => {
+      const s = this.humanSeat(client);
+      if (!s || this.match || !isObj(m) || typeof m.ready !== 'boolean') return;
+      s.ready = m.ready;
+      this.sendLobby();
+    });
+    this.onMessage('team', (client, m) => {
+      const s = this.humanSeat(client);
+      if (!s || this.match || !isObj(m) || !Number.isInteger(m.team) || (m.team as number) < 0 || (m.team as number) >= MAX_SEATS) return;
+      s.team = m.team as number; s.ready = false;
+      this.sendLobby();
+    });
+    this.onMessage('addBot', (client, m) => {
+      const s = this.humanSeat(client);
+      if (!s || s.seat !== 0 || this.match || this.seats.length >= MAX_SEATS) return;
+      const defId = isObj(m) && typeof m.defId === 'string' && this.data.registry[m.defId] ? m.defId : DEFAULT_DEF;
+      const seat = this.seats.length;
+      this.seats.push({ seat, name: `Bot ${seat + 1}`, defId, team: seat, ready: true, connected: true, bot: true, sessionId: null, zeroed: false });
+      this.sendLobby();
+    });
+    this.onMessage('begin', (client) => {
+      const s = this.humanSeat(client);
+      if (!s || s.seat !== 0 || this.match) return;
+      if (this.seats.length < 2 || !this.seats.every((x) => x.ready)) return;
+      this.beginMatch();
+    });
+    this.onMessage('input', (client, m) => {
+      const s = this.humanSeat(client);
+      if (!s || !this.match) return;
+      s.zeroed = false;
+      this.match.receive(s.seat, m as ClientInput);
+    });
+  }
+
+  onAuth(): boolean {
+    if (this.match) throw new Error('match already started');
+    if (this.seats.length >= MAX_SEATS) throw new Error('room full');
+    return true;
+  }
+
+  onJoin(client: Client, options?: { name?: unknown }): void {
+    const seat = this.seats.length;
+    const name = typeof options?.name === 'string' && options.name.trim() ? options.name.trim().slice(0, 16) : `P${seat + 1}`;
+    this.seats.push({ seat, name, defId: DEFAULT_DEF, team: seat, ready: false, connected: true, bot: false, sessionId: client.sessionId, zeroed: false });
+    this.sendLobby();
+  }
+
+  /** Unconsented drop. In a match the seat is held for RECONNECT_SECONDS; in the lobby it just leaves. */
+  onDrop(client: Client): void {
+    const s = this.humanSeat(client);
+    if (!s || !this.match) return;
+    s.connected = false;
+    this.sendLobby();
+    this.allowReconnection(client, RECONNECT_SECONDS).catch(() => { /* timeout: onLeave runs */ });
+  }
+
+  onReconnect(client: Client): void {
+    const s = this.humanSeat(client);
+    if (!s || !this.match || !this.start) return;
+    s.connected = true;
+    this.resync(client, s);
+    this.sendLobby();
+  }
+
+  onLeave(client: Client): void {
+    const s = this.humanSeat(client);
+    if (!s) return;
+    if (this.match) {
+      // Gone for good: the fighter stays in the match, idle.
+      s.connected = false; s.zeroed = true; s.sessionId = null;
+      this.sendLobby();
+      return;
+    }
+    this.seats.splice(s.seat, 1);
+    this.seats.forEach((x, i) => { x.seat = i; });
+    if (!this.seats.some((x) => !x.bot)) { this.disconnect(); return; }
+    this.sendLobby();
+    for (const c of this.clients) { const me = this.humanSeat(c); if (me) c.send('seat', { seat: me.seat }); }
+  }
+
+  onDispose(): void {
+    liveCodes.delete(this.code);
+  }
+
+  private humanSeat(client: Client): Seat | undefined {
+    return this.seats.find((s) => s.sessionId === client.sessionId);
+  }
+
+  private lobby(): LobbyMsg {
+    return {
+      code: this.code,
+      seats: this.seats.map(({ seat, name, defId, team, ready, connected, bot }) => ({ seat, name, defId, team, ready, connected, bot })),
+    };
+  }
+
+  private sendLobby(): void {
+    const msg = this.lobby();
+    this.broadcast('lobby', msg);
+    // A seat number can change only in the lobby; tell each human which seat is theirs.
+    if (!this.match) for (const c of this.clients) { const s = this.humanSeat(c); if (s) c.send('seat', { seat: s.seat }); }
+  }
+
+  private beginMatch(): void {
+    const seed = randomInt(2 ** 32);
+    this.start = {
+      seed, stageId: this.data.stage.id, startTick: 0,
+      seats: this.seats.map((s) => ({ seat: s.seat, defId: s.defId, team: s.team })),
+    };
+    this.match = new ServerMatch(this.start, this.data.stage, this.data.registry);
+    for (const s of this.seats) {
+      if (s.bot) s.mind = createBotMind(createRng((seed ^ Math.imul(s.seat + 1, 0x9e3779b1)) >>> 0));
+    }
+    this.lock();
+    this.broadcast('start', this.start);
+    for (const c of this.clients) { const s = this.humanSeat(c); if (s) c.send('seat', { seat: s.seat }); }
+    this.lastTime = performance.now();
+    this.setSimulationInterval(() => this.pump(), TICK_MS);
+  }
+
+  /** Runs due ticks (at most MAX_CATCHUP_TICKS per call; a longer stall is dropped, not replayed). */
+  private pump(): void {
+    const m = this.match!;
+    const now = performance.now();
+    let due = Math.floor((now - this.lastTime) / TICK_MS);
+    if (due <= 0) return;
+    this.lastTime = due > MAX_CATCHUP_TICKS ? now : this.lastTime + due * TICK_MS;
+    due = Math.min(due, MAX_CATCHUP_TICKS);
+    for (let i = 0; i < due; i++) {
+      const next = m.world.tick + 1;
+      for (const s of this.seats) {
+        if (s.bot && s.mind) m.receive(s.seat, { fromTick: next, frames: [botInput(m.world, s.seat, s.mind)] });
+        else if (s.zeroed) m.receive(s.seat, { fromTick: next, frames: [0] });
+      }
+      const out = m.step();
+      this.broadcast('tick', out.inputs);
+      if (out.checksum) this.broadcast('checksum', out.checksum);
+      if (out.snapshot) this.broadcast('snapshot', out.snapshot);
+      if (m.world.over && this.overAt < 0) this.overAt = m.world.tick;
+      if (this.overAt >= 0 && m.world.tick >= this.overAt + GRACE_TICKS_AFTER_OVER) {
+        this.setSimulationInterval(undefined);
+        return;
+      }
+    }
+  }
+
+  private resync(client: Client, s: Seat): void {
+    client.send('seat', { seat: s.seat });
+    client.send('start', this.start);
+    client.send('snapshot', this.match!.snapshot());
+  }
+}

@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "dev:server": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "build": "tsc -p tsconfig.json",
     "spike:server": "tsx ../spikes/netcode/server.ts",
     "spike:bots": "tsx ../spikes/netcode/bots.ts",
     "spike:page": "vite ../spikes/netcode --port 5174"
@@ -11,7 +14,9 @@
   "dependencies": {
     "@colyseus/schema": "5.0.52",
     "@colyseus/sdk": "0.18.10",
-    "colyseus": "0.18.12"
+    "colyseus": "0.18.12",
+    "@bf/shared": "*",
+    "@colyseus/tools": "0.18.12"
   },
   "devDependencies": {
     "tsx": "^4.20.0"

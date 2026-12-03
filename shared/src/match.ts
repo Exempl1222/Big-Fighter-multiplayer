@@ -17,7 +17,7 @@ export class ServerMatch {
   private readonly pending: Map<number, number>[];
   private readonly last: number[];
 
-  /** Seat index = fighter id (seats must be listed in seat order 0..n-1). Spawn = seat % stage.spawns.length. */
+  /** Seat index = fighter id (seats must be listed in seat order 0..n-1). Spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
   constructor(start: MatchStart, stage: StageDef, registry: CharacterRegistry) {
     this.world = createWorld(stage, start.seed);
     const seats = [...start.seats].sort((a, b) => a.seat - b.seat);

@@ -43,7 +43,9 @@ describe('roster', () => {
     expect(k.commands['D>A']).toBe('galeShot');
     expect(b.commands['DvA']).toBe('groundSlam');
     const s = stage();
-    expect(s.spawns).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
+    // Ruling R3: spawns 0 and 1 unchanged, six more added for 8-seat online matches
+    expect(s.spawns.slice(0, 2)).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
+    expect(s.spawns).toHaveLength(8);
     expect(s.crates).toEqual([{ x: 800, z: 60 }, { x: 800, z: 170 }]);
   });
 

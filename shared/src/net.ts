@@ -41,3 +41,7 @@ export function makeRoomCode(rng: Rng): string {
   for (let i = 0; i < 4; i++) s += ROOM_CODE_ALPHABET[Math.floor(rng.next() * ROOM_CODE_ALPHABET.length)];
   return s;
 }
+
+/** server -> clients on every lobby change. Seat 0 is the host. */
+export interface LobbySeat { seat: number; name: string; defId: string; team: number; ready: boolean; connected: boolean; bot: boolean }
+export interface LobbyMsg { code: string; seats: LobbySeat[] }
