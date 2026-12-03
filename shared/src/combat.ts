@@ -1,12 +1,14 @@
 import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
 } from './constants';
-import { currentFrame, enterStun, isInvulnerable, setState } from './fighter';
+import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
 import type { Hitbox, StatusApply } from './schema';
 import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import { type Projectile } from './projectiles';
 import type { Fighter, Item, World } from './world';
+
+const COUNTER_HITSTOP = 6;
 
 interface Hit {
   attackerId: number; target: Fighter;
@@ -51,7 +53,9 @@ function collectFighterHits(w: World, hits: Hit[]): void {
     const hb = a.state === 'move' ? currentFrame(a)?.hitbox : undefined;
     if (!hb) continue;
     for (const t of w.fighters) {
-      if (t === a || t.team === a.team || isInvulnerable(t) || a.hitTargets.includes(t.id)) continue;
+      if (t === a || t.team === a.team || isInvulnerable(t)) continue;
+      const prior = a.hitTargets.find((h) => h.id === t.id);
+      if (prior && (hb.rehit === undefined || w.tick - prior.at < hb.rehit)) continue;
       if (!hitboxHits(a, hb, t)) continue;
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
@@ -131,7 +135,19 @@ export function resolveHits(w: World): void {
   for (const h of hits) {
     const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
-    source?.hitTargets.push(t.id);
+    if (source) {
+      const prior = source.hitTargets.find((x) => x.id === t.id);
+      if (prior) prior.at = w.tick; else source.hitTargets.push({ id: t.id, at: w.tick });
+    }
+    // Counter: an undefended hit on a counter frame is nullified and answered with the counter move.
+    const counter = t.moveId === null ? undefined : t.def.moves[t.moveId]?.frames[t.frameIndex]?.counter;
+    if (counter && !defended && t.def.moves[counter.move]) {
+      if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, COUNTER_HITSTOP);
+      dropItem(w, t);
+      startMove(t, counter.move);
+      applyFrame(w, t);
+      continue;
+    }
     const kbx = rawKbx / t.def.stats.weight;
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
     t.hp -= damage;

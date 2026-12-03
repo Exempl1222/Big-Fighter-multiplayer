@@ -17,14 +17,17 @@ export interface Fighter {
   hp: number; mp: number; fall: number; /** remaining hitstun ticks while in 'hurt' */ stun: number; state: StateId; stateTick: number;
   moveId: string | null; frameIndex: number; frameTick: number; chainQueued: boolean;
   /** true once this jump's single air attack has been used; reset on each new jump */ airAttackUsed: boolean;
-  hitTargets: number[]; heldItemId: number | null; input: InputBuffer;
+  hitTargets: { id: number; at: number }[]; heldItemId: number | null; input: InputBuffer;
   statuses: Status[];
   /** ticks left frozen by hit-stop (the fighter skips its update) */ hitstop: number;
   chargeTicks: number;
-  /** recent positions, filled in a later task */ history: HistoryEntry[];
+  /** last 90 end-of-step snapshots, newest last */ history: HistoryEntry[];
 }
 
-export interface HistoryEntry { x: number; y: number; z: number; facing: 1 | -1 }
+export interface HistoryEntry {
+  x: number; y: number; z: number; facing: 1 | -1; state: StateId; moveId: string | null; frameIndex: number;
+}
+export const HISTORY_LEN = 90;
 
 export interface Item {
   id: number; kind: 'crate'; x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -73,7 +76,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
  * (hitstop > 0: decrement and skip; else stun gate + updateFighter), [updateHelpers: later task], updateProjectiles,
- * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), [record history: later task], tick++.
+ * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
   w.events = [];
@@ -94,6 +97,8 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
     f.mp = Math.min(MP_MAX, f.mp + MP_REGEN_PER_TICK);
+    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex });
+    if (f.history.length > HISTORY_LEN) f.history.shift();
   }
   w.tick++;
 }

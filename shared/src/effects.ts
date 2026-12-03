@@ -1,0 +1,56 @@
+import type { StatusApply } from './schema';
+import { nearestEnemy, spawnProjectiles } from './projectiles';
+import { applyStatus } from './status';
+import type { Fighter, World } from './world';
+import { currentFrame } from './fighter';
+
+const BEHIND_TARGET_DIST = 40;
+
+function giveStatus(w: World, target: Fighter, s: StatusApply): void {
+  applyStatus(target, s);
+  w.events.push({ type: 'status', id: target.id, kind: s.kind });
+}
+
+/** Nearest living teammate (not `f`) within `range` on the x/z plane; lowest id on ties. */
+function nearestAlly(w: World, f: Fighter, range: number): Fighter | null {
+  let best: Fighter | null = null, bestD = Infinity;
+  for (const o of w.fighters) {
+    if (o === f || o.team !== f.team || o.state === 'ko') continue;
+    const d = Math.hypot(o.x - f.x, o.z - f.z);
+    if (d <= range && d < bestD) { best = o; bestD = d; }
+  }
+  return best;
+}
+
+/**
+ * Effects of the current frame that fire once on frame entry: projectile spawn, teleport, self/ally statuses.
+ * (Counters are resolved in combat.ts; velocities are handled by applyFrame.)
+ */
+export function applyFrameEffects(w: World, f: Fighter): void {
+  const frame = currentFrame(f);
+  if (!frame) return;
+  if (frame.spawn) spawnProjectiles(w, f, frame.spawn);
+
+  const tp = frame.teleport;
+  if (tp) {
+    const fromX = f.x, fromZ = f.z;
+    let moved = false;
+    if (tp.to === 'forward') { f.x += f.facing * (tp.dist ?? 0); moved = true; }
+    else if (tp.to === 'behindTarget') {
+      const e = nearestEnemy(w, f);
+      if (e) { f.x = e.x - BEHIND_TARGET_DIST * e.facing; f.z = e.z; f.facing = e.facing; moved = true; }
+    } else {
+      const h = f.history;
+      const entry = h[Math.max(0, h.length - 1 - (tp.ticksAgo ?? 0))];
+      if (entry) { f.x = entry.x; f.z = entry.z; moved = true; }
+    }
+    if (moved) {
+      f.x = Math.min(Math.max(f.x, 0), w.stage.width);
+      f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
+      w.events.push({ type: 'teleport', id: f.id, fromX, fromZ });
+    }
+  }
+
+  if (frame.selfStatus) giveStatus(w, f, frame.selfStatus);
+  if (frame.allyStatus) giveStatus(w, nearestAlly(w, f, frame.allyStatus.range) ?? f, frame.allyStatus.status);
+}

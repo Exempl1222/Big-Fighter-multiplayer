@@ -2,7 +2,8 @@ import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
 import { dropItem, nearbyPickable, pickUp } from './items';
-import { nearestEnemy, spawnProjectiles } from './projectiles';
+import { applyFrameEffects } from './effects';
+import { nearestEnemy } from './projectiles';
 import { hasStatus, speedMult } from './status';
 import type { Fighter, StateId, World } from './world';
 
@@ -202,7 +203,7 @@ function hurt(f: Fighter): void {
 }
 
 /** Enter a move: resets frame cursor and per-move hit memory. Call applyFrame afterwards for this tick's effects. */
-function startMove(f: Fighter, moveId: string, state: StateId = 'move'): void {
+export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): void {
   setState(f, state);
   f.stateTick = 0;
   f.moveId = moveId;
@@ -227,8 +228,8 @@ function updateMove(w: World, f: Fighter): void {
   if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
   const cur = move.frames[f.frameIndex]!;
   if (cur.charge && f.state === 'move' && f.input.held(Button.Attack) && f.chargeTicks < cur.charge.maxTicks) {
-    f.chargeTicks++; // hold the frame while Attack stays down
-    applyFrame(w, f);
+    f.chargeTicks++; // hold the frame while Attack stays down; frame effects already fired on entry
+    applyFrame(w, f, true);
     return;
   }
   f.frameTick++;
@@ -244,11 +245,11 @@ function updateMove(w: World, f: Fighter): void {
 }
 
 /** Apply the current frame's velocities and physics for this tick. */
-function applyFrame(w: World, f: Fighter): void {
+export function applyFrame(w: World, f: Fighter, held = false): void {
   const frame = currentFrame(f);
   if (!frame) return;
   if (f.frameTick === 0 && frame.vy !== undefined) f.vy = frame.vy;
-  if (f.frameTick === 0 && frame.spawn) spawnProjectiles(w, f, frame.spawn);
+  if (f.frameTick === 0 && !held) applyFrameEffects(w, f);
   const airborne = f.y > 0 || f.vy > 0;
   if (frame.vx !== undefined) f.vx = f.facing * frame.vx;
   else if (!airborne) f.vx = 0;
