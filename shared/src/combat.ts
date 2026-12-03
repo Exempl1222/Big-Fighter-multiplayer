@@ -175,6 +175,7 @@ export function resolveHits(w: World): void {
       dropItem(w, t);
       startMove(t, counter.move);
       applyFrame(w, t);
+      w.events.push({ type: 'counter', id: t.id });
       continue;
     }
     const kbx = rawKbx / t.def.stats.weight;

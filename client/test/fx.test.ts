@@ -42,6 +42,13 @@ describe('effectsFor', () => {
   it('is pure: same input, same output', () => {
     expect(effectsFor(hit({ knockdown: true }), ctx)).toEqual(effectsFor(hit({ knockdown: true }), ctx));
   });
+  it('counter flashes the counter-user and bursts sparks in their accent colour', () => {
+    const fx = effectsFor({ type: 'counter', id: 0 }, ctx);
+    expect(fx).toEqual([
+      { kind: 'flash', fighter: 0, frames: FLASH_FRAMES },
+      { kind: 'particles', style: 'spark', x: 100, y: 40, z: 40, count: 10, color: 0x11aa33 },
+    ]);
+  });
   it('status burn yields ember particles at the target', () => {
     const fx = effectsFor({ type: 'status', id: 1, kind: 'burn' }, ctx);
     expect(fx).toHaveLength(1);

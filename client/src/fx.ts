@@ -60,6 +60,13 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'particles', style: 'puff', x: p.x, y: p.y, z: p.z, count: 8, color: 0xffffff },
       ];
     }
+    case 'counter': {
+      const p = ctx.position(e.id);
+      return [
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
+        { kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 10, color: ctx.accentOf(e.id) ?? NEUTRAL_COLOR },
+      ];
+    }
     default:
       return [];
   }

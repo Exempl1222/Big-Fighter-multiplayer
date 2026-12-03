@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Button, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, addFighter, createWorld, hasStatus, step,
-  type CharacterDef, type Hitbox, type MoveDef, type MoveFrame, type World,
+  type CharacterDef, type Hitbox, type MoveDef, type MoveFrame, type ProjectileDef, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
 
@@ -197,8 +197,42 @@ describe('counter', () => {
     expect(a.moveId).toBe('riposteStrike');
     expect(b.hitstop).toBe(6);
     expect(w.events.some((e) => e.type === 'hit')).toBe(false);
+    expect(w.events.filter((e) => e.type === 'counter')).toEqual([{ type: 'counter', id: a.id }]);
     for (let i = 0; i < 3; i++) tick(w);
     expect(b.hp).toBe(490); // the riposte strike lands next tick
+  });
+
+  it('counters a projectile: the pierce is consumed, nobody is frozen, the riposte starts', () => {
+    const bolt: ProjectileDef = { w: 20, h: 20, speed: 10, ttl: 60, element: 'wind', pierce: 2, spawn: { x: 0, y: 40 },
+      hit: { damage: 40, knockback: [3, 0], hitstun: 10, fall: 0 } };
+    const shooter = charWith({ attack1: { frames: [{ ticks: 2, pose: 'idle', spawn: { projectile: 'bolt' } }] } }, { projectiles: { bolt } });
+    const w = createWorld(testStage(), 1);
+    const a = addFighter(w, riposte(), 0, 0);
+    const b = addFighter(w, shooter, 1, 1);
+    b.x = a.x + 15; b.facing = -1; // muzzle spawns on top of the riposter
+    tick(w, A, A);
+    expect(w.events.filter((e) => e.type === 'counter')).toEqual([{ type: 'counter', id: a.id }]);
+    expect(w.events.some((e) => e.type === 'hit')).toBe(false);
+    expect(a.hp).toBe(500);
+    expect(a.moveId).toBe('riposteStrike');
+    expect(a.hitstop).toBe(0);
+    expect(b.hitstop).toBe(0); // no attacker hit-stop for a projectile source
+    expect(w.projectiles).toHaveLength(1);
+    expect(w.projectiles[0]!.hitsLeft).toBe(1); // one of two pierces was spent on the counter
+  });
+
+  it('a second hit on the same tick is not countered: the first one is, the second lands', () => {
+    const w = createWorld(testStage(), 1);
+    const a = addFighter(w, riposte(), 0, 0);
+    const b = addFighter(w, attacker(), 1, 1);
+    const c = addFighter(w, attacker(), 1, 1);
+    b.x = 440; b.facing = -1; c.x = 440; c.facing = -1;
+    tick(w, A, A, A);
+    tick(w);
+    expect(w.events.filter((e) => e.type === 'counter')).toHaveLength(1);
+    expect(w.events.filter((e) => e.type === 'hit')).toHaveLength(1); // the later hit (attacker 2) is applied normally
+    expect(a.hp).toBe(490);
+    expect(a.state).toBe('hurt');
   });
 
   it('riposte does not trigger on a defended hit', () => {

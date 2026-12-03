@@ -42,6 +42,7 @@ export type SimEvent =
       x: number; y: number; z: number; element: string; knockdown: boolean }
   | { type: 'status'; id: number; kind: StatusKind }
   | { type: 'teleport'; id: number; fromX: number; fromZ: number }
+  | { type: 'counter'; id: number }
   | { type: 'ko'; id: number } | { type: 'draw' } | { type: 'win'; team: number };
 
 export interface World {
