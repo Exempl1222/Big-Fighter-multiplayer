@@ -212,6 +212,17 @@ describe('combat', () => {
     expect(unqueued.a.state).toBe('idle');
   });
 
+  it('an Attack press during the attacker hit-stop still queues the chain', () => {
+    const char = charWith({ attack1: attack3f(HB, { chain: 'attack2' }), attack2: attack3f() });
+    const { w, a, b } = duel(char);
+    tick(w, A); tick(w); // hit lands on tick 1, hit-stop begins
+    expect(b.hp).toBe(470);
+    expect(a.hitstop).toBeGreaterThan(0);
+    tick(w, A); // the press arrives while the attacker is frozen
+    for (let i = 0; i < 8 && a.moveId !== 'attack2'; i++) tick(w);
+    expect(a.moveId).toBe('attack2');
+  });
+
   it('move next link is followed when no chain was queued', () => {
     const char = charWith({ attack1: attack3f(HB, { next: 'attack2' }), attack2: attack3f() });
     const { w, a } = duel(char);
