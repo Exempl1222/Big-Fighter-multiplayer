@@ -94,7 +94,7 @@ function projectileHits(p: Projectile, t: Fighter): boolean {
 function collectProjectileHits(w: World, hits: Hit[]): void {
   for (const p of w.projectiles) {
     const spec = p.def.hit;
-    if (!spec || p.def.blocksProjectiles && spec.damage <= 0) continue;
+    if (!p.armed || !spec || p.def.blocksProjectiles && spec.damage <= 0) continue;
     // R5: nearest first along the travel direction (stationary / vx 0: |dx| then |dz|); fighter id only breaks exact ties.
     const forward = !p.def.stationary && p.vx !== 0 ? Math.sign(p.vx) : 0;
     const key = (t: Fighter): [number, number] =>

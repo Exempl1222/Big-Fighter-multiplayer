@@ -2,7 +2,7 @@ import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
 import { dropItem, nearbyPickable, pickUp } from './items';
-import { spawnProjectiles } from './projectiles';
+import { nearestEnemy, spawnProjectiles } from './projectiles';
 import { hasStatus, speedMult } from './status';
 import type { Fighter, StateId, World } from './world';
 
@@ -112,7 +112,7 @@ function groundLocomotion(w: World, f: Fighter): void {
   if (cmd !== null) {
     const target = def.commands[cmd];
     const move = target === undefined ? undefined : def.moves[target];
-    if (target !== undefined && move !== undefined && f.mp >= (move.mpCost ?? 0)) {
+    if (target !== undefined && move !== undefined && f.mp >= (move.mpCost ?? 0) && requirementMet(w, f, move)) {
       f.mp -= move.mpCost ?? 0;
       startMove(f, target);
       applyFrame(w, f);
@@ -213,10 +213,24 @@ function startMove(f: Fighter, moveId: string, state: StateId = 'move'): void {
   f.vx = 0; f.vz = 0;
 }
 
+/** A move's first frame may demand a precondition; failing it behaves like too little MP (presses consumed, nothing happens). */
+function requirementMet(w: World, f: Fighter, move: MoveDef): boolean {
+  const req = move.frames[0]?.requires;
+  if (req === 'target') return nearestEnemy(w, f) !== null;
+  // 'turret' is checked in Task 6 (needs the helper list)
+  return true;
+}
+
 function updateMove(w: World, f: Fighter): void {
   const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
   if (!move) { endMove(w, f, null); return; }
   if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
+  const cur = move.frames[f.frameIndex]!;
+  if (cur.charge && f.state === 'move' && f.input.held(Button.Attack) && f.chargeTicks < cur.charge.maxTicks) {
+    f.chargeTicks++; // hold the frame while Attack stays down
+    applyFrame(w, f);
+    return;
+  }
   f.frameTick++;
   if (f.frameTick >= move.frames[f.frameIndex]!.ticks) {
     f.frameTick = 0;
@@ -249,6 +263,7 @@ function applyFrame(w: World, f: Fighter): void {
 function endMove(w: World, f: Fighter, move: MoveDef | null): void {
   const target = (f.chainQueued && move?.chain) || move?.next;
   f.moveId = null;
+  if (!target) f.chargeTicks = 0;
   if (target) {
     startMove(f, target);
     applyFrame(w, f);

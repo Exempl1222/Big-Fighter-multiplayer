@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Button, addFighter, createWorld, spawnProjectiles, step, type CharacterDef, type Fighter, type ProjectileDef, type World,
+  Button, MP_MAX, addFighter, applyStatus, createWorld, spawnProjectiles, step, type CharacterDef, type Fighter, type ProjectileDef, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
 
@@ -249,5 +249,156 @@ describe('projectiles', () => {
     spawnProjectiles(w, a, { projectile: 'bolt', count: 3, vzSpread: 2, zSpread: 10 });
     expect(w.projectiles.map((p) => p.vz)).toEqual([-2, 0, 2]);
     expect(w.projectiles.map((p) => p.z)).toEqual([a.z - 10, a.z, a.z + 10]);
+  });
+
+  describe('advanced projectiles', () => {
+    const B = Button;
+    const quietFrame = { ticks: 1, pose: 'idle' };
+    // Casts command D<dir>A: Defend, then direction, then Attack; `hold` further ticks keep Attack held, then release.
+    function cast(w: World, dir: number, hold = 0) {
+      tick(w, B.Defend); tick(w, B.Defend | dir); tick(w, dir | B.Attack);
+      for (let i = 0; i < hold; i++) tick(w, B.Attack);
+      tick(w, 0);
+    }
+    function caster(over: Partial<CharacterDef>) {
+      return testChar({ ...over, moves: { ...testChar().moves, ...over.moves } });
+    }
+    const orb: ProjectileDef = { w: 16, h: 16, speed: 7, homing: 0.25, ttl: 90, element: 'arcane', hit: { ...HIT, damage: 25 }, spawn: { x: 30, y: 40 } };
+
+    it('homing orb curves toward an enemy offset in z', () => {
+      const w = createWorld(testStage(), 1);
+      const a = addFighter(w, caster({ projectiles: { orb }, moves: { m: { frames: [{ ticks: 2, pose: 'idle', spawn: { projectile: 'orb' } }] } }, commands: { 'D>A': 'm' } }), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      a.z = 60; b.z = 160; b.x = 900; b.facing = -1;
+      cast(w, B.Right);
+      const p = w.projectiles[0]!;
+      expect(p).toBeDefined();
+      const vz0 = p.vz;
+      for (let i = 0; i < 10; i++) tick(w);
+      expect(p.vz).toBeGreaterThan(vz0 + 1);
+      expect(Math.hypot(p.vx, p.vz)).toBeLessThanOrEqual(7 + 1e-9);
+      expect(p.z).toBeGreaterThan(60);
+      for (let i = 0; i < 80 && w.projectiles.length; i++) tick(w);
+      expect(b.hp).toBe(475); // it reached and hit
+    });
+
+    it('homing orb with no living enemy flies straight', () => {
+      const { w, a, b } = setup({ orb });
+      b.state = 'ko';
+      fire(w, a, { projectile: 'orb' });
+      for (let i = 0; i < 5; i++) tick(w);
+      expect(w.projectiles[0]!.vz).toBe(0);
+      expect(w.projectiles[0]!.vx).toBe(7);
+    });
+
+    const star: ProjectileDef = {
+      w: 60, h: 60, speed: 0, vy: -18, ttl: 120, target: 'nearestEnemy', delay: 30, fallFrom: 300, element: 'arcane',
+      hit: { damage: 90, knockback: [2, 0], hitstun: 20, fall: 100 }, spawn: { x: 0, y: 0 },
+    };
+    const starChar = () => caster({
+      projectiles: { star }, moves: { fall: { frames: [{ ticks: 1, pose: 'idle', requires: 'target', spawn: { projectile: 'star' } }], mpCost: 50 } },
+      commands: { 'D^A': 'fall' },
+    });
+
+    it('starfall marker waits 30 ticks then falls and hits', () => {
+      const w = createWorld(testStage(), 1);
+      const a = addFighter(w, starChar(), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      b.x = 700; b.z = 90;
+      cast(w, B.Up);
+      const p = w.projectiles[0]!;
+      expect(p).toBeDefined();
+      expect(p.x).toBe(700); expect(p.z).toBe(90); expect(p.armed).toBe(false);
+      expect(a.mp).toBeLessThan(MP_MAX - 40);
+      b.x = 1000; // marker does not track
+      for (let i = 0; i < 20; i++) tick(w);
+      expect(p.armed).toBe(false); expect(p.x).toBe(700); expect(p.y).toBe(0);
+      expect(b.hp).toBe(500);
+      for (let i = 0; i < 12; i++) tick(w);
+      expect(p.armed).toBe(true);
+      expect(p.y).toBeLessThanOrEqual(300);
+      b.x = 700; // stand under it
+      for (let i = 0; i < 40 && b.hp === 500; i++) tick(w);
+      expect(b.hp).toBe(410);
+      expect(w.projectiles.some((q) => q.id === p.id)).toBe(false);
+    });
+
+    it('starfall removed on landing when nobody is under it', () => {
+      const { w, a } = setup({ star }, 1500);
+      fire(w, a, { projectile: 'star' });
+      for (let i = 0; i < 60; i++) tick(w);
+      expect(w.projectiles).toHaveLength(0);
+    });
+
+    it('starfall with no enemy costs no mp', () => {
+      const w = createWorld(testStage(), 1);
+      const a = addFighter(w, starChar(), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      b.state = 'ko';
+      cast(w, B.Up);
+      expect(a.mp).toBe(MP_MAX);
+      expect(w.projectiles).toHaveLength(0);
+      expect(a.state).not.toBe('move');
+      expect(a.moveId).toBeNull();
+    });
+
+    const shot: ProjectileDef = {
+      w: 16, h: 16, speed: 12, ttl: 200, pierce: 3, element: 'wind', spawn: { x: 30, y: 40 },
+      chargeScale: { damage: [30, 90], speed: [12, 18] }, hit: { ...HIT, damage: 30 },
+    };
+    const chargeChar = () => caster({
+      projectiles: { shot },
+      moves: { cs: { frames: [{ ticks: 1, pose: 'idle', charge: { maxTicks: 30 } }, { ticks: 2, pose: 'idle', spawn: { projectile: 'shot' } }] } },
+      commands: { 'D^A': 'cs' },
+    });
+    function chargeRun(hold: number) {
+      const w = createWorld(testStage(), 1);
+      const a = addFighter(w, chargeChar(), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      b.x = 1500;
+      cast(w, B.Up, hold);
+      return { w, a, p: w.projectiles[0]! };
+    }
+
+    it('charged shot: tap gives 30 dmg, full 30-tick hold gives 90', () => {
+      const tap = chargeRun(0);
+      expect(tap.p.damageMult * 30).toBe(30); expect(tap.p.speed).toBe(12);
+      const full = chargeRun(40);
+      expect(full.p.damageMult * 30).toBe(90); expect(full.p.speed).toBe(18);
+      expect(full.a.chargeTicks).toBe(0);
+    });
+
+    it('charged shot damage lands on the target', () => {
+      const w = createWorld(testStage(), 1);
+      addFighter(w, chargeChar(), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      b.x = 600; b.facing = -1;
+      cast(w, B.Up, 40);
+      for (let i = 0; i < 30 && b.hp === 500; i++) tick(w);
+      expect(b.hp).toBe(410);
+    });
+
+    it('release mid-charge scales linearly (15 ticks → 60)', () => {
+      const { p, a } = chargeRun(15);
+      expect(p.damageMult * 30).toBeCloseTo(60);
+      expect(p.speed).toBeCloseTo(15);
+      expect(a.chargeTicks).toBe(0);
+    });
+
+    it('stun during charge cancels it', () => {
+      const w = createWorld(testStage(), 1);
+      const a = addFighter(w, chargeChar(), 0, 0);
+      const b = addFighter(w, testChar(), 1, 1);
+      b.x = 1500;
+      tick(w, B.Defend); tick(w, B.Defend | B.Up); tick(w, B.Up | B.Attack);
+      for (let i = 0; i < 10; i++) tick(w, B.Attack);
+      expect(a.chargeTicks).toBe(10);
+      applyStatus(a, { kind: 'stun', ticks: 5 });
+      tick(w, B.Attack);
+      expect(a.chargeTicks).toBe(0);
+      expect(a.moveId).toBeNull();
+      for (let i = 0; i < 20; i++) tick(w, B.Attack);
+      expect(w.projectiles).toHaveLength(0);
+    });
   });
 });

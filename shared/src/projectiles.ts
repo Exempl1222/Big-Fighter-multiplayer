@@ -7,6 +7,10 @@ export interface Projectile {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number;
   /** owner's facing at spawn: knockback direction fallback when vx is 0 */ facing: 1 | -1;
   hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
+  /** current top speed (charge-scaled); homing clamps |(vx,vz)| to this */ speed: number;
+  /** false while a delayed projectile is an inert marker (no movement, no hits); the client draws it as a ring */ armed: boolean;
+  /** ticks of marker time left before a delayed projectile arms */ delayLeft: number;
+  /** true once a falling projectile reached the ground; it still hits that tick and is removed next update */ landed: boolean;
 }
 
 export const DEFAULT_SPAWN = { x: 30, y: 40 };
@@ -22,14 +26,68 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): voi
   if (!def) return;
   const count = spec.count ?? 1;
   const off = def.spawn ?? DEFAULT_SPAWN;
+  const delayed = def.target === 'nearestEnemy';
+  const victim = delayed ? nearestEnemy(w, owner) : null;
+  if (delayed && !victim) return; // nothing to target: no marker
+  const max = def.chargeScale ? chargeMax(owner) : 0;
+  const t = max > 0 ? Math.min(1, owner.chargeTicks / max) : 0;
+  const speed = def.chargeScale ? lerp(def.chargeScale.speed, t) : def.speed;
+  const dmg = def.chargeScale && def.hit && def.hit.damage > 0 ? lerp(def.chargeScale.damage, t) / def.hit.damage : 1;
   for (let i = 0; i < count; i++) {
-    w.projectiles.push({
+    const p: Projectile = {
       id: w.nextId++, ownerId: owner.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
-      vx: def.speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
-      age: 0, facing: owner.facing, hitsLeft: def.stationary ? Infinity : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
-    });
+      vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
+      age: 0, facing: owner.facing, hitsLeft: def.stationary ? Infinity : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
+      speed, armed: true, delayLeft: 0, landed: false,
+    };
+    if (victim) { // delayed: inert marker on the victim's spot (fixed at cast) until `delay` ticks pass
+      p.x = victim.x; p.z = victim.z; p.y = 0; p.vx = 0; p.vy = 0; p.vz = 0;
+      p.armed = (def.delay ?? 0) <= 0; p.delayLeft = def.delay ?? 0;
+      if (p.armed) arm(p);
+    }
+    w.projectiles.push(p);
   }
+  owner.chargeTicks = 0; // a charge is spent by the next spawn
+}
+
+/** Marker becomes a falling projectile (no gravity: constant vy from def). */
+function arm(p: Projectile): void {
+  p.armed = true; p.delayLeft = 0;
+  p.y = p.def.fallFrom ?? 0; p.vy = p.def.vy ?? 0;
+}
+
+/** Steer (vx, vz) toward the nearest enemy by at most def.homing per tick, then clamp to speed. */
+function steer(w: World, p: Projectile): void {
+  const tgt = nearestEnemy(w, p);
+  if (!tgt) return;
+  const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
+  if (d === 0) return;
+  let ax = (dx / d) * p.speed - p.vx, az = (dz / d) * p.speed - p.vz;
+  const m = Math.hypot(ax, az), lim = p.def.homing ?? 0;
+  if (m > lim) { ax = (ax / m) * lim; az = (az / m) * lim; }
+  p.vx += ax; p.vz += az;
+  const v = Math.hypot(p.vx, p.vz);
+  if (v > p.speed) { p.vx = (p.vx / v) * p.speed; p.vz = (p.vz / v) * p.speed; }
+}
+
+/** Nearest living enemy of `f` by x/z distance (lowest id on ties), or null. */
+export function nearestEnemy(w: World, f: { x: number; z: number; team: number }): Fighter | null {
+  let best: Fighter | null = null, bd = Infinity;
+  for (const t of w.fighters) {
+    if (t.team === f.team || t.state === 'ko') continue;
+    const d = Math.hypot(t.x - f.x, t.z - f.z);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+const lerp = (r: [number, number], t: number): number => r[0] + (r[1] - r[0]) * t;
+
+/** maxTicks of the first charge frame in the owner's current move, or 0. */
+function chargeMax(owner: Fighter): number {
+  const frames = owner.moveId === null ? undefined : owner.def.moves[owner.moveId]?.frames;
+  return frames?.find((fr) => fr.charge)?.charge?.maxTicks ?? 0;
 }
 
 const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
@@ -43,17 +101,24 @@ export function projectilesOverlap(a: Projectile, b: Projectile): boolean {
 
 /** Move, apply gravity, age; drop expired, landed or out-of-bounds projectiles; walls delete enemy projectiles. */
 export function updateProjectiles(w: World): void {
+  w.projectiles = w.projectiles.filter((p) => !p.landed); // landed last tick, after its hits
   for (const p of w.projectiles) { // ascending id: ids are monotonic and the array is only ever appended to or filtered
+    p.age++;
+    if (!p.armed) {
+      if (--p.delayLeft <= 0) arm(p);
+      continue;
+    }
+    if (p.def.homing) steer(w, p);
     p.x += p.vx; p.z += p.vz; p.y += p.vy;
     if (p.def.gravity) p.vy -= GRAVITY;
-    p.age++;
+    if (p.def.target && p.y <= 0) { p.y = 0; p.landed = true; }
   }
-  const walls = w.projectiles.filter((p) => p.def.blocksProjectiles);
+  const walls = w.projectiles.filter((p) => p.armed && p.def.blocksProjectiles);
   w.projectiles = w.projectiles.filter((p) => {
     if (p.age >= p.def.ttl) return false;
     if (p.x < -OOB_X_MARGIN || p.x > w.stage.width + OOB_X_MARGIN || p.y < OOB_Y_MIN) return false;
     if (p.def.gravity && p.y <= 0) return false;
-    if (!p.def.blocksProjectiles && walls.some((wl) => wl.team !== p.team && projectilesOverlap(wl, p))) return false;
+    if (p.armed && !p.def.blocksProjectiles && walls.some((wl) => wl.team !== p.team && projectilesOverlap(wl, p))) return false;
     return true;
   });
 }
