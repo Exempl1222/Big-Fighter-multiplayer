@@ -1,0 +1,357 @@
+{
+  "id": "brakka",
+  "name": "Brakka",
+  "rig": "humanoid",
+  "rigScale": 1.15,
+  "theme": {
+    "element": "earth",
+    "tint": 9071163,
+    "accent": 14270604
+  },
+  "stats": {
+    "hp": 600,
+    "walkX": 3.4,
+    "walkZ": 2.2,
+    "runX": 7.5,
+    "jumpVy": 11.5,
+    "weight": 1.4,
+    "hurtbox": {
+      "w": 44,
+      "h": 100
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 45,
+            "w": 45,
+            "h": 20,
+            "damage": 30,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 10,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2"
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "kickHit",
+          "hitbox": {
+            "x": 10,
+            "y": 10,
+            "w": 55,
+            "h": 25,
+            "damage": 36,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3"
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 50,
+            "h": 50,
+            "damage": 54,
+            "knockback": [
+              5,
+              7
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind",
+          "vx": 5
+        },
+        {
+          "ticks": 4,
+          "pose": "kickHit",
+          "vx": 5,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 55,
+            "h": 40,
+            "damage": 60,
+            "knockback": [
+              6,
+              6
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "kickHit",
+          "hitbox": {
+            "x": 5,
+            "y": 0,
+            "w": 55,
+            "h": 60,
+            "damage": 48,
+            "knockback": [
+              4,
+              4
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    },
+    "groundSlam": {
+      "mpCost": 100,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "slam",
+          "hitbox": {
+            "x": -80,
+            "y": 0,
+            "w": 160,
+            "h": 30,
+            "damage": 80,
+            "knockback": [
+              3,
+              9
+            ],
+            "hitstun": 14,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "crouch"
+        }
+      ]
+    },
+    "shoulderCharge": {
+      "mpCost": 75,
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 8,
+          "pose": "dash",
+          "vx": 10,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 50,
+            "h": 60,
+            "damage": 65,
+            "knockback": [
+              6,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "DvA": "groundSlam",
+    "D>A": "shoulderCharge"
+  }
+}

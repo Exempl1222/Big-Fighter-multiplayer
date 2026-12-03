@@ -1,0 +1,31 @@
+{
+  "id": "training-yard",
+  "name": "Training Yard",
+  "width": 1600,
+  "depth": 220,
+  "horizonY": 300,
+  "colors": {
+    "sky": 8894425,
+    "ground": 7311182
+  },
+  "spawns": [
+    {
+      "x": 400,
+      "z": 110
+    },
+    {
+      "x": 1200,
+      "z": 110
+    }
+  ],
+  "crates": [
+    {
+      "x": 800,
+      "z": 60
+    },
+    {
+      "x": 800,
+      "z": 170
+    }
+  ]
+}

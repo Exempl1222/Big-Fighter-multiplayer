@@ -1,0 +1,112 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { validateRig, validateCharacter, validateStage, type CharacterDef } from '../src/schema';
+import { addFighter, createWorld, step, type World } from '../src/world';
+import { Button } from '../src/input';
+
+const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+const rigR = validateRig(load('../../data/rigs/humanoid.json'));
+if (!rigR.ok) throw new Error('rig invalid');
+const rig = rigR.value;
+const char = (name: string): CharacterDef => {
+  const r = validateCharacter(load(`../../data/characters/${name}.json`), rig);
+  if (!r.ok) throw new Error(r.errors.join('\n'));
+  return r.value;
+};
+const stage = () => {
+  const r = validateStage(load('../../data/stages/training-yard.json'));
+  if (!r.ok) throw new Error(r.errors.join('\n'));
+  return r.value;
+};
+
+/** Attacker (team 0, id 0) at spawn 0 facing right; dummy (team 1, id 1, Kael) placed `dx` px from attacker. */
+function duel(attacker: CharacterDef, dx: number): World {
+  const w = createWorld(stage(), 1);
+  const a = addFighter(w, attacker, 0, 0);
+  const d = addFighter(w, char('kael'), 1, 1);
+  d.x = a.x + dx; d.z = a.z;
+  return w;
+}
+const run = (w: World, frames: number[], extra = 0) => {
+  for (const f of frames) step(w, { 0: f });
+  for (let i = 0; i < extra; i++) step(w, {});
+};
+
+describe('roster', () => {
+  it('kael, brakka and training-yard pass validation', () => {
+    expect(validateCharacter(load('../../data/characters/kael.json'), rig).ok).toBe(true);
+    expect(validateCharacter(load('../../data/characters/brakka.json'), rig).ok).toBe(true);
+    expect(validateStage(load('../../data/stages/training-yard.json')).ok).toBe(true);
+    const k = char('kael'), b = char('brakka');
+    expect(k.stats.hp).toBe(500);
+    expect(b.stats.hp).toBe(600);
+    expect(k.commands['D>A']).toBe('dashPalm');
+    expect(b.commands['DvA']).toBe('groundSlam');
+    const s = stage();
+    expect(s.spawns).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
+    expect(s.crates).toEqual([{ x: 800, z: 60 }, { x: 800, z: 170 }]);
+  });
+
+  it('kael D>A in a sim costs 75 mp and damages a dummy by 70', () => {
+    const k = char('kael');
+    const w = duel(k, 60);
+    const a = w.fighters[0]!, d = w.fighters[1]!;
+    const dmg = k.moves.dashPalm!.frames.find((f) => f.hitbox)!.hitbox!.damage;
+    expect(dmg).toBe(70);
+    const mp0 = a.mp, hp0 = d.hp;
+    const D = Button.Defend, R = Button.Right, A = Button.Attack;
+    run(w, [D, D | R, D | R | A]);
+    // right after the cast tick: cost paid (minus at most a few ticks of regen)
+    expect(mp0 - a.mp).toBeGreaterThan(75 - 3);
+    expect(mp0 - a.mp).toBeLessThanOrEqual(75);
+    run(w, [], 12);
+    expect(hp0 - d.hp).toBe(dmg);
+    expect(a.mp).toBeLessThan(mp0 - 60);
+  });
+
+  it('brakka DvA hits a dummy standing 70px behind him', () => {
+    const b = char('brakka');
+    const w = duel(b, -70);
+    const a = w.fighters[0]!, d = w.fighters[1]!;
+    const dmg = b.moves.groundSlam!.frames.find((f) => f.hitbox)!.hitbox!.damage;
+    expect(dmg).toBe(80);
+    const hp0 = d.hp, mp0 = a.mp;
+    const D = Button.Defend, Dn = Button.Down, A = Button.Attack;
+    run(w, [D, D | Dn, D | Dn | A], 20);
+    expect(hp0 - d.hp).toBe(dmg);
+    expect(mp0 - a.mp).toBeGreaterThan(80);
+  });
+
+  it('attack1-attack2-attack3 chain knocks down', () => {
+    for (const name of ['kael', 'brakka']) {
+      const c = char(name);
+      expect(c.moves.attack1!.chain).toBe('attack2');
+      expect(c.moves.attack2!.chain).toBe('attack3');
+      const hb = (m: string) => c.moves[m]!.frames.find((f) => f.hitbox)!.hitbox!;
+      expect(hb('attack3').fall).toBeGreaterThanOrEqual(60);
+      expect(hb('attack1').fall).toBeLessThan(60);
+      expect(hb('attack1').damage).toBe(name === 'kael' ? 25 : 30);
+
+      // sim: tap attack three times during the chain, dummy ends up knocked down
+      const w = duel(c, 40);
+      const d = w.fighters[1]!;
+      const hp0 = d.hp;
+      const A = Button.Attack;
+      for (let i = 0; i < 90 && d.state !== 'fall' && d.state !== 'lying'; i++) {
+        step(w, { 0: i % 6 === 0 ? A : 0 });
+        d.x = w.fighters[0]!.x + 40; // keep dummy in reach (hitstun slide)
+      }
+      expect(['fall', 'lying']).toContain(d.state);
+      expect(hp0 - d.hp).toBe(hb('attack1').damage + hb('attack2').damage + hb('attack3').damage);
+    }
+  });
+
+  it('brakka basics do 1.2x kael damage and wind up 2 ticks longer', () => {
+    const k = char('kael'), b = char('brakka');
+    for (const m of ['attack1', 'attack2', 'attack3', 'jumpAttack', 'runAttack']) {
+      const kf = k.moves[m]!.frames, bf = b.moves[m]!.frames;
+      expect(bf[0]!.ticks).toBe(kf[0]!.ticks + 2);
+      expect(bf.find((f) => f.hitbox)!.hitbox!.damage).toBe(Math.round(kf.find((f) => f.hitbox)!.hitbox!.damage * 1.2));
+    }
+  });
+});
