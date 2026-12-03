@@ -27,7 +27,7 @@
 2. **Roster:** 8 characters. 6 core archetypes + **2 headline "new" characters** with mechanics the archetypes don't have.
 3. **Character themes:** each character gets palette, VFX element, theme track and home stage.
 4. **Arena mode:** free-for-all and team battles (2v2v2v2, 4v4), bots fill empty slots, stock or HP rules, results screen.
-5. **Campaign mode:** co-op stage progression (waves of enemies, mini-bosses, final boss), playable solo or online co-op.
+5. **Campaign mode:** co-op stage progression (waves of enemies, mini-bosses, final boss), playable solo or online co-op (up to 4 players).
 
 ### 2.2 Proposed roster (all original, placeholder names)
 | # | Name | Archetype | Theme | Signature |
@@ -163,8 +163,11 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 
 ---
 
-## 7. Open decisions (answer in one batch)
-1. **Netcode:** authoritative server (recommended) vs lockstep?
-2. **"Character themes":** does the definition in §1 match what you meant, or did you mean theme music only / visual skins?
-3. **Campaign co-op cap:** 4 players (recommended, easier balance) or full 8?
-4. **Roster:** happy with the 6 + 2 concept for Rook and Echo, or do you have your own 2 new characters?
+## 7. Decisions log
+| Date | Decision |
+|---|---|
+| 2026-12-03 | Netcode: authoritative server (Colyseus) + client prediction + interpolation |
+| 2026-12-03 | Campaign co-op cap: 4 players. Arena stays up to 8 |
+| 2026-12-03 | Roster: 6 archetypes + Rook and Echo as the 2 new characters |
+| 2026-12-03 | Budget: US$0. Phaser 4, Kenney CC0 art with cutout animation, free hosting tiers |
+| 2026-12-03 | Character theme = element/palette, VFX, theme track, home stage (assumed, not objected to) |
