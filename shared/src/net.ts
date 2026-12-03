@@ -1,0 +1,43 @@
+import type { Rng } from './rng';
+import type { WorldSnapshot } from './snapshot';
+
+/** Clients run ahead of the server by one-way latency + this margin (ticks). */
+export const LEAD_MARGIN_TICKS = 2;
+export const SNAPSHOT_EVERY = 30;
+export const CHECKSUM_EVERY = 10;
+export const REDUNDANT_INPUTS = 8;
+export const MAX_SEATS = 8;
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/**
+ * TICK CONVENTION (binding for client and server).
+ * `world.tick` is the number of ticks simulated so far. With world.tick === T, `step()` simulates tick T+1
+ * using the input stored for tick T+1, then world.tick becomes T+1. "Tick t" is therefore the t-th step.
+ * A tick is "already simulated" iff t <= world.tick; inputs for such ticks are dropped by the server.
+ * Everything tagged with a tick (TickInputs, ChecksumMsg, SnapshotMsg) refers to the world AFTER that tick
+ * was simulated, i.e. world.tick === msg.tick.
+ */
+
+/** client -> server. frames[k] is this seat's input for tick `fromTick + k` (last REDUNDANT_INPUTS frames,
+ *  ending at fromTick + frames.length - 1). Bits are Button flags, masked to 0..127 by the server. */
+export interface ClientInput { fromTick: number; frames: number[] }
+
+/** server -> all. `inputs[i]` is the input used for tick `tick` by seat i (seat index = fighter id).
+ *  `lateSeats` lists seats whose input for `tick` had not arrived (their previous input was repeated). */
+export interface TickInputs { tick: number; inputs: number[]; lateSeats: number[] }
+
+export interface ChecksumMsg { tick: number; sum: number }
+
+/** World state AFTER `tick` was simulated. */
+export interface SnapshotMsg { tick: number; snap: WorldSnapshot }
+
+export interface MatchStart {
+  seed: number; stageId: string; seats: { seat: number; defId: string; team: number }[]; startTick: 0;
+}
+
+/** 4 letters from ROOM_CODE_ALPHABET (no I, no O), drawn from the supplied seeded RNG. */
+export function makeRoomCode(rng: Rng): string {
+  let s = '';
+  for (let i = 0; i < 4; i++) s += ROOM_CODE_ALPHABET[Math.floor(rng.next() * ROOM_CODE_ALPHABET.length)];
+  return s;
+}
