@@ -1,0 +1,32 @@
+import type { Pose, RigDef } from './schema';
+
+export interface PartTransform { name: string; x: number; y: number; angle: number; layer: number }
+
+export function lerpPose(a: Pose, b: Pose, t: number): Pose {
+  const out: Pose = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const av = a[k] ?? 0;
+    const bv = b[k] ?? 0;
+    out[k] = av + (bv - av) * t;
+  }
+  return out;
+}
+
+/** Forward kinematics. Coordinates are feet-relative, y up, degrees CCW-positive. Parts must be listed parent-first. */
+export function solveRig(rig: RigDef, pose: Pose, facing: 1 | -1, scale: number): PartTransform[] {
+  const world = new Map<string, { x: number; y: number; angle: number }>();
+  const out: PartTransform[] = [];
+  for (const part of rig.parts) {
+    const parent = part.parent === null ? undefined : world.get(part.parent);
+    const pa = parent?.angle ?? 0;
+    const rad = (pa * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const x = (parent?.x ?? 0) + part.offset[0] * c - part.offset[1] * s;
+    const y = (parent?.y ?? 0) + part.offset[0] * s + part.offset[1] * c;
+    const angle = pa + (pose[part.name] ?? 0);
+    world.set(part.name, { x, y, angle });
+    out.push({ name: part.name, x: x * scale * facing, y: y * scale, angle: angle * facing, layer: part.layer });
+  }
+  return out.sort((a, b) => a.layer - b.layer);
+}
