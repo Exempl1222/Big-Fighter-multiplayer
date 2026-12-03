@@ -1,0 +1,98 @@
+import Phaser from 'phaser';
+import { NetClient, serverUrl } from '../net/NetClient';
+import { onKeyDown } from '../ui';
+import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
+
+const ITEMS = ['Local match', 'Host online', 'Join'] as const;
+type Item = (typeof ITEMS)[number];
+
+/** First screen. With ?test=1 it steps aside so the local-match boot path (select -> versus) is exactly as before. */
+export class TitleScene extends Phaser.Scene {
+  private cursor = 0;
+  private mode: 'menu' | 'join' = 'menu';
+  private code = '';
+  private busy = false;
+  private status = '';
+  private labels: Phaser.GameObjects.Text[] = [];
+  private codeText!: Phaser.GameObjects.Text;
+  private statusText!: Phaser.GameObjects.Text;
+  private hintText!: Phaser.GameObjects.Text;
+
+  constructor() {
+    super('title');
+  }
+
+  init(data: { message?: string }): void {
+    this.status = data?.message ?? '';
+  }
+
+  create(): void {
+    if (new URLSearchParams(location.search).get('test') === '1') {
+      this.scene.start('select');
+      return;
+    }
+    this.cursor = 0; this.mode = 'menu'; this.code = ''; this.busy = false;
+    this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
+    this.labels = ITEMS.map((label, i) =>
+      this.add.text(480, 200 + i * 60, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => { this.cursor = i; this.activate(); })
+        .on('pointerover', () => { if (this.mode === 'menu') this.cursor = i; }),
+    );
+    this.codeText = this.add.text(480, 400, '', { fontSize: '40px', color: '#ffe08a' }).setOrigin(0.5);
+    this.statusText = this.add.text(480, 450, '', { fontSize: '18px', color: '#ff9a9a' }).setOrigin(0.5);
+    this.hintText = this.add.text(480, 515, '', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    onKeyDown(this, (e) => this.onKey(e));
+    this.draw();
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (this.busy) return;
+    if (this.mode === 'join') {
+      if (e.key === 'Escape') { this.mode = 'menu'; this.status = ''; }
+      else if (e.key === 'Enter') this.submitJoin();
+      else this.code = typeCode(this.code, e.key);
+      this.draw();
+      return;
+    }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') this.cursor = (this.cursor + ITEMS.length - 1) % ITEMS.length;
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.cursor = (this.cursor + 1) % ITEMS.length;
+    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') this.activate();
+    this.draw();
+  }
+
+  private activate(): void {
+    if (this.busy || this.mode !== 'menu') return;
+    const item: Item = ITEMS[this.cursor]!;
+    this.status = '';
+    if (item === 'Local match') this.scene.start('select');
+    else if (item === 'Host online') this.connect(() => NetClient.host(serverUrl(location.search), location.search));
+    else { this.mode = 'join'; this.code = ''; this.draw(); }
+  }
+
+  private submitJoin(): void {
+    if (!isValidCode(this.code)) { this.status = `Type the ${CODE_LENGTH}-letter room code`; return; }
+    const code = this.code;
+    this.connect(() => NetClient.join(serverUrl(location.search), location.search, code));
+  }
+
+  private connect(open: () => Promise<NetClient>): void {
+    this.busy = true;
+    this.status = 'Connecting...';
+    this.draw();
+    open().then(
+      (net) => { if (this.scene.isActive()) this.scene.start('lobby', { net }); else net.leave(); },
+      (err: unknown) => {
+        this.busy = false;
+        this.status = `Could not connect: ${err instanceof Error ? err.message : String(err)}`;
+        if (this.scene.isActive()) this.draw();
+      },
+    );
+  }
+
+  private draw(): void {
+    this.labels.forEach((l, i) => l.setColor(this.mode === 'menu' && i === this.cursor ? '#ffe08a' : '#ffffff').setText((this.mode === 'menu' && i === this.cursor ? '> ' : '') + ITEMS[i]!));
+    this.codeText.setText(this.mode === 'join' ? `Code: ${this.code.padEnd(CODE_LENGTH, '_').split('').join(' ')}` : '');
+    this.statusText.setText(this.status);
+    this.hintText.setText(this.mode === 'join' ? 'Type the room code, Enter to join, Esc to go back' : 'W/S or arrows to choose, Enter to select');
+  }
+}

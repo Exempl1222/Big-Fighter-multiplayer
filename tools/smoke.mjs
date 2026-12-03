@@ -110,8 +110,53 @@ async function main() {
   const picked = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
   const selectOk = picked === 'brakka,morrow';
 
-  const ok = blurOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} esc=${escOk} ids=${ids} select=${picked} errors=${errors.length}`);
+  // Online step (opt-in): needs `npm run dev:server` already running at SMOKE_SERVER (default ws://localhost:2567).
+  let onlineOk = true;
+  let onlineNote = 'skipped';
+  if (process.env.SMOKE_ONLINE === '1') {
+    const server = process.env.SMOKE_SERVER ?? 'ws://localhost:2567';
+    const ou = new URL(base);
+    ou.searchParams.set('debug', '1');
+    ou.searchParams.set('server', server);
+    const pa = await browser.newPage();
+    const pb = await browser.newPage();
+    for (const p of [pa, pb]) {
+      p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      p.on('pageerror', (e) => errors.push(String(e)));
+      await p.goto(ou.toString());
+      await p.waitForTimeout(1500);
+    }
+    await pa.keyboard.press('ArrowDown');
+    await pa.waitForTimeout(200);
+    await pa.keyboard.press('Enter');
+    await pa.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
+    const code = await pa.evaluate(() => window.__bfLobby.code);
+    await pb.keyboard.press('ArrowDown');
+    await pb.waitForTimeout(200);
+    await pb.keyboard.press('ArrowDown');
+    await pb.waitForTimeout(200);
+    await pb.keyboard.press('Enter');
+    await pb.waitForTimeout(200);
+    await pb.keyboard.type(code);
+    await pb.keyboard.press('Enter');
+    await pb.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
+    await pa.keyboard.press('KeyR');
+    await pb.keyboard.press('KeyR');
+    await pa.waitForTimeout(500);
+    await pa.keyboard.press('Enter');
+    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
+    await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
+    await pa.keyboard.down('KeyD');
+    await pa.waitForTimeout(1500);
+    await pa.keyboard.up('KeyD');
+    const view = (p) => p.evaluate(() => ({ tick: window.__bfOnline.world.tick, conf: window.__bfOnline.confirmedTick, n: window.__bfOnline.world.fighters.length }));
+    const [va, vb] = [await view(pa), await view(pb)];
+    onlineOk = va.tick > 20 && vb.tick > 20 && va.conf > 10 && vb.conf > 10 && va.n === 2 && vb.n === 2;
+    onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
+  }
+
+  const ok = onlineOk && blurOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }
