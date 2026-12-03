@@ -76,6 +76,7 @@ function groundLocomotion(f: Fighter): void {
   const dz = (down ? 1 : 0) - (up ? 1 : 0);
 
   // Commands first: matchCommand consumes the presses and Defend may already be released.
+  // A command that cannot run (unmapped / low MP) still consumes its presses: no plain attack or jump fires.
   const cmd = input.matchCommand(f.facing);
   if (cmd !== null) {
     const target = def.commands[cmd];

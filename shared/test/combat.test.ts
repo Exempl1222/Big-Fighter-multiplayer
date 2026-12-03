@@ -224,10 +224,11 @@ describe('combat', () => {
     const char = charWith({ special: { frames: [quiet, quiet, quiet], mpCost: 40 } }, { 'D>A': 'special' });
     const { w, a } = duel(char);
     a.mp = 10;
-    tick(w, Df); tick(w, Df | R); tick(w, Df | R | A);
-    expect(a.moveId).not.toBe('special');
+    // Defend is released before the final Attack press, so a plain attack would start if the presses were not consumed.
+    tick(w, Df); tick(w, Df | R); tick(w, R); tick(w, R | A);
     expect(a.state).not.toBe('move');
-    expect(a.mp).toBeCloseTo(11.5, 5);
+    expect(a.moveId).toBeNull();
+    expect(a.mp).toBeCloseTo(12, 5);
   });
 
   it('both fighters hit each other on the same tick: both lose hp, order independent', () => {
@@ -332,5 +333,39 @@ describe('combat', () => {
     tick(w, A, A); tick(w);
     expect(a.state).toBe('hurt');
     expect(a.moveId).toBeNull();
+  });
+  it('two hits on one target in the same tick: one ko, target stays ko', () => {
+    const mk = () => charWith({ attack1: attack3f() });
+    const w = createWorld(testStage(), 1);
+    const a0 = addFighter(w, mk(), 0, 0);
+    const a1 = addFighter(w, mk(), 0, 0);
+    const t = addFighter(w, testChar(), 1, 1);
+    a0.x = 400; a0.facing = 1; a1.x = 480; a1.facing = -1; t.x = 440; t.facing = -1; t.hp = 20;
+    step(w, { 0: A, 1: A }); step(w, { 0: 0, 1: 0 });
+    expect(t.state).toBe('ko');
+    expect(w.events.filter((e) => e.type === 'ko')).toEqual([{ type: 'ko', id: 2 }]);
+    expect(w.events.filter((e) => e.type === 'hit')).toHaveLength(1);
+    expect(t.hp).toBe(-10);
+  });
+
+  it('simultaneous hits resolve from pre-resolution state regardless of ids/array order', () => {
+    // Defender faces the "front" attacker (x=400) and has its back to the "back" attacker (x=480).
+    const run = (backId: 0 | 1, reverse: boolean) => {
+      const w = createWorld(testStage(), 1);
+      const mk = () => charWith({ attack1: attack3f() });
+      const atk = [addFighter(w, mk(), 0, 0), addFighter(w, mk(), 0, 0)];
+      const d = addFighter(w, testChar(), 1, 1);
+      const back = atk[backId]!, front = atk[1 - backId]!;
+      front.x = 400; front.facing = 1; back.x = 480; back.facing = -1;
+      d.x = 440; d.facing = -1;
+      if (reverse) w.fighters.reverse();
+      step(w, { [d.id]: Df }); // enter defend
+      step(w, { [front.id]: A, [back.id]: A, [d.id]: Df });
+      step(w, { [d.id]: Df });
+      return { hp: d.hp, state: d.state, x: d.x, vx: d.vx, hits: w.events.length };
+    };
+    const base = run(0, false);
+    expect(base.hp).toBe(500 - 3 - 30);
+    for (const [id, rev] of [[1, false], [0, true], [1, true]] as const) expect(run(id, rev)).toEqual(base);
   });
 });
