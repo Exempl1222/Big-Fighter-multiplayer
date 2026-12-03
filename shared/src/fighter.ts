@@ -1,27 +1,70 @@
-import { GRAVITY } from './constants';
+import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
+import type { MoveDef, MoveFrame } from './schema';
 import type { Fighter, StateId, World } from './world';
 
-function setState(f: Fighter, s: StateId): void {
+export function setState(f: Fighter, s: StateId): void {
   if (f.state === s) return;
   f.state = s;
   f.stateTick = 0;
 }
 
+/** Frame being played by a move/getUp state, else null. */
+export function currentFrame(f: Fighter): MoveFrame | null {
+  if ((f.state !== 'move' && f.state !== 'getUp') || f.moveId === null) return null;
+  return f.def.moves[f.moveId]?.frames[f.frameIndex] ?? null;
+}
+
+/** Lying/ko fighters and moves on an `invuln` frame cannot be hit. */
+export function isInvulnerable(f: Fighter): boolean {
+  return f.state === 'lying' || f.state === 'ko' || currentFrame(f)?.invuln === true;
+}
+
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
-export function updateFighter(w: World, f: Fighter): void {
+export function updateFighter(_w: World, f: Fighter): void {
+  if (f.state === 'ko') return; // frozen
+  f.fall = Math.max(0, f.fall - FALL_DECAY_PER_TICK);
   const prev = f.state;
   switch (f.state) {
     case 'idle': case 'walk': case 'run': case 'defend':
       groundLocomotion(f);
       break;
     case 'jump':
-      airborne(f);
+      jumping(f);
+      break;
+    case 'move': case 'getUp':
+      updateMove(f);
+      break;
+    case 'hurt':
+      hurt(f);
+      break;
+    case 'fall':
+      if (airStep(f)) setState(f, 'lying');
+      break;
+    case 'lying':
+      if (f.stateTick >= LYING_TICKS - 1) startMove(f, 'getUp', 'getUp');
       break;
     default:
-      break; // move/hurt/fall/lying/getUp/ko: later tasks
+      break;
   }
   if (f.state === prev) f.stateTick++;
+}
+
+function moveXZ(f: Fighter): void {
+  f.x += f.vx;
+  f.z += f.vz;
+}
+
+/** One airborne integration step. Returns true (and zeroes velocity) on landing. */
+function airStep(f: Fighter): boolean {
+  moveXZ(f);
+  f.y += f.vy;
+  f.vy -= GRAVITY;
+  if (f.y <= 0) {
+    f.y = 0; f.vy = 0; f.vx = 0; f.vz = 0;
+    return true;
+  }
+  return false;
 }
 
 function groundLocomotion(f: Fighter): void {
@@ -31,6 +74,19 @@ function groundLocomotion(f: Fighter): void {
   const up = input.held(Button.Up), down = input.held(Button.Down);
   const dx = (right ? 1 : 0) - (left ? 1 : 0);
   const dz = (down ? 1 : 0) - (up ? 1 : 0);
+
+  // Commands first: matchCommand consumes the presses and Defend may already be released.
+  const cmd = input.matchCommand(f.facing);
+  if (cmd !== null) {
+    const target = def.commands[cmd];
+    const move = target === undefined ? undefined : def.moves[target];
+    if (target !== undefined && move !== undefined && f.mp >= (move.mpCost ?? 0)) {
+      f.mp -= move.mpCost ?? 0;
+      startMove(f, target);
+      applyFrame(f);
+      return;
+    }
+  }
 
   if (input.held(Button.Defend)) {
     setState(f, 'defend');
@@ -47,6 +103,12 @@ function groundLocomotion(f: Fighter): void {
     return;
   }
 
+  if (input.pressed(Button.Attack)) {
+    startMove(f, f.state === 'run' ? 'runAttack' : 'attack1');
+    applyFrame(f);
+    return;
+  }
+
   if (f.state === 'run') {
     if (dx !== 0 && dx !== f.facing) {
       setState(f, 'idle'); // opposite direction ends the run
@@ -54,8 +116,7 @@ function groundLocomotion(f: Fighter): void {
     } else {
       f.vx = f.facing * s.runX;
       f.vz = dz * s.walkZ;
-      f.x += f.vx;
-      f.z += f.vz;
+      moveXZ(f);
       return;
     }
   }
@@ -65,26 +126,87 @@ function groundLocomotion(f: Fighter): void {
     setState(f, 'run');
     f.vx = f.facing * s.runX;
     f.vz = dz * s.walkZ;
-    f.x += f.vx;
-    f.z += f.vz;
+    moveXZ(f);
     return;
   }
 
   if (dx !== 0) f.facing = dx > 0 ? 1 : -1;
   f.vx = dx * s.walkX;
   f.vz = dz * s.walkZ;
-  f.x += f.vx;
-  f.z += f.vz;
+  moveXZ(f);
   setState(f, dx !== 0 || dz !== 0 ? 'walk' : 'idle');
 }
 
-function airborne(f: Fighter): void {
+function jumping(f: Fighter): void {
+  if (f.input.pressed(Button.Attack)) {
+    startMove(f, 'jumpAttack');
+    applyFrame(f);
+    return;
+  }
+  if (airStep(f)) setState(f, 'idle');
+}
+
+function hurt(f: Fighter): void {
   f.x += f.vx;
-  f.z += f.vz;
-  f.y += f.vy;
-  f.vy -= GRAVITY;
-  if (f.y <= 0) {
-    f.y = 0; f.vy = 0; f.vx = 0; f.vz = 0;
+  f.vx = Math.abs(f.vx * 0.5) < 0.1 ? 0 : f.vx * 0.5;
+  f.stun--;
+  if (f.stun <= 0) setState(f, 'idle');
+}
+
+/** Enter a move: resets frame cursor and per-move hit memory. Call applyFrame afterwards for this tick's effects. */
+function startMove(f: Fighter, moveId: string, state: StateId = 'move'): void {
+  setState(f, state);
+  f.stateTick = 0;
+  f.moveId = moveId;
+  f.frameIndex = 0;
+  f.frameTick = 0;
+  f.chainQueued = false;
+  f.hitTargets = [];
+  f.vx = 0; f.vz = 0;
+}
+
+function updateMove(f: Fighter): void {
+  const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
+  if (!move) { endMove(f, null); return; }
+  if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
+  f.frameTick++;
+  if (f.frameTick >= move.frames[f.frameIndex]!.ticks) {
+    f.frameTick = 0;
+    f.frameIndex++;
+    if (f.frameIndex >= move.frames.length) {
+      if (move.loop) f.frameIndex = 0;
+      else { endMove(f, move); return; }
+    }
+  }
+  applyFrame(f);
+}
+
+/** Apply the current frame's velocities and physics for this tick. */
+function applyFrame(f: Fighter): void {
+  const frame = currentFrame(f);
+  if (!frame) return;
+  if (f.frameTick === 0 && frame.vy !== undefined) f.vy = frame.vy;
+  const airborne = f.y > 0 || f.vy > 0;
+  if (frame.vx !== undefined) f.vx = f.facing * frame.vx;
+  else if (!airborne) f.vx = 0;
+  if (airborne) {
+    if (airStep(f)) { f.moveId = null; setState(f, 'idle'); }
+  } else {
+    f.vz = 0;
+    moveXZ(f);
+  }
+}
+
+function endMove(f: Fighter, move: MoveDef | null): void {
+  const target = (f.chainQueued && move?.chain) || move?.next;
+  f.moveId = null;
+  if (target) {
+    startMove(f, target);
+    applyFrame(f);
+  } else if (f.y > 0) {
+    setState(f, 'jump'); // airborne move ran out: keep falling
+  } else {
     setState(f, 'idle');
+    groundLocomotion(f);
   }
 }
