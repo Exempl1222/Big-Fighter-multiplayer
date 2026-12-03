@@ -405,6 +405,115 @@
    "legFrontLower": -5,
    "armFrontUpper": 90,
    "armFrontLower": 0
+  },
+  "cast": {
+   "torso": -4,
+   "head": 3,
+   "armBackUpper": -20,
+   "armBackLower": 30,
+   "legBackUpper": -8,
+   "legBackLower": -6,
+   "legFrontUpper": 8,
+   "legFrontLower": -8,
+   "armFrontUpper": 70,
+   "armFrontLower": 10
+  },
+  "castUp": {
+   "torso": -8,
+   "head": -8,
+   "armBackUpper": -30,
+   "armBackLower": 40,
+   "legBackUpper": -8,
+   "legBackLower": -6,
+   "legFrontUpper": 8,
+   "legFrontLower": -8,
+   "armFrontUpper": 150,
+   "armFrontLower": 5
+  },
+  "bowDraw": {
+   "torso": -6,
+   "head": 4,
+   "armBackUpper": 90,
+   "armBackLower": 5,
+   "legBackUpper": -12,
+   "legBackLower": -8,
+   "legFrontUpper": 12,
+   "legFrontLower": -10,
+   "armFrontUpper": 80,
+   "armFrontLower": -5
+  },
+  "bowRelease": {
+   "torso": -2,
+   "head": 2,
+   "armBackUpper": 60,
+   "armBackLower": 70,
+   "legBackUpper": -12,
+   "legBackLower": -8,
+   "legFrontUpper": 12,
+   "legFrontLower": -10,
+   "armFrontUpper": 85,
+   "armFrontLower": -5
+  },
+  "slashWide": {
+   "torso": -14,
+   "head": 6,
+   "armBackUpper": -60,
+   "armBackLower": 20,
+   "legBackUpper": -30,
+   "legBackLower": -10,
+   "legFrontUpper": 30,
+   "legFrontLower": -15,
+   "armFrontUpper": -80,
+   "armFrontLower": -10
+  },
+  "counterStance": {
+   "torso": -8,
+   "head": 4,
+   "armBackUpper": 60,
+   "armBackLower": 110,
+   "legBackUpper": -20,
+   "legBackLower": -20,
+   "legFrontUpper": 18,
+   "legFrontLower": -25,
+   "armFrontUpper": 75,
+   "armFrontLower": 100
+  },
+  "kneel": {
+   "torso": -12,
+   "head": 10,
+   "armBackUpper": 20,
+   "armBackLower": 60,
+   "legBackUpper": -60,
+   "legBackLower": 80,
+   "legFrontUpper": 60,
+   "legFrontLower": -80,
+   "armFrontUpper": 40,
+   "armFrontLower": 70,
+   "rootY": -10
+  },
+  "dive": {
+   "torso": -70,
+   "head": -30,
+   "armBackUpper": 120,
+   "armBackLower": 10,
+   "legBackUpper": -10,
+   "legBackLower": -10,
+   "legFrontUpper": 20,
+   "legFrontLower": -10,
+   "armFrontUpper": 150,
+   "armFrontLower": 10
+  },
+  "lunge": {
+   "torso": -25,
+   "head": 10,
+   "armBackUpper": -30,
+   "armBackLower": 20,
+   "legBackUpper": -45,
+   "legBackLower": -15,
+   "legFrontUpper": 40,
+   "legFrontLower": -10,
+   "armFrontUpper": 70,
+   "armFrontLower": -5
   }
  }
 }

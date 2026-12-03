@@ -100,4 +100,89 @@ describe('schema', () => {
     if (!r.ok) expect(r.errors.join('\n')).toContain('spawns');
     expect(validateStage(stageJson()).ok).toBe(true);
   });
+
+  describe('v2', () => {
+    const v2Json = () => {
+      const j = charJson();
+      j.weapon = { kind: 'bow', length: 30 };
+      j.projectiles = {
+        bolt: { w: 10, h: 6, speed: 8, ttl: 40, pierce: 2, element: 'fire', hit: { damage: 5, knockback: [2, 1], hitstun: 8, fall: 0, status: { kind: 'burn', ticks: 60 } } },
+        wall: { w: 20, h: 40, speed: 0, ttl: 90, stationary: true, blocksProjectiles: true, element: 'ice' },
+        charged: { w: 8, h: 8, speed: 6, ttl: 50, element: 'fire', chargeScale: { damage: [4, 12], speed: [5, 10] }, hit: { damage: 4, knockback: [1, 1], hitstun: 6, fall: 0 } },
+      };
+      j.turret = { ttl: 300, fireEvery: 30, projectile: 'bolt', overclockTicks: 90 };
+      j.afterimage = { ticks: 60, damageMult: 0.6 };
+      j.moves.special = { mpCost: 10, frames: [
+        { ticks: 2, pose: 'stand', charge: { maxTicks: 30 }, requires: 'target' },
+        { ticks: 2, pose: 'stand', teleport: { to: 'behindTarget' }, selfStatus: { kind: 'shield', ticks: 60, amount: 20 } },
+        { ticks: 2, pose: 'stand', spawn: { projectile: 'bolt', count: 3, vzSpread: 1 }, counter: { move: 'idle' } },
+        { ticks: 2, pose: 'stand', helper: { kind: 'turret' }, allyStatus: { status: { kind: 'slow', ticks: 10 }, range: 100 }, refundMp: 5 },
+        { ticks: 2, pose: 'stand', helper: { kind: 'afterimage' }, hitbox: { x: 1, y: 2, w: 3, h: 4, damage: 1, knockback: [1, 1], hitstun: 3, fall: 0, rehit: 4, status: { kind: 'stun', ticks: 5 } } },
+        { ticks: 2, pose: 'stand', helper: { command: 'overclock' }, requires: 'turret' },
+      ] };
+      return j;
+    };
+    const errs = (j: unknown) => { const r = validateCharacter(j, rig()); return r.ok ? '' : r.errors.join('\n'); };
+
+    it('accepts a full v2 character fixture', () => {
+      expect(errs(v2Json())).toBe('');
+    });
+    it('rejects spawn of unknown projectile', () => {
+      const j = v2Json();
+      j.moves.special.frames[2].spawn.projectile = 'nope';
+      expect(errs(j)).toContain('spawn.projectile: unknown projectile "nope"');
+    });
+    it('rejects counter to unknown move', () => {
+      const j = v2Json();
+      j.moves.special.frames[2].counter.move = 'nope';
+      expect(errs(j)).toContain('counter.move: unknown move "nope"');
+    });
+    it('rejects turret helper without turret def', () => {
+      const j = v2Json();
+      delete j.turret;
+      expect(errs(j)).toContain('helper.kind "turret" requires a turret def');
+    });
+    it('rejects afterimage helper without afterimage def', () => {
+      const j = v2Json();
+      delete j.afterimage;
+      expect(errs(j)).toContain('helper.kind "afterimage" requires an afterimage def');
+    });
+    it('rejects unknown status kind', () => {
+      const j = v2Json();
+      j.moves.special.frames[1].selfStatus.kind = 'wet';
+      expect(errs(j)).toContain('selfStatus.kind: unknown status kind "wet"');
+    });
+    it('rejects chargeScale without a charge frame', () => {
+      const j = v2Json();
+      delete j.moves.special.frames[0].charge;
+      expect(errs(j)).toContain('chargeScale requires a move frame with charge');
+    });
+    it('rejects bad weapon kind, requires and helper command', () => {
+      const j = v2Json();
+      j.weapon.kind = 'axe';
+      j.moves.special.frames[0].requires = 'nothing';
+      j.moves.special.frames[5].helper = { command: 'explode' };
+      const e = errs(j);
+      expect(e).toContain('weapon.kind');
+      expect(e).toContain('requires');
+      expect(e).toContain('helper');
+    });
+    it('rejects bad numeric fields when present', () => {
+      const j = v2Json();
+      j.projectiles.bolt.speed = 'fast';
+      j.turret.fireEvery = 'x';
+      j.afterimage.damageMult = null;
+      j.moves.special.frames[3].refundMp = 'a';
+      const e = errs(j);
+      expect(e).toContain('projectiles.bolt.speed');
+      expect(e).toContain('turret.fireEvery');
+      expect(e).toContain('afterimage.damageMult');
+      expect(e).toContain('refundMp');
+    });
+    it('rejects turret def projectile that is unknown', () => {
+      const j = v2Json();
+      j.turret.projectile = 'nope';
+      expect(errs(j)).toContain('turret.projectile: unknown projectile "nope"');
+    });
+  });
 });

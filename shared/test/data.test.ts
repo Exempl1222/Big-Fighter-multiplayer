@@ -40,6 +40,16 @@ describe('data files', () => {
       const r = rig();
       for (const name of Object.keys(r.poses)) expect(lowest(r, name), name).toBeGreaterThanOrEqual(-1);
     });
+    it('new poses pass ground-contact', () => {
+      const r = rig();
+      for (const name of ['cast', 'castUp', 'bowDraw', 'bowRelease', 'slashWide', 'counterStance', 'kneel', 'dive', 'lunge']) {
+        expect(r.poses[name], name).toBeDefined();
+        expect(lowest(r, name), name).toBeGreaterThanOrEqual(-1);
+      }
+      for (const name of ['cast', 'bowDraw', 'bowRelease', 'slashWide', 'counterStance', 'kneel']) {
+        expect(lowest(r, name), name).toBeLessThanOrEqual(3);
+      }
+    });
     it('grounded poses touch the floor', () => {
       const r = rig();
       for (const name of ['idle', 'walk1', 'walk2', 'run1', 'run2', 'defend', 'crouch', 'lying']) {

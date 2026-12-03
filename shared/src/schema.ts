@@ -8,13 +8,40 @@ export interface RigPart {
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
-export interface Hitbox {
+export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield';
+export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
+export interface HitSpec { damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply }
+export interface Hitbox extends HitSpec {
   x: number; y: number; w: number; h: number;
-  damage: number; knockback: Vec2; hitstun: number; fall: number;
+  /** ticks between re-hits of the same target within one move */
+  rehit?: number;
 }
+export interface ProjectileDef {
+  w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
+  pierce?: number;
+  rehit?: number;
+  homing?: number;
+  stationary?: boolean; blocksProjectiles?: boolean;
+  spawn?: { x: number; y: number };
+  target?: 'nearestEnemy'; delay?: number; fallFrom?: number;
+  chargeScale?: { damage: Vec2; speed: Vec2 };
+  hit?: HitSpec;
+  element: string;
+}
+export interface SpawnSpec { projectile: string; count?: number; vzSpread?: number; zSpread?: number }
 export interface MoveFrame {
   ticks: number; pose: string; hitbox?: Hitbox; vx?: number; vy?: number; invuln?: boolean;
+  spawn?: SpawnSpec;
+  teleport?: { to: 'forward' | 'behindTarget' | 'history'; dist?: number; ticksAgo?: number };
+  selfStatus?: StatusApply; allyStatus?: { status: StatusApply; range: number };
+  counter?: { move: string };
+  charge?: { maxTicks: number };
+  helper?: { kind: 'turret' | 'afterimage' } | { command: 'overclock' | 'recall' };
+  requires?: 'target' | 'turret';
+  refundMp?: number;
 }
+export interface TurretDef { ttl: number; fireEvery: number; projectile: string; overclockTicks: number }
+export interface AfterimageDef { ticks: number; damageMult: number }
 export interface MoveDef { frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number }
 export type CommandId = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ' | 'D^J';
 export interface CharacterDef {
@@ -24,6 +51,9 @@ export interface CharacterDef {
     hp: number; walkX: number; walkZ: number; runX: number; jumpVy: number; weight: number;
     hurtbox: { w: number; h: number };
   };
+  weapon?: { kind: 'blade' | 'bow' | 'staff' | 'wrench'; length: number };
+  projectiles?: Record<string, ProjectileDef>;
+  turret?: TurretDef; afterimage?: AfterimageDef;
   moves: Record<string, MoveDef>;
   commands: Partial<Record<CommandId, string>>;
 }
@@ -39,6 +69,10 @@ export const REQUIRED_MOVES: readonly string[] = [
   'idle', 'walk', 'run', 'jump', 'attack1', 'attack2', 'attack3', 'runAttack',
   'jumpAttack', 'defend', 'hurt', 'fall', 'lying', 'getUp', 'pick', 'throw',
 ];
+
+const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield'];
+const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
+const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history'];
 
 const COMMAND_IDS: readonly string[] = ['D>A', 'DvA', 'D^A', 'D>J', 'DvJ', 'D^J'];
 
@@ -62,6 +96,25 @@ function vec2(v: unknown, path: string, errors: string[]): void {
 function obj(v: unknown, path: string, errors: string[]): Rec | null {
   if (!isObj(v)) { errors.push(`${path}: expected object`); return null; }
   return v;
+}
+
+function optNum(o: Rec, key: string, path: string, errors: string[]): void {
+  if (o[key] !== undefined && !isNum(o[key])) errors.push(`${path}.${key}: expected number`);
+}
+function optBool(o: Rec, key: string, path: string, errors: string[]): void {
+  if (o[key] !== undefined && typeof o[key] !== 'boolean') errors.push(`${path}.${key}: expected boolean`);
+}
+function status(v: unknown, path: string, errors: string[]): void {
+  const o = obj(v, path, errors);
+  if (!o) return;
+  if (typeof o.kind !== 'string' || !STATUS_KINDS.includes(o.kind)) errors.push(`${path}.kind: unknown status kind "${String(o.kind)}"`);
+  num(o, 'ticks', path, errors);
+  optNum(o, 'amount', path, errors);
+}
+function hitSpec(h: Rec, path: string, errors: string[]): void {
+  for (const k of ['damage', 'hitstun', 'fall']) num(h, k, path, errors);
+  vec2(h.knockback, `${path}.knockback`, errors);
+  if (h.status !== undefined) status(h.status, `${path}.status`, errors);
 }
 
 export function validateRig(json: unknown): Result<RigDef> {
@@ -129,6 +182,59 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     if (hb) { num(hb, 'w', 'stats.hurtbox', errors); num(hb, 'h', 'stats.hurtbox', errors); }
   }
 
+  if (j.weapon !== undefined) {
+    const w = obj(j.weapon, 'weapon', errors);
+    if (w) {
+      if (typeof w.kind !== 'string' || !WEAPON_KINDS.includes(w.kind)) errors.push(`weapon.kind: expected one of ${WEAPON_KINDS.join(', ')}`);
+      num(w, 'length', 'weapon', errors);
+    }
+  }
+
+  let projectiles: Rec | null = null;
+  let anyCharge = false;
+  const chargeScaled: string[] = [];
+  if (j.projectiles !== undefined) {
+    projectiles = obj(j.projectiles, 'projectiles', errors);
+    if (projectiles) {
+      for (const [pn, pv] of Object.entries(projectiles)) {
+        const pp = `projectiles.${pn}`;
+        const p = obj(pv, pp, errors);
+        if (!p) continue;
+        for (const k of ['w', 'h', 'speed', 'ttl']) num(p, k, pp, errors);
+        for (const k of ['vy', 'pierce', 'rehit', 'homing', 'delay', 'fallFrom']) optNum(p, k, pp, errors);
+        for (const k of ['gravity', 'stationary', 'blocksProjectiles']) optBool(p, k, pp, errors);
+        str(p, 'element', pp, errors);
+        if (p.target !== undefined && p.target !== 'nearestEnemy') errors.push(`${pp}.target: expected "nearestEnemy"`);
+        if (p.spawn !== undefined) {
+          const sp = obj(p.spawn, `${pp}.spawn`, errors);
+          if (sp) { num(sp, 'x', `${pp}.spawn`, errors); num(sp, 'y', `${pp}.spawn`, errors); }
+        }
+        if (p.chargeScale !== undefined) {
+          chargeScaled.push(pn);
+          const cs = obj(p.chargeScale, `${pp}.chargeScale`, errors);
+          if (cs) { vec2(cs.damage, `${pp}.chargeScale.damage`, errors); vec2(cs.speed, `${pp}.chargeScale.speed`, errors); }
+        }
+        if (p.hit !== undefined) {
+          const h = obj(p.hit, `${pp}.hit`, errors);
+          if (h) hitSpec(h, `${pp}.hit`, errors);
+        }
+      }
+    }
+  }
+  if (j.turret !== undefined) {
+    const t = obj(j.turret, 'turret', errors);
+    if (t) {
+      for (const k of ['ttl', 'fireEvery', 'overclockTicks']) num(t, k, 'turret', errors);
+      if (typeof t.projectile !== 'string' || !projectiles || !(t.projectile in projectiles)) {
+        errors.push(`turret.projectile: unknown projectile "${String(t.projectile)}"`);
+      }
+    }
+  }
+  if (j.afterimage !== undefined) {
+    const a = obj(j.afterimage, 'afterimage', errors);
+    if (a) { num(a, 'ticks', 'afterimage', errors); num(a, 'damageMult', 'afterimage', errors); }
+  }
+
   const moves = obj(j.moves, 'moves', errors);
   if (moves) {
     for (const req of REQUIRED_MOVES) {
@@ -138,6 +244,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       const mp = `moves.${mn}`;
       const m = obj(mv, mp, errors);
       if (!m) continue;
+      if (Array.isArray(m.frames) && m.frames.some((f: unknown) => isObj(f) && f.charge !== undefined)) anyCharge = true;
       if (!Array.isArray(m.frames) || m.frames.length === 0) {
         errors.push(`${mp}.frames: expected non-empty array`);
       } else {
@@ -157,8 +264,58 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
             if (h) {
               for (const k of ['x', 'y', 'w', 'h', 'damage', 'hitstun', 'fall']) num(h, k, hp, errors);
               vec2(h.knockback, `${hp}.knockback`, errors);
+              optNum(h, 'rehit', hp, errors);
+              if (h.status !== undefined) status(h.status, `${hp}.status`, errors);
             }
           }
+          if (fo.spawn !== undefined) {
+            const sp = obj(fo.spawn, `${fp}.spawn`, errors);
+            if (sp) {
+              if (typeof sp.projectile !== 'string' || !projectiles || !(sp.projectile in projectiles)) {
+                errors.push(`${fp}.spawn.projectile: unknown projectile "${String(sp.projectile)}"`);
+              }
+              for (const k of ['count', 'vzSpread', 'zSpread']) optNum(sp, k, `${fp}.spawn`, errors);
+            }
+          }
+          if (fo.teleport !== undefined) {
+            const t = obj(fo.teleport, `${fp}.teleport`, errors);
+            if (t) {
+              if (typeof t.to !== 'string' || !TELEPORT_TO.includes(t.to)) errors.push(`${fp}.teleport.to: expected one of ${TELEPORT_TO.join(', ')}`);
+              optNum(t, 'dist', `${fp}.teleport`, errors);
+              optNum(t, 'ticksAgo', `${fp}.teleport`, errors);
+            }
+          }
+          if (fo.selfStatus !== undefined) status(fo.selfStatus, `${fp}.selfStatus`, errors);
+          if (fo.allyStatus !== undefined) {
+            const a = obj(fo.allyStatus, `${fp}.allyStatus`, errors);
+            if (a) { status(a.status, `${fp}.allyStatus.status`, errors); num(a, 'range', `${fp}.allyStatus`, errors); }
+          }
+          if (fo.counter !== undefined) {
+            const c = obj(fo.counter, `${fp}.counter`, errors);
+            if (c && (typeof c.move !== 'string' || !moves || !(c.move in moves))) {
+              errors.push(`${fp}.counter.move: unknown move "${String(c.move)}"`);
+            }
+          }
+          if (fo.charge !== undefined) {
+            const c = obj(fo.charge, `${fp}.charge`, errors);
+            if (c) num(c, 'maxTicks', `${fp}.charge`, errors);
+          }
+          if (fo.helper !== undefined) {
+            const hl = obj(fo.helper, `${fp}.helper`, errors);
+            if (hl) {
+              if (hl.kind === 'turret') {
+                if (!isObj(j.turret)) errors.push(`${fp}.helper.kind "turret" requires a turret def`);
+              } else if (hl.kind === 'afterimage') {
+                if (!isObj(j.afterimage)) errors.push(`${fp}.helper.kind "afterimage" requires an afterimage def`);
+              } else if (hl.command !== 'overclock' && hl.command !== 'recall') {
+                errors.push(`${fp}.helper: expected {kind:'turret'|'afterimage'} or {command:'overclock'|'recall'}`);
+              }
+            }
+          }
+          if (fo.requires !== undefined && fo.requires !== 'target' && fo.requires !== 'turret') {
+            errors.push(`${fp}.requires: expected "target" or "turret"`);
+          }
+          optNum(fo, 'refundMp', fp, errors);
         });
       }
       for (const link of ['next', 'chain'] as const) {
@@ -169,6 +326,10 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       if (m.loop !== undefined && typeof m.loop !== 'boolean') errors.push(`${mp}.loop: expected boolean`);
       if (m.mpCost !== undefined && !isNum(m.mpCost)) errors.push(`${mp}.mpCost: expected number`);
     }
+  }
+
+  if (!anyCharge) {
+    for (const pn of chargeScaled) errors.push(`projectiles.${pn}.chargeScale requires a move frame with charge`);
   }
 
   const commands = obj(j.commands, 'commands', errors);
