@@ -4,7 +4,7 @@ import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { ARCHETYPES, RIG, ROSTER } from '../roster';
 import {
-  applyInput, GRID_COLS, newSelect, parsePicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
+  applyInput, GRID_COLS, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
 } from '../select';
 
 const TILE_W = 140;
@@ -34,13 +34,19 @@ export class SelectScene extends Phaser.Scene {
   private info: Phaser.GameObjects.Text[] = [];
   private startIn = 0;
 
+  private fromMatch = false;
+
   constructor() {
     super('select');
   }
 
+  init(data: { fromMatch?: boolean }): void {
+    this.fromMatch = data?.fromMatch === true;
+  }
+
   create(): void {
     const testMode = new URLSearchParams(location.search).get('test') === '1';
-    const picks = testMode ? parsePicks(location.search) : null;
+    const picks = testMode ? bootPicks(location.search, this.fromMatch) : null;
     if (picks) {
       this.scene.start('versus', { picks });
       return;
@@ -50,7 +56,10 @@ export class SelectScene extends Phaser.Scene {
     this.startIn = 0;
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
-    if (import.meta.env.DEV || testMode) window.__bfSelect = { state: this.state };
+    if (import.meta.env.DEV || testMode) {
+      window.__bfSelect = { state: this.state };
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete window.__bfSelect; });
+    }
 
     this.add.text(480, 14, 'CHOOSE YOUR FIGHTER', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
@@ -78,7 +87,7 @@ export class SelectScene extends Phaser.Scene {
       const cur = this.devices.read(p);
       let pressed = pressedBits(this.prev[p], cur);
       this.prev[p] = cur;
-      // a tap latched while also held still counts once; direction bits only matter on their edge
+      // keep only the buttons select cares about (directions, lock, unlock); other bits are ignored
       pressed &= MOVE_BITS | Button.Attack | Button.Jump;
       applyInput(this.state, p, pressed, Math.random);
     }

@@ -92,22 +92,26 @@ async function main() {
   const ids = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
   const idsOk = ids === 'kael,brakka';
 
-  // Select screen: no p1/p2 params. P1 moves right and locks Brakka; P2 moves right and locks Morrow.
-  const sel = new URL(url);
-  sel.searchParams.delete('p1');
-  sel.searchParams.delete('p2');
-  await page.goto(sel.toString());
-  await page.waitForFunction(() => window.__bfSelect, null, { timeout: 15000 });
+  // Esc after KO returns to select (even though the URL still carries p1/p2).
+  const selBefore = await page.evaluate(() => !!window.__bfSelect);
+  await page.evaluate(() => { window.__bf.world.over = true; });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__bfSelect, null, { timeout: 5000 });
+  await page.waitForTimeout(500);
+  const escOk = !selBefore && await page.evaluate(() => !!window.__bfSelect);
+
+  // Select screen: P1 moves right and locks Brakka; P2 moves right and locks Morrow.
   await page.keyboard.press('KeyD');
   await page.keyboard.press('KeyJ');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Comma');
-  await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 15000 });
+  // __bf from the earlier match lingers, so wait for the new picks themselves
+  await page.waitForFunction(() => window.__bf?.world?.fighters.map((f) => f.def.id).join(',') === 'brakka,morrow', null, { timeout: 15000 }).catch(() => {});
   const picked = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
   const selectOk = picked === 'brakka,morrow';
 
-  const ok = blurOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} ids=${ids} select=${picked} errors=${errors.length}`);
+  const ok = blurOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} esc=${escOk} ids=${ids} select=${picked} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }

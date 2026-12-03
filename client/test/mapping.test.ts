@@ -50,6 +50,16 @@ describe('KeyLatch', () => {
     l.keyUp('KeyD');
     expect(l.read(P1_KEYS)).toBe(0);
   });
+  it('a tap is latched separately per key map: reading P1 does not swallow P2\'s tap', () => {
+    const l = new KeyLatch();
+    l.keyDown('Comma', false);
+    l.keyUp('Comma');
+    l.keyDown('KeyJ', false);
+    l.keyUp('KeyJ');
+    expect(l.read(P1_KEYS)).toBe(Button.Attack);
+    expect(l.read(P2_KEYS)).toBe(Button.Attack);
+    expect(l.read(P2_KEYS)).toBe(0);
+  });
   it('clear drops held and latched keys', () => {
     const l = new KeyLatch();
     l.keyDown('KeyJ', false);

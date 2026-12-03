@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Button } from '@bf/shared';
 import {
-  RANDOM_TILE, TILE_COUNT, moveCursor, newSelect, applyInput, pressedBits, parsePicks, resolveDefs, selectionComplete,
+  RANDOM_TILE, TILE_COUNT, moveCursor, newSelect, applyInput, pressedBits, parsePicks, bootPicks, resolveDefs, selectionComplete,
 } from '../src/select';
 import { ROSTER } from '../src/roster';
 
@@ -111,5 +111,13 @@ describe('resolveDefs', () => {
     expect(b.theme.accent).toBe(tint);
     expect(ROSTER[0]!.theme.tint).toBe(tint);
     expect(b.id).toBe('kael');
+  });
+});
+
+describe('bootPicks', () => {
+  it('skips select on first boot only', () => {
+    expect(bootPicks('?test=1&p1=kael&p2=brakka', false)).toEqual([0, 1]);
+    expect(bootPicks('?test=1&p1=kael&p2=brakka', true)).toBeNull();
+    expect(bootPicks('?test=1', false)).toBeNull();
   });
 });

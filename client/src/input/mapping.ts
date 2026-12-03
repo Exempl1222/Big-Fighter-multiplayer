@@ -39,14 +39,18 @@ export function padToFrame(pad: {
 
 /**
  * Held keys plus keys pressed since the last read. A tap (down and up between two 33ms sim ticks)
- * is still seen by the next read() exactly once.
+ * is still seen by the next read() exactly once. Each key map (player) tracks its own last read,
+ * so reading one player never swallows another player's tap.
  */
 export class KeyLatch {
   private readonly held = new Set<string>();
-  private readonly latched = new Set<string>();
+  private readonly pressSeq = new Map<string, number>(); // code -> sequence number of its latest fresh press
+  private readonly readSeq = new Map<KeyMap, number>(); // map -> sequence number it has consumed up to
+  private seq = 0;
+  private floor = 0; // presses at or below this were dropped by clear()
 
   keyDown(code: string, repeat: boolean): void {
-    if (!repeat) this.latched.add(code);
+    if (!repeat) this.pressSeq.set(code, ++this.seq);
     this.held.add(code);
   }
 
@@ -56,7 +60,7 @@ export class KeyLatch {
 
   clear(): void {
     this.held.clear();
-    this.latched.clear();
+    this.floor = this.seq;
   }
 
   isDown(code: string): boolean {
@@ -64,8 +68,10 @@ export class KeyLatch {
   }
 
   read(map: KeyMap): InputFrame {
-    const f = keysToFrame(this.held, map) | keysToFrame(this.latched, map);
-    this.latched.clear();
-    return f;
+    const since = Math.max(this.readSeq.get(map) ?? 0, this.floor);
+    const fresh = new Set<string>();
+    for (const [code, n] of this.pressSeq) if (n > since) fresh.add(code);
+    this.readSeq.set(map, this.seq);
+    return keysToFrame(this.held, map) | keysToFrame(fresh, map);
   }
 }

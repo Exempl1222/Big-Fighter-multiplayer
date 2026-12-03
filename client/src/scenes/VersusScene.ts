@@ -115,7 +115,7 @@ export class VersusScene extends Phaser.Scene {
     this.worldObjs = [g, this.shadows];
 
     this.input.keyboard?.on('keydown-ENTER', () => { if (this.world.over) this.restart(); });
-    this.input.keyboard?.on('keydown-ESC', () => { if (this.world.over) this.scene.start('select'); });
+    this.input.keyboard?.on('keydown-ESC', () => { if (this.world.over) this.scene.start('select', { fromMatch: true }); });
     this.startMatch();
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {

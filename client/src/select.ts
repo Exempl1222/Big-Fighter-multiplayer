@@ -76,3 +76,8 @@ export function resolveDefs(picks: readonly [number, number]): [CharacterDef, Ch
   if (picks[0] !== picks[1]) return [a, b];
   return [a, { ...b, theme: { ...b.theme, tint: b.theme.accent, accent: b.theme.tint } }];
 }
+
+/** Picks that let the select screen be skipped: only on first boot (not when returning from a match) and only with valid p1/p2. */
+export function bootPicks(search: string, fromMatch: boolean): [number, number] | null {
+  return fromMatch ? null : parsePicks(search);
+}
