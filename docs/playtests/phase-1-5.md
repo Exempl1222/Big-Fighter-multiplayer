@@ -26,19 +26,19 @@ All 31 pass. "dmg" is hp lost by the dummy; hits are listed as ticks after the c
 | 12 | Vesh | D>J Shade Step | PASS | 300 px away: Vesh ends at x 740 (dummy x 700), 40 px behind, facing -1 (the dummy), mp -69.5 (70). |
 | 13 | Vesh | DvJ Smoke Veil | PASS | `invisible` for 90 ticks (counted 89 -> 4), fighter drawn at alpha 0.12, mp -69.5 (70). |
 | 14 | Tide | D>A Undertow | PASS | hit at tick 29, 30 dmg, `slow` applied, dummy pulled 8 px toward Tide, mp -74.5 (75). |
-| 15 | Tide | DvA Frost Pool | PASS | Pool at x 480 (80 ahead), 5 rehits x 8 = 40 over ticks 9-69 (every 15), `slow` kept refreshed, mp -79.5 (80). Dummy not moved (knockback [0,0]). |
+| 15 | Tide | DvA Frost Pool | PASS | Pool at x 480 (80 ahead), 5 rehits x 8 = 40 within the recorder window (ticks 9-69, every 15); the pool lives its full ttl of 120 ticks and the kit test pins 8 rehits x 8 = 64 over its whole life, so the 5 is the recorder window, not a shorter pool, `slow` kept refreshed, mp -79.5 (80). Dummy not moved (knockback [0,0]). |
 | 16 | Tide | DvJ Ice Wall | PASS | Wall at x 460; P2 Kael's Gale Shot from x 700 vanished at x 494 (just in front of the wall), P1 hp unchanged, mp -74.5 (75). Wall deals no damage. |
 | 17 | Pyra | D>A Ember Volley | PASS | 3 embers x 25 + `burn` (3 per 10 ticks): dummy -78 over 43 ticks, mp -59.5 (60). |
 | 18 | Pyra | D>J Inferno Dive | PASS | 55 on the dive hit plus burn ticks of 3, knockdown, Pyra moved +128 px, mp -99.5 (100). |
 | 19 | Pyra | DvA Flare Burst | PASS | 45 + burn 3 per 10 ticks, knockdown, mp -119.5 (120). |
 | 20 | Sable | D>A Crescent Slash | PASS | 45 dmg at tick 10, knockdown, mp -64.5 (65). |
 | 21 | Sable | DvA Riposte | PASS | The dummy's attack1 landed during the stance: Sable took 0, `riposteStrike` fired for 80, knockdown, mp -74.5 (75). |
-| 22 | Sable | D>J Blade Rush | PASS with a balance issue | 3 hits x 20 = 60 (not 4 x 20), mp -99.5 (100). The knockdown finisher never lands, see below. |
+| 22 | Sable | D>J Blade Rush | PASS (fixed in the fix wave) | Originally 3 hits x 20 = 60 (not 4 x 20) because the knockdown finisher fell behind Sable; fixed by widening the hitboxes (x -40, w 120): an unpinned dummy at 80 px now takes all 4 hits (80) and is knocked down. mp -99.5 (100). |
 | 23 | Wren | D>A Volley | PASS with a known issue | 3 arrows fanned in z. Dummy at 60/100/150 px: 3 hits (90). At 250 and 400 px: 1 hit (30). See below. mp -44.5 (45). |
 | 24 | Wren | D^A Charged Shot | PASS | Charge is linear: hold 0 ms = 30, 150 ms = 38, 450 ms = 56, 700 ms = 70, 1000 ms = 88, 1500 ms = 90 (capped at 30 ticks). mp -89.5 (90). Pierce 3 not exercised. |
 | 25 | Wren | DvA Snare Arrow | PASS | 25 dmg + `snare`, mp -49.5 (50). |
 | 26 | Rook | DvA Deploy Turret | PASS | Turret placed 50 px ahead, bolts at 20-tick intervals (ticks 47, 67), 15 each, mp -124.5 (125). |
-| 27 | Rook | D>A Overclock | PASS | With a turret, bolts every 10 ticks (ticks 15, 25, ... 75), 7 bolts x 15 = 105 in 84 ticks, mp -71.5 net of regen (75). |
+| 27 | Rook | D>A Overclock | PASS | With a turret, bolts every 10 ticks (ticks 15, 25, ... 75), 7 bolts x 15 = 105 in 84 ticks, mp 75 (about -74.5 on the dip convention of the other rows; the originally noted -71.5 was net of regen over the whole window). |
 | 28 | Rook | D^A Recall | PASS | Turret removed, mp 100.5 -> 158.5 (+40 refund plus regen). |
 | 29 | Echo | DvA Replay | PASS | After attack1-3, Replay spawns an `afterimage` helper; it hit for 18 (attack2's 30 x 0.6), mp -89.5 (90). |
 | 30 | Echo | D>A Feedback | PASS | hit at tick 16 from 150 px, 15 dmg + `stun` 30, mp -49.5 (50). |
@@ -57,25 +57,26 @@ Console errors: none in any run.
 
 ## Bugs found
 
-No sim bugs found, so no code was changed. Findings that are data or design:
+No sim bugs were found in this automated pass (the final whole-branch review found and fixed several later, see the fix wave report). Findings that are data or design:
 
-1. **Blade Rush loses its last hit (data/design, not changed).** The kit test pins the dummy in place so all 4 hits land, but in play Sable dashes 11 px per tick through the target (hitbox 80 px forward) and the 4th hit (the knockdown finisher, fall 60) falls behind her. Measured: dummy at 40 px = 2 hits, 80 and 120 px = 3 hits (60 dmg), 200 px = 2 hits; never a knockdown. Cyclone Dash (3 hits, last = knockdown) and Umbral Claw land all 3 at 70-80 px, so only Blade Rush's 4-hit, 16-tick shape outruns the target. Suggest hitbox w 100, or vx 9, or 3 hits with the fall 60 on the third. This is a change to `data/characters/sable.json` (ROSTER numbers), so it is left for the controller.
+1. **Blade Rush loses its last hit (fixed in the fix wave: hitboxes now x -40, w 120, 4/4 hits on an unpinned dummy at 80 px; the kit test no longer pins the dummy).** The kit test pins the dummy in place so all 4 hits land, but in play Sable dashes 11 px per tick through the target (hitbox 80 px forward) and the 4th hit (the knockdown finisher, fall 60) falls behind her. Measured: dummy at 40 px = 2 hits, 80 and 120 px = 3 hits (60 dmg), 200 px = 2 hits; never a knockdown. Cyclone Dash (3 hits, last = knockdown) and Umbral Claw land all 3 at 70-80 px, so only Blade Rush's 4-hit, 16-tick shape outruns the target. The fix was a wider hitbox reaching back behind Sable (ROSTER does not specify box size, so no ROSTER number changed).
 2. Cyclone Dash and Blade Rush at 40 px lose a hit because the dummy is shoved out of the front of the hitbox by the earlier hits. Minor.
 
 ## Feel and balance observations (one automated pass, treat as hypotheses)
 
 - Most projectile specials are safe at range and the dummy cannot dodge, so damage per mp is the only guide: Boulder Toss 70/75 mp is the best single-hit value; Starfall 90/150 mp is the worst on paper but is a guaranteed knockdown against anyone who stays still.
-- Pyra: Flare Burst (120 mp, 45 + burn) and Ground Slam (120, 60) cost more than they deal for a close-range-only move; Ember Volley (60, about 78 with burn) is the standout.
+- Pyra's Flare Burst (120 mp, 45 + burn) and Brakka's Ground Slam (120 mp, 60) both cost more than they deal for a close-range-only move; Pyra's Ember Volley (60, about 78 with burn) is the standout.
 - Rook: Overclock for 75 mp roughly doubles turret dps for 120 ticks: 7 bolts (105) in the first 84 ticks versus 4 (60) without. That is only 45 extra damage for 75 mp, so it is probably underpowered unless the turret keeps drawing hits; Recall refund 40 is a fair way to reposition.
 - Charged Shot: full charge needs a 1 s hold; the 90-dmg shot costs the same mp as the tap, so the charge is pure risk/reward and reads well.
 - Ward: 80 absorb for 100 mp is smaller than one basic combo (100), so it is weak in a 1v1. Self-cast only here; the ally branch is untested (no team games yet).
 - Smoke Veil: fades to 0.12 alpha and the HP bar stays (see `img/p15-smoke.png`: Vesh is a ghost beside Brakka); it is a pure mind game, there is no gameplay penalty to attackers beyond not seeing the target.
 - Replay: the afterimage plays back the last 90 ticks, so it only has value after the cast follows an attack string; a cast from idle spawns a harmless ghost. It would help to hint that in the select-screen text.
+- Stun ticks count down during hit-stop: a Feedback stun of 30 ticks costs about 27 ticks of actual control loss, because 3 of them are spent frozen in the hit's own hit-stop.
 - Combo mashing at 230 ms spacing works; see phase 1 note about a tight chain window, unchanged.
 
 ## Tuning suggestions
 
-1. Blade Rush: hitbox w 100 (or 3 hits with the knockdown on the third).
+1. Blade Rush: done in the fix wave (hitbox x -40, w 120).
 2. Starfall marker: bigger and brighter ring (client only).
 3. Vesh select tile contrast (client only).
 4. Wren Volley: decide whether the range falloff is intended; if not, reduce vz to +-1.
