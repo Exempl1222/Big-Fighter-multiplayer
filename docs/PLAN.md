@@ -1,6 +1,6 @@
 # Big Fighter: Scope & Delivery Plan
 
-**BLUF:** An original, browser-based 2.5D brawler in the style of the classic arcade "beat 'em up" genre (depth-axis movement, combo-input specials, throwable items, chaotic 8-player battles). Built in TypeScript, with the game simulation shared by an authoritative Node server and the browser client. Roughly **13 to 18 weeks** of part-time solo work with Claude doing the heavy lifting. Online netcode is the biggest risk, so we prove it first.
+**BLUF:** An original, browser-based 2.5D brawler in the style of the classic arcade "beat 'em up" genre (depth-axis movement, combo-input specials, throwable items, chaotic 8-player battles). Built in TypeScript on Phaser 4, with the game simulation shared by an authoritative Node server and the browser client. **Target cost: US$0** (free engine, free CC0 art, free hosting tiers). Roughly **13 to 18 weeks** of part-time solo work with Claude doing the heavy lifting. Online netcode is the biggest risk, so we prove it first.
 
 > **IP guardrail:** We copy the *genre and mechanics*, not the game. No Little Fighter 2 name, characters, sprites, sounds, music, stage designs or data files. Every character, stage and asset is original. This keeps the project shareable and publishable.
 
@@ -57,7 +57,7 @@ Ranked matchmaking, accounts/login, mobile touch controls, character editor, spe
             └────────────▲──────────────────────────▲────────────┘
                          │                          │
    client/ (browser)     │                          │   server/ (Node)
-   ─ PixiJS rendering    │   inputs (~30/s)  ──►    │   ─ Colyseus rooms
+   ─ Phaser 4 rendering    │   inputs (~30/s)  ──►    │   ─ Colyseus rooms
    ─ input + prediction  │   ◄── snapshots (20/s)   │   ─ authoritative sim
    ─ interpolation       │      WebSocket           │   ─ bots, campaign scripts
    ─ UI, audio           │                          │   ─ lobby / room codes
@@ -66,14 +66,26 @@ Ranked matchmaking, accounts/login, mobile touch controls, character editor, spe
 | Layer | Choice | Why | Alternative |
 |---|---|---|---|
 | Language | TypeScript everywhere | One sim codebase on client and server | Plain JS (faster start, more bugs) |
-| Rendering | PixiJS (WebGL, falls back to canvas) | Fast sprite batching, 8 players + VFX | Phaser (more batteries, heavier); raw Canvas 2D (simplest, slower) |
+| Engine | Phaser 4 (free, MIT licence), used for rendering, input, audio, scenes only. Its physics is NOT used; our shared sim owns gameplay | Free, batteries included (animation, audio, scenes) | PixiJS (leaner, more hand-building). Phaser Editor skipped: paid |
 | Netcode | Authoritative server + prediction + interpolation | Scales to 8, handles bad connections gracefully | Deterministic lockstep (less bandwidth, but everyone waits on the laggiest player); rollback P2P (great for 1v1, painful at 8) |
 | Server framework | Colyseus (Node) | Rooms, matchmaking, state sync out of the box | Hand-rolled `ws` server (more control, more work) |
 | Build | Vite + Vitest, npm workspaces | Fast dev loop, unit tests on the sim | |
-| Hosting | Client: Cloudflare Pages / GitHub Pages. Server: Fly.io or Railway (one small VM, ~US$5 to 10/mo) | Cheap, WebSocket-friendly | Self-host |
+| Hosting | Client: GitHub Pages (free). Server: a free tier that supports long-lived WebSockets (Render / Railway / similar; verify at Phase 6, free tiers change and may sleep) | US$0 | Host the server on your own PC + free tunnel for friend sessions; paid VM ~US$5 to 10/mo if free tier is too slow |
 | Data | Characters/stages/campaign as JSON in `data/` | Adding a character is data work, not engine work | |
 
 **Bandwidth sanity check** (computed): ~40 entities × 24 bytes × 20 snapshots/s ≈ **19 KB/s per client** before delta compression. Comfortable for home broadband.
+
+### Art & audio pipeline (free)
+| Asset | Source | Licence |
+|---|---|---|
+| Characters | Kenney "Toon Characters" / "Platformer Characters" packs (separate limbs + vector source) | CC0, commercial OK, no credit needed |
+| Animation | **Cutout animation in code**: each character is a rig of limb sprites; moves are keyframes (limb angles/offsets) in the character JSON, next to the hitboxes | Ours |
+| Themes | Tint/recolour limbs per theme, element VFX from Kenney particle packs, home stage per character | CC0 |
+| SFX | Kenney audio packs; jsfxr for retro hit sounds | CC0 / generated |
+| Music | CC0-filtered tracks from OpenGameArt | CC0 (log each in `assets/LICENSES.md`) |
+| Upgrade path (optional, paid) | PixelLab (~US$12 to 50/mo) for pixel-art sprites later | Check terms |
+
+Why cutout animation: Kenney packs only ship 24 to 45 static poses, with no punches, kicks or specials. Rigging the limbs gives us unlimited moves for free, and keeps animation and hitbox timing in the same data file.
 
 ### Repo layout
 ```
@@ -91,7 +103,7 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 
 | Phase | Weeks | Output | Exit test |
 |---|---|---|---|
-| **0. Pre-production** | 1 | Game design doc, frame-data schema, art style test, netcode spike (2 boxes moving over WebSocket) | Spike runs at <150ms RTT without visible jitter |
+| **0. Pre-production** | 1 | Game design doc, frame-data schema, Kenney cutout-rig test on 1 character, netcode spike (2 boxes moving over WebSocket) | Spike runs at <150ms RTT without visible jitter |
 | **1. Core combat (local)** | 2 to 3 | Sim loop, 2.5D movement, attack/guard/jump/run, hit-stun, knockback, items, 2 characters, 1 stage, keyboard + gamepad | 2 local players can have a fun fight |
 | **2. Netcode vertical slice** | 2 to 3 | Colyseus rooms, lobby with room code, prediction, interpolation, reconnect, latency simulator | 8 clients (bots + humans) in one room, 150ms simulated lag, playable |
 | **3. Roster + themes** | 3 to 4 | 8 characters incl. Rook & Echo, themes, 4 to 6 stages, hitbox viewer tool | Each character has 6+ moves and a theme; balance pass |
@@ -109,10 +121,12 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | 8-player netcode feels laggy | High | High | Spike in week 1; latency simulator in CI; keep sim deterministic and small |
-| **Art is the real bottleneck**, not code | High | High | Decide art pipeline in Phase 0. Lock a small sprite size (e.g. 80×80), limited animation counts, palette swaps per theme |
+| **Art is the real bottleneck**, not code | High | High | Free CC0 Kenney limbs + cutout animation; palette swaps per theme; prove the rig on 1 character in Phase 0 |
 | Scope creep from campaign mode | Medium | High | Campaign reuses arena systems; cap at 3 to 5 stages for v1 |
 | Accidental IP overlap with the inspiration | Medium | High | Original names, art, sounds; no ripped data files or sprites |
 | Balance across 8 characters | Medium | Medium | Data-driven frame data + bot-vs-bot simulations to flag outliers |
+| Kenney look is generic / stiff | Medium | Medium | Strong per-character themes and VFX; optional PixelLab upgrade later |
+| Free server tier sleeps (slow first join) | High | Low | Acceptable for friends; move to ~US$5/mo VM if it annoys players |
 | Server cost/abuse | Low | Medium | Room caps, idle timeouts, rate-limit inputs |
 
 ---
@@ -137,8 +151,8 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 | GitHub | Connected | Repo, branches, PRs, CI (GitHub Actions for tests + latency sim) |
 | Google Drive | Connected | Store GDD, art references, playtest notes |
 | Claude Artifacts | Connected | Publish a playable single-player demo / design pages for feedback |
-| Hosting (Fly.io or Railway) | **Needed** | No connector; give an API token via the environment's secure credential form when we deploy |
-| Asset source (e.g. itch.io/OpenGameArt) | Optional | Only CC0/properly licensed assets; track licenses in `assets/LICENSES.md` |
+| Hosting (free tier, chosen at Phase 6) | **Needed later** | No connector; give an API token via the environment's secure credential form when we deploy |
+| Asset sources (Kenney, OpenGameArt) | No connector needed | Download CC0 packs into `assets/`; track licences in `assets/LICENSES.md` |
 | Task tracker (Linear/GitHub Projects) | Optional | GitHub Issues is enough for a solo project |
 
 ### Model tiering (cost)
@@ -151,8 +165,6 @@ tools/    sprite-sheet packer, frame-data validator, hitbox viewer
 
 ## 7. Open decisions (answer in one batch)
 1. **Netcode:** authoritative server (recommended) vs lockstep?
-2. **Art pipeline:** hand-drawn pixel art (you or commission), AI-assisted sprites, or geometric placeholder art first and art later?
-3. **"Character themes":** does the definition in §1 match what you meant, or did you mean theme music only / visual skins?
-4. **Campaign co-op cap:** 4 players (recommended, easier balance) or full 8?
-5. **Hosting budget:** OK with ~US$5 to 10/month for the game server?
-6. **Roster:** happy with the 6 + 2 concept for Rook and Echo, or do you have your own 2 new characters?
+2. **"Character themes":** does the definition in §1 match what you meant, or did you mean theme music only / visual skins?
+3. **Campaign co-op cap:** 4 players (recommended, easier balance) or full 8?
+4. **Roster:** happy with the 6 + 2 concept for Rook and Echo, or do you have your own 2 new characters?
