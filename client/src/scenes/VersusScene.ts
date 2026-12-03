@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import {
   addFighter, createWorld, CRATE_SIZE, FixedStepper, lerpPose, MAX_CATCHUP_STEPS, step, TICK_MS,
-  validateCharacter, validateRig, validateStage,
+  validateStage,
   type CharacterDef, type Fighter, type Pose, type RigDef, type StageDef, type World,
 } from '@bf/shared';
-import rigJson from '../../../data/rigs/humanoid.json';
-import kaelJson from '../../../data/characters/kael.json';
-import brakkaJson from '../../../data/characters/brakka.json';
 import stageJson from '../../../data/stages/training-yard.json';
+import { RIG } from '../roster';
+import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
 import { Hud } from '../hud';
 import { RigView } from '../render/RigView';
@@ -87,14 +86,22 @@ export class VersusScene extends Phaser.Scene {
   private hudCam!: Phaser.Cameras.Scene2D.Camera;
   private worldObjs: Phaser.GameObjects.GameObject[] = [];
 
+  private picks: [number, number] = [0, 1];
+
   constructor() {
     super('versus');
   }
 
+  init(data: { picks?: [number, number] }): void {
+    this.picks = data.picks ?? [0, 1];
+  }
+
   create(): void {
-    this.rig = load(validateRig(rigJson), 'rig');
+    this.rig = RIG;
     this.stage = load(validateStage(stageJson), 'stage');
-    this.chars = [load(validateCharacter(kaelJson, this.rig), 'kael'), load(validateCharacter(brakkaJson, this.rig), 'brakka')];
+    this.chars = resolveDefs(this.picks);
+    this.views = []; this.crates = []; this.statusViews = [];
+    this.projViews = null; this.helperViews = null;
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
 
@@ -108,6 +115,7 @@ export class VersusScene extends Phaser.Scene {
     this.worldObjs = [g, this.shadows];
 
     this.input.keyboard?.on('keydown-ENTER', () => { if (this.world.over) this.restart(); });
+    this.input.keyboard?.on('keydown-ESC', () => { if (this.world.over) this.scene.start('select'); });
     this.startMatch();
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {

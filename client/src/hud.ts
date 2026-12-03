@@ -54,7 +54,7 @@ export class Hud {
       .setDepth(HUD_DEPTH)
       .setVisible(false);
     this.hint = scene.add
-      .text(480, 260, 'Press Enter to restart', { fontSize: '24px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 })
+      .text(480, 260, 'Enter: rematch    Esc: character select', { fontSize: '24px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(HUD_DEPTH)
       .setVisible(false);

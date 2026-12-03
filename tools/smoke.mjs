@@ -59,6 +59,8 @@ async function main() {
   }
   const url = new URL(base);
   url.searchParams.set('test', '1');
+  url.searchParams.set('p1', 'kael');
+  url.searchParams.set('p2', 'brakka');
 
   const opts = process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {};
   browser = await chromium.launch(opts);
@@ -87,8 +89,25 @@ async function main() {
   await page.waitForTimeout(1000);
   await page.keyboard.up('KeyJ');
   const hp = await page.evaluate(() => window.__bf.world.fighters[1].hp);
-  const ok = blurOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} errors=${errors.length}`);
+  const ids = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
+  const idsOk = ids === 'kael,brakka';
+
+  // Select screen: no p1/p2 params. P1 moves right and locks Brakka; P2 moves right and locks Morrow.
+  const sel = new URL(url);
+  sel.searchParams.delete('p1');
+  sel.searchParams.delete('p2');
+  await page.goto(sel.toString());
+  await page.waitForFunction(() => window.__bfSelect, null, { timeout: 15000 });
+  await page.keyboard.press('KeyD');
+  await page.keyboard.press('KeyJ');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Comma');
+  await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 15000 });
+  const picked = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
+  const selectOk = picked === 'brakka,morrow';
+
+  const ok = blurOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} ids=${ids} select=${picked} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }
