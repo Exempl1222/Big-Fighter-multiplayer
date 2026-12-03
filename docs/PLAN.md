@@ -1,0 +1,158 @@
+# Big Fighter: Scope & Delivery Plan
+
+**BLUF:** An original, browser-based 2.5D brawler in the style of the classic arcade "beat 'em up" genre (depth-axis movement, combo-input specials, throwable items, chaotic 8-player battles). Built in TypeScript, with the game simulation shared by an authoritative Node server and the browser client. Roughly **13 to 18 weeks** of part-time solo work with Claude doing the heavy lifting. Online netcode is the biggest risk, so we prove it first.
+
+> **IP guardrail:** We copy the *genre and mechanics*, not the game. No Little Fighter 2 name, characters, sprites, sounds, music, stage designs or data files. Every character, stage and asset is original. This keeps the project shareable and publishable.
+
+---
+
+## 1. Definitions
+
+| Term | Meaning here |
+|---|---|
+| **2.5D** | Characters move on X (left/right), Z (depth, up/down on screen) and Y (jump). Hits only connect when Z ranges overlap. |
+| **Sim** | The deterministic game logic (physics, hits, states) running at a fixed 30 ticks/sec. No rendering inside it. |
+| **Authoritative server** | The server runs the real sim. Clients send inputs and render what the server says. Stops cheating and desync. |
+| **Client prediction** | Your own character moves instantly on your screen, then corrects if the server disagrees. |
+| **Interpolation** | Other players are drawn ~100ms in the past, smoothly blended between server snapshots. |
+| **Frame data** | Per-character JSON: animation frames, hitboxes, hurtboxes, damage, knockback, and which input combos trigger which move. |
+| **Character theme** | (Assumed, please confirm) A character's identity kit: element/palette, signature move set, theme music track, home stage. |
+
+---
+
+## 2. Scope (MECE)
+
+### 2.1 Must-have (your bare minimums)
+1. **Online multiplayer, up to 8 players** per room. Lobby, room codes, character select, ready-up, reconnect.
+2. **Roster:** 8 characters. 6 core archetypes + **2 headline "new" characters** with mechanics the archetypes don't have.
+3. **Character themes:** each character gets palette, VFX element, theme track and home stage.
+4. **Arena mode:** free-for-all and team battles (2v2v2v2, 4v4), bots fill empty slots, stock or HP rules, results screen.
+5. **Campaign mode:** co-op stage progression (waves of enemies, mini-bosses, final boss), playable solo or online co-op.
+
+### 2.2 Proposed roster (all original, placeholder names)
+| # | Name | Archetype | Theme | Signature |
+|---|---|---|---|---|
+| 1 | Kael | All-rounder | Wind | Dash-palm, spinning kick |
+| 2 | Brakka | Grappler | Earth | Throws, ground slam |
+| 3 | Lumen | Zoner | Light | Projectile beams |
+| 4 | Vesh | Rushdown | Shadow | Teleport strike |
+| 5 | Tide | Control | Water | Slows, area pools |
+| 6 | Pyra | Burst | Fire | Charge-up explosions |
+| 7 | **Rook** *(new)* | Summoner | Clockwork | Deploys a turret/drone that acts independently |
+| 8 | **Echo** *(new)* | Mimic | Sound/Glitch | Records your last 3 seconds and replays an afterimage that repeats your moves |
+
+The two new characters are deliberately mechanics-first: they stress-test the engine (independent entities, input recording) early, which makes future characters cheap.
+
+### 2.3 Out of scope for v1 (parking lot)
+Ranked matchmaking, accounts/login, mobile touch controls, character editor, spectator mode, replays, leaderboards.
+
+---
+
+## 3. Architecture
+
+```
+            ┌─────────────── shared/ (TypeScript) ───────────────┐
+            │  sim: fixed 30Hz tick, physics, hit detection,     │
+            │  state machines, frame-data loader, AI             │
+            └────────────▲──────────────────────────▲────────────┘
+                         │                          │
+   client/ (browser)     │                          │   server/ (Node)
+   ─ PixiJS rendering    │   inputs (~30/s)  ──►    │   ─ Colyseus rooms
+   ─ input + prediction  │   ◄── snapshots (20/s)   │   ─ authoritative sim
+   ─ interpolation       │      WebSocket           │   ─ bots, campaign scripts
+   ─ UI, audio           │                          │   ─ lobby / room codes
+```
+
+| Layer | Choice | Why | Alternative |
+|---|---|---|---|
+| Language | TypeScript everywhere | One sim codebase on client and server | Plain JS (faster start, more bugs) |
+| Rendering | PixiJS (WebGL, falls back to canvas) | Fast sprite batching, 8 players + VFX | Phaser (more batteries, heavier); raw Canvas 2D (simplest, slower) |
+| Netcode | Authoritative server + prediction + interpolation | Scales to 8, handles bad connections gracefully | Deterministic lockstep (less bandwidth, but everyone waits on the laggiest player); rollback P2P (great for 1v1, painful at 8) |
+| Server framework | Colyseus (Node) | Rooms, matchmaking, state sync out of the box | Hand-rolled `ws` server (more control, more work) |
+| Build | Vite + Vitest, npm workspaces | Fast dev loop, unit tests on the sim | |
+| Hosting | Client: Cloudflare Pages / GitHub Pages. Server: Fly.io or Railway (one small VM, ~US$5 to 10/mo) | Cheap, WebSocket-friendly | Self-host |
+| Data | Characters/stages/campaign as JSON in `data/` | Adding a character is data work, not engine work | |
+
+**Bandwidth sanity check** (computed): ~40 entities × 24 bytes × 20 snapshots/s ≈ **19 KB/s per client** before delta compression. Comfortable for home broadband.
+
+### Repo layout
+```
+shared/   sim, types, frame-data schema
+client/   rendering, input, UI, netcode client
+server/   rooms, bots, campaign director
+data/     characters/*.json, stages/*.json, campaign/*.json
+assets/   sprites, sfx, music (all original or properly licensed)
+tools/    sprite-sheet packer, frame-data validator, hitbox viewer
+```
+
+---
+
+## 4. Delivery plan
+
+| Phase | Weeks | Output | Exit test |
+|---|---|---|---|
+| **0. Pre-production** | 1 | Game design doc, frame-data schema, art style test, netcode spike (2 boxes moving over WebSocket) | Spike runs at <150ms RTT without visible jitter |
+| **1. Core combat (local)** | 2 to 3 | Sim loop, 2.5D movement, attack/guard/jump/run, hit-stun, knockback, items, 2 characters, 1 stage, keyboard + gamepad | 2 local players can have a fun fight |
+| **2. Netcode vertical slice** | 2 to 3 | Colyseus rooms, lobby with room code, prediction, interpolation, reconnect, latency simulator | 8 clients (bots + humans) in one room, 150ms simulated lag, playable |
+| **3. Roster + themes** | 3 to 4 | 8 characters incl. Rook & Echo, themes, 4 to 6 stages, hitbox viewer tool | Each character has 6+ moves and a theme; balance pass |
+| **4. Arena mode** | 1 to 2 | FFA, teams, bots, rules config, results screen | Full 8-player match start to finish online |
+| **5. Campaign mode** | 2 to 3 | Stage scripting, enemy AI, waves, 2 bosses, co-op scaling | 3 to 5 stage campaign clearable solo and in 4-player co-op |
+| **6. Polish + launch** | 2 | Audio, menus, settings, deploy, 2 public playtests | Live URL, no crash in a 1-hour 8-player session |
+| **Total** | **13 to 18** | | |
+
+**Sequencing logic:** combat feel first (if it isn't fun locally, netcode won't save it), then netcode before content (retrofitting netcode onto 8 characters is a rewrite), then modes.
+
+---
+
+## 5. Risks & mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| 8-player netcode feels laggy | High | High | Spike in week 1; latency simulator in CI; keep sim deterministic and small |
+| **Art is the real bottleneck**, not code | High | High | Decide art pipeline in Phase 0. Lock a small sprite size (e.g. 80×80), limited animation counts, palette swaps per theme |
+| Scope creep from campaign mode | Medium | High | Campaign reuses arena systems; cap at 3 to 5 stages for v1 |
+| Accidental IP overlap with the inspiration | Medium | High | Original names, art, sounds; no ripped data files or sprites |
+| Balance across 8 characters | Medium | Medium | Data-driven frame data + bot-vs-bot simulations to flag outliers |
+| Server cost/abuse | Low | Medium | Room caps, idle timeouts, rate-limit inputs |
+
+---
+
+## 6. Claude skills & connectors
+
+### Skills (already available in this environment)
+| Phase | Skill | Use |
+|---|---|---|
+| 0 | `brainstorming`, `grilling` | Nail game design, stress-test the GDD |
+| 0 | `writing-plans` | Turn each phase into a task-level implementation plan |
+| 1 to 5 | `test-driven-development` | Sim logic (hit detection, state machines) is perfect for unit tests |
+| 1 to 5 | `subagent-driven-development` / `executing-plans` | Execute plans task by task |
+| any | `systematic-debugging` | Desyncs and netcode bugs |
+| any | `run` | Launch the game in headless Chromium, screenshot, check it actually works |
+| end of phase | `code-review`, `verification-before-completion`, `security-review` | Quality gates; security matters once the server is public |
+| any | `ponytail` | Keep the code lean |
+
+### Connectors
+| Connector | Status | Use |
+|---|---|---|
+| GitHub | Connected | Repo, branches, PRs, CI (GitHub Actions for tests + latency sim) |
+| Google Drive | Connected | Store GDD, art references, playtest notes |
+| Claude Artifacts | Connected | Publish a playable single-player demo / design pages for feedback |
+| Hosting (Fly.io or Railway) | **Needed** | No connector; give an API token via the environment's secure credential form when we deploy |
+| Asset source (e.g. itch.io/OpenGameArt) | Optional | Only CC0/properly licensed assets; track licenses in `assets/LICENSES.md` |
+| Task tracker (Linear/GitHub Projects) | Optional | GitHub Issues is enough for a solo project |
+
+### Model tiering (cost)
+- **Opus:** architecture, netcode, sim core, debugging desyncs.
+- **Sonnet:** characters' frame data, UI, stages, campaign scripting, most day-to-day features.
+- **Haiku:** boilerplate JSON, asset manifests, doc updates.
+- A `CLAUDE.md` with conventions + frame-data schema lets cheaper models work safely.
+
+---
+
+## 7. Open decisions (answer in one batch)
+1. **Netcode:** authoritative server (recommended) vs lockstep?
+2. **Art pipeline:** hand-drawn pixel art (you or commission), AI-assisted sprites, or geometric placeholder art first and art later?
+3. **"Character themes":** does the definition in §1 match what you meant, or did you mean theme music only / visual skins?
+4. **Campaign co-op cap:** 4 players (recommended, easier balance) or full 8?
+5. **Hosting budget:** OK with ~US$5 to 10/month for the game server?
+6. **Roster:** happy with the 6 + 2 concept for Rook and Echo, or do you have your own 2 new characters?
