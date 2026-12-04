@@ -76,13 +76,13 @@ describe('bot', () => {
   it('hard beats easy in most seeded 1v1s', () => {
     const rules: ArenaRules = { ...DEFAULT_RULES, stocks: 2 };
     let hardWins = 0;
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 20; k++) {
       // each seed twice with the same fighters and spawns, difficulties swapped, so neither spawn nor kit decides it
       const s = (k >> 1) + 1, hardFirst = k % 2 === 0;
       const w = botMatch(s, hardFirst ? ['hard', 'easy'] : ['easy', 'hard'], rules);
       const hardTeam = hardFirst ? 0 : 1;
       if (w.result?.winnerTeam === hardTeam) hardWins++;
     }
-    expect(hardWins).toBeGreaterThanOrEqual(7);
+    expect(hardWins).toBeGreaterThanOrEqual(14); // 85% over 80 mirrored games; 20 keep the test quick but not flaky
   });
 });

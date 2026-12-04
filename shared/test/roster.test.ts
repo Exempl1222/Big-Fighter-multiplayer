@@ -79,15 +79,14 @@ describe('roster', () => {
     expect(mp0 - a.mp).toBeGreaterThan(100);
   });
 
-  it('attack1-attack2-attack3 chain knocks down', () => {
-    for (const name of ['kael', 'brakka']) {
+  it('attack1-attack2-attack3 chain connects and knocks down, for every fighter', () => {
+    for (const name of ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo']) {
       const c = char(name);
       expect(c.moves.attack1!.chain).toBe('attack2');
       expect(c.moves.attack2!.chain).toBe('attack3');
       const hb = (m: string) => c.moves[m]!.frames.find((f) => f.hitbox)!.hitbox!;
       expect(hb('attack3').fall).toBeGreaterThanOrEqual(60);
       expect(hb('attack1').fall).toBeLessThan(60);
-      expect(hb('attack1').damage).toBe(name === 'kael' ? 25 : 30);
 
       // sim: tap attack three times during the chain, dummy ends up knocked down
       const w = duel(c, 40);
@@ -96,19 +95,15 @@ describe('roster', () => {
       const A = Button.Attack;
       for (let i = 0; i < 90 && d.state !== 'fall' && d.state !== 'lying'; i++) {
         step(w, { 0: i % 6 === 0 ? A : 0 });
-        d.x = w.fighters[0]!.x + 40; // keep dummy in reach (hitstun slide)
       }
-      expect(['fall', 'lying']).toContain(d.state);
-      expect(hp0 - d.hp).toBe(hb('attack1').damage + hb('attack2').damage + hb('attack3').damage);
+      expect(['fall', 'lying'], name).toContain(d.state);
+      const total = (m: string) => c.moves[m]!.frames.reduce((t, f) => t + (f.hitbox?.damage ?? 0), 0);
+      expect(hp0 - d.hp, name).toBe(total('attack1') + total('attack2') + total('attack3'));
     }
   });
 
-  it('brakka basics do 1.2x kael damage and wind up 2 ticks longer', () => {
-    const k = char('kael'), b = char('brakka');
-    for (const m of ['attack1', 'attack2', 'attack3', 'jumpAttack', 'runAttack']) {
-      const kf = k.moves[m]!.frames, bf = b.moves[m]!.frames;
-      expect(bf[0]!.ticks).toBe(kf[0]!.ticks + 2);
-      expect(bf.find((f) => f.hitbox)!.hitbox!.damage).toBe(Math.round(kf.find((f) => f.hitbox)!.hitbox!.damage * 1.2));
-    }
+  it('brakka basics hit 1.2x as hard as kael over the combo', () => {
+    const combo = (c: CharacterDef) => ['attack1', 'attack2', 'attack3'].reduce((t, m) => t + c.moves[m]!.frames.reduce((u, f) => u + (f.hitbox?.damage ?? 0), 0), 0);
+    expect(combo(char('brakka'))).toBe(combo(char('kael')) * 1.2);
   });
 });

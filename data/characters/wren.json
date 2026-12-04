@@ -282,7 +282,7 @@
           "hitbox": {
             "x": 10,
             "y": 45,
-            "w": 65,
+            "w": 50,
             "h": 20,
             "damage": 25,
             "knockback": [
@@ -312,11 +312,11 @@
           "hitbox": {
             "x": 10,
             "y": 10,
-            "w": 75,
+            "w": 55,
             "h": 25,
             "damage": 30,
             "knockback": [
-              3,
+              4,
               0
             ],
             "hitstun": 12,
@@ -324,7 +324,7 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 5,
           "pose": "idle"
         }
       ],
@@ -333,21 +333,21 @@
     "attack3": {
       "frames": [
         {
-          "ticks": 3,
-          "pose": "punchWind"
+          "ticks": 4,
+          "pose": "bowDraw"
         },
         {
-          "ticks": 4,
-          "pose": "uppercutHit",
+          "ticks": 3,
+          "pose": "bowRelease",
           "hitbox": {
-            "x": 10,
-            "y": 30,
-            "w": 70,
-            "h": 50,
+            "x": 20,
+            "y": 45,
+            "w": 110,
+            "h": 18,
             "damage": 45,
             "knockback": [
-              5,
-              7
+              7,
+              3
             ],
             "hitstun": 14,
             "fall": 60
@@ -363,22 +363,22 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind",
-          "vx": 5
+          "pose": "dash",
+          "vx": 6
         },
         {
-          "ticks": 4,
-          "pose": "kickHit",
-          "vx": 5,
+          "ticks": 5,
+          "pose": "dive",
+          "vx": 7,
           "hitbox": {
-            "x": 10,
-            "y": 20,
-            "w": 75,
-            "h": 40,
-            "damage": 50,
+            "x": 5,
+            "y": 0,
+            "w": 55,
+            "h": 30,
+            "damage": 45,
             "knockback": [
-              6,
-              6
+              5,
+              5
             ],
             "hitstun": 14,
             "fall": 60
@@ -399,11 +399,12 @@
         {
           "ticks": 6,
           "pose": "kickHit",
+          "vx": -3,
           "hitbox": {
             "x": 5,
             "y": 0,
-            "w": 75,
-            "h": 60,
+            "w": 60,
+            "h": 55,
             "damage": 40,
             "knockback": [
               4,

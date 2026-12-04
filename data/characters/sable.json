@@ -177,12 +177,12 @@
         },
         {
           "ticks": 3,
-          "pose": "punchHit",
+          "pose": "lunge",
           "hitbox": {
             "x": 10,
             "y": 45,
-            "w": 65,
-            "h": 20,
+            "w": 55,
+            "h": 16,
             "damage": 25,
             "knockback": [
               2,
@@ -207,12 +207,12 @@
         },
         {
           "ticks": 3,
-          "pose": "kickHit",
+          "pose": "slashWide",
           "hitbox": {
-            "x": 10,
-            "y": 10,
+            "x": 0,
+            "y": 15,
             "w": 75,
-            "h": 25,
+            "h": 55,
             "damage": 30,
             "knockback": [
               3,
@@ -237,23 +237,23 @@
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "lunge",
           "hitbox": {
             "x": 10,
-            "y": 30,
-            "w": 70,
-            "h": 50,
+            "y": 35,
+            "w": 90,
+            "h": 24,
             "damage": 45,
             "knockback": [
-              5,
-              7
+              9,
+              3
             ],
             "hitstun": 14,
             "fall": 60
           }
         },
         {
-          "ticks": 8,
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -262,22 +262,22 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind",
-          "vx": 5
+          "pose": "dash",
+          "vx": 6
         },
         {
-          "ticks": 4,
-          "pose": "kickHit",
-          "vx": 5,
+          "ticks": 5,
+          "pose": "lunge",
+          "vx": 8,
           "hitbox": {
             "x": 10,
-            "y": 20,
-            "w": 75,
-            "h": 40,
+            "y": 30,
+            "w": 80,
+            "h": 30,
             "damage": 50,
             "knockback": [
-              6,
-              6
+              7,
+              4
             ],
             "hitstun": 14,
             "fall": 60
@@ -297,12 +297,12 @@
         },
         {
           "ticks": 6,
-          "pose": "kickHit",
+          "pose": "slashWide",
           "hitbox": {
-            "x": 5,
-            "y": 0,
+            "x": 0,
+            "y": -10,
             "w": 75,
-            "h": 60,
+            "h": 70,
             "damage": 40,
             "knockback": [
               4,

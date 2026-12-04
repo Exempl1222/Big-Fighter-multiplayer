@@ -66,6 +66,7 @@ export class SelectScene extends Phaser.Scene {
     this.startIn = 0;
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
+    this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('title'); });
     if (import.meta.env.DEV || testMode) {
       window.__bfSelect = { state: this.state };
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete window.__bfSelect; });
@@ -92,7 +93,7 @@ export class SelectScene extends Phaser.Scene {
     );
     const [b1, b2] = getBindings();
     const hint = (m: typeof b1) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
-    this.add.text(480, 520, `P1: ${hint(b1)}     P2: ${hint(b2)}     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.add.text(480, 520, `P1: ${hint(b1)}     P2: ${hint(b2)}     Esc: title     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 
   update(_t: number, dt: number): void {

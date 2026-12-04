@@ -17,7 +17,7 @@ All fighters are original. Inputs: **D** = Defend, **>** = forward, **v** = down
 | Rook *(new)* | Summoner | Clockwork | 540 | 3.6 | 2.3 | 8 | 12 | 1.2 | 40×92 | 1.05 | 0xb5862e | 0x5e4a2a | wrench (len 26) |
 | Echo *(new)* | Mimic | Sound/Glitch | 460 | 4.4 | 2.7 | 10 | 13 | 0.95 | 34×86 | 0.98 | 0xd64fa3 | 0x6ff0e6 | none |
 
-Basic attacks (attack1-3, runAttack, jumpAttack) follow Kael's existing pattern: damage 25/30/45, runAttack 50, jumpAttack 40, attack3/runAttack/jumpAttack fall 60. Heavy fighters (weight ≥ 1.2) use round(1.2×) damage with +2 windup ticks (as Brakka). Weapon fighters (Sable, Morrow, Wren, Rook) get +20 px hitbox reach on basics.
+Basic attacks (attack1-3, runAttack, jumpAttack) are per fighter: see section 3e.
 
 ## 2. Status effects
 
@@ -214,6 +214,25 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 Key numbers in sections 3, 3a and 3b predate the MP and damage budgets; where they differ, 3c and this table win.
 
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
+
+### 3e. Basic attack identities (2026-12-04)
+
+Every fighter has its own basics, built inside the damage budget (3d), enforced by `kits.test.ts`: the attack1-3 combo totals **100** (heavies, weight ≥ 1.2: **120**), the best single basic hit is at most **50** (heavies **60**), attack1 does not knock down, attack3, runAttack and jumpAttack do, heavies wind up at least 2 ticks slower than Kael on every basic, and no two fighters share the same basics. `roster.test.ts` checks the full combo connects for every fighter. Variety comes from timing, reach, shape, movement and side effects, not raw damage.
+
+| Fighter | attack1 | attack2 | attack3 (finisher) | runAttack | jumpAttack |
+|---|---|---|---|---|---|
+| Kael (reference) | jab 25 | kick 30 | uppercut 45 | flying kick 50 | jump kick 40 |
+| Brakka | palm shove 30, 4t windup | hammer hook 36 | earth slam 54, wide and slightly behind | shoulder ram 60, big horizontal knockback | body drop 48 (falls fast, vy -8) |
+| Morrow | staff poke 25, long thin | staff sweep 30, low | arcane pop 45 **at range** (starts 40 px out, whiffs point blank) | vault kick 45 | staff spike 40, downward |
+| Vesh | flick 20, **1-tick windup** | twin claws 15+15 | shadow spin 50, **hits both sides** | shadow slide 45, low, long | **dive kick** 35 (vx 7, vy -7) |
+| Tide | palm 25 | tidal kick 30 + **slow 30** | wave push 45, knocks far, low | surf slide 50, long active | splash 40 + slow 30, wide |
+| Pyra | jab 25 | knee 30 | flame uppercut 45 + **burn 30** | blazing knee 50 + burn | meteor kick 40 + burn, diving |
+| Sable | quick thrust 25 | rising arc 30, tall | long thrust 45 (90 px), knocks straight back | dash thrust 50 | downward arc 40 |
+| Wren | bow jab 25 | push kick 30 | **point-blank arrow** 45 (110 px, thin) | slide kick 45, low | back-drifting kick 40 (vx -3) |
+| Rook | wrench tap 30 | **ratchet 18+18** | gear slam 54, high launch | steam ram 60 | piston drop 48 |
+| Echo | stutter jab 25 | stutter strike 15+15 | sonic burst 45, **hits both sides** | glitch rush 50 (vx 12 approach) | glitch kick 40, both sides |
+
+Blocking: fighters have no body collision, so an attacker can slide a few px past a defender's centre. While the two overlap (within half the defender's hurtbox) and face each other the hit is frontal and blockable; a real attack from behind is not.
 
 ## 4. Hit feel (all hits)
 - **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).

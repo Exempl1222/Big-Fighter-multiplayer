@@ -63,7 +63,8 @@ export class StageSelectScene extends Phaser.Scene {
       this.add.zone(x + THUMB_W / 2, y + THUMB_H / 2, THUMB_W, THUMB_H).setInteractive().on('pointerdown', () => { this.cursor = i; this.confirm(); });
     });
     this.gfx = this.add.graphics().setDepth(10);
-    this.add.text(480, 534, 'Either player: move, J or , to fight, K or . to go back', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('select', { fromMatch: true }); });
+    this.add.text(480, 534, 'Either player: move, J or , to fight, K or . or Esc to go back', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
     this.draw();
   }
 
