@@ -11,12 +11,13 @@
 import { Client, type Room } from '@colyseus/sdk';
 import {
   Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng, dataVersion,
-  type ChecksumMsg, type LobbyMsg, type MatchStart, type Rng, type SnapshotMsg, type TickInputs, type World,
+  type ArenaRules, type ChecksumMsg, type LobbyMsg, type MatchResult, type MatchStart, type ResultsMsg, type Rng, type SnapshotMsg,
+  type TeamPreset, type TickInputs, type World,
+  botInput, createBotMind, type BotMind,
 } from '@bf/shared';
 import { OrderedLag, type LagParams } from '../../client/src/net/lagsim';
 import { ServerClock, TapAccumulator } from '../../client/src/net/clock';
 import { MatchSession, type NetMsg } from '../../client/src/net/session';
-import { botInput, createBotMind, type BotMind } from './botAi';
 import { loadGameData } from './data';
 
 const PING_EVERY_MS = 1000;
@@ -40,8 +41,16 @@ export interface BotOptions {
   dropAtSeconds?: number;
   /** Share of time spent fighting (the server-side AI's chase-and-attack); the rest is wandering, so 8 bots do not end the match in 30 s. */
   aggression?: number;
+  /** Host only: lobby settings sent on joining, before anyone readies. */
+  preset?: TeamPreset;
+  rules?: Partial<ArenaRules>;
+  /** Play until the server's results arrive and this client's confirmed world has its own result (`seconds` is then a cap),
+   *  then stay connected until the room is back in the lobby (someone chose Rematch) or REMATCH_WAIT_MS pass. */
+  untilResults?: boolean;
   log?: (line: string) => void;
 }
+
+const REMATCH_WAIT_MS = 30_000;
 
 export interface BotReport {
   name: string;
@@ -77,6 +86,10 @@ export interface BotReport {
   mismatchMaxMs: number;
   /** [confirmedTick, checksumWorld(confirmedWorld)] at ticks this client landed on exactly. */
   checks: [number, number][];
+  /** untilResults: the confirmed world's result, the server's results message, and the rematch lobby if one came. */
+  result?: MatchResult | null;
+  serverResult?: MatchResult | null;
+  rematchSeats?: number | null;
 }
 
 /** Alternates 2-4 s phases: fight (the AI's input) or wander (held directions, an occasional Defend, no attacks). */
@@ -162,9 +175,18 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   const checks: [number, number][] = [];
   let lastCheck = -1;
   let sentBegin = false;
+  let serverResult: MatchResult | null = null;
+  let rematchSeats: number | null = null;
 
   room.onMessage('seat', downLag.wrap((m: { seat: number }) => { seat = m.seat; }));
-  room.onMessage('lobby', downLag.wrap((m: LobbyMsg) => { lobby = m; maybeBegin(); }));
+  room.onMessage('lobby', downLag.wrap((m: LobbyMsg) => {
+    lobby = m;
+    if (m.phase === 'lobby' && serverResult && rematchSeats === null) rematchSeats = m.seats.length;
+    // a host rules change clears ready flags: ready again while still waiting for the match
+    if (!started && m.phase === 'lobby' && m.seats.some((x) => x.seat === seat && !x.ready)) room.send('ready', { ready: true });
+    maybeBegin();
+  }));
+  room.onMessage('results', downLag.wrap((m: ResultsMsg) => { serverResult = m.result; log('RESULTS'); }));
   room.onMessage('start', downLag.wrap((m: MatchStart) => {
     if (!started) {
       started = m;
@@ -191,7 +213,8 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
 
   function maybeBegin(): void {
     if (!opts.host || sentBegin || !lobby) return;
-    if (lobby.seats.length >= opts.host.expect && lobby.seats.every((s) => s.bot || s.ready)) {
+    const rulesIn = !opts.rules || Object.entries(opts.rules).every(([k, v]) => lobby!.rules[k as keyof ArenaRules] === v);
+    if (rulesIn && lobby.seats.length >= opts.host.expect && lobby.seats.every((s) => s.bot || s.ready)) {
       sentBegin = true;
       log('begin');
       room.send('begin', {});
@@ -236,6 +259,8 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
 
   // ---- lobby ----------------------------------------------------------------------------------------------------
   const t0 = performance.now();
+  if (opts.host && opts.preset) room.send('preset', { preset: opts.preset });
+  if (opts.host && opts.rules) room.send('rules', { rules: opts.rules });
   room.send('pick', { defId });
   room.send('ready', { ready: true });
   while (!started) {
@@ -265,13 +290,18 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
         if (!bad) mismatchSince = null;
       }
       if (!closed && connected && !session!.isResyncing) stepper.advance(dt, () => fixedStep(now));
-      if (now - matchStartAt >= opts.seconds * 1000 || (closed && !dropped)) { clearInterval(loop); resolve(); }
+      const finished = opts.untilResults && serverResult !== null && session!.rb.confirmedWorld.result !== null;
+      if (finished || now - matchStartAt >= opts.seconds * 1000 || (closed && !dropped)) { clearInterval(loop); resolve(); }
     }, 8);
   });
+  const secs = (performance.now() - matchStartAt) / 1000;
+  if (opts.untilResults && serverResult) {
+    const until = performance.now() + REMATCH_WAIT_MS;
+    while (rematchSeats === null && !closed && performance.now() < until) await new Promise((r) => setTimeout(r, 50));
+  }
   clearInterval(pingTimer);
 
   const s = session as unknown as MatchSession<RollbackClient>;
-  const secs = (performance.now() - matchStartAt) / 1000;
   const report: BotReport = {
     name: opts.name, seat, defId, matchSeconds: secs, matchOver: s.rb.world.over,
     confirmedTick: s.rb.confirmedTick, presentTick: s.rb.world.tick,
@@ -282,6 +312,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     meanDepth: s.counters.rebuilds > 0 ? s.counters.resimTicks / s.counters.rebuilds : 0,
     stalls, stepsRun, bytesDown, bytesUp, downPerSec: bytesDown / secs, upPerSec: bytesUp / secs,
     maxStepGapMs, dropped, reconnectSyncMs, dropAtEpoch, syncedAtEpoch, mismatchEpisodes, mismatchMaxMs, checks,
+    ...(opts.untilResults ? { result: s.rb.confirmedWorld.result, serverResult, rematchSeats } : {}),
   };
   void room.leave(true).catch(() => {});
   return report;
@@ -308,6 +339,9 @@ async function main(): Promise<void> {
     join: arg(argv, 'join'),
     aggression: arg(argv, 'aggression') !== undefined ? num("aggression", 0.4) : undefined,
     dropAtSeconds: arg(argv, 'dropAt') !== undefined ? num('dropAt', 20) : undefined,
+    preset: arg(argv, 'preset') as TeamPreset | undefined,
+    rules: arg(argv, 'rules') !== undefined ? JSON.parse(arg(argv, 'rules')!) as Partial<ArenaRules> : undefined,
+    untilResults: argv.includes('--untilResults'),
     log: (l) => console.log(l),
   };
   if (!opts.host && !opts.join) throw new Error('give --host or --join CODE');

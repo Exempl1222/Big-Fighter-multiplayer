@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { MP_MAX, type Fighter } from '@bf/shared';
+import { MP_MAX, TICK_HZ, type Fighter, type World } from '@bf/shared';
 import { hpFraction } from './hpbar';
+import { formatClock } from './net/lobby';
+import { teamColor } from './teams';
 
 const BAR_W = 300;
 const HUD_DEPTH = 100000;
@@ -34,9 +36,12 @@ class Panel {
     return [this.g, this.name];
   }
 
-  draw(f: Fighter, confirmedKo: boolean): void {
+  draw(f: Fighter, confirmedKo: boolean, world: Pick<World, 'tick' | 'rules'>): void {
     const { g } = this;
     const { x, y, w, left, compact } = this.lay;
+    const name = f.def.name.toUpperCase();
+    const respawnIn = f.state === 'ko' && f.respawnAt >= 0 ? Math.max(1, Math.ceil((f.respawnAt - world.tick) / TICK_HZ)) : 0;
+    this.name.setText(respawnIn > 0 ? `${name}  respawn ${respawnIn}` : name);
     const hpFrac = hpFraction(f.hp, f.def.stats.hp, confirmedKo);
     const mpFrac = Math.max(0, f.mp) / MP_MAX;
     const hpY = y + (compact ? 14 : 22), hpH = compact ? 10 : 18;
@@ -47,6 +52,19 @@ class Panel {
     const fill = (frac: number): number => (left ? x : x + w - w * frac);
     g.fillStyle(f.def.theme.tint, 1).fillRect(fill(hpFrac), hpY, w * hpFrac, hpH);
     g.fillStyle(0x3b82f6, 1).fillRect(fill(mpFrac), mpY, w * mpFrac, mpH);
+    if (world.rules.mode === 'teams') {
+      g.fillStyle(teamColor(f.team), 1).fillRect(left ? x - 9 : x + w + 5, hpY - 2, 4, mpY + mpH - hpY + 4);
+    }
+    if (world.rules.stocks > 1) {
+      // one pip per stock, filled while still owned, along the far end of the name line
+      const r = compact ? 3 : 4, gap = r * 2 + 3;
+      for (let i = 0; i < world.rules.stocks; i++) {
+        const px = left ? x + w - r - i * gap : x + r + i * gap;
+        const py = y + (compact ? 6 : 9);
+        if (i < f.stocks) g.fillStyle(0xffe08a, 1).fillCircle(px, py, r);
+        else g.lineStyle(1, 0xffe08a, 0.6).strokeCircle(px, py, r);
+      }
+    }
   }
 
   destroy(): void {
@@ -60,9 +78,19 @@ export class Hud {
   private readonly panels: Panel[];
   private readonly banner: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
+  private readonly timer: Phaser.GameObjects.Text;
 
-  constructor(scene: Phaser.Scene, fighters: readonly Fighter[]) {
+  constructor(scene: Phaser.Scene, world: Pick<World, 'fighters' | 'rules'>) {
+    const fighters = world.fighters;
     this.panels = fighters.map((f, i) => new Panel(scene, layoutFor(i, fighters.length), f));
+    const few = fighters.length <= 2;
+    const rows = Math.ceil(fighters.length / COMPACT_COLS);
+    this.timer = scene.add
+      .text(480, few ? 8 : 8 + rows * 36, '', { fontSize: few ? '30px' : '22px', color: '#ffffff', stroke: '#000000', strokeThickness: 5 })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(HUD_DEPTH)
+      .setVisible(world.rules.timeLimitTicks > 0);
     this.banner = scene.add
       .text(480, 200, '', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8, align: 'center' })
       .setOrigin(0.5)
@@ -77,17 +105,24 @@ export class Hud {
 
   /** Every game object the HUD owns (so a camera can include or ignore them). */
   objects(): Phaser.GameObjects.GameObject[] {
-    return [...this.panels.flatMap((p) => p.objects()), this.banner, this.hint];
+    return [...this.panels.flatMap((p) => p.objects()), this.banner, this.hint, this.timer];
   }
 
   /** Redraw from the fighters of the current world (a rollback replaces them, so never hold references). `confirmed` is the
    *  server-confirmed world when `fighters` are predicted: a bar only empties for a fighter KO'd there. Omit it when
    *  `fighters` already are the authoritative state (local match). */
-  update(fighters: readonly Fighter[], confirmed: readonly Fighter[] = fighters): void {
+  update(world: Pick<World, 'fighters' | 'tick' | 'rules'>, confirmed: readonly Fighter[] = world.fighters): void {
+    const fighters = world.fighters;
     this.panels.forEach((p, i) => {
       const c = confirmed[i];
-      p.draw(fighters[i]!, !c || c.state === 'ko' || c.hp <= 0);
+      // a KO'd fighter with a respawn pending gets its bar back on respawn; empty it only while KO'd
+      p.draw(fighters[i]!, !c || c.state === 'ko' || c.hp <= 0, world);
     });
+    const limit = world.rules.timeLimitTicks;
+    if (limit > 0) {
+      const left = Math.max(0, limit - world.tick);
+      this.timer.setText(formatClock(left)).setColor(left <= 10 * TICK_HZ ? '#ff6b6b' : '#ffffff');
+    }
   }
 
   showBanner(text: string, hint?: string): void {
@@ -105,5 +140,6 @@ export class Hud {
     for (const p of this.panels) p.destroy();
     this.banner.destroy();
     this.hint.destroy();
+    this.timer.destroy();
   }
 }

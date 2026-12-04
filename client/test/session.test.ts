@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { World } from '@bf/shared';
+import { CLASSIC_RULES, type World } from '@bf/shared';
 import { MatchSession, type NetMsg, type RollbackLike } from '../src/net/session';
 
-type FW = { id: number; team: number; state: string; x: number; y: number; z: number; def: { name: string } };
-const fw = (id: number, state: string, x = 0): FW => ({ id, team: id, state, x, y: 0, z: 0, def: { name: `F${id}` } });
-const world = (tick: number, fs: FW[], over = false, events: unknown[] = []) => ({ tick, fighters: fs, over, events }) as unknown as World;
+type FW = { id: number; team: number; state: string; x: number; y: number; z: number; respawnAt: number; stats: { falls: number }; def: { name: string } };
+/** One-life fighter: 'ko' means out, with one fall. */
+const fw = (id: number, state: string, x = 0): FW =>
+  ({ id, team: id, state, x, y: 0, z: 0, respawnAt: -1, stats: { falls: state === 'ko' ? 1 : 0 }, def: { name: `F${id}` } });
+const world = (tick: number, fs: FW[], over = false, events: unknown[] = []) => ({ tick, fighters: fs, over, events, result: null, rules: CLASSIC_RULES }) as unknown as World;
 
 class FakeRb implements RollbackLike {
   next: World | null = null;

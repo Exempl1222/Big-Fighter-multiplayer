@@ -102,6 +102,23 @@ describe('grab (running grab + throw)', () => {
     expect(t!.hp).toBe(t!.def.stats.hp); // never thrown
   });
 
+  it('a grabber KO\'d mid-hold lets go on the next tick', () => {
+    const { w, a, others: [t, ally] } = arena(char('brakka'), [{ dx: 300 }, { def: char('kael'), dx: -200 }]);
+    runAt(w, a, t!, 60);
+    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (let i = 0; i < 4 && t!.state !== 'held'; i++) tick(w);
+    expect(t!.state).toBe('held');
+    a.hp = 1;
+    ally!.x = a.x - 40; ally!.z = a.z; ally!.facing = 1;
+    tick(w, { [ally!.id]: A });
+    for (let i = 0; i < 6 && a.state !== 'ko'; i++) tick(w);
+    expect(a.state).toBe('ko');
+    tick(w);
+    expect(t!.state).not.toBe('held');
+    expect(t!.heldBy).toBeNull();
+    expect(a.grabbedId).toBeNull();
+  });
+
   it('Vesh Shadow Clutch throws the target behind her', () => {
     const { w, a, others: [t] } = arena(char('vesh'), [{ dx: 300 }]);
     runAt(w, a, t!, 60);
