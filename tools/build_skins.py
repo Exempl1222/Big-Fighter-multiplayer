@@ -239,6 +239,32 @@ def restyle_head(head: Image.Image, body: str, look: dict, skin: list[tuple[int,
     return head
 
 
+TURN = 0.17  # three-quarter turn strength (0 = front view); below 1/pi so the warp never folds
+
+
+def turn_head(head: Image.Image) -> Image.Image:
+    """Turn a front-facing head toward +x with a smooth horizontal warp: the silhouette stays put while the inside (eyes,
+    nose, mouth, hair parting) slides forward and foreshortens at the front, like a three-quarter view. Each output column
+    u in [0, 1] across the head samples the source at u - TURN * sin(pi * u)^2: flat at both edges, so the ears keep their
+    size. Premultiplied alpha keeps the edges clean."""
+    import numpy as np
+    a = np.asarray(head, dtype=np.float64) / 255.0
+    rgb_p = a[..., :3] * a[..., 3:4]
+    l, _, r, _ = head.getbbox()
+    w = head.width
+    xs = np.arange(w, dtype=np.float64)
+    u = np.clip((xs - l) / max(1, r - 1 - l), 0, 1)
+    src = np.where((xs >= l) & (xs < r), l + (u - TURN * np.sin(np.pi * u) ** 2) * (r - 1 - l), xs)
+    out = np.empty_like(a)
+    planes = [rgb_p[..., i] for i in range(3)] + [a[..., 3]]
+    for y in range(head.height):
+        for i, pl in enumerate(planes):
+            out[y, :, i] = np.interp(src, xs, pl[y])
+    alpha = out[..., 3:4]
+    out[..., :3] = np.where(alpha > 1e-6, out[..., :3] / np.maximum(alpha, 1e-6), 0)
+    return Image.fromarray(np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+
+
 def recolour_skin(im: Image.Image, skin: list[tuple[int, int, int]], target: int) -> Image.Image:
     return shade_to(im, skin, target, guard=[])
 
@@ -254,6 +280,7 @@ def build(fighter: str, body: str, colour: int | None) -> dict:
             head = recolour(head, skin, src, dst)
     look = LOOKS.get(fighter, {})
     head = restyle_head(head, body, look, skin)
+    head = turn_head(head)
     if 'skin' in look:
         head, torso, arm, hand, leg = (recolour_skin(im, skin, look['skin']) for im in (head, torso, arm, hand, leg))
     head = head.resize((round(head.width * HEAD_SCALE), round(head.height * HEAD_SCALE)), Image.LANCZOS)
