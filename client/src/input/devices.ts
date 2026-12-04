@@ -23,6 +23,11 @@ export class Devices {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
+  /** Forget held keys and latched presses (a menu's keys must not leak into the match). */
+  reset(): void {
+    this.keys.clear();
+  }
+
   isDown(code: string): boolean {
     return this.keys.isDown(code);
   }

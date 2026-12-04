@@ -92,6 +92,18 @@ async function main() {
   const ids = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
   const idsOk = ids === 'kael,brakka';
 
+  // Esc mid-match pauses (the sim stops), Esc again resumes.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  const p0 = await page.evaluate(() => window.__bf.world.tick);
+  await page.waitForTimeout(500);
+  const p1 = await page.evaluate(() => window.__bf.world.tick);
+  if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const p2 = await page.evaluate(() => window.__bf.world.tick);
+  const pauseOk = p0 === p1 && p2 > p1;
+
   // Esc after KO returns to select (even though the URL still carries p1/p2).
   const selBefore = await page.evaluate(() => !!window.__bfSelect);
   await page.evaluate(() => { window.__bf.world.over = true; });
@@ -155,8 +167,8 @@ async function main() {
     onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
   }
 
-  const ok = onlineOk && blurOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
+  const ok = onlineOk && blurOk && pauseOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }

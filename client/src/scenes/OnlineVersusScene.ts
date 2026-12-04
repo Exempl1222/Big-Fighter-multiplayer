@@ -11,6 +11,8 @@ import { ServerClock, TapAccumulator } from '../net/clock';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { seatTags } from '../net/lobby';
 import { onKeyDown } from '../ui';
+import { ONLINE_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
+import { PauseOverlay } from '../render/PauseOverlay';
 
 const HUD_DEPTH = 100001;
 const STATS_WINDOW_MS = 1000;
@@ -68,6 +70,9 @@ export class OnlineVersusScene extends Phaser.Scene {
   private tags: string[] = [];
   /** performance.now() when the confirmed world ended (0 = still running); the results scene follows RESULTS_DELAY_MS later. */
   private endedAt = 0;
+  /** Esc menu. The match does not stop (it is everyone's); while it is open this player's fighter gets no input. */
+  private menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
+  private menuView: PauseOverlay | null = null;
   private off: (() => void)[] = [];
 
   constructor() {
@@ -101,7 +106,16 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
-    onKeyDown(this, (e) => { if (e.code === 'Escape' && (this.session.isEnded || this.lost)) this.leave(); });
+    this.menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
+    this.menuView = new PauseOverlay(this, this.menu, 'MENU', 'The match keeps running for everyone else', (i) => { const a = this.menu.choose(i); if (a) this.onMenu(a); });
+    onKeyDown(this, (e) => {
+      if (e.repeat) return;
+      if (this.session.isEnded || this.lost) { if (e.code === 'Escape') this.leave(); return; }
+      if (e.code === 'Escape') { this.menu.toggle(); this.devices.reset(); this.menuView?.draw(); return; }
+      const a = this.menu.key(e.code);
+      if (a) this.onMenu(a);
+      else this.menuView?.draw();
+    });
 
     // anything that arrived between the lobby's `start` and this scene existing
     this.handle(net.drainBacklog() as NetMsg[]);
@@ -145,8 +159,16 @@ export class OnlineVersusScene extends Phaser.Scene {
     if (this.dropTimer) clearTimeout(this.dropTimer);
     this.dropTimer = null;
     this.devices.destroy();
+    this.menuView?.destroy();
+    this.menuView = null;
     this.view.destroy();
     delete window.__bfOnline;
+  }
+
+  private onMenu(a: PauseAction): void {
+    this.devices.reset();
+    this.menuView?.draw();
+    if (a === 'leave') this.leave();
   }
 
   private leave(): void {
@@ -169,6 +191,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.toastUntil = now + TOAST_MS;
     }
     if (out.outcome) {
+      if (this.menu.open) { this.menu.toggle(); this.menuView?.draw(); }
       this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
       this.endedAt = now;
       if (window.__bfOnline) window.__bfConfirmedResult = this.rb.confirmedWorld.result;
@@ -216,7 +239,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     const n = this.rb.stepsFor(this.clock.estimate(now, this.net.rtt), this.net.rtt);
     for (let k = 0; k < n; k++) {
       const before = this.rb.world.tick;
-      const msg = this.rb.tickLocal(this.taps.frame(this.devices.read(0)));
+      const msg = this.rb.tickLocal(this.taps.frame(this.menu.open ? 0 : this.devices.read(0)));
       const advanced = this.rb.world.tick > before;
       this.taps.commit(advanced);
       if (!advanced) this.stalls++;
