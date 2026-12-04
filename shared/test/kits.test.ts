@@ -886,15 +886,19 @@ describe('kits: stats, basics and data validation', () => {
     it(`${name} basics keep the budget shape (ROSTER 3e)`, () => {
       const c = char(name);
       const heavy = s.weight >= 1.2;
-      const sum = (m: string, k: 'damage' | 'fall') => frameWithHitbox(c.moves[m]!).reduce((t, h) => t + h[k], 0);
+      const hits = (m: string) => c.moves[m]!.frames.flatMap((f) => [
+        ...(f.hitbox ? [f.hitbox] : []), ...(f.spawn && c.projectiles![f.spawn.projectile]!.hit ? [c.projectiles![f.spawn.projectile]!.hit!] : [])]);
+      const sum = (m: string, k: 'damage' | 'fall') => hits(m).reduce((t, h) => t + h[k], 0);
       // combo total and best hit fixed by the damage budget: 100 / 50, heavies 120 / 60
       expect(sum('attack1', 'damage') + sum('attack2', 'damage') + sum('attack3', 'damage'), `${name} combo`).toBe(heavy ? 120 : 100);
       expect(Math.max(sum('attack3', 'damage'), sum('runAttack', 'damage')), `${name} best hit`).toBeLessThanOrEqual(heavy ? 60 : 50);
       expect(sum('attack1', 'fall'), `${name} attack1 fall`).toBeLessThan(60);
       for (const m of ['attack3', 'runAttack', 'jumpAttack']) expect(sum(m, 'fall'), `${name} ${m} knocks down`).toBeGreaterThanOrEqual(60);
       if (heavy) {
-        const windup = (d: CharacterDef, m: string) => d.moves[m]!.frames.findIndex((f) => f.hitbox) === -1 ? 0
-          : d.moves[m]!.frames.slice(0, d.moves[m]!.frames.findIndex((f) => f.hitbox)).reduce((t, f) => t + f.ticks, 0);
+        const windup = (d: CharacterDef, m: string) => {
+          const i = d.moves[m]!.frames.findIndex((f) => f.hitbox || f.spawn);
+          return i === -1 ? 0 : d.moves[m]!.frames.slice(0, i).reduce((t, f) => t + f.ticks, 0);
+        };
         for (const m of ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']) {
           expect(windup(c, m), `${name} ${m} windup`).toBeGreaterThanOrEqual(windup(char('kael'), m) + 2);
         }
@@ -920,7 +924,7 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'frostPool', 'DvJ': 'iceWall', 'D>J': 'riptideSurge', 'D^A': 'geyser' });
     expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
-    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain' });
+    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain', 'D^J': 'wildsong' });
     expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
     expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip', 'D^A': 'bassDrop', 'DvJ': 'lagField', 'D^J': 'mutePulse' });
   });

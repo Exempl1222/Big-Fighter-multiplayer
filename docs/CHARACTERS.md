@@ -1,0 +1,110 @@
+# Big Fighter: Character Identity Notes
+
+The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md` holds the numbers; this file holds the *feel*. When a new move or effect is proposed, check it against the fighter's page: if it does not fit the verbs and the visual language, it belongs to someone else.
+
+**Guiding idea (bending styles).** Each element has its own *motion language*, not just its own colour. You should be able to tell who threw a special with the colours turned off: wind moves in circles, earth in straight heavy blocks, fire in sharp bursts, water in flowing waves. Every fighter's specials, hit sparks and projectile trails follow their element's shape rules below.
+
+| Element | Motion language | Shapes | Particles | Never |
+|---|---|---|---|---|
+| Wind (Kael) | circular, evasive, redirecting | spirals, rings, streaks | white-teal wisps that curl | heavy, rooted, straight-line |
+| Earth (Brakka) | rooted stance, then sudden heavy force | blocks, jagged spikes rising from the ground | rock chunks that fall, dust | floaty, sparkly |
+| Fire (Pyra) | aggressive, explosive, breath-paced bursts | flame tongues, flares | embers rising, flicker | slow, flowing |
+| Water (Tide) | flowing, push and pull, turning force back | waves, ripples, ribbons | droplets that fall and splash | sharp, explosive |
+| Arcane (Morrow) | precise, geometric, at range | glyph circles, orbits | runes that drift up | messy, physical |
+| Shadow (Vesh) | blink in, strike, vanish | claw streaks, smoke | dark smoke that lingers | bright, loud |
+| Steel (Sable) | precise lines, decisive cuts | crescent arcs, glints | white sparks | blunt, wide blobs |
+| Forest (Wren) | rhythm, distance, nature answering a call | leaves, sound rings, notes | drifting leaves, music notes | brute force |
+| Clockwork (Rook) | built machines doing the work | gears, bolts | sparks and steam | magic |
+| Glitch (Echo) | stutter, repeat, skip frames | offset squares, RGB split | pixel squares that snap | smooth, organic |
+
+---
+
+## Kael, Wind (all-rounder)
+- **Fantasy:** the wandering air monk. Never where you hit, always where you are open.
+- **Verbs:** circle, redirect, gust, dodge.
+- **Basics:** the reference set: jab, kick, uppercut. Clean and honest.
+- **Specials:** gale shot (spiral projectile), spin kick launcher, cyclone dash, downburst, tempest leap, repulse gale.
+- **Looks:** every special leaves curling wind arcs. Hits throw wisps that spiral out, not straight sparks.
+- **Sound:** whooshes and air pops.
+
+## Brakka, Earth (grappler)
+- **Fantasy:** the mountain that walks. Slow to start, impossible to stop.
+- **Verbs:** stomp, shove, slam, grab, throw.
+- **Basics:** palm shove, hammer hook, earth slam finisher, shoulder ram, body drop. Every hit moves you.
+- **Specials:** boulder toss, ground slam, fault line, seismic uppercut, stone skin, avalanche grab.
+- **Looks:** rock spikes jut up from the ground under his strikes. Hits spit rock chunks and dust that fall. The screen should feel heavy.
+- **Sound:** deep thuds and cracking stone.
+
+## Morrow, Arcane (mage)
+- **Fantasy:** the scholar who solved fighting as a geometry problem.
+- **Verbs:** zone, place, blink, ward.
+- **Basics:** long staff poke and sweep. The finisher pops arcane force *at range* and misses point blank. Keep him at staff length.
+- **Specials:** seeker orbs, starfall, blink, ward, arcane nova, force wave.
+- **Looks:** glyph circles turn under every spell. Hits scatter drifting runes. Purple and precise.
+- **Sound:** chimes, hums, glassy pings.
+
+## Vesh, Shadow (rushdown)
+- **Fantasy:** the knife in the dark. Gone before you see the hit.
+- **Verbs:** dash, flick, swarm, vanish.
+- **Basics:** 1-tick flicks, twin claws, a spin that catches both sides, low slide, dive kick.
+- **Specials:** umbral claw, shade step (teleport behind), smoke veil, nightfall rise, shadow bind, shadow clutch.
+- **Looks:** three dark claw streaks on every strike. Hits leave smoke that lingers. Never bright.
+- **Sound:** quiet swishes, a soft hiss on vanish.
+
+## Tide, Water (control)
+- **Fantasy:** the healer who learned that water also drowns. Turns your force back on you.
+- **Verbs:** pull, slow, push, wall off, flow.
+- **Basics:** palm, slowing tidal kick, wave push that sends you far, surf slide, slowing splash.
+- **Specials:** undertow (pulls), frost pool, ice wall, riptide surge, geyser.
+- **Looks:** a wave ribbon rolls through every strike. Hits splash droplets that arc and fall. Smooth curves, never sharp.
+- **Sound:** splashes and rushing water.
+
+## Pyra, Fire (burst)
+- **Fantasy:** the firebrand. Short fuse, big bang.
+- **Verbs:** rush, ignite, explode.
+- **Basics:** fast jab and knee into a flaming uppercut. Finisher, run and jump attacks all set you burning.
+- **Specials:** ember volley, inferno dive, flare burst, phoenix rise, cinder field.
+- **Looks:** flame tongues burst out of every special. Hits throw rising embers. Orange to yellow, flickering.
+- **Sound:** whumps and crackle.
+
+## Sable, Steel (swordsman)
+- **Fantasy:** the duelist. One clean line, one decisive cut.
+- **Verbs:** measure, cut, parry, thrust.
+- **Basics:** quick thrust, rising arc, long thrust finisher, dash thrust, downward arc.
+- **Specials:** crescent slash, riposte (counter), blade rush, rising edge, severing wave.
+- **Looks:** a bright crescent arc follows the blade on every swing, basics included. Hits spray white sparks.
+- **Sound:** steel rings and shing.
+
+## Wren, Forest (archer)
+- **Fantasy:** the forest ranger who fights at bowshot and calls the woods to help.
+- **Verbs:** shoot, keep away, play, lift.
+- **Basics:** **arrow shots.** Snap shot and quick shot chain into a full-draw power shot. Short range (about 150 to 180 px): she wins at bow length and loses if you get inside it.
+- **Specials:** volley, charged shot, snare arrow, retreat shot, arrow rain, and **Wildsong** (D^J): she plays her flute and a ring of sound lifts everyone close around her into the air. It's her "get off me" crowd control.
+- **Looks:** leaves swirl with every special. Wildsong sends out green sound rings and music notes. Arrows leave a short trail of leaves.
+- **Sound:** bowstring twangs, a flute phrase on Wildsong.
+
+## Rook, Clockwork (summoner)
+- **Fantasy:** the tinkerer. Lets the machines do the fighting.
+- **Verbs:** build, ratchet, ram, overclock.
+- **Basics:** wrench tap, two-hit ratchet, gear slam launcher, steam ram, piston drop.
+- **Specials:** turret, overclock, recall, wrench toss, steam vent, EMP burst.
+- **Looks:** spinning gear outlines on strikes, sparks and steam puffs. Brass and yellow.
+- **Sound:** clanks, ratchets, steam hiss.
+
+## Echo, Glitch (mimic)
+- **Fantasy:** the bug in the system. Repeats you, skips frames, desyncs reality.
+- **Verbs:** stutter, replay, skip, mute.
+- **Basics:** stutter jab, two-hit stutter strike, sonic burst on both sides, glitch rush.
+- **Specials:** replay (afterimage), feedback, skip (teleport), bass drop, lag field, mute pulse.
+- **Looks:** offset pink and cyan rectangles that snap rather than fade. Hits burst into pixel squares.
+- **Sound:** bit-crushed clicks, a record scratch.
+
+---
+
+## How the look is built (client)
+
+All of this is client-side cosmetics, so none of it changes the simulation. The per-element rules live in `client/src/render/elementFx.ts`:
+- **Hit impact:** the element's particles replace the generic spark.
+- **Special-move effects:** while a special's hitbox is active, the element's shape is drawn over it (wind arcs, earth spikes, flame tongues, wave ribbon, glyph circle, claw streaks, crescent, sound rings, gear, glitch blocks), with particles. Basic attacks get a faint version.
+- **Cast flare:** the first frame of a special puffs element particles at the caster.
+- **Projectile trails:** projectiles in flight shed their element's particles.

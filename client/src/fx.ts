@@ -1,5 +1,6 @@
 // Pure hit-feel mapping: sim event + context -> effect descriptors. No Phaser, no sim RNG.
 import type { SimEvent } from '@bf/shared';
+import { elementFx } from './render/elementFx';
 
 export const FLASH_FRAMES = 2;
 export const SHAKE_PX = 4;
@@ -7,7 +8,19 @@ export const SHAKE_MS = 150;
 /** Colour for hits whose attacker is not a fighter (crates). */
 export const NEUTRAL_COLOR = 0xd9c7a0;
 
-export type ParticleStyle = 'spark' | 'ember' | 'frost' | 'leaf' | 'puff';
+export type ParticleStyle = 'spark' | 'ember' | 'frost' | 'leaf' | 'puff'
+  // element styles (render/elementFx.ts): wind curls, earth chunks, water drops, arcane runes, shadow smoke,
+  // glitch pixels, forest music notes, clockwork steam
+  | 'wisp' | 'rock' | 'drop' | 'rune' | 'smoke' | 'pixel' | 'note' | 'steam';
+
+/** Downward pull in px/s² for styles that fall (sparks, rock chunks, water drops); others float. */
+export const PARTICLE_GRAVITY: Partial<Record<ParticleStyle, number>> = { spark: 260, rock: 520, drop: 420 };
+
+/** Lifetime in ms: lingering styles (smoke, runes, notes, steam) outlive the quick hit sparks. */
+export const PARTICLE_LIFE: Readonly<Record<ParticleStyle, number>> = {
+  spark: 420, ember: 420, frost: 420, leaf: 420, puff: 420,
+  wisp: 520, rock: 520, drop: 460, rune: 700, smoke: 650, pixel: 220, note: 800, steam: 600,
+};
 
 export type Effect =
   | { kind: 'flash'; fighter: number; frames: number }
@@ -53,7 +66,10 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
       const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
       out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size: burstSize(e.damage, e.defended) });
-      out.push({ kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color });
+      // the attacker's element decides what flies off the hit (wisps, rock chunks, drops, runes...); crates spark
+      const el = elementFx(e.element);
+      const style = e.defended ? 'spark' : el.impact;
+      out.push({ kind: 'particles', style, x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color: style === 'spark' && el.impact === 'spark' ? color : el.colors[0] });
       if (e.knockdown) {
         const t = ctx.position(e.target);
         out.push({ kind: 'particles', style: 'puff', x: t.x, y: 0, z: t.z, count: 6, color: DUST_COLOR });
@@ -116,5 +132,13 @@ export function particleVelocity(style: ParticleStyle, ang: number, mag: number)
     case 'ember': return { vx: c * 15, vy: 40 + mag * 60 };
     case 'frost': return { vx: c * (20 + mag * 30), vy: 5 + mag * 15 };
     case 'leaf': return { vx: c * 15, vy: -(10 + mag * 20) };
+    case 'wisp': return { vx: c * (60 + mag * 80), vy: 20 + s * 40 };
+    case 'rock': return { vx: c * (60 + mag * 100), vy: 90 + mag * 130 };
+    case 'drop': return { vx: c * (40 + mag * 80), vy: 70 + mag * 120 };
+    case 'rune': return { vx: c * 12, vy: 25 + mag * 30 };
+    case 'smoke': return { vx: c * (15 + mag * 25), vy: 10 + mag * 15 };
+    case 'pixel': return { vx: c * mag * 140, vy: Math.abs(s) * mag * 100 };
+    case 'note': return { vx: c * 20, vy: 40 + mag * 30 };
+    case 'steam': return { vx: c * 15, vy: 35 + mag * 40 };
   }
 }
