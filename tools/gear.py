@@ -161,9 +161,8 @@ def water_cape(m: Metrics, c: int, light: int):
 
 
 def quiver(m: Metrics):
-    w, h = m.torso_w * 0.45, m.torso_len * 1.05
+    w, h = m.torso_w * 0.36, m.torso_len * 0.95
     cv = Canvas(m, w + 6, h + 6)
-    tube = Image.new('RGBA', (1, 1))
     ox = 3
     for i, fx in enumerate((0.25, 0.5, 0.75)):
         x = ox + w * fx
@@ -172,9 +171,44 @@ def quiver(m: Metrics):
     cv.rrect(ox, 4, ox + w, h + 4, w * 0.4, 0x6b4a2a)
     cv.rrect(ox - 0.5, 7, ox + w + 0.5, 9.5, 1, 0x4f8a3c)
     cv.rrect(ox - 0.5, h - 2, ox + w + 0.5, h + 0.5, 1, 0x4f8a3c)
-    im = cv.done().rotate(-28, resample=Image.BICUBIC, expand=True)
-    del tube
-    return im, [round(im.width / 2, 2), round(im.height / 2, 2)], {'part': 'torso', 'offset': [-m.torso_w * 0.32, m.torso_len * 0.6], 'layer': -0.5}
+    im = cv.done().rotate(24, resample=Image.BICUBIC, expand=True)  # top leans back so the arrow tips clear the shoulder
+    return im, [round(im.width / 2, 2), round(im.height / 2, 2)], {'part': 'torso', 'offset': [-m.torso_w * 0.2, m.torso_len * 0.9], 'layer': -0.5}  # tucked behind: the body covers it, arrow tips peek over the shoulder
+
+
+def sheath(m: Metrics, c: int, metal: int):
+    """Sheathed sword on the hip, slung back and down. Sits under the front leg and arm."""
+    L, wd = m.torso_len * 1.05, 4.2
+    cv = Canvas(m, wd + 6, L + 8)
+    x0 = 3
+    cv.rrect(x0 - 1.2, 0, x0 + wd + 1.2, 2.2, 0.8, metal)                 # crossguard
+    cv.rrect(x0 + wd * 0.25, -0.1, x0 + wd * 0.75, 0.3, 0.2, metal)
+    cv.rrect(x0, 2, x0 + wd, L, wd * 0.45, c)                             # scabbard
+    cv.rrect(x0 - 0.3, 3.2, x0 + wd + 0.3, 5, 0.6, metal)                 # throat band
+    cv.poly([(x0, L - 3), (x0 + wd, L - 3), (x0 + wd / 2, L + 1.5)], metal)  # chape
+    cv.line([(x0 + wd * 0.3, 7), (x0 + wd * 0.3, L - 5)], 0.6, shade(c, 1.5), 160)
+    im = cv.done()
+    tilt = 58  # degrees from vertical, tip trailing behind (-x)
+    rot = im.rotate(-tilt, resample=Image.BICUBIC, expand=True)
+    # pivot = top centre of the scabbard (the throat), tracked through the rotation
+    px, py = (x0 + wd / 2) / m.k, 1 / m.k
+    cx, cy = im.width / 2, im.height / 2
+    a = math.radians(tilt)
+    rx = cx + (px - cx) * math.cos(a) - (py - cy) * math.sin(a)
+    ry = cy + (px - cx) * math.sin(a) + (py - cy) * math.cos(a)
+    rx += (rot.width - im.width) / 2
+    ry += (rot.height - im.height) / 2
+    return rot, [round(rx, 2), round(ry, 2)], {'part': 'torso', 'offset': [m.torso_w * 0.12, 2.5], 'layer': 2.5}
+
+
+def topknot(m: Metrics, hair: int, tie: int):
+    """Hair bun tied at the crown, set behind the head so it peeks over the top."""
+    d = m.head_w * 0.4
+    cv = Canvas(m, d + 2, d * 1.25)
+    cv.ellipse(1, 0, d + 1, d, hair)
+    cv.ellipse(1 + d * 0.22, d * 0.12, 1 + d * 0.55, d * 0.42, shade(hair, 1.6), 200)   # sheen
+    cv.rrect(1 + d * 0.2, d * 0.82, 1 + d * 0.8, d * 1.05, 0.8, tie)
+    cv.rrect(1 + d * 0.3, d * 1.0, 1 + d * 0.7, d * 1.25, 0.8, hair)
+    return cv.done(), cv.img_px(1 + d / 2, d * 1.25), {'part': 'head', 'offset': [-m.head_w * 0.3, m.head_top * 0.5], 'layer': 2.9}  # back of the crown, clear of the front quiff
 
 
 def back_gear(m: Metrics, c: int):
@@ -196,17 +230,18 @@ def back_gear(m: Metrics, c: int):
     return cv.done(), cv.img_px(cx, cx), {'part': 'torso', 'offset': [-m.torso_w * 0.18, m.torso_len * 0.6], 'layer': -0.5, 'spin': 90}
 
 
-def gear_for(fighter: str, m: Metrics):
-    """(image, pivot, attachment) per fighter; colours follow each fighter's theme."""
-    return {
+def gear_for(fighter: str, m: Metrics) -> list:
+    """[(image, pivot, attachment), ...] per fighter; colours follow each fighter's theme."""
+    pieces = {
         'morrow': lambda: wizard_hat(m, 0x5b3fa8, 0x2a1f52, 0xffd27a),
         'pyra': lambda: flame_crest(m),
         'echo': lambda: visor(m),
         'vesh': lambda: ninja_mask(m),
         'kael': lambda: scarf(m, 0xe8f6f3, 0x4fb3a5),  # pale wind scarf, teal stripe (the shirt is teal)
-        'sable': lambda: pauldron(m, 0xa9b2bc, stone=False),
+        'sable': lambda: [sheath(m, 0x2e2a38, 0xa9b2bc), topknot(m, 0x2c2d31, 0xa9b2bc)],
         'brakka': lambda: pauldron(m, 0x8a7a66, stone=True),
         'tide': lambda: water_cape(m, 0x2f7fd0, 0xbfe6ff),
         'wren': lambda: quiver(m),
         'rook': lambda: back_gear(m, 0xb5862e),
     }[fighter]()
+    return pieces if isinstance(pieces, list) else [pieces]

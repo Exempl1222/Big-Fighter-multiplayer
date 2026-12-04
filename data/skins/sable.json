@@ -129,15 +129,28 @@
   {
    "image": "gear",
    "pivot": [
-    18.5,
-    18.87
+    80.27,
+    10.95
    ],
-   "part": "armFrontUpper",
+   "part": "torso",
    "offset": [
-    0,
-    -6
+    4.0,
+    2.5
    ],
-   "layer": 5.5
+   "layer": 2.5
+  },
+  {
+   "image": "gear2",
+   "pivot": [
+    19.22,
+    42.5
+   ],
+   "part": "head",
+   "offset": [
+    -11.47,
+    19.57
+   ],
+   "layer": 2.9
   }
  ]
 }

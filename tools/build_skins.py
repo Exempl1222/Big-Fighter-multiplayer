@@ -315,10 +315,14 @@ def build(fighter: str, body: str, colour: int | None) -> dict:
     pivot_y = head.height - 4
     m = Metrics(k=K, head_w=head.width * K, head_top=pivot_y * K, eye_y=(pivot_y - eye_row) * K,
                 torso_w=torso.width * K, torso_len=torso_len_px * K)
-    g_img, g_pivot, g_att = gear_for(fighter, m)
-    g_img.save(out_dir / 'gear.png', optimize=True)
-    g_att['offset'] = [r(v) for v in g_att['offset']]
-    gear = [{'image': 'gear', 'pivot': g_pivot, **g_att}]
+    gear = []
+    for old in out_dir.glob('gear*.png'):
+        old.unlink()
+    for i, (g_img, g_pivot, g_att) in enumerate(gear_for(fighter, m)):
+        name = 'gear' if i == 0 else f'gear{i + 1}'
+        g_img.save(out_dir / f'{name}.png', optimize=True)
+        g_att['offset'] = [r(v) for v in g_att['offset']]
+        gear.append({'image': name, 'pivot': g_pivot, **g_att})
     return {
         'id': fighter,
         'source': f'kenney-toon-characters-1/{body}',
