@@ -280,8 +280,10 @@ export class MatchView {
       if (w.rules.mode === 'teams' && f.state !== 'ko') {
         this.shadows.lineStyle(3, teamColor(f.team), 0.9).strokeEllipse(sx, gy, 66 * f.def.rigScale, 18);
       }
-      // respawn invulnerability blinks: 4 ticks faint, 4 ticks normal
-      const blink = f.respawnInvuln > 0 && Math.floor(f.respawnInvuln / 4) % 2 === 0 ? 0.35 : 1;
+      // invulnerability blinks, 4 ticks faint, 4 ticks normal: after a respawn, and while down or getting up
+      const wakeUp = f.state === 'lying' || f.state === 'getUp';
+      const blink = (f.respawnInvuln > 0 && Math.floor(f.respawnInvuln / 4) % 2 === 0)
+        || (wakeUp && Math.floor(f.stateTick / 4) % 2 === 1) ? 0.35 : 1;
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;

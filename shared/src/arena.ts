@@ -119,13 +119,14 @@ function respawn(w: World, f: Fighter): void {
 }
 
 /**
- * Per tick, after statuses: count down respawn invulnerability, respawn fighters whose time has come, and end the match
+ * Per tick, after statuses: count down respawn invulnerability (starting any move ends it at once, so a respawned fighter
+ * cannot attack while it cannot be hit), respawn fighters whose time has come, and end the match
  * when a KO this tick leaves at most one team with fighters still in it, or when this step reaches the time limit.
  * A match with a single team never ends by KO (practice). The result is written once.
  */
 export function updateArena(w: World): void {
   for (const f of w.fighters) {
-    if (f.respawnInvuln > 0) f.respawnInvuln--;
+    if (f.respawnInvuln > 0) f.respawnInvuln = f.state === 'move' ? 0 : f.respawnInvuln - 1;
     if (f.state === 'ko' && f.respawnAt >= 0 && w.tick >= f.respawnAt) respawn(w, f);
   }
   if (w.over) return;
