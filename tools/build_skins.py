@@ -15,7 +15,7 @@ import json
 import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / 'assets' / 'vendor' / 'kenney-toon-characters-1'
@@ -36,6 +36,29 @@ FIGHTERS: dict[str, tuple[str, int | None]] = {
     'wren': ('female-adventurer', 0x4f8a3c),   # forest: green
     'rook': ('robot', 0xb5862e),               # clockwork: brass
     'morrow': ('zombie', None),                # arcane: native purple robes
+}
+
+
+HEAD_SCALE = 0.75  # Kenney heads are ~40% of the figure; shrink them so the fighters read less chibi
+
+# Pack colours per body: hair shades (eyebrows and moustache share them) and headband.
+HAIR = {
+    'male-person': [(60, 62, 65), (69, 74, 81)],
+    'female-person': [(60, 62, 65), (69, 74, 81)],
+    'male-adventurer': [(191, 121, 88), (219, 133, 92)],
+    'female-adventurer': [(191, 121, 88), (219, 133, 92)],
+}
+HEADBAND = [(113, 162, 190)]
+PUPIL = 0x3c3e41
+
+# Per-fighter head changes so fighters sharing a Kenney body still look like different people.
+#   hair / headband / skin: new colour (shading kept); shave: remove facial hair; buzz: trim this share off the top of the hair
+LOOKS: dict[str, dict] = {
+    'vesh': {'hair': 0x5b4a8a, 'shave': True, 'buzz': 0.45},  # violet buzz cut, clean-shaven
+    'echo': {'hair': 0xe0479e, 'headband': 0x6ff0e6},          # hot-pink hair, cyan band
+    'sable': {'hair': 0x2c2d31, 'skin': 0xb07a52},             # black hair, darker skin
+    'wren': {'hair': 0x5a3b26, 'headband': 0x6fae4f},          # dark-brown hair, leaf band
+    'pyra': {'headband': 0xffd27a},                            # gold band
 }
 
 
@@ -72,7 +95,7 @@ def straighten(im: Image.Image) -> Image.Image:
 def skin_palette(body: str) -> list[tuple[int, int, int]]:
     hand = load(body, 'hand')
     cols = hand.getcolors(1 << 16) or []
-    return [c[:3] for n, c in cols if c[3] > 200 and n > 4]
+    return [c[:3] for n, c in sorted(cols, reverse=True) if c[3] > 200 and n > 4]  # most common (base tone) first
 
 
 def recolour(im: Image.Image, skin: list[tuple[int, int, int]], src: tuple[float, float, float], dst: tuple[float, float, float]) -> Image.Image:
@@ -137,6 +160,87 @@ def hex_hsv(c: int) -> tuple[float, float, float]:
     return colorsys.rgb_to_hsv(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
 
 
+def near(c: tuple[int, int, int], palette: list[tuple[int, int, int]], tol: int = 26) -> bool:
+    return any(sum((c[i] - p[i]) ** 2 for i in range(3)) < tol ** 2 for p in palette)
+
+
+def lum(c: tuple[int, ...]) -> float:
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def shade_to(im: Image.Image, palette: list[tuple[int, int, int]], target: int, guard: list[tuple[int, int, int]] = [], keep: tuple[int, int, int, int] | None = None, only: tuple[int, int, int, int] | None = None) -> Image.Image:
+    """Recolour pixels near `palette` to `target`, keeping each pixel's brightness relative to the palette's first colour."""
+    out = im.copy()
+    px = out.load()
+    tr, tg, tb = (target >> 16) & 255, (target >> 8) & 255, target & 255
+    base = lum(palette[0]) or 1
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0 or not near((r, g, b), palette) or (guard and near((r, g, b), guard, 12)):
+                continue
+            if keep and keep[0] <= x <= keep[2] and keep[1] <= y <= keep[3]:
+                continue  # pupils share the hair colour
+            if only and not (only[0] <= x <= only[2] and only[1] <= y <= only[3]):
+                continue
+            k = lum((r, g, b)) / base
+            px[x, y] = (min(255, round(tr * k)), min(255, round(tg * k)), min(255, round(tb * k)), a)
+    return out
+
+
+def eye_box(head: Image.Image) -> tuple[int, int, int, int]:
+    """Box around the eyes: the topmost group of white pixels (teeth are the lower group), padded a little."""
+    px = head.load()
+    pts = [(x, y) for y in range(head.height) for x in range(head.width) if px[x, y][3] > 200 and min(px[x, y][:3]) > 245]
+    top = min(p[1] for p in pts)
+    eye = [p for p in pts if p[1] < top + 22]
+    xs, ys = [p[0] for p in eye], [p[1] for p in eye]
+    return (min(xs) - 3, min(ys) - 3, max(xs) + 3, max(ys) + 3)
+
+
+def restyle_head(head: Image.Image, body: str, look: dict, skin: list[tuple[int, int, int]]) -> Image.Image:
+    hair = HAIR.get(body, [])
+    px = head.load()
+    if not look:
+        return head
+    eyes = eye_box(head)
+    if look.get('shave') and hair:
+        # paint over the moustache's whole box (its shadow too) with skin; the mouth sits under it in this art
+        stache = [(x, y) for y in range(eyes[3] + 1, head.height) for x in range(head.width)
+                  if px[x, y][3] and near(px[x, y][:3], hair) and not near(px[x, y][:3], skin, 12)]
+        x0, y0 = min(p[0] for p in stache) - 2, min(p[1] for p in stache) - 2
+        x1, y1 = max(p[0] for p in stache) + 2, max(p[1] for p in stache) + 2
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                r, g, b, a = px[x, y]
+                if a == 255 and not near((r, g, b), skin, 10):
+                    px[x, y] = (*skin[0], a)
+        # the art has no mouth under the moustache: draw a short, stern one
+        cx, cy, hw = (x0 + x1) / 2, (y0 + y1) / 2 + 2, (x1 - x0) * 0.16
+        ImageDraw.Draw(head).rounded_rectangle((cx - hw, cy - 2, cx + hw, cy + 2), radius=2, fill=(110, 58, 38, 255))
+    if look.get('buzz') and hair:
+        hair_rows = [y for y in range(head.height) if any(px[x, y][3] > 128 and near(px[x, y][:3], hair) for x in range(head.width))]
+        top = min(hair_rows)
+        cut = top + int((eyes[1] - 16 - top) * look['buzz'])  # never trims into the eyebrows
+        for y in range(top, cut):
+            for x in range(head.width):
+                if near(px[x, y][:3], hair) and not near(px[x, y][:3], skin, 12):
+                    px[x, y] = (0, 0, 0, 0)
+        box = head.getbbox()
+        head = head.crop(box)
+        eyes = (eyes[0] - box[0], eyes[1] - box[1], eyes[2] - box[0], eyes[3] - box[1])
+    if 'hair' in look and hair:
+        head = shade_to(head, hair, look['hair'], guard=skin, keep=eyes)
+        head = shade_to(head, hair, PUPIL, only=eyes)  # pupils go dark whatever the old hair colour was
+    if 'headband' in look:
+        head = shade_to(head, HEADBAND, look['headband'])
+    return head
+
+
+def recolour_skin(im: Image.Image, skin: list[tuple[int, int, int]], target: int) -> Image.Image:
+    return shade_to(im, skin, target, guard=[])
+
+
 def build(fighter: str, body: str, colour: int | None) -> dict:
     head, torso, arm, hand, leg = (load(body, p) for p in ('head', 'body', 'arm', 'hand', 'leg'))
     skin = skin_palette(body)
@@ -146,6 +250,11 @@ def build(fighter: str, body: str, colour: int | None) -> dict:
         torso, arm, leg = (recolour(im, skin, src, dst) for im in (torso, arm, leg))
         if body in RECOLOUR_HEAD:
             head = recolour(head, skin, src, dst)
+    look = LOOKS.get(fighter, {})
+    head = restyle_head(head, body, look, skin)
+    if 'skin' in look:
+        head, torso, arm, hand, leg = (recolour_skin(im, skin, look['skin']) for im in (head, torso, arm, hand, leg))
+    head = head.resize((round(head.width * HEAD_SCALE), round(head.height * HEAD_SCALE)), Image.LANCZOS)
 
     # --- legs: split the straight Kenney leg at mid height; boot toe points forward (+x) ---
     lx0, lx1 = bbox_rows(leg, 0, 6)

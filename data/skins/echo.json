@@ -19,14 +19,14 @@
   "head": {
    "image": "head",
    "pivot": [
-    53.0,
-    96
+    40.0,
+    71
    ],
    "offset": [
     0.9,
     27.9
    ],
-   "length": 45.0
+   "length": 33.75
   },
   "armBackUpper": {
    "image": "armUpper",
