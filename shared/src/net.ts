@@ -1,3 +1,5 @@
+import type { LobbyRulesState } from './lobby';
+import type { ArenaRules } from './rules';
 import type { Rng } from './rng';
 import type { WorldSnapshot } from './snapshot';
 
@@ -35,6 +37,8 @@ export interface SnapshotMsg { tick: number; snap: WorldSnapshot }
 
 export interface MatchStart {
   seed: number; stageId: string; seats: { seat: number; defId: string; team: number }[]; startTick: 0;
+  /** Omitted = CLASSIC_RULES (one life, no timer). */
+  rules?: ArenaRules;
 }
 
 /** 4 letters from ROOM_CODE_ALPHABET (no I, no O), drawn from the supplied seeded RNG. */
@@ -47,4 +51,4 @@ export function makeRoomCode(rng: Rng): string {
 /** server -> clients on every lobby change. `host` is the seat number of the host, always a human; only the host may add
  *  bots and begin. It starts as the creator and passes to the first remaining human when the host leaves. */
 export interface LobbySeat { seat: number; name: string; defId: string; team: number; ready: boolean; connected: boolean; bot: boolean }
-export interface LobbyMsg { code: string; host: number; seats: LobbySeat[] }
+export interface LobbyMsg extends LobbyRulesState { code: string; host: number; seats: LobbySeat[] }

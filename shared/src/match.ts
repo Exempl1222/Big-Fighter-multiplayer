@@ -16,7 +16,7 @@ export const SILENT_NEUTRAL_TICKS = 30;
 /** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
  *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
 export function createMatchWorld(start: MatchStart, stage: StageDef, registry: CharacterRegistry): World {
-  const world = createWorld(stage, start.seed);
+  const world = createWorld(stage, start.seed, start.rules);
   const seats = [...start.seats].sort((a, b) => a.seat - b.seat);
   seats.forEach((s, i) => {
     if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`);

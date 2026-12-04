@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import {
-  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchStart, type StageDef, type World,
+  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchResult, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
 import { REGISTRY, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
+import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
 import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 import { MatchSession, type NetMsg } from '../net/session';
@@ -12,14 +13,20 @@ import { ServerClock, TapAccumulator } from '../net/clock';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { seatTags } from '../net/lobby';
 import { onKeyDown } from '../ui';
+import { ONLINE_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
+import { PauseOverlay } from '../render/PauseOverlay';
 
 const HUD_DEPTH = 100001;
 const STATS_WINDOW_MS = 1000;
 const TOAST_MS = 1500;
+/** How long the win banner stays up before the results screen. */
+const RESULTS_DELAY_MS = 2500;
 
 declare global {
   interface Window { __bfOnline?: { readonly world: World; readonly confirmedTick: number; readonly rtt: number; readonly rollbacks: number; readonly seat: number;
-    readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } } }
+    readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } };
+    /** debug: the confirmed world's result, kept after the scene ends (netload compares it with the server's) */
+    __bfConfirmedResult?: MatchResult | null }
 }
 
 /** Same-character fighters get their accent colour as tint so they can be told apart (the local mirror-match rule). */
@@ -63,6 +70,11 @@ export class OnlineVersusScene extends Phaser.Scene {
   /** tickLocal calls that did not advance because the present was maxRollback ahead of confirmed (netload reads it). */
   private stalls = 0;
   private tags: string[] = [];
+  /** performance.now() when the confirmed world ended (0 = still running); the results scene follows RESULTS_DELAY_MS later. */
+  private endedAt = 0;
+  /** Esc menu. The match does not stop (it is everyone's); while it is open this player's fighter gets no input. */
+  private menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
+  private menuView: PauseOverlay | null = null;
   private off: (() => void)[] = [];
 
   constructor() {
@@ -88,18 +100,26 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.clock = new ServerClock();
     this.clock.anchor(performance.now());
     this.taps = new TapAccumulator();
-    this.lost = false; this.resyncStart = null; this.toastUntil = 0;
+    this.lost = false; this.resyncStart = null; this.toastUntil = 0; this.endedAt = 0;
     this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0; this.stalls = 0;
 
-    const many = start.seats.length > 2;
-    this.status = this.hudText(480, many ? 84 : 10, '', 13, 0.5, 0);
+    this.status = this.hudText(480, 534, '', 13, 0.5, 1);
     this.toast = this.hudText(480, 150, '', 40, 0.5, 0.5);
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
     AUDIO.attach(this);
     matchIntro();
-    onKeyDown(this, (e) => { if (e.code === 'Escape' && (this.session.isEnded || this.lost)) this.leave(); });
+    this.menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
+    this.menuView = new PauseOverlay(this, this.menu, 'MENU', 'The match keeps running for everyone else', (i) => { const a = this.menu.choose(i); if (a) this.onMenu(a); });
+    onKeyDown(this, (e) => {
+      if (e.repeat) return;
+      if (this.session.isEnded || this.lost) { if (e.code === 'Escape') this.leave(); return; }
+      if (e.code === 'Escape') { this.menu.toggle(); this.devices.reset(); this.menuView?.draw(); return; }
+      const a = this.menu.key(e.code);
+      if (a) this.onMenu(a);
+      else this.menuView?.draw();
+    });
 
     // anything that arrived between the lobby's `start` and this scene existing
     this.handle(net.drainBacklog() as NetMsg[]);
@@ -110,6 +130,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     // the server resends start, then snapshot, after a reconnect: rebuild the client from them
     this.off.push(net.on('start', (m) => { this.resyncStart = m; this.session.beginResync(); }));
     this.off.push(net.onConnection(() => this.onConnection()));
+    // someone already chose Rematch from their results screen: follow the room back to the lobby
+    this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') {
       const scene = this;
@@ -141,8 +163,30 @@ export class OnlineVersusScene extends Phaser.Scene {
     if (this.dropTimer) clearTimeout(this.dropTimer);
     this.dropTimer = null;
     this.devices.destroy();
+    this.menuView?.destroy();
+    this.menuView = null;
     this.view.destroy();
     delete window.__bfOnline;
+  }
+
+  /** Gamepad menu events mirror the keyboard. After the match ends or the connection drops, Start is ignored. */
+  private onPadMenu(events: MenuEvent[]): boolean {
+    if (this.session.isEnded || this.lost) return false;
+    for (const ev of events) {
+      if (ev === 'start' || (ev === 'back' && this.menu.open)) { this.menu.toggle(); this.devices.reset(); this.menuView?.draw(); continue; }
+      if (!this.menu.open) continue;
+      if (ev === 'up') this.menu.move(-1);
+      else if (ev === 'down') this.menu.move(1);
+      else if (ev === 'confirm') { const a = this.menu.choose(); if (a) { this.onMenu(a); if (a === 'leave') return true; continue; } }
+      this.menuView?.draw();
+    }
+    return false;
+  }
+
+  private onMenu(a: PauseAction): void {
+    this.devices.reset();
+    this.menuView?.draw();
+    if (a === 'leave') this.leave();
   }
 
   private leave(): void {
@@ -165,8 +209,11 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.toastUntil = now + TOAST_MS;
     }
     if (out.outcome) {
+      if (this.menu.open) { this.menu.toggle(); this.menuView?.draw(); }
       this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
       announceOutcome(out.outcome.kind);
+      this.endedAt = now;
+      if (window.__bfOnline) window.__bfConfirmedResult = this.rb.confirmedWorld.result;
     }
   }
 
@@ -196,7 +243,9 @@ export class OnlineVersusScene extends Phaser.Scene {
   // ---- frame --------------------------------------------------------------------------------------------------
 
   update(_t: number, dt: number): void {
+    if (this.onPadMenu(this.devices.pollMenu())) return; // left the match
     const now = performance.now();
+    if (this.endedAt && this.net.results && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('results', { net: this.net }); return; }
     if (!this.lost && !this.session.isEnded && this.net.connected && !this.session.isResyncing) {
       this.stepper.advance(dt, () => this.fixedStep(now));
     }
@@ -210,7 +259,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     const n = this.rb.stepsFor(this.clock.estimate(now, this.net.rtt), this.net.rtt);
     for (let k = 0; k < n; k++) {
       const before = this.rb.world.tick;
-      const msg = this.rb.tickLocal(this.taps.frame(this.devices.read(0)));
+      const msg = this.rb.tickLocal(this.taps.frame(this.menu.open ? 0 : this.devices.read(0)));
       const advanced = this.rb.world.tick > before;
       this.taps.commit(advanced);
       if (!advanced) this.stalls++;

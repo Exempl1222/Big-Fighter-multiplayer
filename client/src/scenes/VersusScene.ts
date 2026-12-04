@@ -8,7 +8,11 @@ import stageJson from '../../../data/stages/training-yard.json';
 import { RIG } from '../roster';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
+import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
+import { PauseOverlay } from '../render/PauseOverlay';
+import { LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
+import { onKeyDown } from '../ui';
 import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 
 declare global {
@@ -28,6 +32,10 @@ export class VersusScene extends Phaser.Scene {
   private devices!: Devices;
   private stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   private view: MatchView | null = null;
+  private pause = new PauseMenu(LOCAL_PAUSE_ITEMS);
+  /** set once a scene change is queued, so update() stops stepping this match */
+  private leaving = false;
+  private pauseView: PauseOverlay | null = null;
 
   private picks: [number, number] = [0, 1];
 
@@ -48,8 +56,10 @@ export class VersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
     AUDIO.attach(this);
 
-    this.input.keyboard?.on('keydown-ENTER', () => { if (this.world.over) this.restart(); });
-    this.input.keyboard?.on('keydown-ESC', () => { if (this.world.over) this.scene.start('select', { fromMatch: true }); });
+    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS);
+    this.leaving = false;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.pauseView?.destroy(); this.pauseView = null; });
+    onKeyDown(this, (e) => this.onKey(e));
     this.startMatch();
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
@@ -73,6 +83,9 @@ export class VersusScene extends Phaser.Scene {
     addFighter(this.world, this.chars[1], 1, 1);
     this.view = new MatchView(this, this.rig, this.stage, this.world);
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
+    // created after the view so it draws over the HUD
+    this.pauseView?.destroy();
+    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); });
     matchIntro();
   }
 
@@ -80,8 +93,51 @@ export class VersusScene extends Phaser.Scene {
     this.startMatch();
   }
 
+  /** Esc pauses a running match (the sim freezes) or, after the KO, goes back to character select. */
+  private onKey(e: KeyboardEvent): void {
+    if (e.repeat) return;
+    if (this.world.over && !this.pause.open) {
+      if (e.code === 'Enter') this.restart();
+      else if (e.code === 'Escape') this.scene.start('select', { fromMatch: true });
+      return;
+    }
+    if (e.code === 'Escape') { this.pause.toggle(); this.onPauseChange(); return; }
+    const action = this.pause.key(e.code);
+    if (action) this.doPause(action);
+    else this.pauseView?.draw();
+  }
+
+  /** Gamepad menu events mirror the keyboard: Start is Esc (or Enter after the KO), then up/down/A/B drive the menu. */
+  private onPadMenu(events: MenuEvent[]): void {
+    for (const ev of events) {
+      if (this.world.over && !this.pause.open) { if (ev === 'start') this.restart(); continue; }
+      if (ev === 'start' || (ev === 'back' && this.pause.open)) { this.pause.toggle(); this.onPauseChange(); continue; }
+      if (!this.pause.open) continue;
+      if (ev === 'up') this.pause.move(-1);
+      else if (ev === 'down') this.pause.move(1);
+      else if (ev === 'confirm') { const a = this.pause.choose(); if (a) { this.doPause(a); if (this.leaving) return; continue; } }
+      this.pauseView?.draw();
+    }
+  }
+
+  private onPauseChange(): void {
+    this.devices.reset(); // keys pressed in the menu must not reach the fighters
+    this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS); // no catch-up burst for the paused time
+    this.pauseView?.draw();
+  }
+
+  private doPause(action: PauseAction): void {
+    this.onPauseChange();
+    if (action === 'restart') this.restart();
+    else if (action === 'select') { this.leaving = true; this.scene.start('select', { fromMatch: true }); }
+    else if (action === 'title') { this.leaving = true; this.scene.start('title'); }
+  }
+
   update(_t: number, dt: number): void {
+    this.onPadMenu(this.devices.pollMenu()); // may restart (new view) or leave the scene
+    if (this.leaving) return;
     const view = this.view!;
+    if (this.pause.open) { view.render(this.world); return; } // frozen: no steps, no particle ageing
     this.stepper.advance(dt, () => {
       step(this.world, { 0: this.devices.read(0), 1: this.devices.read(1) });
       for (const e of this.world.events) {

@@ -2,6 +2,7 @@
 // Starts everything it needs (server, bots, vite preview, Chromium) and kills all of it on exit, even on failure.
 //   npm run netload                 full run (main pass + 50/100 ms extra passes), needs `npm run build` done or does it
 //   NETLOAD_SECONDS=60 NETLOAD_EXTRA_SECONDS=20 NETLOAD_LAG=150 NETLOAD_JSON=path.json
+//   NETLOAD_FULL=1                  Phase 4 exit test instead: a whole 4-team, 3-stock, 3-minute match to results, then a rematch
 // Playwright is the preinstalled one (not a repo dependency); never install browsers.
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
@@ -28,6 +29,10 @@ const LOSS = env('NETLOAD_LOSS', 0.02);
 const DROP_AT = env('NETLOAD_DROP_AT', 20);
 const EXTRA_LAGS = process.env.NETLOAD_EXTRA_LAGS ? process.env.NETLOAD_EXTRA_LAGS.split(',').map(Number) : [50, 100];
 const IMG_DIR = path.join(root, 'docs/playtests/img');
+const FULL = !!process.env.NETLOAD_FULL;
+/** Full-match mode: hard cap on match length (the rules' time limit is 180 s). */
+const FULL_CAP_S = env('NETLOAD_FULL_CAP', 260);
+const FULL_RULES = { stocks: 3, timeLimitTicks: 5400 };
 
 const MIN_COMPARED = 100;
 // thresholds (Phase 2 plan, Task 8)
@@ -122,7 +127,7 @@ const f = (n, d = 1) => (typeof n === 'number' && Number.isFinite(n) ? n.toFixed
 // ---- server -------------------------------------------------------------------------------------------------------
 async function startServer() {
   const port = await freePort();
-  const child = launch(process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port) } });
+  const child = launch(process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port), BF_STATS_STDIN: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
   let tick = null;
   lines(child, (l) => { if (l.startsWith('TICKSTATS ')) tick = JSON.parse(l.slice(10)); }, `server:${port}`);
   await waitPort(port, 30000);
@@ -130,7 +135,7 @@ async function startServer() {
     port, child,
     async tickStats() {
       tick = null;
-      child.kill('SIGUSR2');
+      child.stdin.write('stats\n');
       for (let i = 0; i < 50 && !tick; i++) await sleep(100);
       return tick;
     },
@@ -436,12 +441,111 @@ function printClients(title, clients) {
   }
 }
 
+// ---- Phase 4 full match ---------------------------------------------------------------------------------------------
+/** 7 bots + 1 browser at LAG, four-teams preset, 3 stocks, 3 min: play to the results screen, compare every client's
+ *  confirmed result with the server's, then the browser chooses Rematch and the room must come back as an 8-seat lobby. */
+async function fullMatch() {
+  const log = (m) => console.log(`[full] ${m}`);
+  const checks = [];
+  const add = (name, ok, detail) => checks.push({ name, ok, detail });
+  const server = await startServer();
+  const proxies = [];
+  const bots = [];
+  let preview = null;
+  try {
+    const mk = async (i, extra) => {
+      const px = await countingProxy(server.port);
+      proxies.push(px);
+      return spawnBot(px.port, ['--name', `Bot${i}`, '--seed', String(101 + i * 17), '--seconds', String(FULL_CAP_S), '--untilResults', '--aggression', '0.7', ...lagArgs(LAG), ...extra]);
+    };
+    const host = await mk(0, ['--host', '--expect', '8', '--preset', 'four-teams', '--rules', JSON.stringify(FULL_RULES)]);
+    bots.push(host);
+    const code = await Promise.race([host.codeP, sleep(30000).then(() => { throw new Error('host bot produced no room code'); })]);
+    log(`room ${code}`);
+    for (let i = 1; i < 7; i++) { bots.push(await mk(i, ['--join', code])); await sleep(250); }
+    preview = await startPreview();
+    const bpx = await countingProxy(server.port);
+    proxies.push(bpx);
+    const shots = [];
+    const { page, errors } = await runBrowser(preview.port, bpx.port, code, LAG, {
+      lobby: async (pg) => { await sleep(500); shots.push(await shot(pg, 'p4-netload-lobby.png')); },
+    });
+    await Promise.race([host.startedP, sleep(45000).then(() => { throw new Error('match did not start'); })]);
+    const t0 = Date.now();
+    log('match started');
+    await page.waitForFunction(() => window.__bfOnline, null, { timeout: 20000 });
+    const wire0 = proxies.map((p) => p.down);
+    let stop = false;
+    const driving = drive(page, () => stop);
+    let midShot = false;
+    while (Date.now() - t0 < FULL_CAP_S * 1000) {
+      if (await page.evaluate(() => !!window.__bfResults)) break;
+      if (!midShot && Date.now() - t0 > 30000) { midShot = true; shots.push(await shot(page, 'p4-netload-match.png')); }
+      await sleep(1000);
+    }
+    stop = true;
+    await driving;
+    const matchSecs = (Date.now() - t0) / 1000;
+    // wire bytes (after permessage-deflate) per client during the match, from each client's counting proxy (bots 0-6, browser 7)
+    const wireDown = proxies.map((p, i) => (p.down - (wire0[i] ?? 0)) / matchSecs);
+    const br = await page.evaluate(() => ({ confirmed: window.__bfConfirmedResult ?? null, server: window.__bfResults ?? null }));
+    if (br.server) shots.push(await shot(page, 'p4-netload-results.png'));
+    log(`browser at results after ${f(matchSecs)} s: ${br.server ? `${br.server.reason}, winner team ${br.server.winnerTeam}, end tick ${br.server.endTick}` : 'NO RESULTS'}`);
+
+    let rematched = false;
+    if (br.server) {
+      await page.evaluate(() => { delete window.__bfLobby; });
+      await page.keyboard.press('Enter');
+      rematched = await page.waitForFunction(() => !!window.__bfLobby, null, { timeout: 15000 }).then(() => true, () => false);
+      if (rematched) { await sleep(800); shots.push(await shot(page, 'p4-netload-rematch.png')); }
+    }
+    await Promise.race([Promise.all(bots.map((b) => b.doneP)), sleep(60000)]);
+    const reps = bots.map((b) => ({ name: b.name, error: b.error, r: b.report }));
+    const J = (x) => JSON.stringify(x);
+    const server0 = br.server ?? reps.find((x) => x.r?.serverResult)?.r.serverResult ?? null;
+
+    add('all 7 bots reported', reps.every((x) => x.r && !x.error), reps.filter((x) => !x.r || x.error).map((x) => `${x.name}: ${x.error}`).join('; ') || '7/7');
+    add('the match ended with a server result within the cap', !!server0, server0 ? `${server0.reason} at tick ${server0.endTick} (${f(server0.endTick / 30)} s), winner team ${server0.winnerTeam}` : `none in ${FULL_CAP_S} s`);
+    const serverSame = reps.every((x) => x.r && J(x.r.serverResult) === J(server0));
+    add('every client got the same server result', !!server0 && serverSame, `${reps.filter((x) => x.r && J(x.r.serverResult) === J(server0)).length}/7 bots + browser ${J(br.server) === J(server0)}`);
+    const confSame = reps.filter((x) => x.r && J(x.r.result) === J(x.r.serverResult)).length;
+    add("every client's confirmed world reached the same result as the server", !!server0 && confSame === 7 && J(br.confirmed) === J(server0),
+      `${confSame}/7 bots; browser ${J(br.confirmed) === J(server0)}`);
+    const unrepaired = reps.filter((x) => x.r && (x.r.needsSnapshot || (x.r.mismatchMaxMs ?? 0) > 3000));
+    add('no unrepaired desync', unrepaired.length === 0, `${unrepaired.length} clients; mismatch episodes ${reps.reduce((a, x) => a + (x.r?.mismatchEpisodes ?? 0), 0)}`);
+    add('browser console errors = 0', errors.length === 0, errors.length ? errors.join(' | ').slice(0, 300) : '0');
+    const seen8 = reps.filter((x) => x.r?.rematchSeats === 8).length;
+    add('rematch: the browser is back in the lobby and bots saw an 8-seat lobby', rematched && seen8 > 0, `browser ${rematched}; bots seeing 8 seats: ${seen8}/7`);
+    const worst = Math.max(...wireDown) / 1024;
+    add(`down <= ${T.downKBps} KB/s per client on the wire`, worst <= T.downKBps, `worst ${f(worst, 2)} KB/s, mean ${f(mean(wireDown) / 1024, 2)} KB/s (browser ${f(wireDown[7] / 1024, 2)})`);
+    printClients('FULL MATCH', reps.filter((x) => x.r).map((x, i) => ({ ...x.r, appDownPerSec: x.r.downPerSec, downPerSec: wireDown[i] })));
+    console.log(`screenshots: ${shots.map((s) => s.name).join(', ')}`);
+    return checks;
+  } finally {
+    await closeBrowser();
+    for (const b of bots) killTree(b.child);
+    for (const px of proxies) px.close();
+    killTree(server.child);
+    if (preview) killTree(preview);
+  }
+}
+
 // ---- main ---------------------------------------------------------------------------------------------------------
 async function main() {
   if (!process.env.NETLOAD_NO_BUILD) {
     console.log('building client...');
     const r = spawnSync('npm', ['run', 'build', '-w', '@bf/client'], { cwd: root, stdio: 'ignore' });
     if (r.status !== 0) throw new Error('client build failed (run npm run build to see why)');
+  }
+  if (FULL) {
+    console.log(`netload full match: 7 bots + 1 browser, lag ${LAG} ms jitter ${JITTER} loss ${LOSS}, four teams, ${FULL_RULES.stocks} stocks, ${FULL_RULES.timeLimitTicks / 30} s`);
+    const checks = await fullMatch();
+    console.log('\nCHECKS');
+    for (const c of checks) console.log(`  ${c.ok ? 'PASS' : 'FAIL'}  ${c.name}: ${c.detail}`);
+    const ok = checks.every((c) => c.ok);
+    console.log(`\nnetload: ${ok ? 'PASS' : 'FAIL'}`);
+    if (!ok) printTails();
+    return ok;
   }
   const out = { main: null, extra: [] };
   console.log(`netload: 7 bots + 1 browser, lag ${LAG} ms (one way) jitter ${JITTER} loss ${LOSS}, ${SECONDS} s, bot 3 drops at ${DROP_AT} s`);
@@ -478,7 +582,7 @@ async function main() {
 }
 
 let ok = false;
-const guard = setTimeout(() => { console.log('netload: FAIL overall timeout'); cleanup().finally(() => process.exit(1)); }, (SECONDS + EXTRA_SECONDS * EXTRA_LAGS.length + 240) * 1000);
+const guard = setTimeout(() => { console.log('netload: FAIL overall timeout'); cleanup().finally(() => process.exit(1)); }, ((FULL ? FULL_CAP_S + 120 : SECONDS + EXTRA_SECONDS * EXTRA_LAGS.length) + 240) * 1000);
 try {
   ok = await main();
 } catch (e) {

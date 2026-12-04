@@ -1,4 +1,7 @@
-import { ROOM_CODE_ALPHABET, type LobbySeat } from '@bf/shared';
+import {
+  BOT_DIFFICULTIES, TICK_HZ, beginBlocker, type ArenaRules, type BotDifficulty, type LobbyMsg, type LobbySeat, type TeamPreset,
+} from '@bf/shared';
+import { ROOM_CODE_ALPHABET } from '@bf/shared';
 
 export const CODE_LENGTH = 4;
 
@@ -11,9 +14,43 @@ export function isHost(mySeat: number | null, hostSeat: number): boolean {
   return mySeat !== null && mySeat === hostSeat;
 }
 
-/** Mirrors the server's `begin` rule exactly: host only, at least 2 seats, every seat ready (bots always count as ready). */
-export function canBegin(seats: readonly LobbySeat[], mySeat: number | null, hostSeat: number): boolean {
-  return isHost(mySeat, hostSeat) && seats.length >= 2 && seats.every((s) => s.bot || s.ready);
+/** Mirrors the server's `begin` rule exactly (shared beginBlocker): host only, at least 2 seats, every seat ready (bots always
+ *  count as ready), and in team mode at least 2 teams. */
+export function canBegin(lobby: Pick<LobbyMsg, 'seats' | 'host' | 'rules'>, mySeat: number | null): boolean {
+  return isHost(mySeat, lobby.host) && beginBlocker(lobby.seats, lobby.rules.mode) === null;
+}
+
+/** The preset the Mode button switches to next: FFA -> 2 teams -> 4 teams -> FFA. */
+export function nextPreset(lobby: Pick<LobbyMsg, 'seats' | 'rules'>): TeamPreset {
+  if (lobby.rules.mode === 'ffa') return 'two-teams';
+  return new Set(lobby.seats.map((s) => s.team)).size <= 2 ? 'four-teams' : 'ffa';
+}
+
+export const STOCK_CHOICES = [1, 2, 3, 4, 5] as const;
+/** 0 = no limit. */
+export const TIME_CHOICES = [0, 120 * TICK_HZ, 180 * TICK_HZ, 300 * TICK_HZ] as const;
+
+const cycle = <T>(list: readonly T[], cur: T): T => list[(list.indexOf(cur) + 1) % list.length]!;
+export const nextStocks = (n: number): number => cycle<number>(STOCK_CHOICES, n);
+export const nextTime = (t: number): number => cycle<number>(TIME_CHOICES, t);
+export const nextDifficulty = (d: BotDifficulty): BotDifficulty => cycle(BOT_DIFFICULTIES, d);
+
+/** m:ss from ticks, rounding partial seconds up (a timer never shows 0:00 while time is left). */
+export function formatClock(ticks: number): string {
+  const secs = Math.max(0, Math.ceil(ticks / TICK_HZ));
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+
+export function modeLabel(lobby: Pick<LobbyMsg, 'seats' | 'rules'>): string {
+  return lobby.rules.mode === 'ffa' ? 'Free-for-all' : `${new Set(lobby.seats.map((s) => s.team)).size} teams`;
+}
+
+/** One-line rules summary for guests (the host sees the buttons). */
+export function rulesSummary(lobby: Pick<LobbyMsg, 'seats' | 'rules' | 'botDifficulty'>): string {
+  const r: ArenaRules = lobby.rules;
+  const stocks = r.stocks === 1 ? '1 life' : `${r.stocks} stocks`;
+  const time = r.timeLimitTicks === 0 ? 'no time limit' : formatClock(r.timeLimitTicks);
+  return `${modeLabel(lobby)} | ${stocks} | ${time} | bots ${lobby.botDifficulty}`;
 }
 
 /** One typed character -> an uppercase room-code letter, or null if it is not one. */

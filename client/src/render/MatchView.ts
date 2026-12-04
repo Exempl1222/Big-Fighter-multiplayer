@@ -11,6 +11,7 @@ import { StatusView } from './StatusView';
 import { statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
 import { soundsFor, WorldSounds } from '../audio/sounds';
+import { teamColor } from '../teams';
 
 export const SCREEN_W = 960;
 export const SCREEN_H = 540;
@@ -116,7 +117,7 @@ export class MatchView {
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
     this.fxGfx = scene.add.graphics().setDepth(100000);
     this.fxSprites = scene.textures.exists(fxKey('spark'));
-    this.hud = new Hud(scene, fighters);
+    this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
     this.hudCam.ignore([this.backdrop, this.shadows, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx]);
   }
@@ -267,10 +268,15 @@ export class MatchView {
       const look = statusVisual(f.statuses, w.tick);
       this.shadows.fillStyle(0x000000, 0.35 * look.alpha).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
       this.shadows.fillStyle(0x000000, 0.35);
+      if (w.rules.mode === 'teams' && f.state !== 'ko') {
+        this.shadows.lineStyle(3, teamColor(f.team), 0.9).strokeEllipse(sx, gy, 66 * f.def.rigScale, 18);
+      }
+      // respawn invulnerability blinks: 4 ticks faint, 4 ticks normal
+      const blink = f.respawnInvuln > 0 && Math.floor(f.respawnInvuln / 4) % 2 === 0 ? 0.35 : 1;
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      view.setLook(flashing ? 0xffffff : look.tint, look.alpha); // flash overrides the status tint for its frames only
+      view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink); // flash overrides the status tint for its frames only
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
@@ -288,6 +294,6 @@ export class MatchView {
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
     this.drawParticles();
     AUDIO.playAll(this.worldSounds.update(w));
-    this.hud.update(w.fighters, confirmed?.fighters);
+    this.hud.update(w, confirmed?.fighters);
   }
 }
