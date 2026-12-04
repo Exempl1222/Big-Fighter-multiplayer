@@ -29,10 +29,12 @@ data/rigs/humanoid.json      shared cutout rig: parts + named poses
 data/characters/kael.json    Kael frame data
 data/characters/brakka.json  Brakka frame data
 data/stages/training-yard.json
+data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
 assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack)
 assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
+assets/stages/<stage>/       built backdrop layers (tools/build_stages.py)
 assets/sfx/, assets/music/   built mp3s (tools/build_sfx.py)
 shared/src/constants.ts      tick rate, physics constants
 shared/src/schema.ts         data types + validateRig / validateCharacter / validateStage
@@ -51,6 +53,7 @@ client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/VersusScene.ts            local 2-player match
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
+client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer
@@ -62,6 +65,7 @@ spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by g
 tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
+tools/build_stages.py        offline: draws stage backdrop layers + data/backdrops (needs Pillow)
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 ```

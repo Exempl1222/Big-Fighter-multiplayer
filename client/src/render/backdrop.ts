@@ -1,0 +1,82 @@
+// Stage backdrops: parallax image layers drawn behind the fight. Client-only art data (data/backdrops/<stage>.json,
+// built by tools/build_stages.py); the sim's StageDef is untouched, so dataVersion and the netcode hash do not change.
+import type Phaser from 'phaser';
+
+export interface BackdropLayer {
+  image: string;
+  /** parallax factor: 1 moves with the fighters, 0 is fixed to the screen */ scroll: number;
+  /** world y of the layer's bottom edge */ y: number;
+  /** world x of the left edge (default: centred on the stage); for scroll 0, the screen x of the centre */ x?: number;
+  /** tile horizontally across the whole view */ repeat?: boolean;
+  /** stretch to width x height (a gradient strip) */ stretch?: boolean; width?: number; height?: number;
+}
+export interface BackdropDef { id: string; /** colour under and around the layers */ fill: number; layers: BackdropLayer[] }
+
+/** Structural check of a backdrop file; returns error strings (empty = valid). */
+export function backdropErrors(json: unknown): string[] {
+  const errors: string[] = [];
+  const j = json as Partial<BackdropDef> | null;
+  if (!j || typeof j !== 'object') return ['backdrop: expected object'];
+  if (typeof j.id !== 'string') errors.push('id: expected string');
+  if (typeof j.fill !== 'number') errors.push('fill: expected number');
+  if (!Array.isArray(j.layers) || j.layers.length === 0) return [...errors, 'layers: expected non-empty array'];
+  j.layers.forEach((l, i) => {
+    const p = `layers[${i}]`;
+    if (typeof l.image !== 'string') errors.push(`${p}.image: expected string`);
+    if (typeof l.scroll !== 'number' || l.scroll < 0 || l.scroll > 2) errors.push(`${p}.scroll: expected 0..2`);
+    if (typeof l.y !== 'number') errors.push(`${p}.y: expected number`);
+    if (l.stretch && (typeof l.width !== 'number' || typeof l.height !== 'number')) errors.push(`${p}: stretch needs width and height`);
+  });
+  return errors;
+}
+
+const backdropJson = import.meta.glob<BackdropDef>('../../../data/backdrops/*.json', { eager: true, import: 'default' });
+const imageUrls = import.meta.glob<string>('../../../assets/stages/*/*.png', { eager: true, query: '?url', import: 'default' });
+
+export const BACKDROPS: ReadonlyMap<string, BackdropDef> = new Map(
+  Object.values(backdropJson).map((j) => {
+    const errs = backdropErrors(j);
+    if (errs.length) throw new Error(`invalid backdrop ${(j as { id?: string }).id}: ${errs.join('; ')}`);
+    return [j.id, j];
+  }),
+);
+
+const texKey = (stageId: string, image: string) => `stage:${stageId}:${image}`;
+
+/** Queue every backdrop image (call from preload). */
+export function preloadBackdrops(scene: Phaser.Scene): void {
+  for (const b of BACKDROPS.values()) {
+    for (const l of b.layers) {
+      const url = imageUrls[`../../../assets/stages/${b.id}/${l.image}.png`];
+      if (!url) throw new Error(`backdrop ${b.id}: missing image ${l.image}.png (run tools/build_stages.py)`);
+      if (!scene.textures.exists(texKey(b.id, l.image))) scene.load.image(texKey(b.id, l.image), url);
+    }
+  }
+}
+
+/** How far past the stage a tiled layer reaches, so a zoomed-out camera never sees its end. */
+const TILE_REACH = 4000;
+
+/** Create the layers for `stageId` (depths below every fight object). Returns [] when it has no backdrop or its art is not loaded. */
+export function createBackdrop(scene: Phaser.Scene, stageId: string, stageWidth: number): Phaser.GameObjects.GameObject[] {
+  const b = BACKDROPS.get(stageId);
+  if (!b || !b.layers.every((l) => scene.textures.exists(texKey(b.id, l.image)))) return [];
+  return b.layers.map((l, i) => {
+    const key = texKey(b.id, l.image);
+    const depth = -100 + i;
+    if (l.stretch) {
+      return scene.add.image(l.x ?? stageWidth / 2, l.y, key).setOrigin(0.5, 1).setDisplaySize(l.width!, l.height!)
+        .setScrollFactor(l.scroll, 1).setDepth(depth);
+    }
+    if (l.repeat) {
+      const src = scene.textures.get(key).getSourceImage();
+      return scene.add.tileSprite(stageWidth / 2, l.y, stageWidth + 2 * TILE_REACH, src.height, key).setOrigin(0.5, 1)
+        .setScrollFactor(l.scroll, 1).setDepth(depth);
+    }
+    const img = scene.add.image(l.x ?? stageWidth / 2, l.y, key).setOrigin(l.x === undefined ? 0.5 : 0, 1);
+    return img.setScrollFactor(l.scroll, 1).setDepth(depth);
+  });
+}
+
+/** Fill colour for the void around a stage (backdrop fill, else the stage's own ground colour). */
+export const backdropFill = (stageId: string, fallback: number): number => BACKDROPS.get(stageId)?.fill ?? fallback;

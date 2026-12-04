@@ -10,12 +10,14 @@ import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
 import { statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
+import { backdropFill, createBackdrop } from './backdrop';
 import { soundsFor, WorldSounds } from '../audio/sounds';
 import { teamColor } from '../teams';
 
 export const SCREEN_W = 960;
 export const SCREEN_H = 540;
 const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
+const FLOOR_MARGIN = 60; // world px of ground kept visible below the floor's front edge
 const PARTICLE_LIFE_MS = 420;
 const BURST_LIFE_MS = 220;
 
@@ -83,6 +85,8 @@ export class MatchView {
   private readonly fxGfx: Phaser.GameObjects.Graphics;
   private tagTexts: Phaser.GameObjects.Text[] = [];
   private readonly backdrop: Phaser.GameObjects.Graphics;
+  /** Parallax art layers (empty when the stage has none). */
+  private readonly layers: Phaser.GameObjects.GameObject[];
   private flash: number[] = [];
   private particles: Particle[] = [];
   private bursts: Burst[] = [];
@@ -98,11 +102,12 @@ export class MatchView {
     const fighters = world.fighters;
     // World is drawn in world coordinates; the main camera pans/zooms over it. A second, fixed camera shows only the HUD.
     this.hudCam = scene.cameras.add(0, 0, SCREEN_W, SCREEN_H);
-    const g = scene.add.graphics().setDepth(-2);
+    const g = scene.add.graphics().setDepth(-200);
     const pad = 3000; // far beyond the stage so zoomed-out views never show the void
     g.fillStyle(stage.colors.sky, 1).fillRect(-pad, -pad, stage.width + 2 * pad, pad + stage.horizonY);
-    g.fillStyle(stage.colors.ground, 1).fillRect(-pad, stage.horizonY, stage.width + 2 * pad, pad);
+    g.fillStyle(backdropFill(stage.id, stage.colors.ground), 1).fillRect(-pad, stage.horizonY, stage.width + 2 * pad, pad);
     this.backdrop = g;
+    this.layers = createBackdrop(scene, stage.id, stage.width);
     this.shadows = scene.add.graphics().setDepth(-1);
     this.views = fighters.map((f) => {
       const tint = tints?.[f.id] ?? f.def.theme.tint;
@@ -119,7 +124,7 @@ export class MatchView {
     this.fxSprites = scene.textures.exists(fxKey('spark'));
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([this.backdrop, this.shadows, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx]);
+    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx]);
   }
 
   destroy(): void {
@@ -133,6 +138,7 @@ export class MatchView {
     for (const o of this.fxPool) o.destroy();
     this.fxGfx.destroy();
     this.backdrop.destroy();
+    for (const l of this.layers) l.destroy();
     this.shadows.destroy();
     this.scene.cameras.remove(this.hudCam);
   }
@@ -237,7 +243,9 @@ export class MatchView {
     const cx = this.stage.width <= 2 * half ? this.stage.width / 2 : Math.min(Math.max(mid, half), this.stage.width - half);
     const cam = this.scene.cameras.main;
     cam.setZoom(zoom);
-    cam.centerOn(cx, SCREEN_H / 2);
+    // zoomed out, keep the floor's front edge near the bottom of the screen: the extra room goes to sky and scenery
+    const floorBottom = this.stage.horizonY + this.stage.depth + FLOOR_MARGIN;
+    cam.centerOn(cx, Math.min(SCREEN_H / 2, floorBottom - SCREEN_H / 2 / zoom));
   }
 
   /** Small label above a fighter (online "YOU" / seat number). Created on first use; hidden when the tag is empty. */

@@ -14,6 +14,7 @@
 | `vendor/sound/kenney-interface-sounds/` (3 UI) | Kenney, Interface Sounds, https://opengameart.org/content/interface-sounds | CC0 1.0 (see `License.txt`) |
 | `vendor/sound/kenney-voiceover-fighter/` (5 announcer lines) | Kenney, Voiceover Pack: Fighter, https://opengameart.org/content/voiceover-pack-fighter-40-taunts | CC0 1.0 (see `License.txt`) |
 | `vendor/sound/junkala-chiptunes/` (3 tracks; `level_1.ogg` re-encoded from the WAV) | Juhani Junkala, 5 Chiptunes (Action) https://opengameart.org/content/5-chiptunes-action and 4 Chiptunes (Adventure) https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (see `INFO.txt`) |
+| `stages/*/` (backdrop layers drawn by `tools/build_stages.py`) | Self-made for this project | CC0 1.0 |
 | `sfx/`, `music/` (trimmed, levelled, mp3, built by `tools/build_sfx.py`) | Derived from `vendor/sound/` | CC0 1.0 |
 
 Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas.

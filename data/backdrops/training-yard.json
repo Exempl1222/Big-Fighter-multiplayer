@@ -1,0 +1,45 @@
+{
+  "id": "training-yard",
+  "fill": 7313998,
+  "layers": [
+    {
+      "image": "sky",
+      "scroll": 0,
+      "x": 480,
+      "y": 320,
+      "width": 8000,
+      "height": 1200,
+      "stretch": true
+    },
+    {
+      "image": "clouds",
+      "scroll": 0.05,
+      "y": 230,
+      "repeat": true
+    },
+    {
+      "image": "mountains",
+      "scroll": 0.15,
+      "y": 294,
+      "repeat": true
+    },
+    {
+      "image": "hills",
+      "scroll": 0.4,
+      "y": 302,
+      "repeat": true
+    },
+    {
+      "image": "palisade",
+      "scroll": 1,
+      "x": -900,
+      "y": 304
+    },
+    {
+      "image": "ground",
+      "scroll": 1,
+      "x": -900,
+      "y": 780
+    }
+  ]
+}
