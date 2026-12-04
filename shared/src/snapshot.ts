@@ -45,9 +45,8 @@ export function restoreWorld(s: WorldSnapshot, stage: StageDef, registry: Charac
     return { ...rest, def, input: InputBuffer.fromJSON(input) };
   });
   const projectiles: Projectile[] = c.projectiles.map((sp) => {
-    const owner = fighters[sp.ownerId];
-    const def = owner?.def.projectiles?.[sp.defKey];
-    if (!def) throw new Error(`projectile ${sp.defKey} has no def on owner ${sp.ownerId}`);
+    const def = fighters[sp.defFrom]?.def.projectiles?.[sp.defKey];
+    if (!def) throw new Error(`projectile ${sp.defKey} has no def on fighter ${sp.defFrom}`);
     return { ...sp, def };
   });
   return {

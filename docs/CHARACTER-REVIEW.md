@@ -43,34 +43,39 @@ The real problem: **Echo is billed as a Mimic and nothing in the kit mimics.** R
 
 ---
 
-## 4. Proposed signature mechanics (one each, nobody else gets it)
+## 4. Rule: two signatures per fighter, and a casting tempo
 
-| Fighter | Keep as signature | Change | Why it reads differently |
-|---|---|---|---|
-| **Echo** | Replay | **Feedback → Copy:** fires the last special that hit her (or the nearest enemy's last projectile) in her glitch colours. **Lag Field → Rewind:** snaps back to where she was 1.5 s ago (the sim already keeps fighter history). Drop *Skip*. | Finally a real mimic; nobody else rewinds or copies. |
-| **Morrow** | Seeker Orbs, Starfall | **Blink → Glyph Trap:** places a rune that detonates when stepped on. | Places things in space: "geometry" mage. Only trap in the game. |
-| **Wren** | Arrows, Wildsong | **Arrow Rain → Sweeping Volley:** a line of arrows walks forward across the stage instead of a targeted drop. | Removes the Starfall clone; stays "at bowshot". |
-| **Kael** | Gale Shot, Cyclone | **Repulse Gale → Tornado:** a slow travelling vortex that pulls in and lifts. No reflect. | Wind = circles. Removes the Force Wave clone. Morrow keeps the reflector. |
-| **Tide** | Undertow, Ice Wall | **Frost Pool → Ice Pillars:** a row of pillars erupts forward (the Freeze move you mentioned), with a new **freeze** status (encased, can't act, shatters on hit). | Only freezer; only "row eruption". |
-| **Pyra** | Ember Volley, Inferno Dive | **Cinder Field → Detonation:** a big radial explosion around her that costs a little of her own HP. | The Firen explosion. Short fuse, big bang. |
-| **Vesh** | Shade Step (only teleport left with Skip and Blink gone) | **Shadow Clutch → Shadow Clone:** a dark copy that dashes through the target. | Grabs go back to Brakka only. |
-| **Rook** | Turret | **EMP Burst** stays, but only disables helpers and projectiles (not a silence), so it isn't Mute Pulse. | Machines vs machines. |
-| **Brakka, Sable** | Already distinct | Only new basic animations (below). | |
+Decided Dec 2026: every fighter gets **two signature mechanics nobody else has**. Everyone may still have a plain projectile or a launcher; the signatures are what you remember. Second lever: **tempo**. How long a fighter winds up, stays active and recovers should say who they are (the scholar casts slowly, the knife in the dark is instant). Tempo follows the theme first and is never changed just to be different.
 
-**Animation pass (cheap, high value):** 4 to 6 new rig poses so the Kael and Pyra basics differ (Kael: palm and spinning heel; Pyra: knee and a two-handed flare push), plus a unique special wind-up for Echo (`glitchTwitch` variants) and Morrow (staff plant).
+Also found while planning: a fifth clone cluster, **multi-hit dashes** (Kael Cyclone, Vesh Umbral Claw, Tide Riptide Surge, Sable Blade Rush).
 
----
+| Fighter | Tempo (wind-up / active / recovery) | Signature 1 | Signature 2 | Moves that change | New sim code? |
+|---|---|---|---|---|---|
+| **Echo** (done) | Stutter: 2-6 tick wind-ups, snappy | **Sample + Playback**: catch a special in a 16-tick window (or just get hit by one) and fire it back | **Echo Clone**: a body that fights and can be hit, copies her inputs 8 ticks late, mirrored, from the far side of the foe | Feedback, Skip, Replay, Lag Field → Playback, Sample, Echo Clone, Rewind | Done |
+| **Kael** | Quick in, quick out (3-5 / short / short): never where you hit | **Tornado**: a slow vortex that drags foes in and lifts them | **Tempest Step**: a mid-air redirect (second jump) that can attack again | Repulse Gale → Tornado; Tempest Leap → Tempest Step; Cyclone becomes his only multi-hit spin | Tornado: pull (small). Air step: yes |
+| **Brakka** | Slowest wind-ups (12-18) but **armored** through them | **Super armor**: heavy specials can't be interrupted while winding up | **Mountain Drop**: grab throws that crack the ground where the victim lands, hitting others | Stone Skin → armor stance; Avalanche Grab keeps the only command grab | Armor: yes. Landing shockwave: yes |
+| **Morrow** | Long casts (10-20), strongest at range, punished up close | **Glyph Trap**: up to 2 runes on the floor that detonate when stepped on | **Starfall**: the only targeted sky strike (Wren's Arrow Rain changes) | Blink → Glyph Trap; keeps Force Wave (the only reflector once Kael's goes) | Trap trigger: yes |
+| **Vesh** | Fastest (1-3 tick wind-ups), short reach | **Shade Step**: the only teleport left | **Smoke Veil**: the only invisibility (already his) | Shadow Clutch (grab clone) → **Night Mark**: marks a foe, his next hit on it crits and silences; Umbral Claw keeps the dash | Mark: yes |
+| **Tide** | Flowing, medium (6-8), long-lasting effects | **Ice Pillars + Freeze**: a row of pillars erupts forward; freeze encases (can't act), the next hit shatters it for bonus damage | **Undertow pull + Ice Wall**: the only pull and the only projectile blocker (already hers) | Frost Pool → Ice Pillars; Riptide Surge → **Tidal Wave** (a moving wall of water that carries foes) | Freeze status: yes |
+| **Pyra** | Fast to start, long recovery (burnout) | **Detonation**: a huge radial blast that costs her some HP | **Kindle**: her hits on a burning foe ignite the burn into a burst | Cinder Field → Detonation; Flare Burst → Kindle finisher | Self-damage + ignite: small |
+| **Sable** | Precise: short active frames (2-4), tight windows | **Riposte**: the only counter (already hers) | **Perfect Guard**: defend within 4 ticks of a hit to parry (no chip, attacker staggered) | Blade Rush → **Iaido**: hold to sheath, release a screen-wide instant cut | Parry: yes |
+| **Wren** | Long draws and channels: rhythm, not burst | **Wildsong** (now a channel: 18-tick cast, 1 s of pulses, see below) | **Charged Shot**: the only hold-to-charge (already hers) | Arrow Rain → **Thornline**: arrows planted in a fence that snares whoever crosses | Thornline: projectile flags + snare (small) |
+| **Rook** | Slow setup (6-10), then machines do the work | **Turret** (+ Overclock / Recall), already his | **Self-Overclock**: Rook himself attacks and moves faster for 4 s | EMP Burst → hits machines: disables helpers and enemy projectiles in range (not a silence, so it stops copying Mute Pulse) | Haste status: small |
+
+**Wildsong timing (done this round):** 18-tick cast (Wren is open while playing), then the song pulses for 30 ticks (rehit every 10), so anyone who walks in is lifted. Damage and lift per pulse unchanged.
 
 ## 5. Devil's advocate and risks
 
-- **Little Fighter shares mechanics too.** Davis, Dennis and Woody are near-clones, and Firen and Freeze are mirrors. What sells the difference is one unforgettable move each. So we don't need all 20 changes; the four High clusters plus Echo get most of the value.
-- **New mechanics cost more than new data.** Copy, Rewind, Glyph Trap and freeze each need new sim code in `shared/`, rollback-safe state and tests. Sweeping Volley, Tornado, Ice Pillars and Detonation mostly reuse existing projectile flags.
+- **Little Fighter shares mechanics too.** Davis, Dennis and Woody are near-clones, and Firen and Freeze are mirrors. What sells the difference is one unforgettable move each, so the order below front-loads the most visible changes.
+- **New mechanics cost more than new data.** Armor, air step, glyph traps, freeze, parry and marks each need sim code in `shared/`, rollback-safe state and tests. Tornado, Thornline, Detonation and Self-Overclock mostly reuse existing flags.
+- **Tempo cuts both ways.** Longer casts make Morrow and Wren easier to punish; bots don't adapt, so test against hard bots.
 - **Balance tests will move.** `kits.test.ts`, `damage-budget.test.ts` and the roster tests pin current numbers, and any data change alters `dataVersion`, so online play needs the server redeployed.
-- **Bots:** the bot AI picks specials generically; Copy and Rewind need a little bot logic or bots will waste them.
+- **Bots** pick specials generically. Sample, Rewind and Echo Clone work for them but not cleverly.
 
 ## 6. Suggested order
 
-1. **Echo rebuild** (Copy, Rewind, drop Skip). Fixes the complaint directly.
-2. **Clone breakers using existing flags:** Ice Pillars, Detonation, Tornado, Sweeping Volley.
-3. **Morrow Glyph Trap**, then Vesh, then Rook.
-4. **Pose pass** for Kael and Pyra basics.
+1. ~~Echo rebuild~~ (done) and Wildsong timing (done).
+2. **Tide freeze + Ice Pillars** and **Pyra Detonation**: the two most visible Little Fighter moments.
+3. **Brakka armor**, **Kael Tornado**, **Wren Thornline**, **Rook Self-Overclock**.
+4. **Morrow Glyph Trap**, **Vesh Night Mark**, **Sable Perfect Guard + Iaido**, **Kael Tempest Step**.
+5. **Pose pass** for the Kael and Pyra basics.

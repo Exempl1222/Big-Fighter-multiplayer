@@ -35,6 +35,11 @@ export class InputBuffer {
     }
   }
 
+  /** This tick's frame (0 before any push). */
+  last(): InputFrame {
+    return this.frames[this.frames.length - 1] ?? 0;
+  }
+
   held(b: number): boolean {
     const f = this.frames[this.frames.length - 1];
     return f !== undefined && (f & b) !== 0;

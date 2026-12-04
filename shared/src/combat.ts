@@ -2,13 +2,14 @@ import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
-import type { HitSpec, Hitbox, StatusApply } from './schema';
+import type { HitSpec, Hitbox, MoveFrame, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import { type Projectile } from './projectiles';
+import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
 import { onKo } from './arena';
-import type { Fighter, Item, World } from './world';
+import type { Fighter, Item, Sample, World } from './world';
 
 const COUNTER_HITSTOP = 6;
 
@@ -24,6 +25,29 @@ interface Hit {
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
   /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
   /** tie-breaker after attacker and target ids: projectile or helper id; -1 for other hits */ sourceId: number;
+  /** what a mimic struck by this hit can copy: projectiles, and strikes from specials (moves with an MP cost) */
+  copy?: Sample;
+}
+
+type Clone = Extract<Helper, { kind: 'clone' }>;
+
+/** The frame's hitbox; on a playback frame with a copied strike stored, the playback box carrying the copied hit. */
+function activeHitbox(a: Fighter, frame: MoveFrame | null | undefined): Hitbox | undefined {
+  if (!frame) return undefined;
+  if (frame.hitbox) return frame.hitbox;
+  if (frame.playback && a.sample?.kind === 'hit') return { ...frame.playback.box, ...a.sample.hit };
+  return undefined;
+}
+
+/** The strike a mimic may copy from fighter `a`'s current hit: only moves that cost MP (specials). */
+function strikeCopy(a: Fighter, hb: Hitbox): Sample | undefined {
+  const move = a.moveId === null ? undefined : a.def.moves[a.moveId];
+  if (isClone(a) || !(move?.mpCost ?? 0)) return undefined;
+  const { damage, knockback, hitstun, fall, status, push, unblockable } = hb;
+  return {
+    kind: 'hit', element: a.def.theme.element, name: a.moveId ?? '',
+    hit: { damage, knockback: [knockback[0], knockback[1]], hitstun, fall, ...(status ? { status: { ...status } } : {}), ...(push ? { push } : {}), ...(unblockable ? { unblockable } : {}) },
+  };
 }
 
 const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z: t.z });
@@ -59,19 +83,26 @@ const isDefending = (t: Fighter, attackerX: number, spec?: HitSpec, attackerFaci
   return attackerFacing === -t.facing && Math.abs(attackerX - t.x) <= t.def.stats.hurtbox.w / 2;
 };
 
-function collectFighterHits(w: World, hits: Hit[]): void {
-  for (const a of w.fighters) {
-    const hb = a.state === 'move' ? currentFrame(a)?.hitbox : undefined;
+/** Fighters and clone bodies strike every opposing fighter and clone body. A clone's hits are credited to its owner
+ *  and scaled by its damageMult. */
+function collectFighterHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>): void {
+  const bodies = [...w.fighters, ...clones.keys()];
+  for (const a of bodies) {
+    const hb = a.state === 'move' ? activeHitbox(a, currentFrame(a)) : undefined;
     if (!hb) continue;
-    for (const t of w.fighters) {
+    const clone = clones.get(a);
+    const copy = strikeCopy(a, hb);
+    for (const t of bodies) {
       if (t === a || t.team === a.team || isInvulnerable(t)) continue;
       const prior = a.hitTargets.find((h) => h.id === t.id);
       if (prior && (hb.rehit === undefined || a.activeTicks - prior.at < hb.rehit)) continue;
       if (!hitboxHits(a, hb, t)) continue;
       hits.push({
-        attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
+        attackerId: clone ? clone.ownerId : a.id, target: t, damage: clone ? Math.round(hb.damage * clone.damageMult) : hb.damage,
+        kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb, a.facing), push: hb.push ?? 0, pushDir: a.facing, source: a,
-        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1, sourceName: a.moveId ?? '',
+        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: clone ? clone.id : -1, sourceName: a.moveId ?? '',
+        ...(copy ? { copy } : {}),
       });
     }
   }
@@ -122,7 +153,8 @@ function projectileHits(p: Projectile, t: Fighter): boolean {
  * `hitsLeft` per distinct target and are removed at 0; stationary ones (ruling R1) are never consumed and re-hit a
  * target once `rehit` ticks have passed since its last hit.
  */
-function collectProjectileHits(w: World, hits: Hit[]): void {
+function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>): void {
+  const bodies = [...w.fighters, ...clones.keys()];
   for (const p of w.projectiles) {
     const spec = p.def.hit;
     if (!p.armed || !spec || p.def.blocksProjectiles && spec.damage <= 0) continue;
@@ -130,7 +162,7 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
     const forward = !p.def.stationary && p.vx !== 0 ? Math.sign(p.vx) : 0;
     const key = (t: Fighter): [number, number] =>
       forward !== 0 ? [(t.x - p.x) * forward, 0] : [Math.abs(t.x - p.x), Math.abs(t.z - p.z)];
-    const candidates = w.fighters.filter((t) => t.team !== p.team && !isInvulnerable(t) && projectileHits(p, t))
+    const candidates = bodies.filter((t) => t.team !== p.team && !isInvulnerable(t) && projectileHits(p, t))
       .sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || a.id - b.id);
     for (const t of candidates) {
       if (!p.def.stationary && p.hitsLeft <= 0) break;
@@ -144,6 +176,7 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
         ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
+        copy: { kind: 'projectile', from: p.defFrom, key: p.defKey },
       });
     }
   }
@@ -181,10 +214,17 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
 /** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
 export function resolveHits(w: World): void {
   const hits: Hit[] = [];
+  // clone bodies take part as live fighter objects for this phase, then are written back (or removed when destroyed)
+  const clones = new Map<Fighter, Clone>();
+  for (const h of w.helpers) {
+    if (h.kind !== 'clone') continue;
+    const v = cloneView(w, h);
+    if (v) clones.set(v, h);
+  }
   collectReleaseHits(w, hits);
-  collectFighterHits(w, hits);
+  collectFighterHits(w, hits, clones);
   collectCrateHits(w, hits);
-  collectProjectileHits(w, hits);
+  collectProjectileHits(w, hits, clones);
   collectAfterimageHits(w, hits);
   hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.sourceId - q.sourceId);
 
@@ -194,6 +234,14 @@ export function resolveHits(w: World): void {
     if (source) {
       const prior = source.hitTargets.find((x) => x.id === t.id);
       if (prior) prior.at = source.activeTicks; else source.hitTargets.push({ id: t.id, at: source.activeTicks });
+    }
+    const clone = isClone(t);
+    // Sample window: a copyable hit is caught (nullified) and stored instead.
+    if (!clone && h.copy && t.state === 'move' && currentFrame(t)?.sample) {
+      if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, COUNTER_HITSTOP);
+      t.sample = h.copy;
+      w.events.push({ type: 'sample', id: t.id, name: sampleName(h.copy), caught: true });
+      continue;
     }
     // Counter: an undefended hit on a counter frame is nullified and answered with the counter move.
     const counter = t.moveId === null ? undefined : t.def.moves[t.moveId]?.frames[t.frameIndex]?.counter;
@@ -209,7 +257,7 @@ export function resolveHits(w: World): void {
     const kbx = rawKbx / t.def.stats.weight;
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
     const attacker = w.fighters[attackerId];
-    if (damage > 0 && attacker && attacker.team !== t.team) {
+    if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
     }
@@ -241,11 +289,20 @@ export function resolveHits(w: World): void {
         setState(t, 'hurt');
       }
       t.stateTick = 0;
-      if (h.status) {
+      if (h.status && !clone) { // statuses tick on world.fighters only: a clone shrugs them off
         applyStatus(t, h.status);
         w.events.push({ type: 'status', id: t.id, kind: h.status.kind });
         if (h.status.kind === 'stun') enterStun(w, t);
       }
+    }
+
+    if (clone) {
+      if (t.hp <= 0) t.state = 'ko'; // destroyed: removed after this loop, no stock or KO credit
+      continue;
+    }
+    if (t.def.mimic && h.copy && t.hp > 0) {
+      t.sample = h.copy;
+      w.events.push({ type: 'sample', id: t.id, name: sampleName(h.copy), caught: false });
     }
 
     if (t.hp <= 0) {
@@ -256,4 +313,10 @@ export function resolveHits(w: World): void {
       onKo(w, t);
     }
   }
+  for (const [v, h] of clones) {
+    if (v.hp <= 0) removeClone(w, h);
+    else storeClone(h, v);
+  }
 }
+
+const sampleName = (s: Sample): string => (s.kind === 'projectile' ? s.key : s.name);

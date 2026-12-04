@@ -1,3 +1,5 @@
+import type { Fighter } from '@bf/shared';
+
 /** Smallest HP fill drawn for a fighter that is not (yet) KO'd in the confirmed world, as a fraction of the bar. */
 export const HP_SLIVER = 0.03;
 
@@ -9,4 +11,12 @@ export const HP_SLIVER = 0.03;
 export function hpFraction(hp: number, maxHp: number, confirmedKo: boolean): number {
   if (confirmedKo) return 0;
   return Math.min(1, Math.max(hp / maxHp, HP_SLIVER));
+}
+
+/** "galeShot" -> "GALE SHOT": the move or projectile a mimic has stored, as shown next to its name. */
+export function sampleLabel(f: Pick<Fighter, 'def' | 'sample'>): string {
+  if (!f.def.mimic) return '';
+  const s = f.sample;
+  const key = s === null ? '' : s.kind === 'projectile' ? s.key : s.name;
+  return key === '' ? 'no sample' : key.replace(/([a-z])([A-Z])/g, '$1 $2').toUpperCase();
 }

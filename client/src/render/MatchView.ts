@@ -176,8 +176,14 @@ export class MatchView {
   /** Spawns fx for one sim event. Cosmetic only: it must be safe to call for predicted events. */
   applyEventFx(e: Parameters<typeof effectsFor>[0], world: World): void {
     const fs = world.fighters;
+    // negative ids are clone bodies (hits on a clone): they draw from their helper
+    const body = (id: number): { x: number; y: number; z: number; def: Fighter['def'] } => {
+      if (id >= 0) return fs[id]!;
+      const h = world.helpers.find((x) => x.kind === 'clone' && x.body.id === id);
+      return h && h.kind === 'clone' ? { ...h.body, def: fs[h.ownerId]!.def } : { x: 0, y: 0, z: 0, def: fs[0]!.def };
+    };
     const ctx: FxContext = {
-      accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]!, bodyHeight: (id) => fs[id]!.def.stats.hurtbox.h,
+      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
     for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);

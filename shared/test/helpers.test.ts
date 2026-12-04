@@ -180,7 +180,7 @@ describe('turret', () => {
 });
 
 describe('afterimage', () => {
-  /** Echo swings attack1, the enemy steps into the old swing spot, then Replay is cast. */
+  /** The owner swings attack1, the enemy steps into the old swing spot, then Replay is cast. */
   function replayScene() {
     const { w, a, b } = setup();
     tick(w, B.Attack);

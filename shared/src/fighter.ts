@@ -159,7 +159,7 @@ function groundLocomotion(w: World, f: Fighter): void {
     let moveId = f.state === 'run' ? 'runAttack' : 'attack1';
     if (f.heldItemId !== null) moveId = 'throw';
     else {
-      const crate = nearbyPickable(w, f);
+      const crate = f.id < 0 ? null : nearbyPickable(w, f); // clones (negative ids) never pick up crates
       if (crate) { pickUp(f, crate); moveId = 'pick'; }
     }
     startMove(f, moveId);

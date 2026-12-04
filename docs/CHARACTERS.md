@@ -81,7 +81,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the forest ranger who fights at bowshot and calls the woods to help.
 - **Verbs:** shoot, keep away, play, lift.
 - **Basics:** **arrow shots.** Snap shot and quick shot chain into a full-draw power shot. Short range (about 150 to 180 px): she wins at bow length and loses if you get inside it.
-- **Specials:** volley, charged shot, snare arrow, retreat shot, arrow rain, and **Wildsong** (D^J): she plays her flute and a ring of sound lifts everyone close around her into the air. It's her "get off me" crowd control.
+- **Specials:** volley, charged shot, snare arrow, retreat shot, arrow rain, and **Wildsong** (D^J): she plays her flute (a real cast: she is open while playing), then the song pulses for a second and lifts everyone close around her into the air. It's her "get off me" crowd control.
 - **Looks:** leaves swirl with every special. Wildsong sends out green sound rings and music notes. Arrows leave a short trail of leaves.
 - **Sound:** bowstring twangs, a flute phrase on Wildsong.
 
@@ -97,7 +97,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the bug in the system. Repeats you, skips frames, desyncs reality.
 - **Verbs:** stutter, replay, skip, mute.
 - **Basics:** stutter jab, two-hit stutter strike, sonic burst on both sides, glitch rush.
-- **Specials:** replay (afterimage), feedback, skip (teleport), bass drop, lag field, mute pulse.
+- **Specials:** sample (catch a special), playback (fire the stored copy, or a feedback bolt), echo clone (a fighting copy that plays her inputs late and mirrored, from the far side of the foe), bass drop, rewind, mute pulse. Signatures: **sample/playback** and **echo clone**. Being hit by a special also stores it; the HUD shows what she holds.
 - **Looks:** offset pink and cyan rectangles that snap rather than fade. Hits burst into pixel squares.
 - **Sound:** bit-crushed clicks, a record scratch.
 

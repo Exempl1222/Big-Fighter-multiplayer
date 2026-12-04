@@ -28,7 +28,7 @@ const script: Record<number, Record<number, number>> = {
   0: { 1: D, 2: D | R, 3: D | R | A },                      // Morrow D>A seekerOrbs (homing)
   1: { 1: D, 2: D | DN, 3: D | DN | A },                    // Tide DvA frostPool
   2: { 1: D, 2: D | DN, 3: D | DN | A },                    // Rook DvA deployTurret
-  3: { 1: D, 2: D | DN, 3: D | DN | A },                    // Echo DvA replay (afterimage)
+  3: { 1: D, 2: D | DN, 3: D | DN | A },                    // Echo DvA echoClone (a fighting clone helper)
   4: { 1: D, 2: D | UP, 3: D | UP | A, 4: A, 5: A, 6: A, 7: A, 8: A, 9: A, 10: A, 11: A, 12: A, 13: A, 14: A }, // Wren D^A chargedShot, attack held
   5: { 12: D, 13: D | R },                                  // Pyra: half-entered command (Defend, forward, no finisher)
 };
@@ -78,7 +78,7 @@ describe('snapshot', () => {
     expect(w.projectiles.some((p) => p.def.homing)).toBe(true);
     expect(w.projectiles.some((p) => p.defKey === 'frostPool')).toBe(true);
     expect(w.helpers.some((h) => h.kind === 'turret')).toBe(true);
-    expect(w.helpers.some((h) => h.kind === 'afterimage')).toBe(true);
+    expect(w.helpers.some((h) => h.kind === 'clone')).toBe(true);
     expect(w.fighters.some((f) => f.statuses.some((s) => s.kind === 'burn'))).toBe(true);
     expect(w.fighters.some((f) => f.statuses.some((s) => s.kind === 'shield'))).toBe(true);
     expect(w.items.some((i) => i.heldBy !== null)).toBe(true);
@@ -97,7 +97,7 @@ describe('snapshot', () => {
     const before = JSON.stringify(s);
     w.fighters[0]!.x += 99; w.fighters[0]!.history[0]!.x += 1; w.fighters[0]!.statuses.push({ kind: 'slow', ticks: 1, amount: 0 });
     w.fighters[5]!.input.push(Button.Attack); w.projectiles[0]!.x += 5; w.items[0]!.x += 5;
-    for (const h of w.helpers) if (h.kind === 'afterimage') h.tape[0]!.x += 3;
+    for (const h of w.helpers) if (h.kind === 'clone') { h.body.x += 3; h.queue.push(1); }
     expect(JSON.stringify(s)).toBe(before);
   });
 

@@ -9,7 +9,8 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down;
  *   charge-scaled shots count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
- * - turrets land half their bolts; afterimages replay one basic combo at their damage multiplier.
+ * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
+ * - playback counts its fallback bolt (what it fires with nothing sampled).
  * Bands, from the fighter's own basics (B = best single basic hit, C = attack1-3 combo):
  * - damage specials 1.1B..0.8C; control specials (slow/snare/stun/silence, push, reflect) 0.8B..0.8C;
  * - the 150-MP signature 1.0C..1.6C; specials that deal no damage (shields, teleports, area disables) are exempt.
@@ -47,11 +48,16 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
         burn = Math.max(burn, burnOf(p.hit));
       }
     }
+    if (f.playback) { // nothing sampled yet: the fallback bolt
+      const p = def.projectiles![f.playback.fallback]!;
+      dmg += p.hit?.damage ?? 0;
+      burn = Math.max(burn, burnOf(p.hit));
+    }
     if (f.helper && 'kind' in f.helper) {
       if (f.helper.kind === 'turret') {
         const t = def.turret!;
         dmg += 0.5 * Math.floor(t.ttl / t.fireEvery) * def.projectiles![t.projectile]!.hit!.damage;
-      } else dmg += def.afterimage!.damageMult * combo;
+      } else dmg += (f.helper.kind === 'clone' ? def.clone! : def.afterimage!).damageMult * combo;
     }
   }
   return dmg + burn;
@@ -59,7 +65,9 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
 
 function isControl(def: CharacterDef, moveId: string): boolean {
   const move = def.moves[moveId]!;
-  const projs = move.frames.flatMap((f) => (f.spawn ? [def.projectiles![f.spawn.projectile]!] : []));
+  const projs = move.frames.flatMap((f) => [
+    ...(f.spawn ? [def.projectiles![f.spawn.projectile]!] : []), ...(f.playback ? [def.projectiles![f.playback.fallback]!] : []),
+  ]);
   const text = JSON.stringify([move, projs]);
   return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"reflects"');
 }

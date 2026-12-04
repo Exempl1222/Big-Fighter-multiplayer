@@ -7,11 +7,14 @@ import { afterimageEntry } from './visuals';
 type Project = (x: number, y: number, z: number) => [number, number];
 type PoseFn = (rig: RigDef, f: Fighter) => Pose;
 const AFTERIMAGE_ALPHA = 0.4;
+/** A clone is solid enough to read as a fighter, but see-through and accent-tinted so it is never mistaken for the real one. */
+const CLONE_ALPHA = 0.7;
 
 /** Per-helper views keyed by helper id: turrets are drawn shapes, afterimages are a ghost rig built from the tape. */
 export class HelperViews {
   private readonly turrets = new Map<number, Phaser.GameObjects.Graphics>();
   private readonly ghosts = new Map<number, RigView>();
+  private readonly clones = new Map<number, RigView>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -25,8 +28,10 @@ export class HelperViews {
     for (const h of w.helpers) {
       live.add(h.id);
       if (h.kind === 'turret') this.drawTurret(w, h, project, shadows);
+      else if (h.kind === 'clone') this.drawClone(w, h, project, shadows);
       else this.drawGhost(w, h, project, shadows);
     }
+    for (const [id, v] of this.clones) if (!live.has(id)) { v.destroy(); this.clones.delete(id); }
     for (const [id, g] of this.turrets) if (!live.has(id)) { g.destroy(); this.turrets.delete(id); }
     for (const [id, v] of this.ghosts) if (!live.has(id)) { v.destroy(); this.ghosts.delete(id); }
   }
@@ -80,10 +85,31 @@ export class HelperViews {
     v.draw(this.poseOf(this.rig, ghost), e.facing, sx, sy, e.z);
   }
 
+  private drawClone(w: World, h: Extract<Helper, { kind: 'clone' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    const owner = w.fighters[h.ownerId];
+    if (!owner) return;
+    let v = this.clones.get(h.id);
+    if (!v) {
+      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent);
+      this.clones.set(h.id, v);
+      for (const o of v.objects()) this.onCreate(o);
+    }
+    const b = h.body;
+    // glitch flicker: a dip in alpha every few ticks, and a faster one in its last second
+    const flick = (h.age % 9 === 0) || (h.ttl - h.age < 30 && h.age % 3 === 0);
+    v.setLook(owner.def.theme.accent, flick ? CLONE_ALPHA * 0.45 : CLONE_ALPHA);
+    const [sx, sy] = project(b.x, b.y, b.z);
+    const [, gy] = project(b.x, 0, b.z);
+    shadows.fillEllipse(sx, gy, 60 * owner.def.rigScale * 0.7, 10);
+    v.draw(this.poseOf(this.rig, { ...owner, ...b } as unknown as Fighter), b.facing, sx, sy, b.z);
+  }
+
   destroy(): void {
     for (const g of this.turrets.values()) g.destroy();
     for (const v of this.ghosts.values()) v.destroy();
+    for (const v of this.clones.values()) v.destroy();
     this.turrets.clear();
     this.ghosts.clear();
+    this.clones.clear();
   }
 }
