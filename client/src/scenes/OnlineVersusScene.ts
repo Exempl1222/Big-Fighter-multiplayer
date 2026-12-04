@@ -5,6 +5,7 @@ import {
 import { REGISTRY, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
+import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
 import { MatchSession, type NetMsg } from '../net/session';
 import { ServerClock, TapAccumulator } from '../net/clock';
@@ -165,6 +166,20 @@ export class OnlineVersusScene extends Phaser.Scene {
     delete window.__bfOnline;
   }
 
+  /** Gamepad menu events mirror the keyboard. After the match ends or the connection drops, Start is ignored. */
+  private onPadMenu(events: MenuEvent[]): boolean {
+    if (this.session.isEnded || this.lost) return false;
+    for (const ev of events) {
+      if (ev === 'start' || (ev === 'back' && this.menu.open)) { this.menu.toggle(); this.devices.reset(); this.menuView?.draw(); continue; }
+      if (!this.menu.open) continue;
+      if (ev === 'up') this.menu.move(-1);
+      else if (ev === 'down') this.menu.move(1);
+      else if (ev === 'confirm') { const a = this.menu.choose(); if (a) { this.onMenu(a); if (a === 'leave') return true; continue; } }
+      this.menuView?.draw();
+    }
+    return false;
+  }
+
   private onMenu(a: PauseAction): void {
     this.devices.reset();
     this.menuView?.draw();
@@ -224,6 +239,7 @@ export class OnlineVersusScene extends Phaser.Scene {
   // ---- frame --------------------------------------------------------------------------------------------------
 
   update(_t: number, dt: number): void {
+    if (this.onPadMenu(this.devices.pollMenu())) return; // left the match
     const now = performance.now();
     if (this.endedAt && this.net.results && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('results', { net: this.net }); return; }
     if (!this.lost && !this.session.isEnded && this.net.connected && !this.session.isResyncing) {

@@ -21,7 +21,7 @@ export class PauseOverlay {
         .setInteractive({ useHandCursor: true })
         .on('pointerover', () => { menu.cursor = i; this.draw(); })
         .on('pointerdown', () => onClick(i)));
-    const hint = scene.add.text(480, 470, 'W/S or arrows to move, Enter or J to choose, Esc to resume', { fontSize: '13px', color: '#9a9ab8' })
+    const hint = scene.add.text(480, 470, 'W/S or arrows to move, Enter or J to choose, Esc or Start to resume', { fontSize: '13px', color: '#9a9ab8' })
       .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH);
     this.root = [dim, head, sub, hint, ...this.items];
     this.objs.push(...this.root);

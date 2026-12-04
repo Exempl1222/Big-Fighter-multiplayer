@@ -65,6 +65,12 @@ async function main() {
   const opts = process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {};
   browser = await chromium.launch(opts);
   const page = await browser.newPage();
+  // a fake standard gamepad in slot 0 (all released), driven by window.__pad(button, pressed)
+  await page.addInitScript(() => {
+    const pad = { index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [pad, null, null, null];
+    window.__pad = (i, down) => { pad.buttons[i] = { pressed: down, value: down ? 1 : 0 }; };
+  });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -103,6 +109,19 @@ async function main() {
   await page.waitForTimeout(400);
   const p2 = await page.evaluate(() => window.__bf.world.tick);
   const pauseOk = p0 === p1 && p2 > p1;
+
+  // Gamepad: Start pauses; Down + A picks "Restart match"; the A still held must not jump the fighter.
+  const tap = async (b) => { await page.evaluate((i) => window.__pad(i, true), b); await page.waitForTimeout(80); await page.evaluate((i) => window.__pad(i, false), b); await page.waitForTimeout(80); };
+  await tap(9);
+  const g0 = await page.evaluate(() => window.__bf.world.tick);
+  await page.waitForTimeout(300);
+  const g1 = await page.evaluate(() => window.__bf.world.tick);
+  await tap(13);
+  await page.evaluate(() => window.__pad(0, true));
+  await page.waitForTimeout(400);
+  const g2 = await page.evaluate(() => ({ tick: window.__bf.world.tick, state: window.__bf.world.fighters[0].state, y: window.__bf.world.fighters[0].y }));
+  await page.evaluate(() => window.__pad(0, false));
+  const padOk = g0 === g1 && g2.tick > 0 && g2.tick < g1 && g2.y === 0 && g2.state !== 'jump';
 
   // Esc after KO returns to select (even though the URL still carries p1/p2).
   const selBefore = await page.evaluate(() => !!window.__bfSelect);
@@ -167,8 +186,8 @@ async function main() {
     onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
   }
 
-  const ok = onlineOk && blurOk && pauseOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
+  const ok = onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }

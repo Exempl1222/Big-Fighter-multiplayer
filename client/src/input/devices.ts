@@ -1,9 +1,16 @@
 import { Button, type InputFrame } from '@bf/shared';
 import { KeyLatch, padToFrame, P1_KEYS, P2_KEYS } from './mapping';
+import { PadMenuLatch, type MenuEvent } from './padMenu';
+
+const PAD_START = 9;
+const PAD_BUTTONS = Button.Up | Button.Down | Button.Left | Button.Right | Button.Attack | Button.Jump | Button.Defend;
 
 /** Tracks held KeyboardEvent.codes and gamepads. Taps between ticks are latched; held keys are cleared when the window loses focus. */
 export class Devices {
   private readonly keys = new KeyLatch();
+  private readonly menuLatches: PadMenuLatch[] = [];
+  /** Pad buttons held when reset() ran (e.g. the A that confirmed a menu item); ignored until released. */
+  private readonly padHeld: InputFrame[] = [];
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     this.keys.keyDown(e.code, e.repeat);
     if (e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Space') e.preventDefault();
@@ -26,6 +33,23 @@ export class Devices {
   /** Forget held keys and latched presses (a menu's keys must not leak into the match). */
   reset(): void {
     this.keys.clear();
+    const pads = navigator.getGamepads?.();
+    for (let i = 0; i < 4; i++) this.padHeld[i] = pads?.[i] ? this.rawPad(i) : 0;
+  }
+
+  /** Menu press edges from every connected pad, once per call. Call every frame, paused or not. */
+  pollMenu(): MenuEvent[] {
+    const pads = navigator.getGamepads?.();
+    if (!pads) return [];
+    const out: MenuEvent[] = [];
+    for (let i = 0; i < pads.length; i++) {
+      const pad = pads[i];
+      if (!pad) continue;
+      const b = (n: number): boolean => pad.buttons[n]?.pressed === true;
+      const latch = (this.menuLatches[i] ??= new PadMenuLatch());
+      out.push(...latch.poll({ start: b(PAD_START), up: b(12), down: b(13), a: b(0), b: b(1), stickY: pad.axes[1] ?? 0 }));
+    }
+    return out;
   }
 
   isDown(code: string): boolean {
@@ -38,6 +62,13 @@ export class Devices {
   }
 
   private pad(index: number): InputFrame {
+    const raw = this.rawPad(index);
+    const held = (this.padHeld[index] ?? 0) & raw; // anything released stops being suppressed
+    this.padHeld[index] = held;
+    return raw & ~held;
+  }
+
+  private rawPad(index: number): InputFrame {
     const pad = navigator.getGamepads?.()[index];
     if (!pad) return 0;
     const b = (i: number): boolean => pad.buttons[i]?.pressed === true;
@@ -45,7 +76,7 @@ export class Devices {
       left: b(14), right: b(15), up: b(12), down: b(13),
       a: b(0), b: b(1), x: b(2),
       stickX: pad.axes[0] ?? 0, stickY: pad.axes[1] ?? 0,
-    }) & (Button.Up | Button.Down | Button.Left | Button.Right | Button.Attack | Button.Jump | Button.Defend);
+    }) & PAD_BUTTONS;
   }
 
   destroy(): void {
