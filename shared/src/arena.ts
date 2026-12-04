@@ -36,7 +36,10 @@ export interface MatchResult {
   reason: 'last-team' | 'time' | 'draw';
   /** null on a draw (nobody left, or first place shared at time-out) */ winnerTeam: number | null;
   standings: Standing[];
+  /** per fighter, by id */ fighters: FighterLine[];
 }
+
+export interface FighterLine { id: number; team: number; defId: string; kos: number; falls: number; damageDealt: number; stocks: number }
 
 /**
  * Current standings. Teams still in rank above eliminated ones; teams still in rank by stocks, then hpFrac (decision A4);
@@ -74,7 +77,10 @@ function finish(w: World, reason: MatchResult['reason']): void {
   const table = standings(w);
   const sole = table.length > 0 && table.filter((r) => r.place === 1).length === 1;
   const winnerTeam = reason !== 'draw' && sole ? table[0]!.team : null;
-  w.result = { endTick: w.tick + 1, reason, winnerTeam, standings: table };
+  const fighters = w.fighters.map((f) => ({
+    id: f.id, team: f.team, defId: f.def.id, kos: f.stats.kos, falls: f.stats.falls, damageDealt: f.stats.damageDealt, stocks: f.stocks,
+  }));
+  w.result = { endTick: w.tick + 1, reason, winnerTeam, standings: table, fighters };
   w.events.push(winnerTeam === null ? { type: 'draw' } : { type: 'win', team: winnerTeam });
   w.over = true;
 }

@@ -39,7 +39,7 @@ const fighter = (id: number, team: number, state: string, falls = state === 'ko'
   ({ id, team, state, respawnAt, stats: { falls }, def: { name: `F${id}` } });
 const world = (fs: ReturnType<typeof fighter>[], over: boolean, extra: Partial<World> = {}) =>
   ({ fighters: fs, over, result: null, rules: CLASSIC_RULES, ...extra }) as unknown as World;
-const result = (winnerTeam: number | null, reason: 'last-team' | 'time' | 'draw') => ({ endTick: 1, reason, winnerTeam, standings: [] });
+const result = (winnerTeam: number | null, reason: 'last-team' | 'time' | 'draw') => ({ endTick: 1, reason, winnerTeam, standings: [], fighters: [] });
 
 describe('outcome', () => {
   it('is null while the match runs', () => {

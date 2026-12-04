@@ -206,9 +206,9 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 - Table rows by place: place, name, fighter, team chip, KOs, falls, damage dealt. Winner row highlighted. Data from the server's `results` message; if it has not arrived, from the confirmed world's `result` (same values, Task 4 test proves it).
 - Buttons: Rematch (Enter) sends `rematch`; the scene moves to `LobbyScene` when `phase` becomes `lobby`. Leave (Esc) returns to title.
 
-- [ ] **Step 1: Failing tests:** `table sorted by place with ties sharing a place`, `team rows group members`, `rematch transitions on lobby phase`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build` (PASS).
-- [ ] **Step 5: Commit** `feat(client): results screen and rematch`
+- [x] **Step 1: Failing tests:** `table sorted by place with ties sharing a place`, `team rows group members`, `rematch transitions on lobby phase`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build` (PASS).
+- [x] **Step 5: Commit** `feat(client): results screen and rematch`
 
 ### Task 8 (stretch): Local arena vs bots
 

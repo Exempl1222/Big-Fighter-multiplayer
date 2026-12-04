@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import type { ArenaRules, BotDifficulty, ChecksumMsg, ClientInput, LobbyMsg, MatchStart, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
+import type { ArenaRules, BotDifficulty, ChecksumMsg, ClientInput, LobbyMsg, MatchStart, ResultsMsg, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
 import { clientDataVersion } from '../gameData';
 import { OrderedLag, parseLagParams } from './lagsim';
 
@@ -18,7 +18,7 @@ const joinOptions = (name?: string) => ({ dataVersion: clientDataVersion(), ...(
 
 export interface NetEvents {
   lobby: LobbyMsg; seat: { seat: number }; start: MatchStart;
-  tick: TickInputs; checksum: ChecksumMsg; snapshot: SnapshotMsg;
+  tick: TickInputs; checksum: ChecksumMsg; snapshot: SnapshotMsg; results: ResultsMsg;
 }
 type MatchType = 'tick' | 'checksum' | 'snapshot';
 const MATCH_TYPES: readonly MatchType[] = ['tick', 'checksum', 'snapshot'];
@@ -35,6 +35,8 @@ export class NetClient {
   seat: number | null = null;
   lobby: LobbyMsg | null = null;
   started: MatchStart | null = null;
+  /** The server's result of the current match, once it has ended. Cleared when the room returns to the lobby. */
+  results: ResultsMsg | null = null;
   /** Round-trip time in ms (SDK ping, plus the simulated lag in both directions when `?lag=` is on). */
   rtt = 0;
   connected = true;
@@ -60,7 +62,7 @@ export class NetClient {
     room.reconnection.maxDelay = 2000;
     room.reconnection.minUptime = 0;
 
-    for (const type of ['lobby', 'seat', 'start', 'tick', 'checksum', 'snapshot'] as const) {
+    for (const type of ['lobby', 'seat', 'start', 'tick', 'checksum', 'snapshot', 'results'] as const) {
       const deliver = (payload: unknown) => this.dispatch(type, payload);
       room.onMessage(type, this.down ? this.down.wrap(deliver) : deliver);
     }
@@ -127,7 +129,11 @@ export class NetClient {
   }
 
   private dispatch(type: keyof NetEvents, payload: unknown): void {
-    if (type === 'lobby') this.lobby = payload as LobbyMsg;
+    if (type === 'lobby') {
+      this.lobby = payload as LobbyMsg;
+      // rematch: the room is a lobby again, so the last match is over for this client too
+      if (this.lobby.phase === 'lobby' && (this.started || this.results)) { this.started = null; this.results = null; this.backlog.length = 0; }
+    } else if (type === 'results') this.results = payload as ResultsMsg;
     else if (type === 'seat') this.seat = (payload as { seat: number }).seat;
     else if (type === 'start') this.started = payload as MatchStart;
     const set = this.listeners.get(type);

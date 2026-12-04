@@ -15,6 +15,8 @@ import { onKeyDown } from '../ui';
 const HUD_DEPTH = 100001;
 const STATS_WINDOW_MS = 1000;
 const TOAST_MS = 1500;
+/** How long the win banner stays up before the results screen. */
+const RESULTS_DELAY_MS = 2500;
 
 declare global {
   interface Window { __bfOnline?: { readonly world: World; readonly confirmedTick: number; readonly rtt: number; readonly rollbacks: number; readonly seat: number;
@@ -62,6 +64,8 @@ export class OnlineVersusScene extends Phaser.Scene {
   /** tickLocal calls that did not advance because the present was maxRollback ahead of confirmed (netload reads it). */
   private stalls = 0;
   private tags: string[] = [];
+  /** performance.now() when the confirmed world ended (0 = still running); the results scene follows RESULTS_DELAY_MS later. */
+  private endedAt = 0;
   private off: (() => void)[] = [];
 
   constructor() {
@@ -87,7 +91,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.clock = new ServerClock();
     this.clock.anchor(performance.now());
     this.taps = new TapAccumulator();
-    this.lost = false; this.resyncStart = null; this.toastUntil = 0;
+    this.lost = false; this.resyncStart = null; this.toastUntil = 0; this.endedAt = 0;
     this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0; this.stalls = 0;
 
     this.status = this.hudText(480, 534, '', 13, 0.5, 1);
@@ -106,6 +110,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     // the server resends start, then snapshot, after a reconnect: rebuild the client from them
     this.off.push(net.on('start', (m) => { this.resyncStart = m; this.session.beginResync(); }));
     this.off.push(net.onConnection(() => this.onConnection()));
+    // someone already chose Rematch from their results screen: follow the room back to the lobby
+    this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));
 
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') {
       const scene = this;
@@ -160,7 +166,10 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.toast.setText(text);
       this.toastUntil = now + TOAST_MS;
     }
-    if (out.outcome) this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+    if (out.outcome) {
+      this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+      this.endedAt = now;
+    }
   }
 
   // ---- connection ---------------------------------------------------------------------------------------------
@@ -190,6 +199,7 @@ export class OnlineVersusScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     const now = performance.now();
+    if (this.endedAt && this.net.results && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('results', { net: this.net }); return; }
     if (!this.lost && !this.session.isEnded && this.net.connected && !this.session.isResyncing) {
       this.stepper.advance(dt, () => this.fixedStep(now));
     }
