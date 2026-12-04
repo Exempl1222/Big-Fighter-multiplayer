@@ -362,7 +362,7 @@
       ]
     },
     "feedback": {
-      "mpCost": 50,
+      "mpCost": 65,
       "frames": [
         {
           "ticks": 4,
@@ -382,7 +382,7 @@
       ]
     },
     "skip": {
-      "mpCost": 50,
+      "mpCost": 60,
       "frames": [
         {
           "ticks": 6,
@@ -434,7 +434,7 @@
       ]
     },
     "lagField": {
-      "mpCost": 75,
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 6,
@@ -454,7 +454,7 @@
       ]
     },
     "mutePulse": {
-      "mpCost": 90,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 10,
@@ -466,9 +466,9 @@
           "areaStatus": {
             "status": {
               "kind": "silence",
-              "ticks": 120
+              "ticks": 150
             },
-            "range": 180
+            "range": 220
           }
         },
         {

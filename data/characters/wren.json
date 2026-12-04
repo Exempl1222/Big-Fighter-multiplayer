@@ -89,7 +89,7 @@
       }
     },
     "arrowRain": {
-      "w": 80,
+      "w": 110,
       "h": 40,
       "speed": 0,
       "vy": -16,
@@ -99,7 +99,7 @@
       "fallFrom": 250,
       "element": "forest",
       "hit": {
-        "damage": 50,
+        "damage": 75,
         "knockback": [
           2,
           6
@@ -378,7 +378,7 @@
       ]
     },
     "volley": {
-      "mpCost": 45,
+      "mpCost": 75,
       "frames": [
         {
           "ticks": 6,
@@ -423,7 +423,7 @@
       ]
     },
     "snareArrow": {
-      "mpCost": 50,
+      "mpCost": 70,
       "frames": [
         {
           "ticks": 5,
@@ -443,7 +443,7 @@
       ]
     },
     "retreatShot": {
-      "mpCost": 60,
+      "mpCost": 75,
       "frames": [
         {
           "ticks": 3,
@@ -470,7 +470,7 @@
       ]
     },
     "arrowRain": {
-      "mpCost": 110,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 8,

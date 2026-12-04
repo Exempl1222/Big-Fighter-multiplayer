@@ -42,7 +42,7 @@
       }
     },
     "frostPool": {
-      "w": 120,
+      "w": 160,
       "h": 20,
       "speed": 0,
       "ttl": 120,
@@ -55,7 +55,7 @@
       },
       "element": "water",
       "hit": {
-        "damage": 8,
+        "damage": 14,
         "knockback": [
           0,
           0
@@ -393,7 +393,7 @@
       ]
     },
     "frostPool": {
-      "mpCost": 80,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 6,

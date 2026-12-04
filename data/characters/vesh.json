@@ -289,7 +289,7 @@
       ]
     },
     "umbralClaw": {
-      "mpCost": 60,
+      "mpCost": 70,
       "frames": [
         {
           "ticks": 3,
@@ -359,7 +359,7 @@
       ]
     },
     "shadeStep": {
-      "mpCost": 70,
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 1,
@@ -382,7 +382,7 @@
       ]
     },
     "smokeVeil": {
-      "mpCost": 70,
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 8,
@@ -399,7 +399,7 @@
       ]
     },
     "nightfallRise": {
-      "mpCost": 70,
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 3,
@@ -430,7 +430,7 @@
       ]
     },
     "shadowBind": {
-      "mpCost": 55,
+      "mpCost": 65,
       "frames": [
         {
           "ticks": 4,
@@ -464,7 +464,7 @@
       ]
     },
     "shadowClutch": {
-      "mpCost": 80,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 2,
@@ -500,7 +500,7 @@
           "ticks": 3,
           "pose": "throwRelease",
           "release": {
-            "damage": 70,
+            "damage": 110,
             "knockback": [
               -7,
               7

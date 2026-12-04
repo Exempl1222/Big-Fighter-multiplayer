@@ -289,7 +289,7 @@
       ]
     },
     "groundSlam": {
-      "mpCost": 120,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 8,
@@ -303,7 +303,7 @@
             "y": 0,
             "w": 160,
             "h": 30,
-            "damage": 60,
+            "damage": 85,
             "knockback": [
               3,
               9

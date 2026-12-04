@@ -293,7 +293,7 @@
       ]
     },
     "crescentSlash": {
-      "mpCost": 65,
+      "mpCost": 75,
       "frames": [
         {
           "ticks": 6,
@@ -368,7 +368,7 @@
       ]
     },
     "bladeRush": {
-      "mpCost": 100,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 4,
@@ -383,7 +383,7 @@
             "y": 20,
             "w": 120,
             "h": 60,
-            "damage": 20,
+            "damage": 30,
             "knockback": [
               2,
               2
@@ -402,7 +402,7 @@
             "y": 20,
             "w": 120,
             "h": 60,
-            "damage": 20,
+            "damage": 30,
             "knockback": [
               2,
               2
@@ -421,7 +421,7 @@
             "y": 20,
             "w": 120,
             "h": 60,
-            "damage": 20,
+            "damage": 30,
             "knockback": [
               2,
               2
@@ -440,7 +440,7 @@
             "y": 20,
             "w": 120,
             "h": 60,
-            "damage": 20,
+            "damage": 30,
             "knockback": [
               2,
               2
@@ -488,7 +488,7 @@
       ]
     },
     "severingWave": {
-      "mpCost": 60,
+      "mpCost": 70,
       "frames": [
         {
           "ticks": 6,

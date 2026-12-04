@@ -107,7 +107,7 @@ describe('grab (running grab + throw)', () => {
     runAt(w, a, t!, 60);
     for (const f of cmd(U, J)) tick(w, { 0: f });
     for (let i = 0; i < 50; i++) tick(w);
-    expect(t!.def.stats.hp - t!.hp).toBe(70);
+    expect(t!.def.stats.hp - t!.hp).toBe(110);
     expect(t!.x).toBeLessThan(a.x); // landed on the far side
   });
 
@@ -222,7 +222,7 @@ describe('area disable', () => {
 
   it('silence wears off', () => {
     const { w, others: [k] } = arena(char('echo'), [{ def: char('kael'), dx: 120 }]);
-    for (const f of [...cmd(U, J), ...Array<number>(140).fill(0)]) tick(w, { 0: f });
+    for (const f of [...cmd(U, J), ...Array<number>(170).fill(0)]) tick(w, { 0: f }); // windup 10 + silence 150
     expect(hasStatus(k!, 'silence')).toBe(false);
     for (const f of cmd(Button.Left, A)) tick(w, { 1: f });
     expect(k!.moveId).toBe('galeShot');

@@ -405,7 +405,7 @@
       ]
     },
     "flareBurst": {
-      "mpCost": 120,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 6,
@@ -419,7 +419,7 @@
             "y": 0,
             "w": 180,
             "h": 70,
-            "damage": 45,
+            "damage": 65,
             "knockback": [
               3,
               6

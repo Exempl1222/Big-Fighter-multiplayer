@@ -61,7 +61,7 @@
     }
   },
   "turret": {
-    "ttl": 240,
+    "ttl": 300,
     "fireEvery": 20,
     "projectile": "bolt",
     "overclockTicks": 120
@@ -335,7 +335,7 @@
       ]
     },
     "deployTurret": {
-      "mpCost": 125,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 8,
