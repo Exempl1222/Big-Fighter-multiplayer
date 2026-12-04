@@ -1,0 +1,14 @@
+# Render Blueprint for the game server (free plan). Render: New > Blueprint > pick this repo.
+# Free web services sleep after 15 minutes without traffic and take about a minute to wake.
+services:
+  - type: web
+    name: big-fighter-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start -w @bf/server
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
