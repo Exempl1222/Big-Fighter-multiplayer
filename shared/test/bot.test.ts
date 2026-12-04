@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  BOT_PROFILES, Button, DEFAULT_RULES, RESPAWN_INVULN_TICKS, addFighter, botInput, botTarget, checksumWorld, createBotMind,
-  createRng, createWorld, step, validateCharacter, validateRig, validateStage,
+  BOT_DIFFICULTIES, BOT_PROFILES, Button, DEFAULT_RULES, RESPAWN_INVULN_TICKS, addFighter, botInput, botTarget, checksumWorld, createBotMind,
+  CLASSIC_RULES, createRng, createWorld, newItem, step, validateCharacter, validateRig, validateStage,
   type ArenaRules, type BotDifficulty, type CharacterDef, type World,
 } from '../src';
 
@@ -84,5 +84,52 @@ describe('bot', () => {
       if (w.result?.winnerTeam === hardTeam) hardWins++;
     }
     expect(hardWins).toBeGreaterThanOrEqual(14); // 85% over 80 mirrored games; 20 keep the test quick but not flaky
+  });
+});
+
+describe('bots use items', () => {
+  const kael = roster.find((c) => c.id === 'kael')!;
+  const freshWorld = () => {
+    const w = createWorld({ ...stage, crates: [] }, 3, CLASSIC_RULES);
+    const bot = addFighter(w, kael, 0, 0), foe = addFighter(w, kael, 1, 1);
+    bot.x = 200; bot.z = 100; foe.x = 760; foe.z = 100;
+    return { w, bot, foe };
+  };
+
+  for (const d of BOT_DIFFICULTIES) {
+    it(`a ${d} bot fetches a sword lying between it and its foe, then fights with it`, () => {
+      const { w, bot } = freshWorld();
+      const sword = newItem(w, 'sword', 300, 100);
+      const mind = createBotMind(createRng(5), d);
+      const used = new Set<string>();
+      for (let t = 0; t < 600; t++) {
+        step(w, { 0: botInput(w, 0, mind), 1: 0 });
+        if (bot.moveId) used.add(bot.moveId);
+      }
+      expect(used.has('pick')).toBe(true);
+      expect([...used].some((m) => m.startsWith('item:sword'))).toBe(true);
+      expect(sword.heldBy === bot.id || sword.thrownBy !== null || sword.y === 0).toBe(true);
+    });
+  }
+
+  it('drinks a potion when hurt', () => {
+    const { w, bot } = freshWorld();
+    bot.hp = Math.round(bot.def.stats.hp * 0.4);
+    const before = bot.hp;
+    const potion = newItem(w, 'potion', 260, 100);
+    const mind = createBotMind(createRng(6), 'normal');
+    for (let t = 0; t < 120 && !potion.gone && potion.heldBy === null; t++) step(w, { 0: botInput(w, 0, mind), 1: 0 });
+    for (let t = 0; t < 30; t++) step(w, { 0: 0, 1: 0 });
+    expect(bot.hp).toBeGreaterThan(before);
+  });
+
+  it('does not walk off to an item while its foe is in its face', () => {
+    const { w, bot, foe } = freshWorld();
+    foe.x = 300;
+    newItem(w, 'sword', 60, 100);
+    const mind = createBotMind(createRng(7), 'hard');
+    for (let t = 0; t < 60; t++) step(w, { 0: botInput(w, 0, mind), 1: 0 });
+    expect(bot.heldItemId).toBeNull();
+    expect(bot.x).toBeGreaterThan(150);
   });
 });

@@ -1,7 +1,7 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
-import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, nearbyPickable, pickUp } from './items';
+import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
 import { moveOf, weaponMove } from './moves';
 import { summonHero } from './summon';
 import { applyFrameEffects } from './effects';
@@ -80,9 +80,9 @@ export function updateFighter(w: World, f: Fighter): void {
 export function enterStun(w: World, f: Fighter): boolean {
   if (f.state === 'fall' || f.state === 'ko') return false;
   if (f.state === 'lying') return true;
-  dropItem(w, f);
   f.moveId = null; f.chainQueued = false; f.chargeTicks = 0;
-  if (f.y > 0 || f.vy > 0) { setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
+  // only falling loses the held item; a stun on the ground keeps it in hand
+  if (f.y > 0 || f.vy > 0) { knockLoose(w, f, -f.facing); setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
   if (f.state !== 'hurt') { setState(f, 'hurt'); f.vx = 0; f.vz = 0; }
   f.stun = Math.max(f.stun, 1); // held in hurt until the status expires
   return true;

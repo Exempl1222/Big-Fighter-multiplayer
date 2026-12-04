@@ -126,6 +126,25 @@ export function dropItem(w: World, f: Fighter): void {
   settleCrate(c);
 }
 
+/** Speed a held item pops out of the hand at when its holder is knocked down (px/tick). */
+export const KNOCK_LOOSE_VX = 3;
+export const KNOCK_LOOSE_VY = 6;
+
+/** Knocked down: whatever f holds flies out of its hand, away from the hit (`dir` = knockback direction), and lands
+ *  loose. It hurts nobody (it is not thrown). */
+export function knockLoose(w: World, f: Fighter, dir: number): void {
+  if (f.heldItemId === null) return;
+  const c = w.items[f.heldItemId];
+  f.heldItemId = null;
+  if (!c) return;
+  c.heldBy = null;
+  settleCrate(c);
+  c.x = f.x; c.z = f.z;
+  c.y = Math.max(1, f.y + f.def.stats.hurtbox.h * HAND_HEIGHT);
+  c.vx = (dir < 0 ? -1 : 1) * KNOCK_LOOSE_VX;
+  c.vy = KNOCK_LOOSE_VY;
+}
+
 /** Throw moves: `throw` (overhead lob, every character) and the generic `item:toss` (weapons, flat). */
 const THROW_MOVES: ReadonlySet<string> = new Set(['throw', 'item:toss']);
 
@@ -184,7 +203,7 @@ export function updateItems(w: World): void {
     clampItem(w, c);
     if (c.y <= 0) { // a thrown item is settled (or bounced) by resolveHits after its landing-hit check
       c.y = 0;
-      if (c.thrownBy === null) c.vy = 0;
+      if (c.thrownBy === null) { c.vx = 0; c.vy = 0; c.vz = 0; } // a dropped or knocked-loose item stops where it lands
     }
   }
 }

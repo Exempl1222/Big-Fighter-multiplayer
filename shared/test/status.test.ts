@@ -108,7 +108,7 @@ describe('status effects', () => {
     expect(f.state).toBe('move');
   });
 
-  it('stun cancels a move and drops a held crate', () => {
+  it('stun cancels a move; a fighter stunned on the ground keeps its held crate', () => {
     const long: MoveDef = { frames: [{ ticks: 5, pose: 'idle' }, { ticks: 5, pose: 'idle' }] };
     const w = createWorld({ ...testStage(), crates: [{ x: 400, z: 110 }] }, 1);
     const f = addFighter(w, charWith({ throw: long }), 0, 0);
@@ -122,8 +122,8 @@ describe('status effects', () => {
     step(w, {});
     expect(f.state).toBe('hurt');
     expect(f.moveId).toBeNull();
-    expect(f.heldItemId).toBeNull();
-    expect(c.heldBy).toBeNull();
+    expect(f.heldItemId).toBe(0);
+    expect(c.heldBy).toBe(0);
     expect(f.chargeTicks).toBe(0);
     for (let i = 0; i < 5; i++) step(w, { 0: R }); // no input while stunned
     expect(f.state).toBe('hurt');

@@ -6,7 +6,7 @@ import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMov
 import type { HitSpec, Hitbox, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus } from './status';
-import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, bounceBall, dropItem, settleCrate } from './items';
+import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, bounceBall, dropItem, knockLoose, settleCrate } from './items';
 import { type Projectile } from './projectiles';
 import { onKo } from './arena';
 import type { Fighter, Item, World } from './world';
@@ -264,12 +264,13 @@ export function resolveHits(w: World): void {
     if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
     } else {
-      dropItem(w, t);
+      // only a knockdown knocks the held item loose; a flinch keeps it in hand
       t.fall += fall;
       t.moveId = null; t.chainQueued = false;
       t.vx = kbx;
       t.vz = 0;
       if (knockdown) {
+        knockLoose(w, t, kbx === 0 ? -t.facing : kbx);
         t.fall = 0;
         t.vy = Math.max(kby / t.def.stats.weight, 4);
         setState(t, 'fall');

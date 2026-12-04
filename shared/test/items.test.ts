@@ -148,18 +148,33 @@ describe('crates', () => {
     expect(crate.heldBy).toBe(a.id);
   });
 
-  it('holder hit drops the crate', () => {
+  it('a flinch keeps the held crate; a knockdown knocks it out of the hand, harmlessly, away from the hit', () => {
     const { w, a, b, crate } = setup(420, 440);
     pickUp(w);
     const base = testChar().moves;
     b.def = testChar({ moves: { ...base, attack1: { frames: [{ ticks: 1, pose: 'idle', hitbox: HB }] } } });
     tick(w, 0, A);
     expect(a.hp).toBe(470);
+    expect(a.state).toBe('hurt');
+    expect(a.heldItemId).toBe(crate.id);
+    expect(crate.heldBy).toBe(a.id);
+    // a knockdown blow
+    for (let i = 0; i < 20 && (a.state !== 'idle' || b.state !== 'idle'); i++) tick(w);
+    b.def = testChar({ moves: { ...base, attack1: { frames: [{ ticks: 1, pose: 'idle', hitbox: { ...HB, fall: 80 } }] } } });
+    const x0 = a.x;
+    tick(w, 0, A);
+    expect(a.state).toBe('fall');
     expect(a.heldItemId).toBeNull();
     expect(crate.heldBy).toBeNull();
+    expect(crate.thrownBy).toBeNull();
+    expect(crate.y).toBeGreaterThan(0);
+    expect(crate.vx).toBeLessThan(0); // b hit from the right
+    const bHp = b.hp;
+    for (let i = 0; i < 40 && crate.y > 0; i++) tick(w);
     expect(crate.y).toBe(0);
-    expect(crate.x).toBe(a.x);
     expect(crate.vx).toBe(0);
+    expect(crate.x).toBeLessThan(x0);
+    expect(b.hp).toBe(bHp);
   });
 
   it('crate that hit an opponent falls to the ground and can be picked up again', () => {
@@ -200,7 +215,7 @@ describe('crates', () => {
       expect(crate.thrownBy).toBe(a.id);
     });
 
-    it('a hit on the holder during wind-up drops the crate instead of throwing it', () => {
+    it('a hit on the holder during wind-up cancels the throw; the crate stays in hand', () => {
       const { w, a, b, crate } = setup(420, 440, { throw: throw3 });
       const base = testChar().moves;
       b.def = testChar({ moves: { ...base, attack1: { frames: [{ ticks: 1, pose: 'idle', hitbox: HB }] } } });
@@ -209,12 +224,11 @@ describe('crates', () => {
       expect(crate.heldBy).toBe(a.id);
       tick(w, 0, A);
       expect(a.hp).toBe(470);
-      expect(a.heldItemId).toBeNull();
-      expect(crate.heldBy).toBeNull();
-      expect(crate.thrownBy).toBeNull();
-      expect(crate.x).toBe(a.x);
-      expect(crate.y).toBe(0);
+      expect(a.moveId).toBeNull();
+      expect(a.heldItemId).toBe(crate.id);
+      expect(crate.heldBy).toBe(a.id);
       for (let i = 0; i < 5; i++) tick(w);
+      expect(crate.heldBy).toBe(a.id);
       expect(crate.vx).toBe(0);
       expect(crate.thrownBy).toBeNull();
     });

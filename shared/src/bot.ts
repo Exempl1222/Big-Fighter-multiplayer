@@ -59,12 +59,15 @@ export function aiInput(w: World, f: Fighter): number {
 export const TOKEN_RING = 190;
 /** an AI walks to a loose item within this many x px, or any that is nearer than its foe */
 const ITEM_SEEK_RANGE = 220;
+/** ...unless its foe is within this many x px (then it fights, except for an item at its feet) */
+const ITEM_IGNORE_FOE_X = 150;
 
 export const BOT_PROFILES: Readonly<Record<BotDifficulty, Readonly<BotProfile>>> = {
-  easy: { attackPeriod: 12, specialMin: 120, specialSpread: 120, guardChance: 0, guardTicks: 0, runGuardChance: 0, aimSpecials: false },
+  // every arena bot (and co-op bot seat, and scroll helper) picks up and uses items like the campaign NPCs do
+  easy: { attackPeriod: 12, specialMin: 120, specialSpread: 120, guardChance: 0, guardTicks: 0, runGuardChance: 0, aimSpecials: false, useItems: true },
   // normal keeps the Phase 2 attack and special timing, so netload numbers stay comparable
-  normal: { attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0, guardTicks: 10, runGuardChance: 0.35, aimSpecials: true },
-  hard: { attackPeriod: 4, specialMin: 40, specialSpread: 40, guardChance: 0.4, guardTicks: 10, runGuardChance: 0.8, aimSpecials: true },
+  normal: { attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0, guardTicks: 10, runGuardChance: 0.35, aimSpecials: true, useItems: true },
+  hard: { attackPeriod: 4, specialMin: 40, specialSpread: 40, guardChance: 0.4, guardTicks: 10, runGuardChance: 0.8, aimSpecials: true, useItems: true },
 };
 
 /** Bot memory: its own RNG (seeded per seat, never world.rng), the special-move script in progress, guard state. */
@@ -249,7 +252,10 @@ function npcMove(
     }
     if (!held) {
       const c = wantedItem(w, f);
-      if (c && (Math.abs(c.x - f.x) < ITEM_SEEK_RANGE || Math.abs(c.x - f.x) < Math.abs(dx))) {
+      // never turn its back on a foe that is right there for an item that is not underfoot
+      const reach = c ? Math.abs(c.x - f.x) : Infinity;
+      const pressed = Math.abs(dx) < ITEM_IGNORE_FOE_X && reach > 24;
+      if (c && !pressed && (reach < ITEM_SEEK_RANGE || reach < Math.abs(dx))) {
         const ix = c.x - f.x, iz = c.z - f.z;
         if (Math.abs(ix) < 24 && Math.abs(iz) < Z_HIT_RANGE - 2) return w.tick % 2 === 0 ? Button.Attack : 0;
         let out: number = ix < 0 ? Button.Left : Button.Right;
