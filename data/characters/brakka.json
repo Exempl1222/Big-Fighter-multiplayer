@@ -303,7 +303,7 @@
             "y": 0,
             "w": 160,
             "h": 30,
-            "damage": 85,
+            "damage": 120,
             "knockback": [
               3,
               9
@@ -498,7 +498,7 @@
       },
       "element": "earth",
       "hit": {
-        "damage": 50,
+        "damage": 70,
         "knockback": [
           2,
           8

@@ -307,7 +307,7 @@
             "y": 20,
             "w": 90,
             "h": 60,
-            "damage": 45,
+            "damage": 55,
             "knockback": [
               6,
               4
@@ -523,7 +523,7 @@
       "ttl": 40,
       "element": "steel",
       "hit": {
-        "damage": 35,
+        "damage": 55,
         "knockback": [
           4,
           2

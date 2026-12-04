@@ -136,7 +136,82 @@ Signatures were buffed to justify the price; cheap kits were repriced up.
 | Rook | Deploy Turret (was 125) | turret ttl 240 → 300 | none | 3.75 |
 | Echo | Mute Pulse (was 90) | range 180 → 220, silence 120 → 150 | Feedback 65, Skip 60, Lag Field 80 | 4.0 |
 
-Key numbers in the tables above still show the pre-budget damage for the signatures; this table wins where they differ.
+
+### 3d. Damage budget vs basics (2026-12-04)
+
+Rule, enforced by `shared/test/damage-budget.test.ts`: every special must out-reward a free punch or kick but stay comparable to the basics. Bands use the fighter's own basics: **B** = best single basic hit (attack3 or runAttack), **C** = attack1-3 combo (100 for normal fighters, 120 for heavies).
+
+| Type | Band (expected damage on one target) | Kael example (B 50, C 100) |
+|---|---|---|
+| damage | 1.1 B to 0.8 C | 55-80 |
+| control (slow, snare, stun, silence, push, reflect) | 0.8 B to 0.8 C | 40-80 |
+| signature (150 MP) | 1.0 C to 1.6 C | 100-160 |
+| utility (no damage: shields, teleports, area disables, turret commands) | exempt | - |
+
+Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
+
+Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volley ember 25 → 20, Volley arrow 30 → 25, Inferno Dive 55 → 50). Wren's Retreat Shot now fires its own `retreatArrow` (55) so Volley's arrow could come down. Signatures raised to at least one combo: Ground Slam 120, Starfall 100, Flare Burst 75 (+ burn), Arrow Rain 100, turret bolt 16.
+
+| Fighter | Special | MP | Type | Expected dmg | × best basic hit | × basic combo |
+|---|---|---|---|---|---|---|
+| Kael | galeShot | 50 | damage | 55 | 1.10 | 0.55 |
+| Kael | spinKick | 80 | damage | 60 | 1.20 | 0.60 |
+| Kael | cyclone | 150 | signature | 108 | 2.16 | 1.08 |
+| Kael | downburst | 90 | damage | 55 | 1.10 | 0.55 |
+| Kael | tempestLeap | 85 | damage | 56 | 1.12 | 0.56 |
+| Kael | repulseGale | 70 | control | 40 | 0.80 | 0.40 |
+| Brakka | boulderToss | 75 | damage | 70 | 1.17 | 0.58 |
+| Brakka | groundSlam | 150 | signature | 120 | 2.00 | 1.00 |
+| Brakka | faultLine | 100 | damage | 70 | 1.17 | 0.58 |
+| Brakka | seismicUppercut | 90 | damage | 75 | 1.25 | 0.62 |
+| Brakka | stoneSkin | 90 | utility | - | - | - |
+| Brakka | avalancheGrab | 90 | damage | 90 | 1.50 | 0.75 |
+| Morrow | seekerOrbs | 80 | damage | 56 | 1.12 | 0.56 |
+| Morrow | starfall | 150 | signature | 100 | 2.00 | 1.00 |
+| Morrow | blink | 50 | utility | - | - | - |
+| Morrow | ward | 100 | utility | - | - | - |
+| Morrow | arcaneNova | 100 | control | 40 | 0.80 | 0.40 |
+| Morrow | forceWave | 90 | control | 40 | 0.80 | 0.40 |
+| Vesh | umbralClaw | 70 | damage | 57 | 1.14 | 0.57 |
+| Vesh | shadeStep | 80 | utility | - | - | - |
+| Vesh | smokeVeil | 80 | utility | - | - | - |
+| Vesh | nightfallRise | 80 | damage | 55 | 1.10 | 0.55 |
+| Vesh | shadowBind | 65 | control | 40 | 0.80 | 0.40 |
+| Vesh | shadowClutch | 150 | signature | 110 | 2.20 | 1.10 |
+| Tide | undertow | 75 | control | 40 | 0.80 | 0.40 |
+| Tide | frostPool | 150 | signature | 112 | 2.24 | 1.12 |
+| Tide | iceWall | 75 | utility | - | - | - |
+| Tide | riptideSurge | 90 | control | 60 | 1.20 | 0.60 |
+| Tide | geyser | 85 | damage | 55 | 1.10 | 0.55 |
+| Pyra | emberVolley | 60 | damage | 78 | 1.56 | 0.78 |
+| Pyra | infernoDive | 100 | damage | 77 | 1.54 | 0.77 |
+| Pyra | flareBurst | 150 | signature | 102 | 2.04 | 1.02 |
+| Pyra | phoenixRise | 95 | damage | 73 | 1.46 | 0.73 |
+| Pyra | cinderField | 80 | damage | 60 | 1.20 | 0.60 |
+| Sable | crescentSlash | 75 | damage | 55 | 1.10 | 0.55 |
+| Sable | riposte | 75 | damage | 80 | 1.60 | 0.80 |
+| Sable | bladeRush | 150 | signature | 120 | 2.40 | 1.20 |
+| Sable | risingEdge | 80 | damage | 55 | 1.10 | 0.55 |
+| Sable | severingWave | 70 | damage | 55 | 1.10 | 0.55 |
+| Wren | volley | 75 | damage | 75 | 1.50 | 0.75 |
+| Wren | chargedShot | 90 | damage | 60 | 1.20 | 0.60 |
+| Wren | snareArrow | 70 | control | 40 | 0.80 | 0.40 |
+| Wren | retreatShot | 75 | damage | 55 | 1.10 | 0.55 |
+| Wren | arrowRain | 150 | signature | 100 | 2.00 | 1.00 |
+| Rook | deployTurret | 150 | signature | 120 | 2.00 | 1.00 |
+| Rook | overclock | 75 | utility | - | - | - |
+| Rook | recall | 0 | utility | - | - | - |
+| Rook | wrenchToss | 55 | damage | 70 | 1.17 | 0.58 |
+| Rook | steamVent | 80 | damage | 70 | 1.17 | 0.58 |
+| Rook | empBurst | 110 | utility | - | - | - |
+| Echo | feedback | 65 | control | 40 | 0.80 | 0.40 |
+| Echo | skip | 60 | utility | - | - | - |
+| Echo | replay | 90 | damage | 60 | 1.20 | 0.60 |
+| Echo | bassDrop | 80 | control | 40 | 0.80 | 0.40 |
+| Echo | lagField | 80 | control | 42 | 0.84 | 0.42 |
+| Echo | mutePulse | 150 | utility | - | - | - |
+
+Key numbers in sections 3, 3a and 3b predate the MP and damage budgets; where they differ, 3c and this table win.
 
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
 

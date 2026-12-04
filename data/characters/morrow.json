@@ -33,7 +33,7 @@
       "ttl": 90,
       "element": "arcane",
       "hit": {
-        "damage": 25,
+        "damage": 28,
         "knockback": [
           2,
           2
@@ -53,7 +53,7 @@
       "fallFrom": 300,
       "element": "arcane",
       "hit": {
-        "damage": 90,
+        "damage": 100,
         "knockback": [
           2,
           8
@@ -76,7 +76,7 @@
       },
       "element": "arcane",
       "hit": {
-        "damage": 15,
+        "damage": 40,
         "knockback": [
           0,
           0
@@ -458,7 +458,7 @@
             "y": 0,
             "w": 160,
             "h": 80,
-            "damage": 35,
+            "damage": 40,
             "knockback": [
               5,
               5

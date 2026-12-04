@@ -155,7 +155,7 @@ describe('force push and reflect', () => {
       const x0 = t!.x;
       for (const f of cmd(Dn, J)) tick(w, { 0: f, 1: D });
       for (let i = 0; i < 40; i++) tick(w, { 1: D });
-      expect(t!.def.stats.hp - t!.hp).toBe(10);
+      expect(t!.def.stats.hp - t!.hp).toBe(40);
       expect(t!.x - x0).toBe(140);
     }
   });
@@ -182,7 +182,7 @@ describe('force push and reflect', () => {
     expect(reflected).toBe(true);
     expect(a.hp).toBe(a.def.stats.hp); // the shot never reached us
     expect(hits).toContainEqual({ attacker: a.id, target: k!.id }); // it went back and hit its caster, credited to us
-    expect(k!.def.stats.hp - k!.hp).toBe(45); // its own Gale Shot (the wave's 315 px reach stops short of 400)
+    expect(k!.def.stats.hp - k!.hp).toBe(55); // its own Gale Shot (the wave's 315 px reach stops short of 400)
   });
 
   it('defended pushes without unblockable are reduced, not ignored', () => {

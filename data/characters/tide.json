@@ -28,7 +28,7 @@
       "ttl": 50,
       "element": "water",
       "hit": {
-        "damage": 30,
+        "damage": 40,
         "knockback": [
           -6,
           2
@@ -94,7 +94,7 @@
       },
       "element": "water",
       "hit": {
-        "damage": 25,
+        "damage": 55,
         "knockback": [
           0,
           10

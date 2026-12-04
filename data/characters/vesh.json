@@ -304,7 +304,7 @@
             "y": 30,
             "w": 45,
             "h": 40,
-            "damage": 18,
+            "damage": 19,
             "knockback": [
               2,
               2
@@ -323,7 +323,7 @@
             "y": 30,
             "w": 45,
             "h": 40,
-            "damage": 18,
+            "damage": 19,
             "knockback": [
               2,
               2
@@ -342,7 +342,7 @@
             "y": 30,
             "w": 45,
             "h": 40,
-            "damage": 18,
+            "damage": 19,
             "knockback": [
               2,
               2
@@ -414,7 +414,7 @@
             "y": 20,
             "w": 50,
             "h": 80,
-            "damage": 50,
+            "damage": 55,
             "knockback": [
               3,
               10
@@ -444,7 +444,7 @@
             "y": 0,
             "w": 60,
             "h": 40,
-            "damage": 30,
+            "damage": 40,
             "knockback": [
               1,
               0

@@ -28,7 +28,7 @@
       "ttl": 25,
       "element": "glitch",
       "hit": {
-        "damage": 15,
+        "damage": 40,
         "knockback": [
           1,
           0
@@ -55,7 +55,7 @@
       },
       "element": "glitch",
       "hit": {
-        "damage": 6,
+        "damage": 7,
         "knockback": [
           0,
           0
@@ -414,7 +414,7 @@
             "y": 0,
             "w": 140,
             "h": 60,
-            "damage": 25,
+            "damage": 40,
             "knockback": [
               4,
               4

@@ -424,7 +424,7 @@
             "y": 0,
             "w": 140,
             "h": 60,
-            "damage": 40,
+            "damage": 55,
             "knockback": [
               6,
               4
@@ -456,7 +456,7 @@
             "y": 20,
             "w": 60,
             "h": 70,
-            "damage": 22,
+            "damage": 28,
             "knockback": [
               2,
               3
@@ -475,7 +475,7 @@
             "y": 20,
             "w": 60,
             "h": 70,
-            "damage": 22,
+            "damage": 28,
             "knockback": [
               3,
               8
@@ -528,7 +528,7 @@
       "ttl": 60,
       "element": "wind",
       "hit": {
-        "damage": 45,
+        "damage": 55,
         "knockback": [
           6,
           3
@@ -550,7 +550,7 @@
       },
       "element": "wind",
       "hit": {
-        "damage": 10,
+        "damage": 40,
         "knockback": [
           0,
           0

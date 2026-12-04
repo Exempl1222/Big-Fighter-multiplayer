@@ -32,7 +32,7 @@
       "ttl": 50,
       "element": "forest",
       "hit": {
-        "damage": 30,
+        "damage": 25,
         "knockback": [
           3,
           1
@@ -75,7 +75,7 @@
       "ttl": 50,
       "element": "forest",
       "hit": {
-        "damage": 25,
+        "damage": 40,
         "knockback": [
           2,
           1
@@ -99,13 +99,29 @@
       "fallFrom": 250,
       "element": "forest",
       "hit": {
-        "damage": 75,
+        "damage": 100,
         "knockback": [
           2,
           6
         ],
         "hitstun": 14,
         "fall": 60
+      }
+    },
+    "retreatArrow": {
+      "w": 24,
+      "h": 8,
+      "speed": 14,
+      "ttl": 50,
+      "element": "forest",
+      "hit": {
+        "damage": 55,
+        "knockback": [
+          3,
+          1
+        ],
+        "hitstun": 10,
+        "fall": 10
       }
     }
   },
@@ -460,7 +476,7 @@
           "pose": "bowRelease",
           "vx": -8,
           "spawn": {
-            "projectile": "arrow"
+            "projectile": "retreatArrow"
           }
         },
         {

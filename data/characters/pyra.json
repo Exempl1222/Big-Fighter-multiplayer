@@ -28,7 +28,7 @@
       "ttl": 45,
       "element": "fire",
       "hit": {
-        "damage": 25,
+        "damage": 20,
         "knockback": [
           2,
           1
@@ -55,7 +55,7 @@
       },
       "element": "fire",
       "hit": {
-        "damage": 6,
+        "damage": 7,
         "knockback": [
           0,
           0
@@ -389,7 +389,7 @@
             "y": 0,
             "w": 60,
             "h": 70,
-            "damage": 55,
+            "damage": 50,
             "knockback": [
               4,
               6
@@ -419,7 +419,7 @@
             "y": 0,
             "w": 180,
             "h": 70,
-            "damage": 65,
+            "damage": 75,
             "knockback": [
               3,
               6

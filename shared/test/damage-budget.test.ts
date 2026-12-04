@@ -1,0 +1,91 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, validateRig, type CharacterDef, type HitSpec } from '../src';
+
+/**
+ * Damage budget: every special must out-reward a free basic attack, but stay comparable to the basics.
+ * Expected damage (EV) is on one target, from the data alone:
+ * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each;
+ * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down;
+ *   charge-scaled shots count at mid charge;
+ * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
+ * - turrets land half their bolts; afterimages replay one basic combo at their damage multiplier.
+ * Bands, from the fighter's own basics (B = best single basic hit, C = attack1-3 combo):
+ * - damage specials 1.1B..0.8C; control specials (slow/snare/stun/silence, push, reflect) 0.8B..0.8C;
+ * - the 150-MP signature 1.0C..1.6C; specials that deal no damage (shields, teleports, area disables) are exempt.
+ */
+const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+const rigR = validateRig(load('../../data/rigs/humanoid.json'));
+if (!rigR.ok) throw new Error('rig invalid');
+const char = (name: string): CharacterDef => {
+  const r = validateCharacter(load(`../../data/characters/${name}.json`), rigR.value);
+  if (!r.ok) throw new Error(`${name}: ${r.errors.join('\n')}`);
+  return r.value;
+};
+
+const FIGHTERS = ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo'];
+const CONTROL = ['slow', 'snare', 'stun', 'silence'];
+
+const basicHit = (def: CharacterDef, m: string) =>
+  def.moves[m]!.frames.reduce((s, f) => s + (f.hitbox?.damage ?? 0), 0);
+const burnOf = (h?: HitSpec) => (h?.status?.kind === 'burn' ? BURN_DAMAGE * Math.floor(h.status.ticks / BURN_EVERY) : 0);
+
+export function expectedDamage(def: CharacterDef, moveId: string, combo: number): number {
+  let dmg = 0, burn = 0;
+  for (const f of def.moves[moveId]!.frames) {
+    if (f.hitbox) { dmg += f.hitbox.damage; burn = Math.max(burn, burnOf(f.hitbox)); }
+    if (f.release) { dmg += f.release.damage; burn = Math.max(burn, burnOf(f.release)); }
+    if (f.grab) dmg += expectedDamage(def, f.grab.move, combo);
+    if (f.counter) dmg += expectedDamage(def, f.counter.move, combo);
+    if (f.spawn) {
+      const p = def.projectiles![f.spawn.projectile]!;
+      if (p.hit) {
+        const hits = p.stationary && p.rehit && p.hit.fall < FALL_KNOCKDOWN ? Math.floor(p.ttl / p.rehit) : (f.spawn.count ?? 1);
+        const per = p.chargeScale ? (p.chargeScale.damage[0] + p.chargeScale.damage[1]) / 2 : p.hit.damage;
+        dmg += hits * per;
+        burn = Math.max(burn, burnOf(p.hit));
+      }
+    }
+    if (f.helper && 'kind' in f.helper) {
+      if (f.helper.kind === 'turret') {
+        const t = def.turret!;
+        dmg += 0.5 * Math.floor(t.ttl / t.fireEvery) * def.projectiles![t.projectile]!.hit!.damage;
+      } else dmg += def.afterimage!.damageMult * combo;
+    }
+  }
+  return dmg + burn;
+}
+
+function isControl(def: CharacterDef, moveId: string): boolean {
+  const move = def.moves[moveId]!;
+  const projs = move.frames.flatMap((f) => (f.spawn ? [def.projectiles![f.spawn.projectile]!] : []));
+  const text = JSON.stringify([move, projs]);
+  return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"reflects"');
+}
+
+describe('damage budget: specials vs punches and kicks', () => {
+  for (const name of FIGHTERS) {
+    it(`${name}: every damaging special beats a free basic hit and stays comparable to the basic combo`, () => {
+      const def = char(name);
+      const B = Math.max(basicHit(def, 'attack3'), basicHit(def, 'runAttack'));
+      const C = basicHit(def, 'attack1') + basicHit(def, 'attack2') + basicHit(def, 'attack3');
+      const report: string[] = [];
+      for (const moveId of Object.values(def.commands)) {
+        const ev = expectedDamage(def, moveId!, C);
+        if (ev === 0) continue; // pure utility
+        const signature = def.moves[moveId!]!.mpCost === MP_MAX / 2;
+        const [lo, hi] = signature ? [C, 1.6 * C] : isControl(def, moveId!) ? [0.8 * B, 0.8 * C] : [1.1 * B, 0.8 * C];
+        if (ev < lo - 0.5 || ev > hi + 0.5) report.push(`${moveId}: EV ${ev.toFixed(1)} outside ${lo.toFixed(0)}..${hi.toFixed(0)}`);
+      }
+      expect(report).toEqual([]);
+    });
+  }
+
+  it('the model sees what the sim does: a few anchor values', () => {
+    const C = (n: string) => { const d = char(n); return basicHit(d, 'attack1') + basicHit(d, 'attack2') + basicHit(d, 'attack3'); };
+    expect(expectedDamage(char('tide'), 'frostPool', C('tide'))).toBe(8 * 14); // EXACT_POOL_HITS in kits.test.ts
+    expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 20 + 18); // burn 60 once, not per ember
+    expect(expectedDamage(char('brakka'), 'avalancheGrab', C('brakka'))).toBe(90); // grab counts its throw
+    expect(expectedDamage(char('tide'), 'geyser', C('tide'))).toBe(55); // knockdown column: one hit
+  });
+});

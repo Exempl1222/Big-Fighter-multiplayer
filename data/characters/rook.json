@@ -32,7 +32,7 @@
       "ttl": 60,
       "element": "clockwork",
       "hit": {
-        "damage": 15,
+        "damage": 16,
         "knockback": [
           1,
           0
@@ -50,7 +50,7 @@
       "ttl": 70,
       "element": "clockwork",
       "hit": {
-        "damage": 40,
+        "damage": 70,
         "knockback": [
           5,
           4
@@ -424,7 +424,7 @@
             "y": 0,
             "w": 160,
             "h": 60,
-            "damage": 35,
+            "damage": 70,
             "knockback": [
               8,
               4
