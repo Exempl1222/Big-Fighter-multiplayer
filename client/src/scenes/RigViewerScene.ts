@@ -3,6 +3,8 @@ import { lerpPose, validateRig, type Pose, type RigDef } from '@bf/shared';
 import rigJson from '../../../data/rigs/humanoid.json';
 import { RigView } from '../render/RigView';
 import { preloadArt, skinFor } from '../render/skins';
+import { viewExtras } from '../render/aura';
+import { REGISTRY } from '../gameData';
 
 const TRANSITION_TICKS = 8;
 const TICK_MS = 1000 / 30;
@@ -33,7 +35,9 @@ export class RigViewerScene extends Phaser.Scene {
     }
     this.rig = res.value;
     // ?skin=<fighter id> shows that fighter's cutout art instead of the shapes
-    this.view = new RigView(this, this.rig, 0x4488cc, 3, 0, undefined, skinFor(new URLSearchParams(location.search).get('skin') ?? ''));
+    const id = new URLSearchParams(location.search).get('skin') ?? '';
+    const def = REGISTRY[id];
+    this.view = new RigView(this, this.rig, 0x4488cc, 3, 0, def?.weapon, skinFor(id), null, def ? viewExtras(def.theme.element) : undefined);
     this.label = this.add.text(480, 20, '', { fontSize: '18px', color: '#ffffff' }).setOrigin(0.5, 0);
     this.add.text(480, 520, 'Click a pose (or keys 1-9) to hold it, click again to resume cycle. F flips facing.', { fontSize: '14px', color: '#aaaaaa' }).setOrigin(0.5, 1);
 

@@ -66,11 +66,19 @@ export interface StageDef {
 }
 /** Cutout skin: per-part image (with its joint pivot in image px) plus rig geometry overrides in rig px. Visual only, never read by the sim. */
 export interface SkinPart { image: string; pivot: Vec2; offset: Vec2; length: number }
+/** A costume piece pinned to a rig part. `offset` is in the part's frame (x forward, y up), rig px. */
+export interface GearDef {
+  image: string; part: string; pivot: Vec2; offset: Vec2;
+  /** draw order against the parts (0-5) */ layer: number;
+  /** deg/s */ spin?: number;
+  /** 1 = flame-style scale wobble, 2 = glitch flicker */ flicker?: number;
+}
 export interface SkinDef {
   id: string; source: string;
   /** rig px per image px */ scale: number;
   /** multiplier for poses' rootY (the skin's hip height differs from the base rig) */ rootYScale: number;
   parts: Record<string, SkinPart>;
+  gear?: GearDef[];
 }
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
@@ -400,6 +408,22 @@ export function validateSkin(json: unknown, rig: RigDef): Result<SkinDef> {
       vec2(o.offset, `${path}.offset`, errors);
       num(o, 'length', path, errors);
     }
+  }
+  if (j.gear !== undefined) {
+    if (!Array.isArray(j.gear)) errors.push('skin.gear: expected array');
+    else j.gear.forEach((g: unknown, i: number) => {
+      const path = `skin.gear[${i}]`;
+      const o = obj(g, path, errors);
+      if (!o) return;
+      str(o, 'image', path, errors);
+      str(o, 'part', path, errors);
+      if (typeof o.part === 'string' && !rig.parts.some((p) => p.name === o.part)) errors.push(`${path}.part: unknown part "${o.part}"`);
+      vec2(o.pivot, `${path}.pivot`, errors);
+      vec2(o.offset, `${path}.offset`, errors);
+      num(o, 'layer', path, errors);
+      optNum(o, 'spin', path, errors);
+      optNum(o, 'flicker', path, errors);
+    });
   }
   return finish(errors, json);
 }

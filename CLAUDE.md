@@ -49,6 +49,7 @@ client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/VersusScene.ts            local 2-player match
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
+client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
 client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
 client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
 client/src/hud.ts                           HP/MP bars, KO banner
@@ -57,4 +58,5 @@ spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by g
 tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
+tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 ```

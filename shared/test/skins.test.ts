@@ -39,11 +39,21 @@ describe('fighter skins', () => {
           expect(existsSync(new URL(`../../assets/characters/${id}/${p.image}.png`, import.meta.url)), p.image).toBe(true);
         }
       });
+      it('has one gear piece whose image exists', () => {
+        expect(skin.gear?.length).toBe(1);
+        for (const g of skin.gear ?? []) expect(existsSync(new URL(`../../assets/characters/${id}/${g.image}.png`, import.meta.url)), g.image).toBe(true);
+      });
       it('stands on the ground in idle', () => {
         expect(Math.abs(lowestFoot(skinnedRig(RIG, skin), 'idle'))).toBeLessThan(3);
       });
     });
   }
+
+  it('rejects gear on an unknown part', () => {
+    const skin = load('../../data/skins/kael.json');
+    skin.gear[0].part = 'tail';
+    expect(validateSkin(skin, RIG).ok).toBe(false);
+  });
 
   it('rejects a skin missing a part', () => {
     const skin = load('../../data/skins/kael.json');

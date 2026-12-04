@@ -3,6 +3,7 @@ import { Button, MAX_SEATS, type LobbyMsg } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
+import { viewExtras } from '../render/aura';
 import { ARCHETYPES, RIG, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
@@ -62,7 +63,7 @@ export class LobbyScene extends Phaser.Scene {
     ROSTER.forEach((def, i) => {
       const { x, y } = this.tile(i);
       this.add.rectangle(x + TILE_W / 2, y + TILE_H / 2, TILE_W, TILE_H, 0x34344a);
-      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id));
+      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
       view.draw(RIG.poses['idle']!, 1, x + TILE_W / 2, y + 96, 1);
       this.add.text(x + TILE_W / 2, y + 100, def.name.toUpperCase(), { fontSize: '13px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(x + TILE_W / 2, y + 114, ARCHETYPES[i]!, { fontSize: '10px', color: '#b8b8d0' }).setOrigin(0.5, 0);

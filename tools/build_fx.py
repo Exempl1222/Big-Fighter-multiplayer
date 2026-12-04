@@ -27,6 +27,9 @@ FX = {
     'leaf': 'dirt_01',    # snare debris
     'spark': 'star_04',   # hit sparks
     'glow': 'circle_05',  # projectile halo
+    'wisp': 'twirl_02',   # wind aura
+    'rune': 'magic_04',   # arcane aura
+    'drop': 'trace_06',   # water aura (falling streak)
 }
 
 
@@ -38,6 +41,9 @@ def main() -> None:
         out.putalpha(lum)
         out.save(OUT / f'{name}.png', optimize=True)
         print(f'{name:6s} <- {src}')
+    # glitch aura: a plain square (not in the pack), white so it tints like the rest
+    Image.new('RGBA', (32, 32), (255, 255, 255, 255)).save(OUT / 'square.png', optimize=True)
+    print('square <- generated')
 
 
 if __name__ == '__main__':

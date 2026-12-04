@@ -22,7 +22,7 @@ export const skinTextureKey = (skin: SkinDef, image: string): string => `skin:${
 /** Queue every skin image on `scene`'s loader (call from preload). Textures are global, so once is enough. */
 export function preloadSkins(scene: Phaser.Scene): void {
   for (const skin of SKINS.values()) {
-    for (const image of new Set(Object.values(skin.parts).map((p) => p.image))) {
+    for (const image of new Set([...Object.values(skin.parts).map((p) => p.image), ...(skin.gear ?? []).map((g) => g.image)])) {
       const key = skinTextureKey(skin, image);
       const url = imageUrls[`../../../assets/characters/${skin.id}/${image}.png`];
       if (!url) throw new Error(`skin ${skin.id}: missing image ${image}.png`);
@@ -34,7 +34,7 @@ export function preloadSkins(scene: Phaser.Scene): void {
 // Effect sprites built by tools/build_fx.py from the vendored Kenney Particle Pack (CC0): white with brightness as alpha.
 const fxUrls = import.meta.glob<string>('../../../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
 
-export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow';
+export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square';
 export const fxKey = (name: FxSprite): string => `fx:${name}`;
 
 /** Queue every skin image and effect sprite on `scene`'s loader (call from preload). Textures are global, so once is enough. */

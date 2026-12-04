@@ -4,6 +4,7 @@ import { Hud } from '../hud';
 import { effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { RigView } from './RigView';
 import { fxKey, skinFor, type FxSprite } from './skins';
+import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
@@ -101,7 +102,7 @@ export class MatchView {
     this.views = fighters.map((f) => {
       const tint = tints?.[f.id] ?? f.def.theme.tint;
       // skinned fighters keep their art colours unless a seat override tells same-character fighters apart
-      return new RigView(scene, rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skinFor(f.def.id), tint === f.def.theme.tint ? null : tint);
+      return new RigView(scene, rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skinFor(f.def.id), tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element));
     });
     this.crates = world.items.map(() => scene.add.graphics());
     this.statusViews = fighters.map(() => new StatusView(scene));

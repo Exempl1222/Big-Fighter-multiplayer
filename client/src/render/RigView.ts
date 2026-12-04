@@ -1,12 +1,20 @@
 import Phaser from 'phaser';
-import { skinnedRig, skinPose, solveRig, type CharacterDef, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
+import { skinnedRig, skinPose, solveRig, type CharacterDef, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
-import { skinTextureKey } from './skins';
+import { fxKey, skinTextureKey } from './skins';
+import { glowPulse, type AuraStyle } from './aura';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
 /** Skin images behind the torso (back arm/leg) are shaded so the two limbs of a pair read apart. */
 const BACK_SHADE = 0xc4c4cc;
+const AURA_POOL = 24;
+const FIST_GLOW_PX = 24;
+
+/** Cosmetic extras for one view: the skin's signature gear and/or an element aura. */
+export interface ViewExtras { gear: boolean; aura: AuraStyle | null }
+
+interface AuraParticle { x: number; y: number; vx: number; vy: number; age: number; color: number; spin: number }
 
 /**
  * Draws a solved cutout rig. Part shapes extend from the pivot (sprite px, origin top-left, y down).
@@ -20,9 +28,18 @@ export class RigView {
   private readonly weapon: WeaponShape | null;
   private weaponGfx: Phaser.GameObjects.Graphics | null = null;
   private curTint: number;
+  private alpha = 1;
+  private readonly gear: { def: GearDef; img: Phaser.GameObjects.Image }[] = [];
+  private readonly aura: AuraStyle | null;
+  private readonly glows: Phaser.GameObjects.Image[] = [];
+  private readonly pool: Phaser.GameObjects.Image[] = [];
+  private particles: AuraParticle[] = [];
+  private emitAcc = 0;
+  private emitN = 0;
+  private lastMs = -1;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     rig: RigDef,
     private readonly baseTint: number,
     private readonly scale: number,
@@ -32,6 +49,7 @@ export class RigView {
     private readonly skin: SkinDef | null = null,
     /** Tint multiplied into skin images (afterimages, same-character seats); null keeps the art's colours. */
     spriteTint: number | null = null,
+    extras: ViewExtras = { gear: false, aura: null },
   ) {
     this.rig = skin ? skinnedRig(rig, skin) : rig;
     this.curTint = baseTint;
@@ -42,6 +60,25 @@ export class RigView {
     if (this.weapon && this.rig.parts.some((p) => p.name === 'armFrontLower')) {
       this.weaponGfx = scene.add.graphics();
       drawWeapon(this.weaponGfx, this.weapon, this.rig.parts.find((p) => p.name === 'armFrontLower')!.length * scale);
+    }
+    if (skin && extras.gear) {
+      for (const def of skin.gear ?? []) {
+        const key = skinTextureKey(skin, def.image);
+        if (!scene.textures.exists(key)) continue;
+        const img = scene.add.image(0, 0, key).setScale(skin.scale * scale);
+        if (spriteTint !== null) img.setTint(spriteTint);
+        this.gear.push({ def, img });
+      }
+    }
+    this.aura = extras.aura && scene.textures.exists(fxKey(extras.aura.tex)) ? extras.aura : null;
+    if (this.aura) {
+      for (let i = 0; i < 2; i++) {
+        const g = scene.add.image(0, 0, fxKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setTint(this.aura.glow);
+        this.glows.push(g.setScale((FIST_GLOW_PX * scale) / g.width));
+      }
+      for (let i = 0; i < AURA_POOL; i++) {
+        this.pool.push(scene.add.image(0, 0, fxKey(this.aura.tex)).setBlendMode(this.aura.add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL).setVisible(false));
+      }
     }
   }
 
@@ -58,6 +95,11 @@ export class RigView {
     }
     for (const o of this.objs.values()) o.setAlpha(alpha);
     this.weaponGfx?.setAlpha(alpha);
+    this.alpha = alpha;
+    for (const g of this.gear) {
+      if (tint === null) g.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      else g.img.setTint(tint).setTintMode(tint === 0xffffff ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
+    }
   }
 
   private make(scene: Phaser.Scene, part: RigPart, tint: number, spriteTint: number | null): PartGfx {
@@ -103,12 +145,15 @@ export class RigView {
     }
   }
 
-  objects(): PartGfx[] {
-    return this.weaponGfx ? [...this.objs.values(), this.weaponGfx] : [...this.objs.values()];
+  objects(): Phaser.GameObjects.GameObject[] {
+    const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
+    if (this.weaponGfx) out.push(this.weaponGfx);
+    return out;
   }
 
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {
-    for (const t of solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale)) {
+    const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
+    for (const t of solved) {
       const o = this.objs.get(t.name);
       if (!o) continue;
       // solved: y up, CCW-positive degrees; Phaser: y down, clockwise-positive
@@ -127,10 +172,93 @@ export class RigView {
         o.setOrigin(facing === -1 ? 1 - ox : ox, oy);
       }
     }
+    if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth);
+  }
+
+  /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */
+  private at(t: PartTransform, local: readonly [number, number], facing: 1 | -1, sx: number, sy: number): [number, number] {
+    const a = (t.angle * facing * Math.PI) / 180; // t.angle already carries facing; undo it for the part frame
+    const c = Math.cos(a), s = Math.sin(a);
+    const dx = facing * (local[0] * c - local[1] * s) * this.scale;
+    const dy = (local[0] * s + local[1] * c) * this.scale;
+    return [sx + t.x + dx, sy - (t.y + dy)];
+  }
+
+  private drawExtras(solved: PartTransform[], facing: 1 | -1, sx: number, sy: number, depth: number): void {
+    const now = this.scene.time.now;
+    const dt = this.lastMs < 0 || now - this.lastMs > 100 ? 0 : (now - this.lastMs) / 1000;
+    this.lastMs = now;
+    const byName = new Map(solved.map((t) => [t.name, t]));
+    const layerDepth = (layer: number) => depth + layer * 0.01 + this.depthBias;
+
+    for (const { def, img } of this.gear) {
+      const t = byName.get(def.part);
+      if (!t) continue;
+      const [x, y] = this.at(t, def.offset, facing, sx, sy);
+      const ox = def.pivot[0] / img.width, oy = def.pivot[1] / img.height;
+      const base = this.skin!.scale * this.scale;
+      let kx = 1, ky = 1, a = this.alpha;
+      if (def.flicker === 1) { ky = 1 + 0.1 * Math.sin(now / 70); kx = 1 - 0.05 * Math.sin(now / 70); }
+      if (def.flicker === 2 && now % 1900 < 90) a *= 0.25;
+      img.setPosition(x, y).setOrigin(facing === -1 ? 1 - ox : ox, oy).setFlipX(facing === -1)
+        .setAngle(-t.angle + (def.spin ? facing * def.spin * (now / 1000) : 0)).setScale(base * kx, base * ky)
+        .setDepth(layerDepth(def.layer)).setAlpha(a);
+    }
+
+    const aura = this.aura;
+    if (!aura) return;
+    const fists = (['armFrontLower', 'armBackLower'] as const).map((n) => {
+      const t = byName.get(n)!;
+      const len = this.rig.parts.find((p) => p.name === n)!.length;
+      return { t, p: this.at(t, [0, -len * 0.55], facing, sx, sy) };
+    });
+    const pulse = glowPulse(now) * this.alpha;
+    fists.forEach((f, i) => {
+      this.glows[i]!.setPosition(f.p[0], f.p[1]).setDepth(layerDepth(f.t.layer) + 0.004).setAlpha(i === 0 ? pulse : pulse * 0.6);
+    });
+
+    // spawn
+    const src = (): [number, number] => {
+      const n = this.emitN++;
+      if (aura.source === 'fists') return fists[n % 2]!.p;
+      if (aura.source === 'feet') {
+        const name = n % 2 ? 'legFrontLower' : 'legBackLower';
+        const t = byName.get(name)!;
+        return this.at(t, [0, -this.rig.parts.find((p) => p.name === name)!.length], facing, sx, sy);
+      }
+      const torso = this.rig.parts.find((p) => p.name === 'torso')!;
+      return this.at(byName.get('torso')!, [0, torso.length * 0.45], facing, sx, sy);
+    };
+    const r = (lo: number, hi: number) => lo + Math.random() * (hi - lo); // cosmetic only, never the sim
+    this.emitAcc += aura.rate * dt;
+    while (this.emitAcc >= 1 && this.particles.length < AURA_POOL && this.alpha > 0.3) {
+      this.emitAcc -= 1;
+      const [px, py] = src();
+      const sp = aura.spread * this.scale;
+      this.particles.push({
+        x: px + r(-sp, sp), y: py + r(-sp, sp), vx: r(aura.vx[0], aura.vx[1]) * facing, vy: r(aura.vy[0], aura.vy[1]),
+        age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360),
+      });
+    }
+    if (this.emitAcc > 1) this.emitAcc = 1;
+    // move + draw
+    for (const p of this.particles) { p.age += dt * 1000; p.x += p.vx * dt * this.scale; p.y += p.vy * dt * this.scale; }
+    this.particles = this.particles.filter((p) => p.age < aura.life);
+    this.pool.forEach((img, i) => {
+      const p = this.particles[i];
+      if (!p) { img.setVisible(false); return; }
+      const k = 1 - p.age / aura.life;
+      const fade = Math.min(1, k * 2.5) * Math.min(1, (p.age / aura.life) * 6 + 0.3);
+      img.setVisible(true).setPosition(p.x, p.y).setTint(p.color).setAlpha(aura.alpha * fade * this.alpha)
+        .setAngle(p.spin + aura.spin * (p.age / 1000)).setScale((aura.size * this.scale * (0.6 + 0.4 * k)) / img.width)
+        .setDepth(depth + 0.06 + this.depthBias);
+    });
   }
 
   destroy(): void {
     this.weaponGfx?.destroy();
+    for (const g of this.gear) g.img.destroy();
+    for (const o of [...this.glows, ...this.pool]) o.destroy();
     for (const o of this.objs.values()) o.destroy();
     this.objs.clear();
   }

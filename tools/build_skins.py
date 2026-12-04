@@ -17,6 +17,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from gear import Metrics, gear_for
+
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / 'assets' / 'vendor' / 'kenney-toon-characters-1'
 OUT_IMG = ROOT / 'assets' / 'characters'
@@ -305,12 +307,25 @@ def build(fighter: str, body: str, colour: int | None) -> dict:
         'armFrontLower': {'image': 'armLower', 'pivot': [r(hand.width / 2), hand_top], 'offset': [0, r(-arm_up_len)], 'length': r(arm_lo_len)},
     }
     hip = leg_up_len + leg_lo_len
+
+    # --- signature gear, sized from this fighter's own head and torso ---
+    head_px = head.load()
+    whites = [y for y in range(head.height) for x in range(head.width) if head_px[x, y][3] > 200 and min(head_px[x, y][:3]) > 245]
+    eye_row = (min(whites) + 6) if whites else head.height * 0.45  # robot/zombie: no eye whites
+    pivot_y = head.height - 4
+    m = Metrics(k=K, head_w=head.width * K, head_top=pivot_y * K, eye_y=(pivot_y - eye_row) * K,
+                torso_w=torso.width * K, torso_len=torso_len_px * K)
+    g_img, g_pivot, g_att = gear_for(fighter, m)
+    g_img.save(out_dir / 'gear.png', optimize=True)
+    g_att['offset'] = [r(v) for v in g_att['offset']]
+    gear = [{'image': 'gear', 'pivot': g_pivot, **g_att}]
     return {
         'id': fighter,
         'source': f'kenney-toon-characters-1/{body}',
         'scale': K,
         'rootYScale': r(hip / 44),
         'parts': parts,
+        'gear': gear,
     }
 
 

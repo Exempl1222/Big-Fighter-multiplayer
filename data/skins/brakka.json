@@ -124,5 +124,20 @@
    ],
    "length": 11.34
   }
- }
+ },
+ "gear": [
+  {
+   "image": "gear",
+   "pivot": [
+    19.0,
+    19.38
+   ],
+   "part": "armFrontUpper",
+   "offset": [
+    0,
+    -6
+   ],
+   "layer": 5.5
+  }
+ ]
 }

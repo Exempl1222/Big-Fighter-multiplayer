@@ -3,6 +3,7 @@ import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
+import { viewExtras } from '../render/aura';
 import { ARCHETYPES, RIG, ROSTER } from '../roster';
 import {
   applyInput, GRID_COLS, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
@@ -33,6 +34,7 @@ export class SelectScene extends Phaser.Scene {
   private prev: [number, number] = [0, 0];
   private cursors!: Phaser.GameObjects.Graphics;
   private info: Phaser.GameObjects.Text[] = [];
+  private tileDraws: (() => void)[] = [];
   private startIn = 0;
 
   private fromMatch = false;
@@ -46,6 +48,7 @@ export class SelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.tileDraws = [];
     const testMode = new URLSearchParams(location.search).get('test') === '1';
     const picks = testMode ? bootPicks(location.search, this.fromMatch) : null;
     if (picks) {
@@ -67,8 +70,10 @@ export class SelectScene extends Phaser.Scene {
     ROSTER.forEach((def, i) => {
       const r = tileRect(i);
       g.fillStyle(0x34344a, 1).fillRect(r.x, r.y, r.w, r.h);
-      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id));
-      view.draw(RIG.poses['idle']!, 1, r.x + r.w / 2, r.y + 112, 1);
+      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
+      const drawTile = () => view.draw(RIG.poses['idle']!, 1, r.x + r.w / 2, r.y + 112, 1);
+      drawTile();
+      this.tileDraws.push(drawTile); // redrawn each frame so auras and gear animate
       this.add.text(r.x + r.w / 2, r.y + 114, def.name.toUpperCase(), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(r.x + r.w / 2, r.y + 132, ARCHETYPES[i]!, { fontSize: '12px', color: '#b8b8d0' }).setOrigin(0.5, 0);
     });
@@ -84,6 +89,7 @@ export class SelectScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     if (!this.devices) return;
+    for (const d of this.tileDraws) d();
     for (const p of [0, 1] as const) {
       const cur = this.devices.read(p);
       let pressed = pressedBits(this.prev[p], cur);
