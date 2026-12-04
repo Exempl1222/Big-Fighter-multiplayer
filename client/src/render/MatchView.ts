@@ -9,6 +9,8 @@ import { ProjectileViews } from './ProjectileView';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
 import { statusVisual } from './visuals';
+import { AUDIO } from '../audio/audio';
+import { soundsFor, WorldSounds } from '../audio/sounds';
 
 export const SCREEN_W = 960;
 export const SCREEN_H = 540;
@@ -87,6 +89,8 @@ export class MatchView {
   /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
   private readonly fxPool: Phaser.GameObjects.Image[] = [];
   private readonly fxSprites: boolean;
+  /** Swings, jumps, landings and casts read off the rendered world (they have no sim event). */
+  private readonly worldSounds = new WorldSounds();
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, tints?: readonly number[]) {
@@ -137,6 +141,7 @@ export class MatchView {
     const fs = world.fighters;
     const ctx: FxContext = { accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]!, bodyHeight: (id) => fs[id]!.def.stats.hurtbox.h };
     for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
+    AUDIO.playAll(soundsFor(e, world.tick));
   }
 
   private applyEffect(fx: Effect): void {
@@ -282,6 +287,7 @@ export class MatchView {
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
     this.drawParticles();
+    AUDIO.playAll(this.worldSounds.update(w));
     this.hud.update(w.fighters, confirmed?.fighters);
   }
 }

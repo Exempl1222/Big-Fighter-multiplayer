@@ -4,6 +4,7 @@ import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
 import { viewExtras } from '../render/aura';
+import { AUDIO } from '../audio/audio';
 import { ARCHETYPES, RIG, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
@@ -53,6 +54,8 @@ export class LobbyScene extends Phaser.Scene {
     const net = this.net;
     if (net.started) { this.scene.start('online', { net }); return; }
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') window.__bfLobby = { get code() { return net.code; }, get seat() { return net.seat; } };
+    AUDIO.attach(this);
+    AUDIO.music('menu');
     this.devices = new Devices();
     this.prev = 0;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; if (this.dropTimer) clearTimeout(this.dropTimer); this.dropTimer = null; });

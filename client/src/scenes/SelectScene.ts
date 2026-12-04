@@ -4,6 +4,7 @@ import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
 import { viewExtras } from '../render/aura';
+import { AUDIO } from '../audio/audio';
 import { ARCHETYPES, RIG, ROSTER } from '../roster';
 import {
   applyInput, GRID_COLS, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
@@ -55,6 +56,9 @@ export class SelectScene extends Phaser.Scene {
       this.scene.start('versus', { picks });
       return;
     }
+    AUDIO.attach(this);
+    AUDIO.music('menu');
+    if (!this.fromMatch) AUDIO.play({ key: 'vo_choose' });
     this.state = newSelect();
     this.prev = [0, 0];
     this.startIn = 0;
@@ -84,7 +88,7 @@ export class SelectScene extends Phaser.Scene {
     this.info = [0, 1].map((p) =>
       this.add.text(p === 0 ? 20 : 940, 456, '', { fontSize: '16px', color: '#ffffff', align: p === 0 ? 'left' : 'right' }).setOrigin(p === 0 ? 0 : 1, 0),
     );
-    this.add.text(480, 520, 'P1: WASD + J lock / K back     P2: arrows + , lock / . back', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.add.text(480, 520, 'P1: WASD + J lock / K back     P2: arrows + , lock / . back     M: mute', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 
   update(_t: number, dt: number): void {
@@ -96,7 +100,10 @@ export class SelectScene extends Phaser.Scene {
       this.prev[p] = cur;
       // keep only the buttons select cares about (directions, lock, unlock); other bits are ignored
       pressed &= MOVE_BITS | Button.Attack | Button.Jump;
+      const [cur0, lock0] = [this.state.cursor[p], this.state.locked[p]];
       applyInput(this.state, p, pressed, Math.random);
+      if (this.state.locked[p] !== lock0) AUDIO.play({ key: this.state.locked[p] !== null ? 'ui_select' : 'ui_back' });
+      else if (this.state.cursor[p] !== cur0) AUDIO.play({ key: 'ui_move' });
     }
     if (selectionComplete(this.state)) {
       this.startIn += dt;

@@ -9,6 +9,7 @@ import { RIG } from '../roster';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
 import { MatchView } from '../render/MatchView';
+import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 
 declare global {
   interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void } }
@@ -45,6 +46,7 @@ export class VersusScene extends Phaser.Scene {
     this.view = null;
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
+    AUDIO.attach(this);
 
     this.input.keyboard?.on('keydown-ENTER', () => { if (this.world.over) this.restart(); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.world.over) this.scene.start('select', { fromMatch: true }); });
@@ -71,6 +73,7 @@ export class VersusScene extends Phaser.Scene {
     addFighter(this.world, this.chars[1], 1, 1);
     this.view = new MatchView(this, this.rig, this.stage, this.world);
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
+    matchIntro();
   }
 
   private restart(): void {
@@ -84,6 +87,7 @@ export class VersusScene extends Phaser.Scene {
       for (const e of this.world.events) {
         if (e.type === 'win') view.hud.showBanner(`${this.world.fighters.find((f) => f.team === e.team)!.def.name.toUpperCase()} WINS`);
         else if (e.type === 'draw') view.hud.showBanner('DRAW');
+        if (e.type === 'win' || e.type === 'draw') announceOutcome(e.type);
         view.applyEventFx(e, this.world);
       }
     });

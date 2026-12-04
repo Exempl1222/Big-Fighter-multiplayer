@@ -6,6 +6,7 @@ import { REGISTRY, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import { MatchView } from '../render/MatchView';
+import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 import { MatchSession, type NetMsg } from '../net/session';
 import { ServerClock, TapAccumulator } from '../net/clock';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
@@ -96,6 +97,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
+    AUDIO.attach(this);
+    matchIntro();
     onKeyDown(this, (e) => { if (e.code === 'Escape' && (this.session.isEnded || this.lost)) this.leave(); });
 
     // anything that arrived between the lobby's `start` and this scene existing
@@ -161,7 +164,10 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.toast.setText(text);
       this.toastUntil = now + TOAST_MS;
     }
-    if (out.outcome) this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+    if (out.outcome) {
+      this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+      announceOutcome(out.outcome.kind);
+    }
   }
 
   // ---- connection ---------------------------------------------------------------------------------------------

@@ -4,5 +4,16 @@
 | `characters/*/` (per-fighter cut, rotated and recoloured parts, built by `tools/build_skins.py`) | Derived from `vendor/kenney-toon-characters-1/` | CC0 1.0 |
 | `vendor/kenney-particle-pack/` (8 sprites) | Kenney, Particle Pack, via https://opengameart.org/content/particle-pack-80-sprites | CC0 1.0 (see `License.txt` in the folder) |
 | `fx/` (alpha-converted, 128 px, built by `tools/build_fx.py`) | Derived from `vendor/kenney-particle-pack/` | CC0 1.0 |
+| `vendor/sound/qubodup-hits-punches/` (6 hits) | qubodup / independent.nu, 37 Hits/Punches, https://opengameart.org/content/37-hitspunches | CC0 1.0 |
+| `vendor/sound/artisticdude-swishes/` (3 swishes) | artisticdude, Swishes Sound Pack, https://opengameart.org/content/swishes-sound-pack | CC0 1.0 |
+| `vendor/sound/rubberduck-breaking-falling/` (2 hits) | rubberduck, 75 CC0 breaking/falling/hit sfx, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | CC0 1.0 |
+| `vendor/sound/starninjas-impact/` (3 blocks) | StarNinjas, 10 Impact/Shield Blocks, https://opengameart.org/content/10-impactshield-blocks | CC0 1.0 |
+| `vendor/sound/starninjas-sword/` (3 swings) | StarNinjas, 20 Sword Sound Effects, https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 1.0 |
+| `vendor/sound/kenney-digital-sfx/` (14 bleeps) | Kenney, Digital SFX, https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 1.0 (see `readme.txt`) |
+| `vendor/sound/kenney-rpg-sounds/` (2) | Kenney, RPG Sound Pack, https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 (see `license.txt`) |
+| `vendor/sound/kenney-interface-sounds/` (3 UI) | Kenney, Interface Sounds, https://opengameart.org/content/interface-sounds | CC0 1.0 (see `License.txt`) |
+| `vendor/sound/kenney-voiceover-fighter/` (5 announcer lines) | Kenney, Voiceover Pack: Fighter, https://opengameart.org/content/voiceover-pack-fighter-40-taunts | CC0 1.0 (see `License.txt`) |
+| `vendor/sound/junkala-chiptunes/` (3 tracks; `level_1.ogg` re-encoded from the WAV) | Juhani Junkala, 5 Chiptunes (Action) https://opengameart.org/content/5-chiptunes-action and 4 Chiptunes (Adventure) https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (see `INFO.txt`) |
+| `sfx/`, `music/` (trimmed, levelled, mp3, built by `tools/build_sfx.py`) | Derived from `vendor/sound/` | CC0 1.0 |
 
-Kenney credit is not required by CC0, but we give it: art by Kenney (www.kenney.nl).
+Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas.

@@ -3,6 +3,7 @@ import { NetClient, serverUrl } from '../net/NetClient';
 import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
 import { preloadArt } from '../render/skins';
+import { AUDIO, preloadAudio } from '../audio/audio';
 
 const CONNECT_TIMEOUT_MS = 10_000;
 const ITEMS = ['Local match', 'Host online', 'Join'] as const;
@@ -32,9 +33,12 @@ export class TitleScene extends Phaser.Scene {
 
   preload(): void {
     preloadArt(this);
+    preloadAudio(this);
   }
 
   create(): void {
+    AUDIO.attach(this);
+    AUDIO.music('menu');
     if (new URLSearchParams(location.search).get('test') === '1') {
       this.scene.start('select');
       return;
@@ -64,15 +68,17 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     if (this.mode === 'join') {
-      if (e.key === 'Escape') { this.mode = 'menu'; this.status = ''; }
+      if (e.key === 'Escape') { this.mode = 'menu'; this.status = ''; AUDIO.play({ key: 'ui_back' }); }
       else if (e.key === 'Enter') this.submitJoin();
       else this.code = typeCode(this.code, e.key);
       this.draw();
       return;
     }
+    const before = this.cursor;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') this.cursor = (this.cursor + ITEMS.length - 1) % ITEMS.length;
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.cursor = (this.cursor + 1) % ITEMS.length;
     else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') this.activate();
+    if (this.cursor !== before) AUDIO.play({ key: 'ui_move' });
     this.draw();
   }
 
@@ -80,6 +86,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.busy || this.mode !== 'menu') return;
     const item: Item = ITEMS[this.cursor]!;
     this.status = '';
+    AUDIO.play({ key: 'ui_select' });
     if (item === 'Local match') this.scene.start('select');
     else if (item === 'Host online') this.connect(() => NetClient.host(serverUrl(location.search), location.search));
     else { this.mode = 'join'; this.code = ''; this.draw(); }
