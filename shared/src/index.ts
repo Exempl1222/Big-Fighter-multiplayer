@@ -18,3 +18,4 @@ export * from './net';
 export * from './match';
 export * from './rollback';
 export * from './bot';
+export * from './lobby';

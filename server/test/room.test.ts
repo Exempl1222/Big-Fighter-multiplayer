@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
-import { Button, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg } from '@bf/shared';
+import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
 import { loadGameData } from '../src/data';
 import { marks } from '../src/tickstats';
@@ -205,19 +205,14 @@ describe('MatchRoom fixes', () => {
     await until(() => !!b.last('start'), 2000, 'new host begins');
   });
 
-  it('a consented leave in a match zeroes the seat (the fighter goes idle)', async () => {
+  it('a consented leave in a match hands the seat to a bot (decision A7)', async () => {
     const { a, b } = await startTwo();
     await until(() => (a.msgs.tick ?? []).length > 5, 2000, 'ticks');
-    const from = a.last('tick').tick;
-    b.room.send('input', { fromTick: from + 3, frames: Array(60).fill(Button.Right) });
-    await until(() => (a.msgs.tick as any[]).some((t) => t.tick === from + 5 && t.inputs[1] === Button.Right), 2000, 'seat 1 input applied');
     await b.room.leave(true);
-    await until(() => a.last('lobby').seats[1].connected === false, 2000, 'seat marked gone');
+    await until(() => a.last('lobby').seats[1].bot === true, 2000, 'seat taken over');
+    expect(a.last('lobby').seats[1]).toMatchObject({ connected: false, bot: true, name: 'P2 (bot)' });
     const mark = a.last('tick').tick;
-    await until(() => a.last('tick').tick > mark + 10, 2000, 'ticks after leave');
-    const after = (a.msgs.tick as any[]).filter((t) => t.tick > mark + 2);
-    expect(after.length).toBeGreaterThan(5);
-    expect(after.every((t) => t.inputs[1] === 0)).toBe(true);
+    await until(() => (a.msgs.tick as any[]).some((t) => t.tick > mark && t.inputs[1] !== 0), 3000, 'bot drives seat 1');
   });
 
   it('accepts inbound messages up to 64 KB (Colyseus defaults to 4 KB)', async () => {
@@ -225,6 +220,133 @@ describe('MatchRoom fixes', () => {
     await until(() => !!a.last('lobby'), 2000, 'lobby');
     a.room.send('ready', { ready: true, pad: 'x'.repeat(20_000) });
     await until(() => a.last('lobby').seats[0].ready === true, 2000, 'a 20 KB message was handled, connection still open');
+  });
+});
+
+describe('arena lobby', () => {
+  const lobbyOf = (p: Probe): LobbyMsg => p.last('lobby');
+
+  it('lobby carries default rules, difficulty and phase', async () => {
+    const a = await host();
+    await until(() => !!a.last('lobby'), 2000, 'lobby');
+    expect(lobbyOf(a)).toMatchObject({ rules: DEFAULT_RULES, botDifficulty: 'normal', phase: 'lobby' });
+  });
+
+  it('only the host changes rules, fills bots or sets difficulty; rules are clamped', async () => {
+    const a = await host();
+    const b = await guest(a.room.roomId);
+    await until(() => lobbyOf(b)?.seats.length === 2, 2000, 'two seats');
+    b.room.send('rules', { rules: { stocks: 5 } });
+    b.room.send('fill', {});
+    b.room.send('botDifficulty', { difficulty: 'hard' });
+    await sleep(150);
+    expect(lobbyOf(b)).toMatchObject({ rules: { stocks: 3 }, botDifficulty: 'normal' });
+    expect(lobbyOf(b).seats).toHaveLength(2);
+    a.room.send('rules', { rules: { stocks: 99, timeLimitTicks: 5, stageId: 'nowhere', mode: 'bogus' } });
+    a.room.send('botDifficulty', { difficulty: 'hard' });
+    a.room.send('fill', {});
+    await until(() => lobbyOf(b).seats.length === 8 && lobbyOf(b).botDifficulty === 'hard', 2000, 'host changes');
+    expect(lobbyOf(b).rules).toEqual({ ...DEFAULT_RULES, stocks: 9, timeLimitTicks: 1800 });
+    expect(lobbyOf(b).seats.slice(2).every((s) => s.bot && s.ready)).toBe(true);
+    expect(lobbyOf(b).seats.map((s) => s.team)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('presets assign teams; a one-team match cannot begin; teams reach MatchStart with the rules', async () => {
+    const a = await host();
+    a.room.send('fill', {});
+    a.room.send('preset', { preset: 'four-teams' });
+    await until(() => lobbyOf(a)?.rules.mode === 'teams' && lobbyOf(a).seats.length === 8, 2000, 'preset');
+    expect(lobbyOf(a).seats.map((s) => s.team)).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
+    a.room.send('preset', { preset: 'two-teams' });
+    await until(() => lobbyOf(a).seats[2]!.team === 0, 2000, 'two teams');
+    // everybody onto team 0 is impossible for bots from here, so check the rule with a 2-seat room instead
+    const c = await host();
+    c.room.send('addBot', {});
+    c.room.send('rules', { rules: { mode: 'teams' } });
+    await until(() => lobbyOf(c)?.rules.mode === 'teams' && lobbyOf(c).seats.length === 2, 2000, 'teams mode');
+    c.room.send('team', { team: 1 }); // host joins the bot's team 1
+    c.room.send('ready', { ready: true });
+    await until(() => lobbyOf(c).seats[0]!.team === 1 && lobbyOf(c).seats[0]!.ready, 2000, 'same team, ready');
+    c.room.send('begin', {});
+    await sleep(150);
+    expect(c.last('start')).toBeUndefined();
+    a.room.send('rules', { rules: { stocks: 2 } });
+    a.room.send('ready', { ready: true });
+    await until(() => lobbyOf(a).rules.stocks === 2 && lobbyOf(a).seats[0]!.ready, 2000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('start'), 2000, 'start');
+    const start: MatchStart = a.last('start');
+    expect(start.rules).toMatchObject({ mode: 'teams', stocks: 2 });
+    expect(start.seats.map((s) => s.team)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
+  });
+
+  it('changing rules clears human ready flags', async () => {
+    const a = await host();
+    a.room.send('ready', { ready: true });
+    await until(() => lobbyOf(a)?.seats[0]!.ready === true, 2000, 'ready');
+    a.room.send('rules', { rules: { stocks: 4 } });
+    await until(() => lobbyOf(a).rules.stocks === 4, 2000, 'rules');
+    expect(lobbyOf(a).seats[0]!.ready).toBe(false);
+  });
+});
+
+describe('arena match end and rematch (1.5 s time limit)', () => {
+  let fast: GameServer, fastUrl: string;
+  beforeAll(async () => {
+    const port = await freePort();
+    fast = buildServer({ forceRules: { timeLimitTicks: 45 } });
+    await fast.listen(port);
+    fastUrl = `http://127.0.0.1:${port}`;
+  });
+  afterAll(async () => { await fast.gracefullyShutdown(false); });
+  const fhost = async () => { const p = probe(await new Client(fastUrl).create('match', { dataVersion: DATA_VERSION })); clients.push(p.room); return p; };
+  const fguest = async (code: string) => { const p = probe(await new Client(fastUrl).joinById(code, { dataVersion: DATA_VERSION })); clients.push(p.room); return p; };
+
+  it('sends the server result after the match, then rematch returns to a lobby with seats and rules kept', async () => {
+    const a = await fhost();
+    const b = await fguest(a.room.roomId);
+    a.room.send('addBot', { defId: 'pyra' });
+    a.room.send('rules', { rules: { stocks: 4 } });
+    await until(() => a.last('lobby')?.seats.length === 3 && a.last('lobby').rules.stocks === 4, 3000, 'rules');
+    a.room.send('ready', { ready: true });
+    b.room.send('ready', { ready: true });
+    await until(() => a.last('lobby')?.seats.length === 3 && a.last('lobby').rules.stocks === 4 && a.last('lobby').seats.every((s: any) => s.ready), 3000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('results') && !!b.last('results'), 5000, 'results');
+    const res: ResultsMsg = a.last('results');
+    expect(res.result.reason).toBe('time');
+    expect(res.result.endTick).toBe(45);
+    expect(res.result.standings).toHaveLength(3);
+    expect(b.last('results')).toEqual(res);
+    expect(a.last('lobby').phase).toBe('results');
+    // the clients' own replay of the match from the relayed inputs reaches the same result
+    const start: MatchStart = a.last('start');
+    const { registry, stage } = loadGameData();
+    const sm = new ServerMatch(start, stage, registry);
+    for (const t of a.msgs.tick as any[]) {
+      sm.receive(0, { fromTick: t.tick, frames: [t.inputs[0]] }); sm.receive(1, { fromTick: t.tick, frames: [t.inputs[1]] });
+      sm.receive(2, { fromTick: t.tick, frames: [t.inputs[2]] });
+      sm.step();
+      if (sm.world.result) break;
+    }
+    expect(sm.world.result).toEqual(res.result);
+
+    await b.room.leave(true);
+    await until(() => a.last('lobby').seats[1].bot === true, 2000, 'b taken over');
+    a.room.send('rematch', {});
+    await until(() => a.last('lobby').phase === 'lobby', 2000, 'back to lobby');
+    const l: LobbyMsg = a.last('lobby');
+    expect(l.seats.map((s) => [s.seat, s.bot, s.ready])).toEqual([[0, false, false], [1, true, true]]);
+    expect(l.seats[1]!.defId).toBe('pyra');
+    expect(l.rules.stocks).toBe(4);
+    const c = await fguest(a.room.roomId); // room unlocked again
+    await until(() => a.last('lobby').seats.length === 3, 2000, 'new guest joins rematch lobby');
+    const seed0 = start.seed;
+    a.room.send('ready', { ready: true }); c.room.send('ready', { ready: true });
+    await until(() => a.last('lobby').seats.every((s: any) => s.ready), 2000, 'ready again');
+    a.msgs.start = [];
+    a.room.send('begin', {});
+    await until(() => (a.msgs.start ?? []).length > 0 && a.last('start').seed !== seed0, 3000, 'second match starts');
   });
 });
 

@@ -170,9 +170,9 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 - Bot takeover: when a human's reconnect window expires mid-match, the seat becomes a bot (`mind` seeded from match seed and seat), `name` gets ` (bot)`. A takeover never changes the input stream format, so clients need no change.
 - Rematch: on first `rematch` after results, the room drops the `ServerMatch`, sets phase `lobby`, unlocks, keeps seats (humans with `connected: false` are removed, taken-over bots revert to empty seats), keeps rules, clears ready.
 
-- [ ] **Step 1: Failing tests:** `non-host cannot set rules or fill`, `rules are clamped server-side`, `fill adds bots to 8 seats`, `presets assign teams`, `begin refused with one team`, `start message carries rules`, `results message after match end with the server's standings`, `dropped human past the window becomes a bot and the match finishes`, `rematch returns to lobby with seats and rules kept and a fresh seed on next begin`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
-- [ ] **Step 5: Commit** `feat(server): arena rules, fill bots, bot takeover, rematch`
+- [x] **Step 1: Failing tests:** `non-host cannot set rules or fill`, `rules are clamped server-side`, `fill adds bots to 8 seats`, `presets assign teams`, `begin refused with one team`, `start message carries rules`, `results message after match end with the server's standings`, `dropped human past the window becomes a bot and the match finishes`, `rematch returns to lobby with seats and rules kept and a fresh seed on next begin`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
+- [x] **Step 5: Commit** `feat(server): arena rules, fill bots, bot takeover, rematch`
 
 ### Task 5: Lobby UI for rules and teams
 

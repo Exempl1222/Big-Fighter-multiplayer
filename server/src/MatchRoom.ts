@@ -1,9 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from 'colyseus';
 import {
-  DATA_MISMATCH_MESSAGE, MAX_SEATS, ServerMatch, createRng, dataVersion, makeRoomCode,
-  type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
-  botInput, createBotMind, type BotMind,
+  BOT_DIFFICULTIES, DATA_MISMATCH_MESSAGE, DEFAULT_RULES, MAX_SEATS, ServerMatch, TEAM_PRESETS, beginBlocker, botInput,
+  createBotMind, createRng, dataVersion, makeRoomCode, nextBotTeam, presetMode, presetTeam, validateRules,
+  type ArenaRules, type BotDifficulty, type BotMind, type CharacterRegistry, type ClientInput, type LobbyMsg,
+  type LobbyPhase, type LobbySeat, type MatchStart, type ResultsMsg, type StageDef, type TeamPreset,
 } from '@bf/shared';
 import { marks, tickStats } from './tickstats';
 
@@ -14,9 +15,14 @@ const MAX_CATCHUP_TICKS = 4;
 const GRACE_TICKS_AFTER_OVER = 30;
 const DEFAULT_DEF = 'kael';
 
-export interface MatchRoomData { registry: CharacterRegistry; stage: StageDef }
+export interface MatchRoomData {
+  registry: CharacterRegistry; stage: StageDef;
+  /** Test hook: applied over the validated rules at Begin (e.g. a 1.5 s time limit), bypassing the clamps. */
+  forceRules?: Partial<ArenaRules>;
+}
 
-interface Seat extends LobbySeat { sessionId: string | null; mind?: BotMind; zeroed: boolean }
+/** `takenOver`: a human seat a bot plays since its player left mid-match; the rematch lobby drops it. */
+interface Seat extends LobbySeat { sessionId: string | null; mind?: BotMind; zeroed: boolean; takenOver?: boolean }
 
 /** Room codes currently in use in this process (a code is the roomId, so it must be unique). */
 const liveCodes = new Set<string>();
@@ -41,6 +47,10 @@ export class MatchRoom extends Room {
   private start: MatchStart | null = null;
   private lastTime = 0;
   private overAt = -1;
+  private rules: ArenaRules = { ...DEFAULT_RULES };
+  private botDifficulty: BotDifficulty = 'normal';
+  private phase: LobbyPhase = 'lobby';
+  private results: ResultsMsg | null = null;
 
   onCreate(): void {
     const rng = createRng(randomInt(2 ** 32));
@@ -52,6 +62,7 @@ export class MatchRoom extends Room {
     liveCodes.add(this.code);
     this.version = dataVersion(this.data.registry, this.data.stage);
     this.roomId = this.code;
+    this.rules = validateRules(DEFAULT_RULES, [this.data.stage.id]);
 
     this.onMessage('pick', (client, m) => {
       const s = this.humanSeat(client);
@@ -67,22 +78,57 @@ export class MatchRoom extends Room {
     });
     this.onMessage('team', (client, m) => {
       const s = this.humanSeat(client);
-      if (!s || this.match || !isObj(m) || !Number.isInteger(m.team) || (m.team as number) < 0 || (m.team as number) >= MAX_SEATS) return;
+      if (!s || this.match || this.rules.mode !== 'teams' || !isObj(m) || !Number.isInteger(m.team) || (m.team as number) < 0 || (m.team as number) >= MAX_SEATS) return;
       s.team = m.team as number; s.ready = false;
       this.sendLobby();
     });
     this.onMessage('addBot', (client, m) => {
-      const s = this.humanSeat(client);
-      if (!s || !this.isHost(s) || this.match || this.seats.length >= MAX_SEATS) return;
+      if (!this.hostInLobby(client) || this.seats.length >= MAX_SEATS) return;
       const defId = isObj(m) && typeof m.defId === 'string' && this.data.registry[m.defId] ? m.defId : DEFAULT_DEF;
-      const seat = this.seats.length;
-      this.seats.push({ seat, name: `Bot ${seat + 1}`, defId, team: seat, ready: true, connected: true, bot: true, sessionId: null, zeroed: false });
+      this.pushBot(defId);
       this.sendLobby();
+    });
+    this.onMessage('fill', (client) => {
+      if (!this.hostInLobby(client)) return;
+      const ids = Object.keys(this.data.registry).sort();
+      while (this.seats.length < MAX_SEATS) this.pushBot(ids[this.seats.length % ids.length] ?? DEFAULT_DEF);
+      this.sendLobby();
+    });
+    this.onMessage('removeBot', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m) || !Number.isInteger(m.seat)) return;
+      const s = this.seats[m.seat as number];
+      if (!s?.bot) return;
+      this.seats.splice(s.seat, 1);
+      this.renumber();
+      this.sendLobby();
+    });
+    this.onMessage('botDifficulty', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m) || !BOT_DIFFICULTIES.includes(m.difficulty as BotDifficulty)) return;
+      this.botDifficulty = m.difficulty as BotDifficulty;
+      this.sendLobby();
+    });
+    this.onMessage('rules', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m) || !isObj(m.rules)) return;
+      const next = validateRules({ ...this.rules, ...m.rules }, [this.data.stage.id], this.rules);
+      if (next.mode !== this.rules.mode) this.applyPreset(next.mode === 'ffa' ? 'ffa' : 'two-teams');
+      this.rules = { ...next };
+      this.clearReady();
+      this.sendLobby();
+    });
+    this.onMessage('preset', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m) || !TEAM_PRESETS.includes(m.preset as TeamPreset)) return;
+      this.applyPreset(m.preset as TeamPreset);
+      this.clearReady();
+      this.sendLobby();
+    });
+    this.onMessage('rematch', (client) => {
+      if (!this.humanSeat(client) || this.phase !== 'results') return;
+      this.backToLobby();
     });
     this.onMessage('begin', (client) => {
       const s = this.humanSeat(client);
       if (!s || !this.isHost(s) || this.match) return;
-      if (this.seats.length < 2 || !this.seats.every((x) => x.ready)) return;
+      if (beginBlocker(this.seats, this.rules.mode) !== null) return;
       this.beginMatch();
     });
     this.onMessage('input', (client, m) => {
@@ -103,7 +149,8 @@ export class MatchRoom extends Room {
   onJoin(client: Client, options?: { name?: unknown }): void {
     const seat = this.seats.length;
     const name = typeof options?.name === 'string' && options.name.trim() ? options.name.trim().slice(0, 16) : `P${seat + 1}`;
-    this.seats.push({ seat, name, defId: DEFAULT_DEF, team: seat, ready: false, connected: true, bot: false, sessionId: client.sessionId, zeroed: false });
+    const team = nextBotTeam(this.seats, this.rules.mode, seat);
+    this.seats.push({ seat, name, defId: DEFAULT_DEF, team, ready: false, connected: true, bot: false, sessionId: client.sessionId, zeroed: false });
     this.hostSessionId ??= client.sessionId;
     this.sendLobby();
   }
@@ -130,22 +177,71 @@ export class MatchRoom extends Room {
     const s = this.humanSeat(client);
     if (!s) return;
     if (this.match) {
-      // Gone for good: the fighter stays in the match, idle.
-      s.connected = false; s.zeroed = true; s.sessionId = null;
+      // Gone for good (left, or the reconnect window ran out): a bot plays the seat for the rest of the match (decision A7).
+      s.connected = false; s.sessionId = null; s.zeroed = false;
+      s.bot = true; s.takenOver = true; s.name = `${s.name} (bot)`;
+      s.mind = createBotMind(createRng(this.botSeed(s.seat)), this.botDifficulty);
+      this.passHost(client.sessionId);
       this.sendLobby();
       return;
     }
     this.seats.splice(s.seat, 1);
-    this.seats.forEach((x, i) => { x.seat = i; });
-    const firstHuman = this.seats.find((x) => !x.bot);
-    if (!firstHuman) { this.disconnect(); return; }
-    if (client.sessionId === this.hostSessionId) this.hostSessionId = firstHuman.sessionId;
+    this.renumber();
+    if (!this.passHost(client.sessionId)) { this.disconnect(); return; }
     this.sendLobby();
-    for (const c of this.clients) { const me = this.humanSeat(c); if (me) c.send('seat', { seat: me.seat }); }
   }
 
   onDispose(): void {
     liveCodes.delete(this.code);
+  }
+
+  /** If `leaving` was the host, hand host to the first connected human. False when no human is left. */
+  private passHost(leaving: string): boolean {
+    const firstHuman = this.seats.find((x) => !x.bot && x.sessionId !== null);
+    if (!firstHuman) return false;
+    if (leaving === this.hostSessionId) this.hostSessionId = firstHuman.sessionId;
+    return true;
+  }
+
+  private hostInLobby(client: Client): boolean {
+    const s = this.humanSeat(client);
+    return !!s && this.isHost(s) && this.phase === 'lobby';
+  }
+
+  private pushBot(defId: string): void {
+    const seat = this.seats.length;
+    const team = nextBotTeam(this.seats, this.rules.mode, seat);
+    this.seats.push({ seat, name: `Bot ${seat + 1}`, defId, team, ready: true, connected: true, bot: true, sessionId: null, zeroed: false });
+  }
+
+  private applyPreset(preset: TeamPreset): void {
+    this.rules = { ...this.rules, mode: presetMode(preset) };
+    for (const s of this.seats) s.team = presetTeam(preset, s.seat);
+  }
+
+  private clearReady(): void {
+    for (const s of this.seats) if (!s.bot) s.ready = false;
+  }
+
+  private renumber(): void {
+    this.seats.forEach((x, i) => { x.seat = i; if (this.rules.mode === 'ffa') x.team = i; });
+  }
+
+  private botSeed(seat: number): number {
+    return ((this.start?.seed ?? 0) ^ Math.imul(seat + 1, 0x9e3779b1)) >>> 0;
+  }
+
+  /** After results: a fresh lobby with the same room, seats, picks and rules; ready flags cleared (decision A6). */
+  private backToLobby(): void {
+    this.match = null; this.start = null; this.results = null; this.overAt = -1;
+    this.setSimulationInterval(undefined);
+    this.seats = this.seats.filter((s) => !s.takenOver && (s.bot || s.sessionId !== null));
+    for (const s of this.seats) { s.mind = undefined; s.zeroed = false; s.connected = true; }
+    this.renumber();
+    this.clearReady();
+    this.phase = 'lobby';
+    this.unlock();
+    this.sendLobby();
   }
 
   private isHost(s: Seat): boolean {
@@ -158,7 +254,7 @@ export class MatchRoom extends Room {
 
   private lobby(): LobbyMsg {
     return {
-      code: this.code,
+      code: this.code, rules: { ...this.rules }, botDifficulty: this.botDifficulty, phase: this.phase,
       host: this.seats.find((s) => this.isHost(s))?.seat ?? 0,
       seats: this.seats.map(({ seat, name, defId, team, ready, connected, bot }) => ({ seat, name, defId, team, ready, connected, bot })),
     };
@@ -168,19 +264,22 @@ export class MatchRoom extends Room {
     const msg = this.lobby();
     this.broadcast('lobby', msg);
     // A seat number can change only in the lobby; tell each human which seat is theirs.
-    if (!this.match) for (const c of this.clients) { const s = this.humanSeat(c); if (s) c.send('seat', { seat: s.seat }); }
+    if (this.phase === 'lobby') for (const c of this.clients) { const s = this.humanSeat(c); if (s) c.send('seat', { seat: s.seat }); }
   }
 
   private beginMatch(): void {
     const seed = randomInt(2 ** 32);
+    if (this.rules.mode === 'ffa') for (const s of this.seats) s.team = s.seat;
     this.start = {
       seed, stageId: this.data.stage.id, startTick: 0,
       seats: this.seats.map((s) => ({ seat: s.seat, defId: s.defId, team: s.team })),
+      rules: { ...this.rules, ...this.data.forceRules, stageId: this.data.stage.id },
     };
     this.match = new ServerMatch(this.start, this.data.stage, this.data.registry);
     for (const s of this.seats) {
-      if (s.bot) s.mind = createBotMind(createRng((seed ^ Math.imul(s.seat + 1, 0x9e3779b1)) >>> 0));
+      if (s.bot) s.mind = createBotMind(createRng(this.botSeed(s.seat)), this.botDifficulty);
     }
+    this.phase = 'match';
     this.lock();
     this.broadcast('start', this.start);
     for (const c of this.clients) { const s = this.humanSeat(c); if (s) c.send('seat', { seat: s.seat }); }
@@ -211,6 +310,10 @@ export class MatchRoom extends Room {
       if (m.world.over && this.overAt < 0) this.overAt = m.world.tick;
       if (this.overAt >= 0 && m.world.tick >= this.overAt + GRACE_TICKS_AFTER_OVER) {
         this.setSimulationInterval(undefined);
+        this.results = { result: m.world.result! };
+        this.phase = 'results';
+        this.broadcast('results', this.results);
+        this.sendLobby();
         return;
       }
     }
@@ -220,5 +323,6 @@ export class MatchRoom extends Room {
     client.send('seat', { seat: s.seat });
     client.send('start', this.start);
     client.send('snapshot', this.match!.snapshot());
+    if (this.results) client.send('results', this.results);
   }
 }
