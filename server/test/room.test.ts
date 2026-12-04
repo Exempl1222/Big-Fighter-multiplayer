@@ -110,8 +110,8 @@ describe('MatchRoom', () => {
     await until(() => !!a.last('start') && !!b.last('start'), 2000, 'start');
     expect(a.last('start')).toMatchObject({ stageId: 'training-yard', startTick: 0 });
     expect(a.last('start').seats).toHaveLength(2);
-    expect(a.last('seat')).toEqual({ seat: 0 });
-    expect(b.last('seat')).toEqual({ seat: 1 });
+    expect(a.last('seat')).toEqual({ seat: 0, seats: [0] });
+    expect(b.last('seat')).toEqual({ seat: 1, seats: [1] });
   });
 
   it('both clients receive TickInputs at ~30 Hz for 2 s', async () => {
@@ -141,7 +141,7 @@ describe('MatchRoom', () => {
     expect(marks.rejoinAt).not.toBeNull(); // netload reads this to time rejoin -> in sync
     expect(marks.rejoinAt!).toBeGreaterThanOrEqual(before);
     await until(() => !!b2.last('start') && !!b2.last('snapshot'), 3000, 'resync');
-    expect(b2.last('seat')).toEqual({ seat: 1 });
+    expect(b2.last('seat')).toEqual({ seat: 1, seats: [1] });
     expect(b2.last('start').seats).toHaveLength(2);
     const snap = b2.last('snapshot');
     expect(snap.tick).toBeGreaterThan(0);
@@ -174,6 +174,55 @@ describe('MatchRoom', () => {
     await until(() => (a.msgs.tick ?? []).length > 60, 3000, '60 ticks');
     expect((a.msgs.tick as any[]).some((t) => t.inputs[1] !== 0)).toBe(true);
     expect((a.msgs.tick as any[]).every((t) => t.inputs[0] === 0)).toBe(true);
+  });
+});
+
+describe('MatchRoom couch co-op (two players per connection)', () => {
+  it('2 + 2: each machine adds a second local seat, picks and readies it, and drives it with local=1 inputs', async () => {
+    const a = await host();
+    const b = await guest(a.room.roomId);
+    a.room.send('addLocal', { defId: 'brakka' });
+    b.room.send('addLocal', {});
+    await until(() => a.last('lobby')?.seats.length === 4 && b.last('seat')?.seats.length === 2, 2000, 'four seats');
+    expect(a.last('seat').seats).toHaveLength(2);
+    const [a0, a1] = a.last('seat').seats as number[];
+    const [b0, b1] = b.last('seat').seats as number[];
+    expect(new Set([a0, a1, b0, b1]).size).toBe(4);
+    expect(a.last('lobby').seats[a1!]).toMatchObject({ defId: 'brakka', bot: false, ready: false });
+    a.room.send('addLocal', {}); // a third local seat is refused
+    a.room.send('pick', { defId: 'kael', local: 1 });
+    a.room.send('preset', { preset: 'two-teams' });
+    await until(() => a.last('lobby').seats[a1!].defId === 'kael' && a.last('lobby').rules.mode === 'teams', 2000, 'pick + teams');
+    for (const p of [a, b]) for (const local of [0, 1]) p.room.send('ready', { ready: true, local });
+    await until(() => a.last('lobby').seats.every((s: any) => s.ready), 2000, 'all ready');
+    expect(a.last('lobby').seats).toHaveLength(4);
+    a.room.send('begin', {});
+    await until(() => !!a.last('start') && !!b.last('start'), 2000, 'start');
+    expect(a.last('start').seats).toHaveLength(4);
+    await until(() => (a.msgs.tick ?? []).length > 5, 2000, 'ticks');
+    const from = a.last('tick').tick;
+    b.room.send('input', { fromTick: from + 10, frames: [Button.Right], local: 1 });
+    b.room.send('input', { fromTick: from + 10, frames: [Button.Left] });
+    await until(() => (a.msgs.tick as any[]).some((t) => t.tick === from + 10), 2000, 'tick from+10');
+    const t = (a.msgs.tick as any[]).find((x) => x.tick === from + 10);
+    expect(t.inputs[b1!]).toBe(Button.Right);
+    expect(t.inputs[b0!]).toBe(Button.Left);
+    // leaving mid-match hands both of b's seats to bots
+    await b.room.leave(true);
+    await until(() => a.last('lobby').seats[b0!].bot && a.last('lobby').seats[b1!].bot, 2000, 'both seats taken over');
+  });
+
+  it('removeLocal drops the second seat in the lobby; leaving the lobby drops both', async () => {
+    const a = await host();
+    const b = await guest(a.room.roomId);
+    b.room.send('addLocal', {});
+    await until(() => a.last('lobby')?.seats.length === 3, 2000, 'three seats');
+    b.room.send('removeLocal', {});
+    await until(() => a.last('lobby').seats.length === 2 && b.last('seat').seats.length === 1, 2000, 'back to two');
+    b.room.send('addLocal', {});
+    await until(() => a.last('lobby').seats.length === 3, 2000, 'three again');
+    await b.room.leave(true);
+    await until(() => a.last('lobby').seats.length === 1, 2000, 'b gone with both seats');
   });
 });
 

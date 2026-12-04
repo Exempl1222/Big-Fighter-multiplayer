@@ -7,7 +7,7 @@ import { AUDIO, preloadAudio } from '../audio/audio';
 
 /** long enough for a free-tier server to wake from sleep (about a minute) */
 const CONNECT_TIMEOUT_MS = 90_000;
-const ITEMS = ['Local match', 'Host online', 'Join'] as const;
+const ITEMS = ['Local match', 'Host online', 'Join', 'Controls'] as const;
 type Item = (typeof ITEMS)[number];
 
 /** First screen. With ?test=1 it steps aside so the local-match boot path (select -> versus) is exactly as before. */
@@ -48,7 +48,7 @@ export class TitleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearTimer());
     this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     this.labels = ITEMS.map((label, i) =>
-      this.add.text(480, 200 + i * 60, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
+      this.add.text(480, 180 + i * 55, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
         .on('pointerdown', () => { this.cursor = i; this.activate(); })
         .on('pointerover', () => { if (this.mode === 'menu') this.cursor = i; }),
     );
@@ -90,6 +90,7 @@ export class TitleScene extends Phaser.Scene {
     AUDIO.play({ key: 'ui_select' });
     if (item === 'Local match') this.scene.start('select');
     else if (item === 'Host online') this.connect(() => NetClient.host(serverUrl(location.search), location.search));
+    else if (item === 'Controls') this.scene.start('controls', { from: 'title' });
     else { this.mode = 'join'; this.code = ''; this.draw(); }
   }
 

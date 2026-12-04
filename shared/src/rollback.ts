@@ -21,7 +21,7 @@ const sameInputs = (a: number[], b: number[]) => a.length === b.length && a.ever
  *
  * Two worlds: `confirmedWorld` at `confirmedTick` is advanced only by server TickInputs (or replaced by a
  * snapshot); `world` is the predicted present. A remote seat is predicted to repeat its last confirmed input;
- * my own seat uses what I recorded with tickLocal. When a confirmed tick differs from what the present used,
+ * my own seat(s) use what I recorded with tickLocal / tickLocals. When a confirmed tick differs from what the present used,
  * reconcile() rebuilds the present from the confirmed state and re-predicts up to the present tick.
  * Pure: no clocks or I/O; the owner calls tickLocal per fixed step (stepsFor times), the on* handlers as
  * messages arrive, then reconcile().
@@ -33,8 +33,9 @@ export class RollbackClient {
   private readonly seats: number;
   private readonly maxRollback: number;
   private readonly inputDelay: number;
-  /** My recorded input by tick. */
-  private readonly mine = new Map<number, number>();
+  /** My recorded input by seat, then by tick (one entry per local seat: two players can share a browser). */
+  private readonly mine = new Map<number, Map<number, number>>();
+  private readonly mySeats: readonly number[];
   /** Inputs the present world used, for ticks in (confirmedTick, world.tick]. */
   private readonly predicted = new Map<number, number[]>();
   /** Confirmed inputs not yet applied (ticks > confirmedTick, waiting for a gap to fill). */
@@ -48,13 +49,18 @@ export class RollbackClient {
   private mismatchTick: number | null = null;
 
   constructor(
-    start: MatchStart, private readonly mySeat: number, private readonly stage: StageDef,
+    start: MatchStart, mySeat: number | readonly number[], private readonly stage: StageDef,
     private readonly registry: CharacterRegistry, opts: { maxRollback?: number; inputDelay?: number } = {},
   ) {
     this.confirmed = createMatchWorld(start, stage, registry);
     this.present = this.restore(this.confirmed);
     this.seats = this.confirmed.fighters.length;
-    if (!Number.isInteger(mySeat) || mySeat < 0 || mySeat >= this.seats) throw new Error(`no seat ${mySeat}`);
+    this.mySeats = typeof mySeat === 'number' ? [mySeat] : [...mySeat];
+    if (this.mySeats.length === 0 || new Set(this.mySeats).size !== this.mySeats.length) throw new Error(`bad local seats ${this.mySeats.join(',')}`);
+    for (const s of this.mySeats) {
+      if (!Number.isInteger(s) || s < 0 || s >= this.seats) throw new Error(`no seat ${s}`);
+      this.mine.set(s, new Map());
+    }
     this.maxRollback = opts.maxRollback ?? DEFAULT_MAX_ROLLBACK;
     this.inputDelay = opts.inputDelay ?? DEFAULT_INPUT_DELAY;
     this.lastConfirmed = new Array<number>(this.seats).fill(0);
@@ -69,16 +75,25 @@ export class RollbackClient {
   get needsSnapshot(): boolean { return this.mismatchTick !== null; }
 
   /** Record my input for tick world.tick + 1 + inputDelay, step the present once (unless stalled: more than
-   *  maxRollback ahead of confirmedTick), and return the last REDUNDANT_INPUTS frames to send. */
+   *  maxRollback ahead of confirmedTick), and return the last REDUNDANT_INPUTS frames to send. Single local seat. */
   tickLocal(frame: number): ClientInput {
+    return this.tickLocals([frame])[0]!;
+  }
+
+  /** tickLocal for every local seat at once: `frames[i]` is the input of the i-th seat given to the constructor.
+   *  Returns one ClientInput per local seat, in the same order. */
+  tickLocals(frames: readonly number[]): ClientInput[] {
     const target = this.present.tick + 1 + this.inputDelay;
-    this.mine.set(target, Math.trunc(frame) & 127);
+    this.mySeats.forEach((s, i) => this.mine.get(s)!.set(target, Math.trunc(frames[i] ?? 0) & 127));
     if (this.present.tick - this.confirmed.tick < this.maxRollback) this.advancePresent();
     const fromTick = Math.max(1, target - REDUNDANT_INPUTS + 1);
-    const frames: number[] = [];
-    for (let t = fromTick; t <= target; t++) frames.push(this.mine.get(t) ?? 0);
-    for (const t of this.mine.keys()) if (t < fromTick && t <= this.confirmed.tick) this.mine.delete(t);
-    return { fromTick, frames };
+    return this.mySeats.map((s) => {
+      const mine = this.mine.get(s)!;
+      const out: number[] = [];
+      for (let t = fromTick; t <= target; t++) out.push(mine.get(t) ?? 0);
+      for (const t of mine.keys()) if (t < fromTick && t <= this.confirmed.tick) mine.delete(t);
+      return { fromTick, frames: out };
+    });
   }
 
   onTickInputs(m: TickInputs): void {
@@ -168,7 +183,7 @@ export class RollbackClient {
   private advancePresent(): void {
     const t = this.present.tick + 1;
     const known = t <= this.confirmed.tick ? this.history.get(t) : this.pending.get(t);
-    const inputs = known ?? this.lastConfirmed.map((v, i) => (i === this.mySeat ? this.mine.get(t) ?? 0 : v));
+    const inputs = known ?? this.lastConfirmed.map((v, i) => { const m = this.mine.get(i); return m ? m.get(t) ?? 0 : v; });
     if (t > this.confirmed.tick) this.predicted.set(t, inputs);
     step(this.present, inputs);
   }

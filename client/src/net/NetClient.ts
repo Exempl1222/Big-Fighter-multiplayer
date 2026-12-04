@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import type { ArenaRules, BotDifficulty, ChecksumMsg, ClientInput, LobbyMsg, MatchStart, ResultsMsg, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
+import type { ArenaRules, BotDifficulty, ChecksumMsg, ClientInput, LobbyMsg, MatchStart, ResultsMsg, SeatMsg, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
 import { clientDataVersion } from '../gameData';
 import { OrderedLag, parseLagParams } from './lagsim';
 
@@ -17,7 +17,7 @@ export function serverUrl(search: string): string {
 const joinOptions = (name?: string) => ({ dataVersion: clientDataVersion(), ...(name ? { name } : {}) });
 
 export interface NetEvents {
-  lobby: LobbyMsg; seat: { seat: number }; start: MatchStart;
+  lobby: LobbyMsg; seat: SeatMsg; start: MatchStart;
   tick: TickInputs; checksum: ChecksumMsg; snapshot: SnapshotMsg; results: ResultsMsg;
 }
 type MatchType = 'tick' | 'checksum' | 'snapshot';
@@ -33,6 +33,8 @@ type Listener = (payload: any) => void;
  */
 export class NetClient {
   seat: number | null = null;
+  /** Every seat this connection owns, by local player (index 0 = P1 on this machine, 1 = P2). */
+  seats: number[] = [];
   lobby: LobbyMsg | null = null;
   started: MatchStart | null = null;
   /** The server's result of the current match, once it has ended. Cleared when the room returns to the lobby. */
@@ -103,9 +105,11 @@ export class NetClient {
     return this.backlog.splice(0);
   }
 
-  send(type: 'pick', payload: { defId: string }): void;
-  send(type: 'ready', payload: { ready: boolean }): void;
-  send(type: 'team', payload: { team: number }): void;
+  send(type: 'pick', payload: { defId: string; local?: number }): void;
+  send(type: 'ready', payload: { ready: boolean; local?: number }): void;
+  send(type: 'team', payload: { team: number; local?: number }): void;
+  send(type: 'addLocal', payload: { defId?: string }): void;
+  send(type: 'removeLocal'): void;
   send(type: 'addBot', payload?: { defId?: string }): void;
   send(type: 'begin'): void;
   send(type: 'fill', payload: Record<string, never>): void;
@@ -118,8 +122,9 @@ export class NetClient {
     if (!this.closed) this.room.send(type, payload ?? {});
   }
 
-  sendInput(m: ClientInput): void {
-    if (!this.closed && this.connected) this.sendInputWrapped(m);
+  /** `local`: which of this connection's seats the input is for (0 = its first). */
+  sendInput(m: ClientInput, local = 0): void {
+    if (!this.closed && this.connected) this.sendInputWrapped(local ? { ...m, local } : m);
   }
 
   leave(): void {
@@ -134,7 +139,11 @@ export class NetClient {
       // rematch: the room is a lobby again, so the last match is over for this client too
       if (this.lobby.phase === 'lobby' && (this.started || this.results)) { this.started = null; this.results = null; this.backlog.length = 0; }
     } else if (type === 'results') this.results = payload as ResultsMsg;
-    else if (type === 'seat') this.seat = (payload as { seat: number }).seat;
+    else if (type === 'seat') {
+      const m = payload as SeatMsg;
+      this.seat = m.seat;
+      this.seats = Array.isArray(m.seats) && m.seats.length > 0 ? m.seats : [m.seat];
+    }
     else if (type === 'start') this.started = payload as MatchStart;
     const set = this.listeners.get(type);
     if (set && set.size > 0) { for (const fn of [...set]) fn(payload); return; }

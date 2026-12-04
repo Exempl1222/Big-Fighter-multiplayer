@@ -72,8 +72,13 @@ export function isValidCode(code: string): boolean {
   return code.length === CODE_LENGTH && [...code].every((c) => ROOM_CODE_ALPHABET.includes(c));
 }
 
-/** Label drawn above each fighter in an online match, by fighter id: "YOU" on mine; "P<n>" on the others when there are 3+
- *  seats (with 2 seats the only other fighter needs no label). */
-export function seatTags(mySeat: number, seats: number): string[] {
-  return Array.from({ length: seats }, (_, i) => (i === mySeat ? 'YOU' : seats > 2 ? `P${i + 1}` : ''));
+/** Label drawn above each fighter in an online match, by fighter id: "YOU" on mine ("YOU 1" / "YOU 2" when two players share
+ *  this machine, in local order); "P<n>" on the others when there are 3+ seats (with 2 seats the other fighter needs no label). */
+export function seatTags(mine: number | readonly number[], seats: number): string[] {
+  const locals = typeof mine === 'number' ? [mine] : mine;
+  return Array.from({ length: seats }, (_, i) => {
+    const k = locals.indexOf(i);
+    if (k >= 0) return locals.length > 1 ? `YOU ${k + 1}` : 'YOU';
+    return seats > 2 ? `P${i + 1}` : '';
+  });
 }

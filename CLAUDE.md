@@ -70,6 +70,8 @@ client/src/render/aura.ts                   element auras (fist glow + particles
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer
 client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
+client/src/input/bindings.ts                editable P1/P2 key bindings (localStorage), rebind with swap, key labels
+client/src/scenes/ControlsScene.ts          Controls screen (title menu): rebind keys per player
 client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
 client/src/hud.ts                           HP/MP bars, KO banner
 client/test/mapping.test.ts

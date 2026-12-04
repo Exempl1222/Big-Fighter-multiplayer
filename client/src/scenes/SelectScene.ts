@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
+import { getBindings, keyLabel } from '../input/bindings';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
 import { viewExtras } from '../render/aura';
@@ -89,7 +90,9 @@ export class SelectScene extends Phaser.Scene {
     this.info = [0, 1].map((p) =>
       this.add.text(p === 0 ? 20 : 940, 456, '', { fontSize: '16px', color: '#ffffff', align: p === 0 ? 'left' : 'right' }).setOrigin(p === 0 ? 0 : 1, 0),
     );
-    this.add.text(480, 520, 'P1: WASD + J lock / K back     P2: arrows + , lock / . back     M: mute', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    const [b1, b2] = getBindings();
+    const hint = (m: typeof b1) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
+    this.add.text(480, 520, `P1: ${hint(b1)}     P2: ${hint(b2)}     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 
   update(_t: number, dt: number): void {

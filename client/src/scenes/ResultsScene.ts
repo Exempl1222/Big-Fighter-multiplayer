@@ -69,7 +69,7 @@ export class ResultsScene extends Phaser.Scene {
     const g = this.add.graphics();
     resultRows(result, names, defName).forEach((r, i) => {
       const y = ROW_Y + i * ROW_H;
-      const mine = r.seat === net.seat;
+      const mine = r.seat === net.seat || net.seats.includes(r.seat);
       g.fillStyle(r.winner ? 0xffe08a : 0xffffff, r.winner ? 0.14 : mine ? 0.08 : 0.03).fillRect(40, y - 4, 880, ROW_H - 6);
       const style = { fontSize: '18px', color: r.winner ? '#ffe08a' : '#ffffff' };
       this.add.text(COLS.place, y, ordinal(r.place), style);

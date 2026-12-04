@@ -157,6 +157,24 @@ describe('RollbackClient', () => {
     expect(c.world.tick).toBe(20);
   });
 
+  it('two local seats: both are predicted from local input and match a server that got the same inputs', () => {
+    const start3: MatchStart = { ...start, seats: [...start.seats, { seat: 2, defId: kael.id, team: 1 }] };
+    const c = new RollbackClient(start3, [2, 0], stage, registry, { inputDelay: 0 });
+    const server = new ServerMatch(start3, stage, registry);
+    for (let i = 0; i < 40; i++) {
+      const [m2, m0] = c.tickLocals([i < 20 ? Button.Left : Button.Attack, Button.Right]);
+      expect(m2!.fromTick).toBe(m0!.fromTick);
+      server.receive(2, m2!);
+      server.receive(0, m0!);
+      c.onTickInputs(server.step().inputs);
+      c.reconcile();
+    }
+    expect(c.stats.rollbacks).toBe(0); // both local seats were predicted exactly; the idle remote seat repeats 0
+    expect(snapshotWorld(c.world)).toEqual(snapshotWorld(server.world));
+    expect(() => new RollbackClient(start, [0, 0], stage, registry)).toThrow();
+    expect(() => new RollbackClient(start, [0, 5], stage, registry)).toThrow();
+  });
+
   it('the default maxRollback is 20 ticks', () => {
     const c = new RollbackClient(start, 0, stage, registry);
     for (let i = 0; i < 30; i++) c.tickLocal(Button.Right);
