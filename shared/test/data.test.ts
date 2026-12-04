@@ -54,7 +54,8 @@ describe('data files', () => {
       const r = rig();
       for (const name of ['idle', 'walk1', 'walk2', 'run1', 'run2', 'defend', 'crouch', 'lying',
         'pushGather', 'pushPalms', 'windPalm', 'barrierRaise', 'groundRaise', 'orbHold', 'orbToss', 'powerFlex',
-        'glitchTwitch', 'spreadArms', 'bowAimHigh', 'bowFullDraw']) {
+        'glitchTwitch', 'spreadArms', 'bowAimHigh', 'bowFullDraw',
+        'grabReach', 'suplexArch', 'stomp', 'palmDown', 'handsToHead', 'groundPunch', 'bowSkyward']) {
         expect(lowest(r, name), name).toBeLessThanOrEqual(3);
       }
     });

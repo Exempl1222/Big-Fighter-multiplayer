@@ -490,7 +490,7 @@
       "frames": [
         {
           "ticks": 8,
-          "pose": "castUp",
+          "pose": "bowSkyward",
           "requires": "target",
           "spawn": {
             "projectile": "arrowRain"

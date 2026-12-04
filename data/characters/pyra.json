@@ -342,7 +342,7 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "cast",
+          "pose": "windPalm",
           "spawn": {
             "projectile": "ember"
           }
@@ -356,7 +356,7 @@
         },
         {
           "ticks": 3,
-          "pose": "cast",
+          "pose": "windPalm",
           "spawn": {
             "projectile": "ember"
           }
@@ -478,11 +478,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "kneel"
+          "pose": "crouch"
         },
         {
           "ticks": 4,
-          "pose": "kneel",
+          "pose": "groundPunch",
           "spawn": {
             "projectile": "cinderField"
           }

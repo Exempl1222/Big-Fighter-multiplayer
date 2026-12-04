@@ -438,11 +438,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast"
+          "pose": "glitchTwitch"
         },
         {
           "ticks": 4,
-          "pose": "cast",
+          "pose": "palmDown",
           "spawn": {
             "projectile": "lagField"
           }
@@ -458,7 +458,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "cast"
+          "pose": "handsToHead"
         },
         {
           "ticks": 4,

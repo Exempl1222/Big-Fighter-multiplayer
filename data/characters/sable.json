@@ -492,11 +492,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "punchWind"
+          "pose": "holdOverhead"
         },
         {
           "ticks": 3,
-          "pose": "slashWide",
+          "pose": "slam",
           "spawn": {
             "projectile": "severingWave"
           }

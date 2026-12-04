@@ -414,7 +414,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "kneel"
+          "pose": "stomp"
         },
         {
           "ticks": 5,
@@ -448,7 +448,7 @@
         },
         {
           "ticks": 2,
-          "pose": "slam",
+          "pose": "barrierRaise",
           "areaStatus": {
             "status": {
               "kind": "stun",
@@ -459,7 +459,7 @@
         },
         {
           "ticks": 2,
-          "pose": "slam",
+          "pose": "barrierRaise",
           "areaStatus": {
             "status": {
               "kind": "silence",

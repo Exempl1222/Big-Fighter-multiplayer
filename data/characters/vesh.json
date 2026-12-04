@@ -363,7 +363,7 @@
       "frames": [
         {
           "ticks": 1,
-          "pose": "lunge",
+          "pose": "dash",
           "invuln": true,
           "requires": "target",
           "teleport": {
@@ -438,7 +438,7 @@
         },
         {
           "ticks": 4,
-          "pose": "lunge",
+          "pose": "palmDown",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -468,13 +468,13 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "lunge",
+          "pose": "grabReach",
           "requires": "running",
           "vx": 12
         },
         {
           "ticks": 7,
-          "pose": "lunge",
+          "pose": "grabReach",
           "vx": 12,
           "grab": {
             "x": 0,
@@ -494,7 +494,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "holdOverhead"
+          "pose": "suplexArch"
         },
         {
           "ticks": 3,

@@ -448,11 +448,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast"
+          "pose": "orbHold"
         },
         {
           "ticks": 5,
-          "pose": "castUp",
+          "pose": "spreadArms",
           "hitbox": {
             "x": -80,
             "y": 0,
@@ -482,11 +482,11 @@
       "frames": [
         {
           "ticks": 8,
-          "pose": "cast"
+          "pose": "pushGather"
         },
         {
           "ticks": 3,
-          "pose": "castUp",
+          "pose": "pushPalms",
           "spawn": {
             "projectile": "forceWave"
           }

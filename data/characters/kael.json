@@ -448,7 +448,7 @@
         },
         {
           "ticks": 4,
-          "pose": "spin",
+          "pose": "barrierRaise",
           "vy": 12,
           "vx": 4,
           "hitbox": {
@@ -496,11 +496,11 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "cast"
+          "pose": "crouch"
         },
         {
           "ticks": 3,
-          "pose": "cast",
+          "pose": "spreadArms",
           "spawn": {
             "projectile": "repulse"
           }

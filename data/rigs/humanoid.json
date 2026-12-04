@@ -669,6 +669,97 @@
    "armFrontUpper": 88,
    "armFrontLower": -5,
    "rootY": 0.2
+  },
+  "grabReach": {
+   "torso": -28,
+   "head": 14,
+   "armBackUpper": 78,
+   "armBackLower": 18,
+   "legBackUpper": -42,
+   "legBackLower": -12,
+   "legFrontUpper": 36,
+   "legFrontLower": -20,
+   "armFrontUpper": 72,
+   "armFrontLower": 22,
+   "rootY": 0.7
+  },
+  "suplexArch": {
+   "torso": 32,
+   "head": -24,
+   "armBackUpper": 165,
+   "armBackLower": 25,
+   "legBackUpper": -26,
+   "legBackLower": -6,
+   "legFrontUpper": 8,
+   "legFrontLower": -20,
+   "armFrontUpper": 160,
+   "armFrontLower": 30,
+   "rootY": 1.4
+  },
+  "stomp": {
+   "torso": -6,
+   "head": 6,
+   "armBackUpper": -35,
+   "armBackLower": 30,
+   "legBackUpper": -6,
+   "legBackLower": -4,
+   "legFrontUpper": 85,
+   "legFrontLower": -95,
+   "armFrontUpper": 35,
+   "armFrontLower": 40,
+   "rootY": -1.0
+  },
+  "palmDown": {
+   "torso": -14,
+   "head": 12,
+   "armBackUpper": -20,
+   "armBackLower": 40,
+   "legBackUpper": -36,
+   "legBackLower": 30,
+   "legFrontUpper": 36,
+   "legFrontLower": -30,
+   "armFrontUpper": 45,
+   "armFrontLower": -15,
+   "rootY": -0.8
+  },
+  "handsToHead": {
+   "torso": -12,
+   "head": 12,
+   "armBackUpper": 135,
+   "armBackLower": 140,
+   "legBackUpper": -16,
+   "legBackLower": -10,
+   "legFrontUpper": 16,
+   "legFrontLower": -10,
+   "armFrontUpper": 140,
+   "armFrontLower": 140,
+   "rootY": 0.7
+  },
+  "groundPunch": {
+   "torso": -38,
+   "head": 18,
+   "armBackUpper": -30,
+   "armBackLower": 40,
+   "legBackUpper": -55,
+   "legBackLower": 60,
+   "legFrontUpper": 55,
+   "legFrontLower": -60,
+   "armFrontUpper": 25,
+   "armFrontLower": -10,
+   "rootY": -5.1
+  },
+  "bowSkyward": {
+   "torso": 10,
+   "head": -10,
+   "armBackUpper": 145,
+   "armBackLower": 5,
+   "legBackUpper": -14,
+   "legBackLower": -8,
+   "legFrontUpper": 16,
+   "legFrontLower": -12,
+   "armFrontUpper": 142,
+   "armFrontLower": -5,
+   "rootY": 0.3
   }
  }
 }

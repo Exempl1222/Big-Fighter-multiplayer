@@ -411,13 +411,13 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "lunge",
+          "pose": "grabReach",
           "requires": "running",
           "vx": 10
         },
         {
           "ticks": 8,
-          "pose": "lunge",
+          "pose": "grabReach",
           "vx": 10,
           "grab": {
             "x": 0,
@@ -437,7 +437,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "holdOverhead"
+          "pose": "suplexArch"
         },
         {
           "ticks": 4,
