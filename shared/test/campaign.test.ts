@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  botInput, campaignRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
+  RollbackClient, ServerMatch, botInput, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
   validateCampaign, validateCharacter, validateRig, validateStage,
-  type BotMind, type CampaignDef, type CharacterDef, type CharacterRegistry, type Difficulty, type StageDef, type World,
+  type BotMind, type CampaignDef, type MatchStart, type CharacterDef, type CharacterRegistry, type Difficulty, type StageDef, type World,
 } from '../src';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
@@ -94,3 +94,39 @@ function playerInput(w: World): number {
   if (!m) { m = createBotMind(createRng(42), 'hard'); m.profile = { ...m.profile, useItems: true }; minds.set(w, m); }
   return botInput(w, 0, m);
 }
+
+describe('online co-op campaign', () => {
+  const rosterReg: CharacterRegistry = Object.fromEntries(roster.map((c) => [c.id, c]));
+  const npcReg: CharacterRegistry = Object.fromEntries(npcs.map((c) => [c.id, c]));
+  const start: MatchStart = {
+    seed: 77, stageId: def.stages[1]!.stage, startTick: 0, campaign: { stage: 1, difficulty: 'hard', lives: 2 },
+    seats: [{ seat: 0, defId: 'kael', team: 0 }, { seat: 1, defId: 'tide', team: 0 }, { seat: 2, defId: 'wren', team: 0 }],
+  };
+  const stage = stages.find((s) => s.id === start.stageId)!;
+
+  it('a campaign MatchStart builds the campaign stage with the carried lives and per-player scaling', () => {
+    const registry = matchRegistry(start, rosterReg, npcReg, def);
+    expect(registry['hollow-tide']!.stats.hp).toBe(campaignRegistry(base, def, 'hard', 3)['hollow-tide']!.stats.hp);
+    const m = new ServerMatch(start, stage, registry, def);
+    expect(m.world.campaign).toMatchObject({ stage: 1, difficulty: 'hard', players: 3, lives: 2 });
+    expect(m.world.fighters.map((f) => f.team)).toEqual([0, 0, 0]);
+    expect(matchRegistry({ ...start, campaign: undefined }, rosterReg, npcReg, def)).toBe(rosterReg);
+  });
+
+  it('client prediction stays in step with the server through waves (checksums agree)', () => {
+    const registry = matchRegistry(start, rosterReg, npcReg, def);
+    const server = new ServerMatch(start, stage, registry, def);
+    const client = new RollbackClient(start, 0, stage, registry, { campaign: def });
+    const minds = [0, 1, 2].map((i) => createBotMind(createRng(i + 9), 'hard'));
+    for (let t = 1; t <= 900; t++) {
+      for (let i = 0; i < 3; i++) server.receive(i, { fromTick: t, frames: [botInput(server.world, i, minds[i]!)] });
+      const out = server.step();
+      client.onTickInputs(out.inputs);
+      if (out.checksum) client.onChecksum(out.checksum);
+      client.reconcile();
+    }
+    expect(server.world.fighters.length).toBeGreaterThan(3); // enemies spawned
+    expect(client.needsSnapshot).toBe(false);
+    expect(checksumWorld(client.confirmedWorld)).toBe(checksumWorld(server.world));
+  });
+});

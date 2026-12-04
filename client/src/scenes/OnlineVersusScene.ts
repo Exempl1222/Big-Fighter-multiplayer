@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import {
-  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchResult, type MatchStart, type StageDef, type World,
+  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, matchRegistry, type MatchResult, type SimEvent, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
 import { REGISTRY, STAGE_IDS, loadStage } from '../gameData';
-import { RIG } from '../roster';
+import { CAMPAIGN } from '../campaignData';
+import { CampaignHud } from '../campaignHud';
+import { NPCS, RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
@@ -76,6 +78,8 @@ export class OnlineVersusScene extends Phaser.Scene {
   private menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
   private menuView: PauseOverlay | null = null;
   private off: (() => void)[] = [];
+  /** Co-op campaign overlay (null in an arena match). */
+  private campaignHud: CampaignHud | null = null;
 
   constructor() {
     super('online');
@@ -93,7 +97,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.stage = loadStage(start.stageId);
     const seat = net.seat;
     this.tags = seatTags(seat, start.seats.length);
-    this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, REGISTRY));
+    const registry = matchRegistry(start, REGISTRY, Object.fromEntries(NPCS.map((c) => [c.id, c])), CAMPAIGN);
+    this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, registry, { campaign: CAMPAIGN }));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
@@ -106,6 +111,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.status = this.hudText(480, 534, '', 13, 0.5, 1);
     this.toast = this.hudText(480, 150, '', 40, 0.5, 0.5);
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
+    this.campaignHud = start.campaign ? new CampaignHud(this) : null;
+    if (start.campaign) this.campaignHud!.flash(CAMPAIGN.stages[start.campaign.stage]!.name, 2000);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
     AUDIO.attach(this);
@@ -128,7 +135,16 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.off.push(net.on('checksum', (m) => this.handle([{ type: 'checksum', payload: m }])));
     this.off.push(net.on('snapshot', (m) => this.handle([{ type: 'snapshot', payload: m }])));
     // the server resends start, then snapshot, after a reconnect: rebuild the client from them
-    this.off.push(net.on('start', (m) => { this.resyncStart = m; this.session.beginResync(); }));
+    this.off.push(net.on('start', (m) => {
+      // co-op: the next campaign stage is a new match; stop listening (later messages wait in the backlog) and rebuild
+      if (m.campaign && start.campaign && m.campaign.stage !== start.campaign.stage) {
+        for (const f of this.off) f();
+        this.off = [];
+        this.scene.restart({ net });
+        return;
+      }
+      this.resyncStart = m; this.session.beginResync();
+    }));
     this.off.push(net.onConnection(() => this.onConnection()));
     // someone already chose Rematch from their results screen: follow the room back to the lobby
     this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));
@@ -165,6 +181,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.devices.destroy();
     this.menuView?.destroy();
     this.menuView = null;
+    this.campaignHud?.destroy();
+    this.campaignHud = null;
     this.view.destroy();
     delete window.__bfOnline;
   }
@@ -203,15 +221,23 @@ export class OnlineVersusScene extends Phaser.Scene {
     const now = performance.now();
     for (const t of out.seenTicks) this.clock.seen(t, now);
     if (out.seenTicks.length > 0 && !this.session.isResyncing) this.resyncStart = null;
-    for (const f of out.fx) this.view.applyEventFx(f.event, f.world);
+    for (const f of out.fx) this.fx(f.event, f.world);
     for (const text of out.kos) {
       this.toast.setText(text);
       this.toastUntil = now + TOAST_MS;
     }
     if (out.outcome) {
       if (this.menu.open) { this.menu.toggle(); this.menuView?.draw(); }
-      this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
-      announceOutcome(out.outcome.kind);
+      const c = this.rb.confirmedWorld.campaign;
+      if (c) {
+        const last = c.stage + 1 >= CAMPAIGN.stages.length;
+        if (c.outcome === 'clear' && !last) this.view.hud.showBanner('STAGE CLEAR', `Lives left: ${c.lives}    next stage soon`);
+        else this.view.hud.showBanner(c.outcome === 'clear' ? 'CAMPAIGN CLEAR!' : 'GAME OVER', 'Results next    Esc: back to title');
+        if (c.outcome === 'clear') announceOutcome('win');
+      } else {
+        this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+        announceOutcome(out.outcome.kind);
+      }
       this.endedAt = now;
       if (window.__bfOnline) window.__bfConfirmedResult = this.rb.confirmedWorld.result;
     }
@@ -252,7 +278,17 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.view.updateParticles(dt);
     this.session.smoother.tick();
     this.view.render(this.rb.world, (id) => this.session.smoother.offset(String(id)), this.rb.confirmedWorld, this.tags);
+    this.campaignHud?.update(this.rb.world);
     this.drawStatus(now);
+  }
+
+  /** Cosmetic fx, plus the campaign's wave and boss call-outs. */
+  private fx(e: SimEvent, w: World): void {
+    this.view.applyEventFx(e, w);
+    const c = w.campaign;
+    if (!this.campaignHud || !c) return;
+    if (e.type === 'wave') this.campaignHud.flash(e.wave === e.of && c.waves[e.wave - 1]!.bosses.length ? 'BOSS' : `WAVE ${e.wave}`);
+    else if (e.type === 'boss') this.campaignHud.flash(e.ids.map((id) => w.fighters[id]?.def.name.toUpperCase() ?? '').join(' & '), 2200);
   }
 
   private fixedStep(now: number): void {
@@ -264,7 +300,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.taps.commit(advanced);
       if (!advanced) this.stalls++;
       this.net.sendInput(msg);
-      if (advanced) for (const f of this.session.predicted()) this.view.applyEventFx(f.event, f.world);
+      if (advanced) for (const f of this.session.predicted()) this.fx(f.event, f.world);
     }
   }
 

@@ -3,3 +3,4 @@ dist
 .superpowers/
 *.log
 __pycache__/
+smoke-coop-fail.png

@@ -10,7 +10,7 @@
  */
 import { Client, type Room } from '@colyseus/sdk';
 import {
-  Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng, dataVersion,
+  Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng, matchRegistry,
   type ArenaRules, type ChecksumMsg, type LobbyMsg, type MatchResult, type MatchStart, type ResultsMsg, type Rng, type SnapshotMsg,
   type TeamPreset, type TickInputs, type World,
   botInput, createBotMind, type BotMind,
@@ -18,7 +18,7 @@ import {
 import { OrderedLag, type LagParams } from '../../client/src/net/lagsim';
 import { ServerClock, TapAccumulator } from '../../client/src/net/clock';
 import { MatchSession, type NetMsg } from '../../client/src/net/session';
-import { loadGameData, stageById } from './data';
+import { gameDataVersion, loadGameData, stageById } from './data';
 
 const PING_EVERY_MS = 1000;
 const CODE_ACCEPT_MS = 15_000;
@@ -122,7 +122,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   const extraRtt = opts.lag.latencyMs * 2;
 
   const client = new Client(opts.url);
-  const joinOpts = { name: opts.name, dataVersion: dataVersion(registry, stages) };
+  const joinOpts = { name: opts.name, dataVersion: gameDataVersion(data) };
   const room: Room = opts.host ? await client.create('match', joinOpts) : await client.joinById(opts.join!, joinOpts);
   log(`joined ${room.roomId} as ${opts.name}`);
 
@@ -192,7 +192,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     if (!started) {
       started = m;
       // create the session now, so ticks that follow `start` immediately are not lost (the browser uses a backlog)
-      session = new MatchSession(() => new RollbackClient(resyncStart ?? m, seat, stageById(data, m.stageId), registry));
+      session = new MatchSession(() => new RollbackClient(resyncStart ?? m, seat, stageById(data, m.stageId), matchRegistry(m, registry, data.npcs, data.campaign), { campaign: data.campaign }));
       clock.anchor(performance.now());
       matchStartAt = performance.now();
       log('STARTED');

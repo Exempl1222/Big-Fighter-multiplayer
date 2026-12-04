@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { validateCharacter, validateRig, validateStage, type CharacterRegistry, type StageDef } from '@bf/shared';
+import {
+  dataVersion, validateCampaign, validateCharacter, validateRig, validateStage, type CampaignDef, type CharacterRegistry, type StageDef,
+} from '@bf/shared';
 
 const DATA = fileURLToPath(new URL('../../data/', import.meta.url));
 const read = (rel: string): unknown => JSON.parse(readFileSync(DATA + rel, 'utf8'));
@@ -10,7 +12,15 @@ export interface GameData {
   registry: CharacterRegistry;
   /** Every data/stages/*.json, sorted by id. */
   stages: StageDef[];
+  /** Campaign NPCs (data/npcs), by id; never pickable in a lobby. */
+  npcs: CharacterRegistry;
+  /** data/campaign/campaign.json */
+  campaign: CampaignDef;
 }
+
+/** Hash the client must match: roster, stages, NPCs and the campaign script. */
+export const gameDataVersion = (d: Pick<GameData, 'registry' | 'stages' | 'npcs' | 'campaign'>): number =>
+  dataVersion(d.registry, d.stages, { npcs: d.npcs, campaign: d.campaign });
 
 /** Loads and validates the rig, every character and every stage. Throws with all errors on invalid data. */
 export function loadGameData(): GameData {
@@ -27,7 +37,16 @@ export function loadGameData(): GameData {
     if (!st.ok) throw new Error(`stage ${file}: ${st.errors.join('; ')}`);
     return st.value;
   });
-  return { registry, stages };
+  const npcs: CharacterRegistry = {};
+  for (const file of jsonFiles('npcs')) {
+    const r = validateCharacter(read(`npcs/${file}`), rig.value);
+    if (!r.ok) throw new Error(`npc ${file}: ${r.errors.join('; ')}`);
+    npcs[r.value.id] = r.value;
+  }
+  const campaign = read('campaign/campaign.json');
+  const errors = validateCampaign(campaign, [...Object.keys(registry), ...Object.keys(npcs)], stages.map((s) => s.id));
+  if (errors.length) throw new Error(`campaign: ${errors.join('; ')}`);
+  return { registry, stages, npcs, campaign: campaign as CampaignDef };
 }
 
 /** The stage with `id`; throws if there is none (callers pass ids the server already resolved). */

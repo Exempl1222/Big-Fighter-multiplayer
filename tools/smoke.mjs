@@ -205,6 +205,32 @@ async function main() {
     const [va, vb] = [await view(pa), await view(pb)];
     onlineOk = va.tick > 20 && vb.tick > 20 && va.conf > 10 && vb.conf > 10 && va.n === 2 && vb.n === 2;
     onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
+    // co-op campaign: a solo host switches the room to Campaign easy (key 6) and begins; NPC waves must arrive
+    await pa.close(); await pb.close();
+    const pc2 = await browser.newPage();
+    pc2.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    pc2.on('pageerror', (e) => errors.push(String(e)));
+    await pc2.goto(ou.toString());
+    await pc2.waitForTimeout(3000);
+    for (let i = 0; i < 2; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
+    await pc2.keyboard.press('Enter');
+    await pc2.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 }).catch(async (e) => {
+      await pc2.screenshot({ path: path.join(root, 'smoke-coop-fail.png') });
+      throw e;
+    });
+    await pc2.waitForTimeout(300);
+    await pc2.keyboard.press('Digit6');
+    await pc2.keyboard.press('KeyR');
+    await pc2.waitForTimeout(500);
+    await pc2.keyboard.press('Enter');
+    await pc2.waitForFunction(() => window.__bfOnline && window.__bfOnline.world.fighters.length > 1, null, { timeout: 15000 });
+    const vc = await pc2.evaluate(() => {
+      const w = window.__bfOnline.world;
+      return { stage: w.campaign?.stageId, wave: w.campaign?.wave, n: w.fighters.length, npc: w.fighters[1]?.def.id };
+    });
+    const coopOk = vc.stage === 'c1' && vc.n > 1 && String(vc.npc).startsWith('npc-');
+    onlineOk = onlineOk && coopOk;
+    onlineNote += ` coop=${coopOk ? 'ok' : 'bad'} ${JSON.stringify(vc)}`;
   }
 
   const ok = campaignOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
@@ -218,6 +244,7 @@ try {
   ok = await main();
 } catch (e) {
   console.log(`smoke: FAIL ${e.message}`);
+  if (process.env.SMOKE_DEBUG) console.log(e.stack);
 }
 await cleanup();
 process.exit(ok ? 0 : 1);

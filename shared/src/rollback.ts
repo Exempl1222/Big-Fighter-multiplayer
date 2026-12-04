@@ -1,4 +1,5 @@
 import { TICK_HZ } from './constants';
+import type { CampaignDef } from './campaign';
 import { createMatchWorld } from './match';
 import {
   CHECKSUM_EVERY, DEFAULT_INPUT_DELAY, LEAD_MARGIN_TICKS, REDUNDANT_INPUTS, SNAPSHOT_EVERY,
@@ -49,9 +50,9 @@ export class RollbackClient {
 
   constructor(
     start: MatchStart, private readonly mySeat: number, private readonly stage: StageDef,
-    private readonly registry: CharacterRegistry, opts: { maxRollback?: number; inputDelay?: number } = {},
+    private readonly registry: CharacterRegistry, opts: { maxRollback?: number; inputDelay?: number; campaign?: CampaignDef } = {},
   ) {
-    this.confirmed = createMatchWorld(start, stage, registry);
+    this.confirmed = createMatchWorld(start, stage, registry, opts.campaign);
     this.present = this.restore(this.confirmed);
     this.seats = this.confirmed.fighters.length;
     if (!Number.isInteger(mySeat) || mySeat < 0 || mySeat >= this.seats) throw new Error(`no seat ${mySeat}`);

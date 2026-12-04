@@ -39,7 +39,9 @@ data/characters/brakka.json  Brakka frame data
 data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
-assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack)
+data/npcs/npc-*.json         campaign enemy frame data (never pickable)
+data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
+assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
 assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
 assets/stages/<stage>/       built backdrop layers (tools/build_stages.py)
@@ -54,7 +56,12 @@ shared/src/world.ts          World/Fighter/Item types, createWorld, addFighter, 
 shared/src/fighter.ts        per-fighter state machine (locomotion, moves, specials, MP)
 shared/src/combat.ts         hit detection + damage/knockback/defend/fall/push resolution, throw (release) hits
 shared/src/grab.ts           grabs, holds (held state), breaking holds
-shared/src/items.ts          crate pickup, throw, flight, landing
+shared/src/items.ts          item kinds/specs, pickup, drink, throw, flight (arc/flat/return/bounce), landing, random drops
+shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); moveOf(fighter, id)
+shared/src/summon.ts         scroll summons: a temporary AI helper hero
+shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items)
+shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
+shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
 shared/src/index.ts          barrel export
 shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters
 client/index.html, client/src/main.ts       Phaser boot
@@ -62,6 +69,10 @@ client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses (?scene=sheet&poses=a,b)
 client/src/scenes/StageSelectScene.ts       local stage pick after character select (thumbnails, Random)
 client/src/scenes/VersusScene.ts            local 2-player match (?test=1&p1=&p2=&stage= skips the menus)
+client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players)
+client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=)
+client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
+client/src/render/itemDraw.ts               every item kind drawn in code
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
@@ -82,4 +93,5 @@ tools/build_stages.py        offline: draws stage backdrop layers + thumbnails +
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
+tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```

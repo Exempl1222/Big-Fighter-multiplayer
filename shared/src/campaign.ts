@@ -1,4 +1,4 @@
-import { isOut } from './arena';
+import { isOut, type MatchResult } from './arena';
 import { BOT_PROFILES, createAiState, type BotProfile } from './bot';
 import { ITEM_KINDS, ITEM_SPECS, dropRandomItem, newItem } from './items';
 import type { CharacterDef, StageDef } from './schema';
@@ -187,6 +187,7 @@ export function updateCampaign(w: World): void {
   const players = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null);
   if (players.length > 0 && players.every(isOut)) {
     c.outcome = 'failed'; c.phase = 'done'; w.over = true;
+    w.result = campaignResult(w, false);
     w.events.push({ type: 'campaignFailed' });
     return;
   }
@@ -207,12 +208,23 @@ export function updateCampaign(w: World): void {
     c.bossIds = [];
     if (c.wave + 1 >= c.waves.length) {
       c.outcome = 'clear'; c.phase = 'done'; w.over = true;
+      w.result = campaignResult(w, true);
       w.events.push({ type: 'stageClear' });
       return;
     }
     c.phase = 'break'; c.timer = BREAK_TICKS;
     dropRandomItem(w, REWARD_POOL);
   }
+}
+
+/** The players' line of a finished stage (enemies left out): one shared place, team 0 wins on a clear. */
+function campaignResult(w: World, clear: boolean): MatchResult {
+  const ps = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null);
+  return {
+    endTick: w.tick + 1, reason: 'last-team', winnerTeam: clear ? PLAYER_TEAM : null,
+    standings: [{ team: PLAYER_TEAM, seats: ps.map((f) => f.id), place: 1, stocks: w.campaign!.lives, hpFrac: 0, outAt: clear ? -1 : w.tick }],
+    fighters: ps.map((f) => ({ id: f.id, team: f.team, defId: f.def.id, kos: f.stats.kos, falls: f.stats.falls, damageDealt: f.stats.damageDealt, stocks: f.stocks })),
+  };
 }
 
 /** Structural check for data/campaign/campaign.json against the known character ids. */
