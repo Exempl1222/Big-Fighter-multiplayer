@@ -195,9 +195,9 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 - `outcomeOf` reads `world.result` (confirmed world): "RED TEAM WINS", "KAEL WINS", "TIME! DRAW". KO toast only for a fighter who is out, "KAEL -1" style for a lost stock.
 - Online: when the confirmed world has a result, show the banner for 2 s then go to `ResultsScene`. Local `VersusScene` keeps its Enter/Esc flow.
 
-- [ ] **Step 1: Failing tests:** `outcomeOf team text`, `outcomeOf time draw`, `timer format mm:ss`, `KoAnnouncer reports stock loss and final KO distinctly`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build`, `npm run smoke` (PASS).
-- [ ] **Step 5: Commit** `feat(client): arena HUD, timer, stocks, team colours`
+- [x] **Step 1: Failing tests:** `outcomeOf team text`, `outcomeOf time draw`, `timer format mm:ss`, `KoAnnouncer reports stock loss and final KO distinctly`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build`, `npm run smoke` (PASS).
+- [x] **Step 5: Commit** `feat(client): arena HUD, timer, stocks, team colours`
 
 ### Task 7: Results screen and rematch
 

@@ -90,8 +90,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.lost = false; this.resyncStart = null; this.toastUntil = 0;
     this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0; this.stalls = 0;
 
-    const many = start.seats.length > 2;
-    this.status = this.hudText(480, many ? 84 : 10, '', 13, 0.5, 0);
+    this.status = this.hudText(480, 534, '', 13, 0.5, 1);
     this.toast = this.hudText(480, 150, '', 40, 0.5, 0.5);
     this.overlay = this.hudText(480, 270, '', 48, 0.5, 0.5);
 

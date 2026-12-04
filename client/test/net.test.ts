@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Button, TICK_MS, type World } from '@bf/shared';
+import { Button, CLASSIC_RULES, TICK_MS, type World } from '@bf/shared';
 import { ServerClock, TapAccumulator } from '../src/net/clock';
 import { KoAnnouncer, outcomeOf } from '../src/net/outcome';
 
@@ -35,23 +35,40 @@ describe('TapAccumulator', () => {
   });
 });
 
-const fighter = (id: number, team: number, state: string) => ({ id, team, state, respawnAt: -1, def: { name: `F${id}` } });
-const world = (fs: ReturnType<typeof fighter>[], over: boolean) => ({ fighters: fs, over }) as unknown as World;
+const fighter = (id: number, team: number, state: string, falls = state === 'ko' ? 1 : 0, respawnAt = -1) =>
+  ({ id, team, state, respawnAt, stats: { falls }, def: { name: `F${id}` } });
+const world = (fs: ReturnType<typeof fighter>[], over: boolean, extra: Partial<World> = {}) =>
+  ({ fighters: fs, over, result: null, rules: CLASSIC_RULES, ...extra }) as unknown as World;
+const result = (winnerTeam: number | null, reason: 'last-team' | 'time' | 'draw') => ({ endTick: 1, reason, winnerTeam, standings: [] });
 
 describe('outcome', () => {
   it('is null while the match runs', () => {
     expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], false))).toBeNull();
   });
-  it('win names a surviving fighter', () => {
-    expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], true))).toEqual({ kind: 'win', text: 'F0 WINS' });
+  it('win names the winning fighter (ffa) or team colour (teams) from the result', () => {
+    expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], true, { result: result(0, 'last-team') })))
+      .toEqual({ kind: 'win', text: 'F0 WINS' });
+    expect(outcomeOf(world([fighter(0, 1, 'idle'), fighter(1, 0, 'ko')], true, { result: result(1, 'last-team'), rules: { ...CLASSIC_RULES, mode: 'teams' } })))
+      .toEqual({ kind: 'win', text: 'SKY TEAM WINS' });
   });
-  it('draw when nobody survives', () => {
+  it('time-out says so, and a shared first place is a draw', () => {
+    expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'idle')], true, { result: result(1, 'time') })))
+      .toEqual({ kind: 'win', text: 'TIME! F1 WINS' });
+    expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'idle')], true, { result: result(null, 'time') })))
+      .toEqual({ kind: 'draw', text: 'TIME! DRAW' });
+    expect(outcomeOf(world([fighter(0, 0, 'ko'), fighter(1, 1, 'ko')], true, { result: result(null, 'draw') })))
+      .toEqual({ kind: 'draw', text: 'DRAW' });
+  });
+  it('a world without a result falls back to the last team standing', () => {
+    expect(outcomeOf(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], true))).toEqual({ kind: 'win', text: 'F0 WINS' });
     expect(outcomeOf(world([fighter(0, 0, 'ko'), fighter(1, 1, 'ko')], true))).toEqual({ kind: 'draw', text: 'DRAW' });
   });
-  it('KoAnnouncer reports each KO once', () => {
+  it('KoAnnouncer reports each lost stock once and the final KO distinctly', () => {
     const k = new KoAnnouncer();
     expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'idle')], false))).toEqual([]);
-    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], false))).toEqual(['F1 KO']);
-    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko')], false))).toEqual([]);
+    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko', 1, 90)], false))).toEqual(['F1 -1']);
+    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko', 1, 90)], false))).toEqual([]);
+    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'idle', 1)], false))).toEqual([]); // respawned
+    expect(k.fresh(world([fighter(0, 0, 'idle'), fighter(1, 1, 'ko', 2)], false))).toEqual(['F1 KO']);
   });
 });
