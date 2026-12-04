@@ -177,12 +177,14 @@ async function main() {
     await pb.keyboard.type(code);
     await pb.keyboard.press('Enter');
     await pb.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
+    // Ready is ignored until the server has told the page which seat it owns: wait for both seats first
+    for (const p of [pa, pb]) await p.waitForFunction(() => window.__bfLobby?.seat != null, null, { timeout: 10000 });
     await pa.keyboard.press('KeyR');
     await pb.keyboard.press('KeyR');
     await pa.waitForTimeout(500);
     await pa.keyboard.press('Enter');
-    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
-    await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
+    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(() => { throw new Error('online: host match did not start'); });
+    await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(() => { throw new Error('online: guest match did not start'); });
     await pa.keyboard.down('KeyD');
     await pa.waitForTimeout(1500);
     await pa.keyboard.up('KeyD');
