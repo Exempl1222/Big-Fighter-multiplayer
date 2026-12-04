@@ -19,3 +19,9 @@ export const HITSTOP_DEFENDED = 1;
 export const BURN_DAMAGE = 3;
 export const BURN_EVERY = 10;
 export const SLOW_MULT = 0.5;
+/** px between a holder and the fighter it holds */
+export const HOLD_DIST = 36;
+/** a hold that has not been thrown by then is let go */
+export const HOLD_MAX_TICKS = 60;
+/** px per tick a push (shove) moves its target */
+export const SHOVE_SPEED = 10;

@@ -33,7 +33,7 @@
       "ttl": 90,
       "element": "arcane",
       "hit": {
-        "damage": 25,
+        "damage": 28,
         "knockback": [
           2,
           2
@@ -53,13 +53,38 @@
       "fallFrom": 300,
       "element": "arcane",
       "hit": {
-        "damage": 90,
+        "damage": 100,
         "knockback": [
           2,
           8
         ],
         "hitstun": 16,
         "fall": 100
+      }
+    },
+    "forceWave": {
+      "w": 50,
+      "h": 100,
+      "speed": 7,
+      "ttl": 45,
+      "pierce": 4,
+      "reflects": true,
+      "zRange": 30,
+      "spawn": {
+        "x": 30,
+        "y": 0
+      },
+      "element": "arcane",
+      "hit": {
+        "damage": 40,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 12,
+        "fall": 0,
+        "push": 180,
+        "unblockable": true
       }
     }
   },
@@ -417,12 +442,68 @@
           "pose": "idle"
         }
       ]
+    },
+    "arcaneNova": {
+      "mpCost": 100,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "cast"
+        },
+        {
+          "ticks": 5,
+          "pose": "castUp",
+          "hitbox": {
+            "x": -80,
+            "y": 0,
+            "w": 160,
+            "h": 80,
+            "damage": 40,
+            "knockback": [
+              5,
+              5
+            ],
+            "hitstun": 14,
+            "fall": 60,
+            "status": {
+              "kind": "stun",
+              "ticks": 20
+            }
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "forceWave": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "cast"
+        },
+        {
+          "ticks": 3,
+          "pose": "castUp",
+          "spawn": {
+            "projectile": "forceWave"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "seekerOrbs",
     "D^A": "starfall",
     "D>J": "blink",
-    "DvJ": "ward"
+    "DvJ": "ward",
+    "DvA": "arcaneNova",
+    "D^J": "forceWave"
   }
 }

@@ -60,7 +60,7 @@ function fireTurret(w: World, t: Extract<Helper, { kind: 'turret' }>): void {
   if (!enemy) return;
   const dir: 1 | -1 = Math.sign(enemy.x - t.x) < 0 ? -1 : 1;
   const p: Projectile = {
-    id: w.nextId++, ownerId: owner.id, team: owner.team, defKey: owner.def.turret!.projectile, def,
+    id: w.nextId++, ownerId: owner.id, creditId: owner.id, team: owner.team, defKey: owner.def.turret!.projectile, def,
     x: t.x, y: def.spawn?.y ?? DEFAULT_SPAWN.y, z: t.z, vx: def.speed * dir, vy: def.vy ?? 0, vz: 0,
     age: 0, facing: dir, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
     speed: def.speed, armed: true, delayLeft: 0, landed: false,

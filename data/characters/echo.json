@@ -28,7 +28,7 @@
       "ttl": 25,
       "element": "glitch",
       "hit": {
-        "damage": 15,
+        "damage": 40,
         "knockback": [
           1,
           0
@@ -38,6 +38,33 @@
         "status": {
           "kind": "stun",
           "ticks": 30
+        }
+      }
+    },
+    "lagField": {
+      "w": 110,
+      "h": 20,
+      "speed": 0,
+      "ttl": 120,
+      "stationary": true,
+      "rehit": 20,
+      "zRange": 30,
+      "spawn": {
+        "x": 80,
+        "y": 0
+      },
+      "element": "glitch",
+      "hit": {
+        "damage": 7,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 6,
+        "fall": 0,
+        "status": {
+          "kind": "slow",
+          "ticks": 40
         }
       }
     }
@@ -335,7 +362,7 @@
       ]
     },
     "feedback": {
-      "mpCost": 50,
+      "mpCost": 65,
       "frames": [
         {
           "ticks": 4,
@@ -355,7 +382,7 @@
       ]
     },
     "skip": {
-      "mpCost": 50,
+      "mpCost": 60,
       "frames": [
         {
           "ticks": 6,
@@ -371,11 +398,92 @@
           "pose": "idle"
         }
       ]
+    },
+    "bassDrop": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "castUp"
+        },
+        {
+          "ticks": 5,
+          "pose": "slam",
+          "hitbox": {
+            "x": -70,
+            "y": 0,
+            "w": 140,
+            "h": 60,
+            "damage": 40,
+            "knockback": [
+              4,
+              4
+            ],
+            "hitstun": 12,
+            "fall": 30,
+            "status": {
+              "kind": "stun",
+              "ticks": 20
+            }
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "lagField": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "cast"
+        },
+        {
+          "ticks": 4,
+          "pose": "cast",
+          "spawn": {
+            "projectile": "lagField"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "mutePulse": {
+      "mpCost": 150,
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "cast"
+        },
+        {
+          "ticks": 4,
+          "pose": "castUp",
+          "areaStatus": {
+            "status": {
+              "kind": "silence",
+              "ticks": 150
+            },
+            "range": 220
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "feedback",
     "D>J": "skip",
-    "DvA": "replay"
+    "DvA": "replay",
+    "D^A": "bassDrop",
+    "DvJ": "lagField",
+    "D^J": "mutePulse"
   }
 }

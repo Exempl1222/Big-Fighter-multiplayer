@@ -4,7 +4,7 @@ import { statusVisual } from './visuals';
 
 const BODY_H = 90;
 
-/** Overlay effects for one fighter (bubble, embers, stars, vines). Tint and alpha are applied by RigView.setLook. */
+/** Overlay effects for one fighter (bubble, embers, stars, vines, silence ring). Tint and alpha are applied by RigView.setLook. */
 export class StatusView {
   readonly gfx: Phaser.GameObjects.Graphics;
 
@@ -44,6 +44,11 @@ export class StatusView {
         g.lineTo(dx + 4, -6).lineTo(dx - 3, -14).lineTo(dx + 3, -22).strokePath();
         g.fillStyle(0x6fcf5a, 1).fillCircle(dx + 3, -22, 2.5);
       }
+    }
+    if (v.muted) { // crossed-out ring above the head: specials locked
+      const cy = -h - (v.stars ? 20 : 10), r = 7;
+      g.lineStyle(2.5, 0xb9a6e0, 1).strokeCircle(0, cy, r);
+      g.lineBetween(-r * 0.7, cy - r * 0.7, r * 0.7, cy + r * 0.7);
     }
   }
 

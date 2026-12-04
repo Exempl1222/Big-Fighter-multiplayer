@@ -3,7 +3,7 @@ import type { Projectile, Status } from '@bf/shared';
 import { projectileVisual, statusVisual, weaponShape, afterimageEntry, INVISIBLE_ALPHA } from '../src/render/visuals';
 
 const proj = (element: string, def: Partial<Projectile['def']> = {}, p: Partial<Projectile> = {}): Projectile => ({
-  id: 1, ownerId: 0, team: 0, defKey: 'k',
+  id: 1, ownerId: 0, creditId: 0, team: 0, defKey: 'k',
   def: { w: 20, h: 20, speed: 5, ttl: 30, element, ...def },
   x: 0, y: 0, z: 0, vx: 5, vy: 0, vz: 0, age: 0, facing: 1, hitsLeft: 1, hitTargets: [], damageMult: 1,
   speed: 5, armed: true, delayLeft: 0, landed: false, ...p,
@@ -36,7 +36,7 @@ describe('projectileVisual', () => {
 
 describe('statusVisual', () => {
   it('has no effects with no statuses', () => {
-    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false });
+    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false });
   });
   it('maps each status to its roster visual', () => {
     expect(statusVisual([st('invisible')], 0).alpha).toBe(INVISIBLE_ALPHA);
@@ -44,6 +44,7 @@ describe('statusVisual', () => {
     expect(statusVisual([st('slow')], 0).tint).toBe(0x6fa8ff);
     expect(statusVisual([st('stun')], 0).stars).toBe(true);
     expect(statusVisual([st('snare')], 0).vines).toBe(true);
+    expect(statusVisual([st('silence')], 0).muted).toBe(true);
     expect(statusVisual([st('shield', 5, 40)], 0).bubble).toBe(true);
     const b0 = statusVisual([st('burn')], 0), b1 = statusVisual([st('burn')], 2);
     expect(b0.embers).toBe(true);

@@ -29,6 +29,7 @@ Basic attacks (attack1-3, runAttack, jumpAttack) follow Kael's existing pattern:
 | snare | no x/z self-movement (can still attack/defend) | green vines at feet |
 | invisible | rendered at alpha 0.12 to everyone (HP bar stays) | fade |
 | shield | absorbs the next N damage, then breaks | translucent bubble in theme accent |
+| silence | specials (commands) fail: presses consumed, no MP spent; basics, jump and defend still work | crossed-out ring over the head |
 
 Re-applying a status refreshes its duration (no stacking). Shield amounts do not stack; the larger wins.
 
@@ -38,35 +39,179 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 |---|---|---|---|---|---|
 | Kael | D>A | Gale Shot | projectile | 50 | speed 11, dmg 45, kb [6,3], hitstun 12, fall 30, ttl 60 |
 | Kael | D^A | Updraft | launcher (existing spinKick) | 80 | vy 10, dmg 60, kb [4,9], fall 60 |
-| Kael | D>J | Cyclone Dash | multi-hit dash | 90 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 24, last hit fall 60 |
+| Kael | D>J | Cyclone Dash | multi-hit dash | 150 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 24, last hit fall 60 |
 | Brakka | D>A | Boulder Toss | arcing projectile | 75 | vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
-| Brakka | DvA | Ground Slam | radial hitbox (existing) | 120 | x -80 w 160, dmg 60, kb [3,9], fall 100 |
+| Brakka | DvA | Ground Slam | radial hitbox (existing) | 150 | x -80 w 160, dmg 60, kb [3,9], fall 100 |
 | Brakka | D>J | Fault Line | ground projectile, pierce | 100 | speed 8, y 0, h 20, pierce 3, dmg 50, kb [2,8], fall 60, ttl 70 |
 | Morrow | D>A | Seeker Orbs | 2 homing projectiles | 80 | speed 7, turn 0.25 px/tick², dmg 25 each, hitstun 12, ttl 90, spawn z ±10 |
 | Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
 | Morrow | D>J | Blink | teleport forward | 50 | 160 px forward, invuln 6 ticks |
 | Morrow | DvJ | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
-| Vesh | D>A | Umbral Claw | multi-hit lunge | 60 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
-| Vesh | D>J | Shade Step | teleport behind nearest enemy | 70 | lands 40 px behind, faces them, invuln 6 ticks |
-| Vesh | DvJ | Smoke Veil | invisible | 70 | 90 ticks |
+| Vesh | D>A | Umbral Claw | multi-hit lunge | 70 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
+| Vesh | D>J | Shade Step | teleport behind nearest enemy | 80 | lands 40 px behind, faces them, invuln 6 ticks |
+| Vesh | DvJ | Smoke Veil | invisible | 80 | 90 ticks |
 | Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
-| Tide | DvA | Frost Pool | stationary area, rehits | 80 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 8 + slow 30 per hit |
+| Tide | DvA | Frost Pool | stationary area, rehits | 150 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 8 + slow 30 per hit |
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
 | Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 25 each + burn 60 |
 | Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 55, fall 100, burn 90 |
-| Pyra | DvA | Flare Burst | radial hitbox | 120 | x -90 w 180, dmg 45, fall 60, burn 90 |
-| Sable | D>A | Crescent Slash | wide arc | 65 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
+| Pyra | DvA | Flare Burst | radial hitbox | 150 | x -90 w 180, dmg 45, fall 60, burn 90 |
+| Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
-| Sable | D>J | Blade Rush | multi-hit dash | 100 | vx 11 for 16 ticks, rehit 4, 4 hits × 20, last fall 60 |
-| Wren | D>A | Volley | 3 arrows fanned in z | 45 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
+| Sable | D>J | Blade Rush | multi-hit dash | 150 | vx 11 for 16 ticks, rehit 4, 4 hits × 20, last fall 60 |
+| Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
-| Wren | DvA | Snare Arrow | projectile + snare | 50 | speed 13, dmg 25, snare 45 |
-| Rook | DvA | Deploy Turret | helper | 125 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
+| Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |
+| Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
 | Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
 | Echo | DvA | Replay | afterimage helper | 90 | replays owner's last 90 ticks (position, pose, hitboxes) from the cast moment, hits at 60% damage, ttl 90 |
-| Echo | D>A | Feedback | short projectile + stun | 50 | speed 9, ttl 25, dmg 15, stun 30 |
-| Echo | D>J | Skip | teleport to own position 60 ticks ago | 50 | invuln 6 ticks |
+| Echo | D>A | Feedback | short projectile + stun | 65 | speed 9, ttl 25, dmg 15, stun 30 |
+| Echo | D>J | Skip | teleport to own position 60 ticks ago | 60 | invuln 6 ticks |
+
+### 3a. Expansion specials (five per fighter minimum, 2026-12-03)
+
+Every fighter now has at least five specials. The expansion uses only mechanics the sim already supports (no engine changes). Raw damage per MP sits slightly under the original kits (median 0.50 vs 0.62) because most new moves add a status or utility; tune in playtest.
+
+| Fighter | Input | Special | Mechanic | mp | Key numbers |
+|---|---|---|---|---|---|
+| Kael | DvA | Downburst | radial hitbox | 90 | x -70 w 140, dmg 40, kb [6,4], fall 60 |
+| Kael | D^J | Tempest Leap | rising multi-hit | 85 | vy 12, vx 4, 2 hits × 22 (rehit 4), last kb [3,8] fall 60 |
+| Brakka | D^A | Seismic Uppercut | heavy launcher | 90 | 8-tick windup, dmg 75, kb [3,12], fall 100 |
+| Brakka | DvJ | Stone Skin | self shield | 90 | absorb 100, lasts 150 ticks |
+| Morrow | DvA | Arcane Nova | radial hitbox + stun | 100 | x -80 w 160, dmg 35, fall 60, stun 20 |
+| Vesh | D^A | Nightfall Rise | rising launcher | 80 | vy 9, dmg 50, kb [3,10], fall 60 |
+| Vesh | DvA | Shadow Bind | short strike + snare | 65 | dmg 30, snare 45 |
+| Tide | D>J | Riptide Surge | multi-hit dash | 90 | vx 9 for 12 ticks, 3 hits × 20, last hit slow 30 + fall 60 |
+| Tide | D^A | Geyser | stationary column | 85 | 90 px ahead, w 50 h 120, ttl 20, rehit 10, dmg 25, kb [0,10], fall 60 |
+| Pyra | D^A | Phoenix Rise | rising launcher + burn | 95 | vy 11, dmg 55, fall 60, burn 60 |
+| Pyra | DvJ | Cinder Field | stationary area, rehits | 80 | 100×(z ±30) at 70 px ahead, ttl 90, rehit 15, dmg 6 + burn 60 per hit |
+| Sable | D^A | Rising Edge | rising slash | 80 | vy 8, dmg 55, kb [3,10], fall 60 |
+| Sable | DvJ | Severing Wave | projectile slash | 70 | speed 10, w 24 h 60, ttl 40, dmg 35 |
+| Wren | D>J | Retreat Shot | back-hop + arrow | 75 | vx -8, vy 8, fires one Volley arrow (dmg 30) |
+| Wren | DvJ | Arrow Rain | delayed strike at nearest enemy | 150 | 20-tick delay, falls from y 250 at vy -16, w 80, dmg 50, fall 60; fails with no target |
+| Rook | D>J | Wrench Toss | arcing projectile | 55 | speed 9, vy 7, gravity, dmg 40, fall 60 |
+| Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
+| Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
+| Echo | DvJ | Lag Field | stationary area, rehits | 80 | 110×(z ±30) at 80 px ahead, ttl 120, rehit 20, dmg 6 + slow 40 per hit |
+
+### 3b. New mechanics (engine, 2026-12-04)
+
+| Mechanic | Data | Rules |
+|---|---|---|
+| **Grab + throw** | frame `grab: {x,y,w,h,move}`, throw frame `release: HitSpec` | Grab box catches the nearest grounded enemy in idle/walk/run/defend/move/hurt. Not a hit, so **defend does not stop it**. Target enters `held`, pinned 36 px in front of the grabber, no input. Grabber switches to `move`; its `release` frame (on entry) hits the held target undefended. Any other hit on the target, any hit on the grabber, or 60 ticks without a throw ends the hold. |
+| **Running gate** | first frame `requires: "running"` | Command works only if the fighter was running at some point in the last 12 ticks (the Defend press of the command ends the run). Fails like no-target: nothing spent. |
+| **Force push** | HitSpec `push: px`, `unblockable: true` | Shoves the target `push` px away from the source at 10 px/tick, ignoring weight and continuing through hurt/fall. Unblockable hits ignore defend entirely; a blockable push on a defender travels 30%. |
+| **Reflect** | projectile `reflects: true` | Armed, moving enemy projectiles touching it reverse direction, switch team, reset lifetime and hit memory; their hits are credited to the reflector. Stationary areas, walls, delayed strikes and other reflectors are not reflected. |
+| **Area disable** | frame `areaStatus: {status, range}` | On frame entry, every living, non-invulnerable enemy within `range` (x/z) gets the status, **defending or not**. Stun enters hurt immediately. Balanced by long, readable windups. |
+
+| Fighter | Input | Special | Mechanic | mp | Key numbers |
+|---|---|---|---|---|---|
+| Brakka | D^J (from a run) | Avalanche Grab | running grab → slam throw | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100 |
+| Vesh | D^J (from a run) | Shadow Clutch | running grab → throw behind | 150 | lunge vx 12, grab box 45×80, throw dmg 70, kb [-7,7], fall 100 |
+| Kael | DvJ | Repulse Gale | force push wave, reflects | 70 | speed 9, ttl 35, pierce 3, dmg 10, push 140, unblockable |
+| Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
+| Echo | D^J | Mute Pulse | area silence | 150 | 10-tick windup, range 180, silence 120 |
+| Rook | D^J | EMP Burst | area stun + silence | 110 | 12-tick windup, range 150, stun 30 then silence 90 |
+
+### 3c. MP budget (2026-12-04)
+
+Rule, enforced by `kits: MP budget` in `shared/test/kits.test.ts`:
+- **One signature special per fighter costs exactly half the bar (150 MP).** No other special reaches 150.
+- **The other paid specials average 75-100 MP**, i.e. 3 to 4 casts from a full bar (300). Free/refunding helpers (Rook's Recall) are not counted.
+- Regen is 0.5 MP/tick (a full bar in 20 s), so the budget is about burst from full, not sustained rate.
+
+Signatures were buffed to justify the price; cheap kits were repriced up.
+
+| Fighter | Signature (150) | Change with it | Repriced | Casts/bar (rest) |
+|---|---|---|---|---|
+| Kael | Cyclone Dash (was 90) | hits 24 → 36 (72 → 108 total) | none | 4.0 |
+| Brakka | Ground Slam (was 120) | dmg 60 → 85 | none | 3.4 |
+| Morrow | Starfall (already 150) | none | none | 3.6 |
+| Vesh | Shadow Clutch (was 80) | throw dmg 70 → 110 | Umbral Claw 70, Shade Step 80, Smoke Veil 80, Nightfall Rise 80, Shadow Bind 65 | 4.0 |
+| Tide | Frost Pool (was 80) | per-hit dmg 8 → 14, width 120 → 160 | none | 3.7 |
+| Pyra | Flare Burst (was 120) | dmg 45 → 65 | none | 3.6 |
+| Sable | Blade Rush (was 100) | hits 20 → 30 (80 → 120 total) | Crescent Slash 75, Severing Wave 70 | 4.0 |
+| Wren | Arrow Rain (was 110) | dmg 50 → 75, width 80 → 110 | Volley 75, Snare Arrow 70, Retreat Shot 75 | 3.9 |
+| Rook | Deploy Turret (was 125) | turret ttl 240 → 300 | none | 3.75 |
+| Echo | Mute Pulse (was 90) | range 180 → 220, silence 120 → 150 | Feedback 65, Skip 60, Lag Field 80 | 4.0 |
+
+
+### 3d. Damage budget vs basics (2026-12-04)
+
+Rule, enforced by `shared/test/damage-budget.test.ts`: every special must out-reward a free punch or kick but stay comparable to the basics. Bands use the fighter's own basics: **B** = best single basic hit (attack3 or runAttack), **C** = attack1-3 combo (100 for normal fighters, 120 for heavies).
+
+| Type | Band (expected damage on one target) | Kael example (B 50, C 100) |
+|---|---|---|
+| damage | 1.1 B to 0.8 C | 55-80 |
+| control (slow, snare, stun, silence, push, reflect) | 0.8 B to 0.8 C | 40-80 |
+| signature (150 MP) | 1.0 C to 1.6 C | 100-160 |
+| utility (no damage: shields, teleports, area disables, turret commands) | exempt | - |
+
+Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
+
+Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volley ember 25 → 20, Volley arrow 30 → 25, Inferno Dive 55 → 50). Wren's Retreat Shot now fires its own `retreatArrow` (55) so Volley's arrow could come down. Signatures raised to at least one combo: Ground Slam 120, Starfall 100, Flare Burst 75 (+ burn), Arrow Rain 100, turret bolt 16.
+
+| Fighter | Special | MP | Type | Expected dmg | × best basic hit | × basic combo |
+|---|---|---|---|---|---|---|
+| Kael | galeShot | 50 | damage | 55 | 1.10 | 0.55 |
+| Kael | spinKick | 80 | damage | 60 | 1.20 | 0.60 |
+| Kael | cyclone | 150 | signature | 108 | 2.16 | 1.08 |
+| Kael | downburst | 90 | damage | 55 | 1.10 | 0.55 |
+| Kael | tempestLeap | 85 | damage | 56 | 1.12 | 0.56 |
+| Kael | repulseGale | 70 | control | 40 | 0.80 | 0.40 |
+| Brakka | boulderToss | 75 | damage | 70 | 1.17 | 0.58 |
+| Brakka | groundSlam | 150 | signature | 120 | 2.00 | 1.00 |
+| Brakka | faultLine | 100 | damage | 70 | 1.17 | 0.58 |
+| Brakka | seismicUppercut | 90 | damage | 75 | 1.25 | 0.62 |
+| Brakka | stoneSkin | 90 | utility | - | - | - |
+| Brakka | avalancheGrab | 90 | damage | 90 | 1.50 | 0.75 |
+| Morrow | seekerOrbs | 80 | damage | 56 | 1.12 | 0.56 |
+| Morrow | starfall | 150 | signature | 100 | 2.00 | 1.00 |
+| Morrow | blink | 50 | utility | - | - | - |
+| Morrow | ward | 100 | utility | - | - | - |
+| Morrow | arcaneNova | 100 | control | 40 | 0.80 | 0.40 |
+| Morrow | forceWave | 90 | control | 40 | 0.80 | 0.40 |
+| Vesh | umbralClaw | 70 | damage | 57 | 1.14 | 0.57 |
+| Vesh | shadeStep | 80 | utility | - | - | - |
+| Vesh | smokeVeil | 80 | utility | - | - | - |
+| Vesh | nightfallRise | 80 | damage | 55 | 1.10 | 0.55 |
+| Vesh | shadowBind | 65 | control | 40 | 0.80 | 0.40 |
+| Vesh | shadowClutch | 150 | signature | 110 | 2.20 | 1.10 |
+| Tide | undertow | 75 | control | 40 | 0.80 | 0.40 |
+| Tide | frostPool | 150 | signature | 112 | 2.24 | 1.12 |
+| Tide | iceWall | 75 | utility | - | - | - |
+| Tide | riptideSurge | 90 | control | 60 | 1.20 | 0.60 |
+| Tide | geyser | 85 | damage | 55 | 1.10 | 0.55 |
+| Pyra | emberVolley | 60 | damage | 78 | 1.56 | 0.78 |
+| Pyra | infernoDive | 100 | damage | 77 | 1.54 | 0.77 |
+| Pyra | flareBurst | 150 | signature | 102 | 2.04 | 1.02 |
+| Pyra | phoenixRise | 95 | damage | 73 | 1.46 | 0.73 |
+| Pyra | cinderField | 80 | damage | 60 | 1.20 | 0.60 |
+| Sable | crescentSlash | 75 | damage | 55 | 1.10 | 0.55 |
+| Sable | riposte | 75 | damage | 80 | 1.60 | 0.80 |
+| Sable | bladeRush | 150 | signature | 120 | 2.40 | 1.20 |
+| Sable | risingEdge | 80 | damage | 55 | 1.10 | 0.55 |
+| Sable | severingWave | 70 | damage | 55 | 1.10 | 0.55 |
+| Wren | volley | 75 | damage | 75 | 1.50 | 0.75 |
+| Wren | chargedShot | 90 | damage | 60 | 1.20 | 0.60 |
+| Wren | snareArrow | 70 | control | 40 | 0.80 | 0.40 |
+| Wren | retreatShot | 75 | damage | 55 | 1.10 | 0.55 |
+| Wren | arrowRain | 150 | signature | 100 | 2.00 | 1.00 |
+| Rook | deployTurret | 150 | signature | 120 | 2.00 | 1.00 |
+| Rook | overclock | 75 | utility | - | - | - |
+| Rook | recall | 0 | utility | - | - | - |
+| Rook | wrenchToss | 55 | damage | 70 | 1.17 | 0.58 |
+| Rook | steamVent | 80 | damage | 70 | 1.17 | 0.58 |
+| Rook | empBurst | 110 | utility | - | - | - |
+| Echo | feedback | 65 | control | 40 | 0.80 | 0.40 |
+| Echo | skip | 60 | utility | - | - | - |
+| Echo | replay | 90 | damage | 60 | 1.20 | 0.60 |
+| Echo | bassDrop | 80 | control | 40 | 0.80 | 0.40 |
+| Echo | lagField | 80 | control | 42 | 0.84 | 0.42 |
+| Echo | mutePulse | 150 | utility | - | - | - |
+
+Key numbers in sections 3, 3a and 3b predate the MP and damage budgets; where they differ, 3c and this table win.
 
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
 

@@ -29,6 +29,7 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
   burn: { style: 'ember', color: 0xff8a2b },
   slow: { style: 'frost', color: 0x6fa8ff },
   snare: { style: 'leaf', color: 0x5fbf4a },
+  silence: { style: 'puff', color: 0xb9a6e0 },
 };
 
 /** Colour of the dust kicked up when a fighter is knocked down. */
@@ -82,6 +83,10 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.5 },
         { kind: 'particles', style: 'spark', x: p.x, y, z: p.z, count: 10, color },
       ];
+    }
+    case 'grab': {
+      const p = ctx.position(e.target);
+      return [{ kind: 'particles', style: 'puff', x: p.x, y: p.y + ctx.bodyHeight(e.target) / 2, z: p.z, count: 6, color: ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR }];
     }
     default:
       return [];

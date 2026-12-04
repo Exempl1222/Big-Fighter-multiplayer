@@ -12,6 +12,7 @@ export * from './items';
 export * from './status';
 export * from './projectiles';
 export * from './helpers';
+export * from './grab';
 export * from './math';
 export * from './snapshot';
 export * from './net';

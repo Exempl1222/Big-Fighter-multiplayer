@@ -49,12 +49,12 @@ describe('roster', () => {
     expect(s.crates).toEqual([{ x: 800, z: 60 }, { x: 800, z: 170 }]);
   });
 
-  it('kael D>A (Gale Shot) in a sim costs 50 mp and damages a dummy by 45', () => {
+  it('kael D>A (Gale Shot) in a sim costs 50 mp and damages a dummy by 55', () => {
     const k = char('kael');
     const w = duel(k, 60);
     const a = w.fighters[0]!, d = w.fighters[1]!;
     const dmg = k.projectiles!.galeShot!.hit!.damage;
-    expect(dmg).toBe(45);
+    expect(dmg).toBe(55);
     const mp0 = a.mp, hp0 = d.hp;
     const D = Button.Defend, R = Button.Right, A = Button.Attack;
     run(w, [D, D | R, D | R | A]);
@@ -66,12 +66,12 @@ describe('roster', () => {
     expect(a.mp).toBeLessThan(mp0 - 30);
   });
 
-  it('brakka DvA (Ground Slam, 120 mp, 60 dmg) hits a dummy standing 70px behind him', () => {
+  it('brakka DvA (Ground Slam, 150 mp, 120 dmg) hits a dummy standing 70px behind him', () => {
     const b = char('brakka');
     const w = duel(b, -70);
     const a = w.fighters[0]!, d = w.fighters[1]!;
     const dmg = b.moves.groundSlam!.frames.find((f) => f.hitbox)!.hitbox!.damage;
-    expect(dmg).toBe(60);
+    expect(dmg).toBe(120);
     const hp0 = d.hp, mp0 = a.mp;
     const D = Button.Defend, Dn = Button.Down, A = Button.Attack;
     run(w, [D, D | Dn, D | Dn | A], 20);

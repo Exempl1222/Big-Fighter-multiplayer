@@ -5,7 +5,8 @@ import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
 import { preloadArt } from '../render/skins';
 import { AUDIO, preloadAudio } from '../audio/audio';
 
-const CONNECT_TIMEOUT_MS = 10_000;
+/** long enough for a free-tier server to wake from sleep (about a minute) */
+const CONNECT_TIMEOUT_MS = 90_000;
 const ITEMS = ['Local match', 'Host online', 'Join'] as const;
 type Item = (typeof ITEMS)[number];
 
@@ -100,7 +101,7 @@ export class TitleScene extends Phaser.Scene {
 
   private connect(open: () => Promise<NetClient>): void {
     this.busy = true;
-    this.status = 'Connecting... (Esc to cancel)';
+    this.status = 'Connecting... a sleeping server can take up to a minute to wake (Esc to cancel)';
     this.draw();
     const mine = ++this.attempt;
     this.timer = setTimeout(() => { if (this.attempt === mine) this.abort('Could not connect: timed out'); }, CONNECT_TIMEOUT_MS);

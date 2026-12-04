@@ -22,7 +22,7 @@ const stage = stageParse.value;
 
 const D = Button.Defend, A = Button.Attack, J = Button.Jump;
 const DIR = { '>': Button.Right, v: Button.Down, '^': Button.Up } as const;
-type Cmd = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ';
+type Cmd = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ' | 'D^J';
 /** Defend, then a direction, then Attack/Jump: three consecutive frames, exactly like the input tests. */
 const frames = (cmd: Cmd): number[] => {
   const dir = DIR[cmd[1] as keyof typeof DIR];
@@ -79,13 +79,19 @@ const deployFirst = (c: Ctx) => {
   for (const f of frames('DvA')) c.tick(f);
   for (let i = 0; i < 30; i++) c.tick(0);
 };
+/** Run (double-tap right, then hold) and pin the first dummy `gap` px ahead: the running-grab rows cast straight after. */
+const runInto = (gap: number) => (c: Ctx) => {
+  for (const f of [Button.Right, 0, Button.Right, Button.Right, Button.Right, Button.Right, Button.Right]) c.tick(f);
+  expect(c.a.state).toBe('run');
+  c.dummies[0]!.x = c.a.x + gap;
+};
 const EXACT_POOL_HITS = 8; // ttl 120 at rehit 15, observed and deterministic
 const rows: Row[] = [
   // ---- Kael
   { label: 'Kael D>A Gale Shot', fighter: 'kael', cmd: 'D>A', moveId: 'galeShot', mp: 50, spots: [{ dx: 200 }], ticks: 40,
     check: ({ def, dummies }) => {
       const p = def.projectiles!.galeShot!;
-      expect(p).toMatchObject({ speed: 11, ttl: 60, hit: { damage: 45, knockback: [6, 3], hitstun: 12, fall: 30 } });
+      expect(p).toMatchObject({ speed: 11, ttl: 60, hit: { damage: 55, knockback: [6, 3], hitstun: 12, fall: 30 } });
       expect(hpLoss(dummies[0]!)).toBe(p.hit!.damage);
     } },
   { label: 'Kael D^A Updraft (spinKick)', fighter: 'kael', cmd: 'D^A', moveId: 'spinKick', mp: 80, spots: [{ dx: 30 }], ticks: 20,
@@ -96,12 +102,12 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(h.damage);
       expect(['fall', 'lying']).toContain(dummies[0]!.state); // fall 60 knocks down
     } },
-  { label: 'Kael D>J Cyclone Dash', fighter: 'kael', cmd: 'D>J', moveId: 'cyclone', mp: 90, spots: [{ dx: 40 }], ticks: 40,
+  { label: 'Kael D>J Cyclone Dash', fighter: 'kael', cmd: 'D>J', moveId: 'cyclone', mp: 150, spots: [{ dx: 40 }], ticks: 40,
     each: pin(0, 40),
     check: ({ move, dummies, hits }) => {
       const hbs = frameWithHitbox(move);
       expect(hbs).toHaveLength(3);
-      expect(hbs.map((h) => h.damage)).toEqual([24, 24, 24]);
+      expect(hbs.map((h) => h.damage)).toEqual([36, 36, 36]);
       expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 4]);
       expect(hbs[2]!.fall).toBe(60);
       expect(move.frames.filter((f) => f.vx === 10).reduce((s, f) => s + f.ticks, 0)).toBe(12);
@@ -116,16 +122,16 @@ const rows: Row[] = [
       expect(p).toMatchObject({ speed: 8, vy: 9, gravity: true, hit: { damage: 70, knockback: [7, 6], fall: 100 } });
       expect(hpLoss(dummies[0]!)).toBe(p.hit!.damage);
     } },
-  { label: 'Brakka DvA Ground Slam', fighter: 'brakka', cmd: 'DvA', moveId: 'groundSlam', mp: 120, spots: [{ dx: -50 }], ticks: 30,
+  { label: 'Brakka DvA Ground Slam', fighter: 'brakka', cmd: 'DvA', moveId: 'groundSlam', mp: 150, spots: [{ dx: -50 }], ticks: 30,
     check: ({ move, dummies }) => {
       const h = frameWithHitbox(move)[0]!;
-      expect(h).toMatchObject({ x: -80, w: 160, damage: 60, knockback: [3, 9], fall: 100 });
+      expect(h).toMatchObject({ x: -80, w: 160, damage: 120, knockback: [3, 9], fall: 100 });
       expect(hpLoss(dummies[0]!)).toBe(h.damage);
     } },
   { label: 'Brakka D>J Fault Line', fighter: 'brakka', cmd: 'D>J', moveId: 'faultLine', mp: 100, spots: [{ dx: 120 }, { dx: 200 }], ticks: 50,
     check: ({ def, dummies }) => {
       const p = def.projectiles!.faultLine!;
-      expect(p).toMatchObject({ speed: 8, h: 20, pierce: 3, ttl: 70, hit: { damage: 50, knockback: [2, 8], fall: 60 } });
+      expect(p).toMatchObject({ speed: 8, h: 20, pierce: 3, ttl: 70, hit: { damage: 70, knockback: [2, 8], fall: 60 } });
       expect(p.spawn?.y).toBe(0);
       for (const d of dummies) expect(hpLoss(d)).toBe(p.hit!.damage); // pierces: both dummies hit
     } },
@@ -136,14 +142,14 @@ const rows: Row[] = [
       const p = def.projectiles![spawn.projectile]!;
       expect(spawn).toMatchObject({ count: 2, zSpread: 10 });
       expect(spawn.vzSpread ?? 0).toBe(0);
-      expect(p).toMatchObject({ speed: 7, homing: 0.25, ttl: 90, hit: { damage: 25, hitstun: 12 } });
+      expect(p).toMatchObject({ speed: 7, homing: 0.25, ttl: 90, hit: { damage: 28, hitstun: 12 } });
       expect(hpLoss(dummies[0]!)).toBe(2 * p.hit!.damage);
     } },
   { label: 'Morrow D^A Starfall', fighter: 'morrow', cmd: 'D^A', moveId: 'starfall', mp: 150, spots: [{ dx: 300 }], ticks: 90,
     check: ({ def, dummies, move }) => {
       const p = def.projectiles!.starfall!;
       expect(move.frames[0]!.requires).toBe('target');
-      expect(p).toMatchObject({ target: 'nearestEnemy', delay: 30, fallFrom: 300, vy: -18, w: 60, hit: { damage: 90, fall: 100 } });
+      expect(p).toMatchObject({ target: 'nearestEnemy', delay: 30, fallFrom: 300, vy: -18, w: 60, hit: { damage: 100, fall: 100 } });
       expect(p.ttl).toBeGreaterThan(p.delay! + Math.ceil(p.fallFrom! / -p.vy!));
       expect(hpLoss(dummies[0]!)).toBe(p.hit!.damage);
     } },
@@ -164,19 +170,19 @@ const rows: Row[] = [
       expect(s.ticks).toBeLessThanOrEqual(ally.status.ticks);
     } },
   // ---- Vesh
-  { label: 'Vesh D>A Umbral Claw', fighter: 'vesh', cmd: 'D>A', moveId: 'umbralClaw', mp: 60, spots: [{ dx: 40 }], ticks: 40,
+  { label: 'Vesh D>A Umbral Claw', fighter: 'vesh', cmd: 'D>A', moveId: 'umbralClaw', mp: 70, spots: [{ dx: 40 }], ticks: 40,
     each: pin(0, 40),
     check: ({ move, dummies, hits }) => {
       expect(hits).toBe(3);
       const hbs = frameWithHitbox(move);
-      expect(hbs.map((h) => h.damage)).toEqual([18, 18, 18]);
+      expect(hbs.map((h) => h.damage)).toEqual([19, 19, 19]);
       expect(hbs.map((h) => h.rehit)).toEqual([3, 3, 3]);
       expect(hbs[2]!.fall).toBe(60);
       expect(move.frames.filter((f) => f.vx === 7).reduce((s, f) => s + f.ticks, 0)).toBe(9);
       expect(hpLoss(dummies[0]!)).toBe(sumHits(move));
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
-  { label: 'Vesh D>J Shade Step', fighter: 'vesh', cmd: 'D>J', moveId: 'shadeStep', mp: 70, spots: [{ dx: 300, dz: -50 }], ticks: 30,
+  { label: 'Vesh D>J Shade Step', fighter: 'vesh', cmd: 'D>J', moveId: 'shadeStep', mp: 80, spots: [{ dx: 300, dz: -50 }], ticks: 30,
     check: ({ a, dummies, move }) => {
       const d = dummies[0]!;
       expect(move.frames[0]!.requires).toBe('target');
@@ -187,7 +193,7 @@ const rows: Row[] = [
       expect(a.facing).toBe(d.facing); // same facing as the target: looking at their back, i.e. facing them
       expect(invulnTicks(move)).toBe(6);
     } },
-  { label: 'Vesh DvJ Smoke Veil', fighter: 'vesh', cmd: 'DvJ', moveId: 'smokeVeil', mp: 70, spots: [], ticks: 2,
+  { label: 'Vesh DvJ Smoke Veil', fighter: 'vesh', cmd: 'DvJ', moveId: 'smokeVeil', mp: 80, spots: [], ticks: 2,
     check: ({ a, move }) => {
       const st = move.frames.find((f) => f.selfStatus)!.selfStatus!;
       expect(st).toEqual({ kind: 'invisible', ticks: 90 });
@@ -198,17 +204,17 @@ const rows: Row[] = [
   { label: 'Tide D>A Undertow', fighter: 'tide', cmd: 'D>A', moveId: 'undertow', mp: 75, spots: [{ dx: 150 }], ticks: 40,
     check: ({ def, dummies, a }) => {
       const p = def.projectiles!.undertow!;
-      expect(p).toMatchObject({ speed: 9, hit: { damage: 30, knockback: [-6, 2], status: { kind: 'slow', ticks: 60 } } });
+      expect(p).toMatchObject({ speed: 9, hit: { damage: 40, knockback: [-6, 2], status: { kind: 'slow', ticks: 60 } } });
       const d = dummies[0]!;
       expect(hpLoss(d)).toBe(p.hit!.damage);
       expect(hasStatus(d, 'slow')).toBe(true);
       // pulled toward the caster: ends up closer than a wall-push would leave it
       expect(d.x).toBeLessThan(a.x + 150);
     } },
-  { label: 'Tide DvA Frost Pool', fighter: 'tide', cmd: 'DvA', moveId: 'frostPool', mp: 80, spots: [{ dx: 80, dz: 25 }], ticks: 130,
+  { label: 'Tide DvA Frost Pool', fighter: 'tide', cmd: 'DvA', moveId: 'frostPool', mp: 150, spots: [{ dx: 80, dz: 25 }], ticks: 130,
     check: ({ def, dummies, w, hits }) => {
       const p = def.projectiles!.frostPool!;
-      expect(p).toMatchObject({ w: 120, ttl: 120, rehit: 15, zRange: 30, stationary: true, spawn: { x: 80 }, hit: { damage: 8, status: { kind: 'slow', ticks: 30 } } });
+      expect(p).toMatchObject({ w: 160, ttl: 120, rehit: 15, zRange: 30, stationary: true, spawn: { x: 80 }, hit: { damage: 14, status: { kind: 'slow', ticks: 30 } } });
       const d = dummies[0]!;
       expect(hpLoss(d)).toBeGreaterThanOrEqual(2 * p.hit!.damage);
       expect(hpLoss(d) % p.hit!.damage).toBe(0);
@@ -234,7 +240,7 @@ const rows: Row[] = [
       for (const x of spawns) expect(x.f.spawn!.count ?? 1).toBe(1);
       const p = def.projectiles![spawns[0]!.f.spawn!.projectile]!;
       expect(spawns.every((x) => x.f.spawn!.projectile === spawns[0]!.f.spawn!.projectile)).toBe(true);
-      expect(p).toMatchObject({ speed: 12, hit: { damage: 25, status: { kind: 'burn', ticks: 60 } } });
+      expect(p).toMatchObject({ speed: 12, hit: { damage: 20, status: { kind: 'burn', ticks: 60 } } });
       expect(hits).toBe(3);
       expect(dealt).toBe(3 * p.hit!.damage);
       const d = dummies[0]!;
@@ -251,31 +257,31 @@ const rows: Row[] = [
       expect(move.frames[rise]!.hitbox).toBeUndefined(); // not active on the way up
       expect(strike).toBeGreaterThan(rise); // only while falling
       const h = move.frames[strike]!.hitbox!;
-      expect(h).toMatchObject({ damage: 55, fall: 100, status: { kind: 'burn', ticks: 90 } });
+      expect(h).toMatchObject({ damage: 50, fall: 100, status: { kind: 'burn', ticks: 90 } });
       expect(hits).toBe(1);
-      expect(dealt).toBe(55);
+      expect(dealt).toBe(50);
       expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
       expect(a.y).toBe(0); // landed normally
       expect(a.moveId).toBeNull();
     } },
-  { label: 'Pyra DvA Flare Burst', fighter: 'pyra', cmd: 'DvA', moveId: 'flareBurst', mp: 120, spots: [{ dx: -50 }], ticks: 30,
+  { label: 'Pyra DvA Flare Burst', fighter: 'pyra', cmd: 'DvA', moveId: 'flareBurst', mp: 150, spots: [{ dx: -50 }], ticks: 30,
     check: ({ move, dummies, hits, dealt }) => {
       const h = frameWithHitbox(move)[0]!;
-      expect(h).toMatchObject({ x: -90, w: 180, damage: 45, fall: 60, status: { kind: 'burn', ticks: 90 } });
+      expect(h).toMatchObject({ x: -90, w: 180, damage: 75, fall: 60, status: { kind: 'burn', ticks: 90 } });
       expect(hits).toBe(1);
-      expect(dealt).toBe(45);
+      expect(dealt).toBe(75);
       expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
   // ---- Sable
-  { label: 'Sable D>A Crescent Slash', fighter: 'sable', cmd: 'D>A', moveId: 'crescentSlash', mp: 65, spots: [{ dx: 70 }], ticks: 30,
+  { label: 'Sable D>A Crescent Slash', fighter: 'sable', cmd: 'D>A', moveId: 'crescentSlash', mp: 75, spots: [{ dx: 70 }], ticks: 30,
     check: ({ move, dummies, hits, dealt }) => {
       const h = frameWithHitbox(move)[0]!;
-      expect(h).toMatchObject({ x: 10, w: 90, h: 60, damage: 45, knockback: [6, 4], fall: 60 });
+      expect(h).toMatchObject({ x: 10, w: 90, h: 60, damage: 55, knockback: [6, 4], fall: 60 });
       expect(hits).toBe(1);
-      expect(dealt).toBe(45);
-      expect(hpLoss(dummies[0]!)).toBe(45);
+      expect(dealt).toBe(55);
+      expect(hpLoss(dummies[0]!)).toBe(55);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
   { label: 'Sable DvA Riposte (counters a Kael jab)', fighter: 'sable', cmd: 'DvA', moveId: 'riposte', mp: 75, spots: [{ dx: 40 }], ticks: 40,
@@ -292,28 +298,28 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(80); // ...and answered
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
-  { label: 'Sable D>J Blade Rush', fighter: 'sable', cmd: 'D>J', moveId: 'bladeRush', mp: 100, spots: [{ dx: 80 }], ticks: 40, // unpinned: Sable dashes through the target's hurtbox
+  { label: 'Sable D>J Blade Rush', fighter: 'sable', cmd: 'D>J', moveId: 'bladeRush', mp: 150, spots: [{ dx: 80 }], ticks: 40, // unpinned: Sable dashes through the target's hurtbox
     check: ({ move, dummies, hits, dealt }) => {
       const hbs = frameWithHitbox(move);
-      expect(hbs.map((h) => h.damage)).toEqual([20, 20, 20, 20]);
+      expect(hbs.map((h) => h.damage)).toEqual([30, 30, 30, 30]);
       expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 4, 4]);
       expect(hbs.map((h) => h.fall)).toEqual([10, 10, 10, 60]);
       expect(move.frames.filter((f) => f.vx === 11).reduce((s, f) => s + f.ticks, 0)).toBe(16);
       expect(hits).toBe(4);
       expect(dealt).toBe(sumHits(move));
-      expect(hpLoss(dummies[0]!)).toBe(80);
+      expect(hpLoss(dummies[0]!)).toBe(120);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
   // ---- Wren
-  { label: 'Wren D>A Volley', fighter: 'wren', cmd: 'D>A', moveId: 'volley', mp: 45, spots: [{ dx: 70 }], ticks: 30,
+  { label: 'Wren D>A Volley', fighter: 'wren', cmd: 'D>A', moveId: 'volley', mp: 75, spots: [{ dx: 70 }], ticks: 30,
     check: ({ def, move, dummies, hits, dealt }) => {
       const spawn = move.frames.find((f) => f.spawn)!.spawn!;
       const p = def.projectiles![spawn.projectile]!;
       expect(spawn).toMatchObject({ count: 3, vzSpread: 2 });
-      expect(p).toMatchObject({ speed: 14, ttl: 50, hit: { damage: 30 } });
+      expect(p).toMatchObject({ speed: 14, ttl: 50, hit: { damage: 25 } });
       expect(hits).toBe(3);
-      expect(dealt).toBe(90);
-      expect(hpLoss(dummies[0]!)).toBe(90);
+      expect(dealt).toBe(75);
+      expect(hpLoss(dummies[0]!)).toBe(75);
     } },
   { label: 'Wren D^A Charged Shot (tap = 30)', fighter: 'wren', cmd: 'D^A', moveId: 'chargedShot', mp: 90, spots: [{ dx: 100 }, { dx: 160 }, { dx: 220 }], ticks: 60,
     check: ({ def, move, dummies, hits, dealt }) => {
@@ -333,29 +339,29 @@ const rows: Row[] = [
       expect(dealt).toBe(270);
       for (const d of dummies) expect(hpLoss(d)).toBe(90);
     } },
-  { label: 'Wren DvA Snare Arrow', fighter: 'wren', cmd: 'DvA', moveId: 'snareArrow', mp: 50, spots: [{ dx: 150 }], ticks: 30,
+  { label: 'Wren DvA Snare Arrow', fighter: 'wren', cmd: 'DvA', moveId: 'snareArrow', mp: 70, spots: [{ dx: 150 }], ticks: 30,
     check: ({ def, move, dummies, hits, dealt }) => {
       const p = def.projectiles![move.frames.find((f) => f.spawn)!.spawn!.projectile]!;
-      expect(p).toMatchObject({ speed: 13, hit: { damage: 25, status: { kind: 'snare', ticks: 45 } } });
+      expect(p).toMatchObject({ speed: 13, hit: { damage: 40, status: { kind: 'snare', ticks: 45 } } });
       expect(hits).toBe(1);
-      expect(dealt).toBe(25);
+      expect(dealt).toBe(40);
       const s = dummies[0]!.statuses.find((x) => x.kind === 'snare')!;
       expect(s.ticks).toBeGreaterThan(45 - 30);
       expect(s.ticks).toBeLessThanOrEqual(45);
     } },
   // ---- Rook
-  { label: 'Rook DvA Deploy Turret', fighter: 'rook', cmd: 'DvA', moveId: 'deployTurret', mp: 125, spots: [{ dx: 130 }], ticks: 60,
+  { label: 'Rook DvA Deploy Turret', fighter: 'rook', cmd: 'DvA', moveId: 'deployTurret', mp: 150, spots: [{ dx: 130 }], ticks: 60,
     check: ({ def, w, dummies, hits, dealt }) => {
-      expect(def.turret).toEqual({ ttl: 240, fireEvery: 20, projectile: 'bolt', overclockTicks: 120 });
-      expect(def.projectiles!.bolt).toMatchObject({ speed: 10, hit: { damage: 15, hitstun: 8 } });
+      expect(def.turret).toEqual({ ttl: 300, fireEvery: 20, projectile: 'bolt', overclockTicks: 120 });
+      expect(def.projectiles!.bolt).toMatchObject({ speed: 10, hit: { damage: 16, hitstun: 8 } });
       expect(w.helpers).toHaveLength(1);
       const t = w.helpers[0]!;
       if (t.kind !== 'turret') throw new Error('expected a turret');
-      expect(t).toMatchObject({ ownerId: 0, ttl: 240, fireEvery: 20, overclockLeft: 0 });
+      expect(t).toMatchObject({ ownerId: 0, ttl: 300, fireEvery: 20, overclockLeft: 0 });
       expect(t.age % 20).toBeGreaterThanOrEqual(10); // every bolt fired so far has landed
       expect(t.age).toBeGreaterThanOrEqual(40);
       expect(hits).toBe(Math.floor(t.age / 20));
-      expect(dealt).toBe(15 * hits);
+      expect(dealt).toBe(16 * hits);
       expect(hpLoss(dummies[0]!)).toBe(dealt);
     } },
   { label: 'Rook D>A Overclock', fighter: 'rook', cmd: 'D>A', moveId: 'overclock', mp: 75, spots: [], ticks: 10,
@@ -389,17 +395,17 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(15);
       expect(w.helpers).toHaveLength(0); // ttl 90 has elapsed
     } },
-  { label: 'Echo D>A Feedback', fighter: 'echo', cmd: 'D>A', moveId: 'feedback', mp: 50, spots: [{ dx: 120 }], ticks: 15,
+  { label: 'Echo D>A Feedback', fighter: 'echo', cmd: 'D>A', moveId: 'feedback', mp: 65, spots: [{ dx: 120 }], ticks: 15,
     check: ({ def, move, dummies, hits, dealt }) => {
       const p = def.projectiles![move.frames.find((f) => f.spawn)!.spawn!.projectile]!;
-      expect(p).toMatchObject({ speed: 9, ttl: 25, hit: { damage: 15, status: { kind: 'stun', ticks: 30 } } });
+      expect(p).toMatchObject({ speed: 9, ttl: 25, hit: { damage: 40, status: { kind: 'stun', ticks: 30 } } });
       expect(hits).toBe(1);
-      expect(dealt).toBe(15);
+      expect(dealt).toBe(40);
       const d = dummies[0]!;
       expect(hasStatus(d, 'stun')).toBe(true);
       expect(d.statuses.find((x) => x.kind === 'stun')!.ticks).toBeLessThanOrEqual(30);
     } },
-  { label: 'Echo D>J Skip', fighter: 'echo', cmd: 'D>J', moveId: 'skip', mp: 50, spots: [], ticks: 10,
+  { label: 'Echo D>J Skip', fighter: 'echo', cmd: 'D>J', moveId: 'skip', mp: 60, spots: [], ticks: 10,
     setup: (c) => { for (let i = 0; i < 70; i++) c.tick(Button.Right); },
     check: ({ a, xs, move }) => {
       expect(move.frames.find((f) => f.teleport)!.teleport).toEqual({ to: 'history', ticksAgo: 60 });
@@ -409,12 +415,190 @@ const rows: Row[] = [
       expect(xs[castStep]).toBe(xs[castStep - 61]); // the cast tick put Echo where it stood 60 ticks earlier
       expect(a.x).toBe(xs[castStep - 61]);
       expect(invulnTicks(move)).toBe(6);
+    } },  // ---- Expansion: every fighter reaches five specials (2026-12-03)
+  { label: 'Kael DvA Downburst', fighter: 'kael', cmd: 'DvA', moveId: 'downburst', mp: 90, spots: [{ dx: -50 }], ticks: 25,
+    check: ({ move, dummies }) => {
+      const h = frameWithHitbox(move)[0]!;
+      expect(h).toMatchObject({ x: -70, w: 140, damage: 55, knockback: [6, 4], fall: 60 });
+      expect(hpLoss(dummies[0]!)).toBe(h.damage); // radial: hits behind
+    } },
+  { label: 'Kael D^J Tempest Leap', fighter: 'kael', cmd: 'D^J', moveId: 'tempestLeap', mp: 85, spots: [{ dx: 30 }], ticks: 30,
+    each: pin(0, 30),
+    check: ({ move, dummies, hits }) => {
+      expect(move.frames.some((f) => f.vy === 12)).toBe(true);
+      expect(frameWithHitbox(move).map((h) => h.damage)).toEqual([28, 28]);
+      expect(hits).toBe(2);
+      expect(hpLoss(dummies[0]!)).toBe(56);
+      expect(['fall', 'lying']).toContain(dummies[0]!.state);
+    } },
+  { label: 'Brakka D^A Seismic Uppercut', fighter: 'brakka', cmd: 'D^A', moveId: 'seismicUppercut', mp: 90, spots: [{ dx: 40 }], ticks: 25,
+    check: ({ move, dummies }) => {
+      const h = frameWithHitbox(move)[0]!;
+      expect(h).toMatchObject({ damage: 75, knockback: [3, 12], fall: 100 });
+      expect(hpLoss(dummies[0]!)).toBe(75);
+      expect(['fall', 'lying']).toContain(dummies[0]!.state);
+    } },
+  { label: 'Brakka DvJ Stone Skin', fighter: 'brakka', cmd: 'DvJ', moveId: 'stoneSkin', mp: 90, spots: [], ticks: 2,
+    check: ({ a, move }) => {
+      expect(move.frames.find((f) => f.selfStatus)!.selfStatus).toEqual({ kind: 'shield', ticks: 150, amount: 100 });
+      expect(a.statuses.find((s) => s.kind === 'shield')?.amount).toBe(100);
+    } },
+  { label: 'Morrow DvA Arcane Nova', fighter: 'morrow', cmd: 'DvA', moveId: 'arcaneNova', mp: 100, spots: [{ dx: -50 }], ticks: 8,
+    check: ({ move, dummies, hits }) => {
+      const h = frameWithHitbox(move)[0]!;
+      expect(h).toMatchObject({ x: -80, w: 160, damage: 40, fall: 60, status: { kind: 'stun', ticks: 20 } });
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(40);
+      expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
+    } },
+  { label: 'Vesh D^A Nightfall Rise', fighter: 'vesh', cmd: 'D^A', moveId: 'nightfallRise', mp: 80, spots: [{ dx: 30 }], ticks: 20,
+    check: ({ move, dummies }) => {
+      expect(move.frames.some((f) => f.vy === 9)).toBe(true);
+      expect(frameWithHitbox(move)[0]).toMatchObject({ damage: 55, knockback: [3, 10], fall: 60 });
+      expect(hpLoss(dummies[0]!)).toBe(55);
+      expect(['fall', 'lying']).toContain(dummies[0]!.state);
+    } },
+  { label: 'Vesh DvA Shadow Bind', fighter: 'vesh', cmd: 'DvA', moveId: 'shadowBind', mp: 65, spots: [{ dx: 40 }], ticks: 10,
+    check: ({ dummies, hits }) => {
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(40);
+      expect(hasStatus(dummies[0]!, 'snare')).toBe(true);
+    } },
+  { label: 'Tide D>J Riptide Surge', fighter: 'tide', cmd: 'D>J', moveId: 'riptideSurge', mp: 90, spots: [{ dx: 40 }], ticks: 30,
+    each: pin(0, 40),
+    check: ({ move, dummies, hits }) => {
+      expect(frameWithHitbox(move).map((h) => h.damage)).toEqual([20, 20, 20]);
+      expect(frameWithHitbox(move)[2]!.status).toEqual({ kind: 'slow', ticks: 30 });
+      expect(hits).toBe(3);
+      expect(hpLoss(dummies[0]!)).toBe(60);
+      expect(hasStatus(dummies[0]!, 'slow')).toBe(true);
+    } },
+  { label: 'Tide D^A Geyser', fighter: 'tide', cmd: 'D^A', moveId: 'geyser', mp: 85, spots: [{ dx: 90 }], ticks: 30,
+    check: ({ def, dummies, w, hits, dealt }) => {
+      const p = def.projectiles!.geyser!;
+      expect(p).toMatchObject({ stationary: true, ttl: 20, rehit: 10, spawn: { x: 90 }, hit: { damage: 55, knockback: [0, 10], fall: 60 } });
+      expect(hits).toBeGreaterThanOrEqual(1);
+      expect(dealt).toBe(hits * 55);
+      expect(hpLoss(dummies[0]!)).toBe(dealt);
+      expect(w.projectiles).toHaveLength(0);
+    } },
+  { label: 'Pyra D^A Phoenix Rise', fighter: 'pyra', cmd: 'D^A', moveId: 'phoenixRise', mp: 95, spots: [{ dx: 30 }], ticks: 15,
+    check: ({ move, dummies, hits, dealt }) => {
+      expect(move.frames.some((f) => f.vy === 11)).toBe(true);
+      expect(frameWithHitbox(move)[0]).toMatchObject({ damage: 55, fall: 60, status: { kind: 'burn', ticks: 60 } });
+      expect(hits).toBe(1);
+      expect(dealt).toBe(55);
+      expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
+    } },
+  { label: 'Pyra DvJ Cinder Field', fighter: 'pyra', cmd: 'DvJ', moveId: 'cinderField', mp: 80, spots: [{ dx: 70, dz: 25 }], ticks: 100,
+    check: ({ def, dummies, w, hits, dealt }) => {
+      const p = def.projectiles!.cinderField!;
+      expect(p).toMatchObject({ w: 100, ttl: 90, rehit: 15, zRange: 30, stationary: true, hit: { damage: 7, status: { kind: 'burn', ticks: 60 } } });
+      expect(hits).toBeGreaterThanOrEqual(4);
+      expect(dealt).toBe(hits * 7);
+      expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
+      expect(w.projectiles).toHaveLength(0);
+    } },
+  { label: 'Sable D^A Rising Edge', fighter: 'sable', cmd: 'D^A', moveId: 'risingEdge', mp: 80, spots: [{ dx: 40 }], ticks: 20,
+    check: ({ move, dummies }) => {
+      expect(move.frames.some((f) => f.vy === 8)).toBe(true);
+      expect(frameWithHitbox(move)[0]).toMatchObject({ damage: 55, knockback: [3, 10], fall: 60 });
+      expect(hpLoss(dummies[0]!)).toBe(55);
+    } },
+  { label: 'Sable DvJ Severing Wave', fighter: 'sable', cmd: 'DvJ', moveId: 'severingWave', mp: 70, spots: [{ dx: 150 }], ticks: 30,
+    check: ({ def, dummies, hits }) => {
+      expect(def.projectiles!.severingWave).toMatchObject({ speed: 10, ttl: 40, hit: { damage: 55 } });
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(55);
+    } },
+  { label: 'Wren D>J Retreat Shot', fighter: 'wren', cmd: 'D>J', moveId: 'retreatShot', mp: 75, spots: [{ dx: 150 }], ticks: 30,
+    check: ({ a, x0, dummies, hits }) => {
+      expect(a.x).toBeLessThan(x0 - 40); // hopped away from the target
+      expect(a.facing).toBe(1); // still facing it
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(55);
+    } },
+  { label: 'Wren DvJ Arrow Rain', fighter: 'wren', cmd: 'DvJ', moveId: 'arrowRain', mp: 150, spots: [{ dx: 300 }], ticks: 80,
+    check: ({ def, dummies, move }) => {
+      const p = def.projectiles!.arrowRain!;
+      expect(move.frames[0]!.requires).toBe('target');
+      expect(p).toMatchObject({ target: 'nearestEnemy', delay: 20, fallFrom: 250, w: 110, hit: { damage: 100, fall: 60 } });
+      expect(p.ttl).toBeGreaterThan(p.delay! + Math.ceil(p.fallFrom! / -p.vy!));
+      expect(hpLoss(dummies[0]!)).toBe(100);
+    } },
+  { label: 'Rook D>J Wrench Toss', fighter: 'rook', cmd: 'D>J', moveId: 'wrenchToss', mp: 55, spots: [{ dx: 110 }], ticks: 40,
+    check: ({ def, dummies, hits }) => {
+      expect(def.projectiles!.wrench).toMatchObject({ gravity: true, hit: { damage: 70, fall: 60 } });
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(70);
+    } },
+  { label: 'Rook DvJ Steam Vent', fighter: 'rook', cmd: 'DvJ', moveId: 'steamVent', mp: 80, spots: [{ dx: -50 }], ticks: 25,
+    check: ({ move, dummies }) => {
+      expect(frameWithHitbox(move)[0]).toMatchObject({ x: -80, w: 160, damage: 70, knockback: [8, 4], fall: 60 });
+      expect(hpLoss(dummies[0]!)).toBe(70);
+    } },
+  { label: 'Echo D^A Bass Drop', fighter: 'echo', cmd: 'D^A', moveId: 'bassDrop', mp: 80, spots: [{ dx: -50 }], ticks: 8,
+    check: ({ dummies, hits }) => {
+      expect(hits).toBe(1);
+      expect(hpLoss(dummies[0]!)).toBe(40);
+      expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
+    } },
+  { label: 'Echo DvJ Lag Field', fighter: 'echo', cmd: 'DvJ', moveId: 'lagField', mp: 80, spots: [{ dx: 80, dz: 25 }], ticks: 130,
+    check: ({ def, dummies, w, hits, dealt }) => {
+      const p = def.projectiles!.lagField!;
+      expect(p).toMatchObject({ w: 110, ttl: 120, rehit: 20, stationary: true, hit: { damage: 7, status: { kind: 'slow', ticks: 40 } } });
+      expect(hits).toBeGreaterThanOrEqual(4);
+      expect(dealt).toBe(hits * 7);
+      expect(hpLoss(dummies[0]!)).toBe(dealt);
+      expect(hasStatus(dummies[0]!, 'slow')).toBe(true);
+      expect(w.projectiles).toHaveLength(0);
+    } },  // ---- New mechanics: running grab, force push + reflect, area disable
+  { label: 'Brakka D^J Avalanche Grab (running grab + throw)', fighter: 'brakka', cmd: 'D^J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 300 }], ticks: 50,
+    setup: runInto(60),
+    check: ({ def, dummies, a }) => {
+      expect(def.moves.avalancheGrab!.frames[0]!.requires).toBe('running');
+      expect(def.moves.avalancheThrow!.frames.find((f) => f.release)!.release).toMatchObject({ damage: 90, fall: 100 });
+      expect(hpLoss(dummies[0]!)).toBe(90);
+      expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
+      expect(a.grabbedId).toBeNull();
+    } },
+  { label: 'Vesh D^J Shadow Clutch (running grab, throws behind)', fighter: 'vesh', cmd: 'D^J', moveId: 'shadowClutch', mp: 150, spots: [{ dx: 300 }], ticks: 50,
+    setup: runInto(60),
+    check: ({ dummies, a }) => {
+      expect(hpLoss(dummies[0]!)).toBe(110);
+      expect(dummies[0]!.x).toBeLessThan(a.x);
+    } },
+  { label: 'Kael DvJ Repulse Gale (force push, reflects)', fighter: 'kael', cmd: 'DvJ', moveId: 'repulseGale', mp: 70, spots: [{ dx: 100 }], ticks: 40,
+    check: ({ def, dummies, x0 }) => {
+      expect(def.projectiles!.repulse).toMatchObject({ reflects: true, pierce: 3, hit: { damage: 40, push: 140, unblockable: true } });
+      expect(hpLoss(dummies[0]!)).toBe(40);
+      expect(dummies[0]!.x - (x0 + 100)).toBe(140);
+    } },
+  { label: 'Morrow D^J Force Wave (force push, reflects)', fighter: 'morrow', cmd: 'D^J', moveId: 'forceWave', mp: 90, spots: [{ dx: 90 }], ticks: 50,
+    check: ({ def, dummies, x0 }) => {
+      expect(def.projectiles!.forceWave).toMatchObject({ reflects: true, hit: { damage: 40, push: 180, unblockable: true } });
+      expect(hpLoss(dummies[0]!)).toBe(40);
+      expect(dummies[0]!.x - (x0 + 90)).toBe(180);
+    } },
+  { label: 'Echo D^J Mute Pulse (area silence)', fighter: 'echo', cmd: 'D^J', moveId: 'mutePulse', mp: 150, spots: [{ dx: 150 }, { dx: -170, dz: 20 }, { dx: 250 }], ticks: 14,
+    check: ({ move, dummies }) => {
+      expect(move.frames.find((f) => f.areaStatus)!.areaStatus).toEqual({ status: { kind: 'silence', ticks: 150 }, range: 220 });
+      expect(dummies.map((d) => hasStatus(d, 'silence'))).toEqual([true, true, false]);
+    } },
+  { label: 'Rook D^J EMP Burst (area stun + silence)', fighter: 'rook', cmd: 'D^J', moveId: 'empBurst', mp: 110, spots: [{ dx: 100 }, { dx: 200 }], ticks: 16,
+    check: ({ dummies }) => {
+      expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
+      expect(hasStatus(dummies[0]!, 'silence')).toBe(true);
+      expect(hasStatus(dummies[1]!, 'stun')).toBe(false);
     } },
 ];
 
 describe('kits: one row per special', () => {
-  it('covers all 31 specials of the ten fighters', () => {
-    expect(new Set(rows.map((r) => `${r.fighter}.${r.moveId}`)).size).toBe(31);
+  it('covers all 56 specials of the ten fighters, at least five each', () => {
+    expect(new Set(rows.map((r) => `${r.fighter}.${r.moveId}`)).size).toBe(56);
+    for (const f of ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo']) {
+      expect(Object.keys(char(f).commands).length, f).toBeGreaterThanOrEqual(5);
+    }
   });
 
   for (const row of rows) {
@@ -453,8 +637,24 @@ describe('kits: one row per special', () => {
   }
 });
 
+describe('kits: MP budget', () => {
+  const FIGHTERS = ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo'];
+  for (const name of FIGHTERS) {
+    it(`${name}: one signature special at half a bar, the rest average 3-4 casts per full bar`, () => {
+      const def = char(name);
+      const costs = Object.values(def.commands).map((m) => def.moves[m!]!.mpCost ?? 0).sort((a, b) => b - a);
+      expect(costs[0], 'signature costs half the bar').toBe(MP_MAX / 2);
+      expect(costs[1]!, 'only one signature').toBeLessThan(MP_MAX / 2);
+      const paid = costs.slice(1).filter((c) => c > 0); // free/refunding helpers (Recall) do not count as casts
+      const mean = paid.reduce((s, c) => s + c, 0) / paid.length;
+      expect(MP_MAX / mean, 'casts per full bar').toBeGreaterThanOrEqual(3);
+      expect(MP_MAX / mean, 'casts per full bar').toBeLessThanOrEqual(4);
+    });
+  }
+});
+
 describe('kits: failures cost nothing', () => {
-  for (const [fighter, cmd, moveId] of [['morrow', 'D^A', 'starfall'], ['vesh', 'D>J', 'shadeStep']] as const) {
+  for (const [fighter, cmd, moveId] of [['morrow', 'D^A', 'starfall'], ['vesh', 'D>J', 'shadeStep'], ['wren', 'DvJ', 'arrowRain']] as const) {
     it(`${fighter} ${moveId} with no enemy spends no MP and does nothing`, () => {
       const { w, a } = arena(char(fighter), []);
       const x0 = a.x;
@@ -705,15 +905,15 @@ describe('kits: stats, basics and data validation', () => {
   it('retired moves are gone: Kael dashPalm, Brakka shoulderCharge', () => {
     expect(char('kael').moves.dashPalm).toBeUndefined();
     expect(char('brakka').moves.shoulderCharge).toBeUndefined();
-    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone' });
-    expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine' });
-    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward' });
-    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil' });
-    expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'frostPool', 'DvJ': 'iceWall' });
-    expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst' });
-    expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush' });
-    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow' });
-    expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall' });
-    expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip' });
+    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'repulseGale' });
+    expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin', 'D^J': 'avalancheGrab' });
+    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
+    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'shadowClutch' });
+    expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'frostPool', 'DvJ': 'iceWall', 'D>J': 'riptideSurge', 'D^A': 'geyser' });
+    expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
+    expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
+    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain' });
+    expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
+    expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip', 'D^A': 'bassDrop', 'DvJ': 'lagField', 'D^J': 'mutePulse' });
   });
 });

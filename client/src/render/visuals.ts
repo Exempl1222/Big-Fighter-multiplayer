@@ -40,6 +40,7 @@ export const SLOW_TINT = 0x6fa8ff;
 
 export interface StatusVisual {
   alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
+  /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
 }
 
 /** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker. */
@@ -50,7 +51,7 @@ export function statusVisual(statuses: readonly Status[], tick: number): StatusV
   if (has('slow')) tint = SLOW_TINT;
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
-    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'),
+    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'),
   };
 }
 

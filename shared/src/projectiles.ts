@@ -4,7 +4,8 @@ import type { ProjectileDef, SpawnSpec } from './schema';
 import type { Fighter, World } from './world';
 
 export interface Projectile {
-  id: number; ownerId: number; team: number; defKey: string; def: ProjectileDef;
+  id: number; ownerId: number;
+  /** fighter credited with its hits: the owner, or whoever reflected it last */ creditId: number; team: number; defKey: string; def: ProjectileDef;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number;
   /** owner's facing at spawn: knockback direction fallback when vx is 0 */ facing: 1 | -1;
   /** pierce budget; stationary areas are never consumed and keep 0 (JSON-safe, unlike Infinity) */ hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
@@ -36,7 +37,7 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): voi
   const dmg = def.chargeScale && def.hit && def.hit.damage > 0 ? lerp(def.chargeScale.damage, t) / def.hit.damage : 1;
   for (let i = 0; i < count; i++) {
     const p: Projectile = {
-      id: w.nextId++, ownerId: owner.id, team: owner.team, defKey: spec.projectile, def,
+      id: w.nextId++, ownerId: owner.id, creditId: owner.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
       age: 0, facing: owner.facing, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
@@ -113,6 +114,17 @@ export function updateProjectiles(w: World): void {
     p.x += p.vx; p.z += p.vz; p.y += p.vy;
     if (p.def.gravity) p.vy -= GRAVITY;
     if ((p.def.target || p.def.gravity) && p.y <= 0) { p.y = 0; p.landed = true; }
+  }
+  // Reflectors (ascending id) turn armed, moving enemy projectiles around: new team, credit, direction and lifetime.
+  for (const r of w.projectiles) {
+    if (!r.armed || !r.def.reflects) continue;
+    for (const q of w.projectiles) {
+      if (q === r || !q.armed || q.team === r.team || q.def.stationary || q.def.reflects || q.def.target) continue;
+      if (!projectilesOverlap(r, q)) continue;
+      q.vx = -q.vx; q.vz = -q.vz; q.facing = q.facing === 1 ? -1 : 1;
+      q.team = r.team; q.creditId = r.creditId; q.hitTargets = []; q.age = 0;
+      w.events.push({ type: 'reflect', id: q.id, team: q.team });
+    }
   }
   const walls = w.projectiles.filter((p) => p.armed && p.def.blocksProjectiles);
   w.projectiles = w.projectiles.filter((p) => {

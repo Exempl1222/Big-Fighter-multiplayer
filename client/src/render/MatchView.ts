@@ -48,8 +48,9 @@ export function fighterPose(rig: RigDef, f: Fighter): Pose {
   let frame = f.frameIndex;
   let tick = f.frameTick;
   if (moveId === null || !(f.state === 'move' || f.state === 'getUp')) {
-    if (!LOCOMOTION.has(f.state)) return poseOf('idle');
-    moveId = f.state;
+    const state = f.state === 'held' ? 'hurt' : f.state; // held fighters dangle in their hurt pose
+    if (!LOCOMOTION.has(state)) return poseOf('idle');
+    moveId = state;
     // locomotion cycles by stateTick across the frames of the move
     const frames = f.def.moves[moveId]!.frames;
     const total = frames.reduce((n, fr) => n + fr.ticks, 0);

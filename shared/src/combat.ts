@@ -2,7 +2,8 @@ import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
-import type { Hitbox, StatusApply } from './schema';
+import type { HitSpec, Hitbox, StatusApply } from './schema';
+import { breakHold } from './grab';
 import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import { type Projectile } from './projectiles';
@@ -15,6 +16,7 @@ interface Hit {
   attackerId: number; target: Fighter;
   damage: number; /** signed x knockback before weight */ kbx: number; kby: number; fall: number; hitstun: number;
   defended: boolean;
+  /** forced px shove and its direction (sign) */ push: number; pushDir: number;
   /** Fighter hits remember their victim so a move hits each target once; crate hits have no such memory. */
   source: Fighter | null;
   status?: StatusApply; element: string;
@@ -44,7 +46,8 @@ function crateHits(c: Item, t: Fighter): boolean {
 }
 
 /** Snapshot defend state at collection time so earlier hits this tick cannot change the outcome of later ones. */
-const isDefending = (t: Fighter, attackerX: number): boolean => {
+const isDefending = (t: Fighter, attackerX: number, spec?: HitSpec): boolean => {
+  if (spec?.unblockable) return false;
   const dir = Math.sign(attackerX - t.x);
   return t.state === 'defend' && (dir === 0 || t.facing === dir);
 };
@@ -60,10 +63,26 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       if (!hitboxHits(a, hb, t)) continue;
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
-        fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x), source: a,
+        fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb), push: hb.push ?? 0, pushDir: a.facing, source: a,
         ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
       });
     }
+  }
+}
+
+/** A throw: the grabber's `release` frame (on entry) hits the fighter it holds, never defended, and ends the hold. */
+function collectReleaseHits(w: World, hits: Hit[]): void {
+  for (const a of w.fighters) {
+    if (a.state !== 'move' || a.grabbedId === null || a.frameTick !== 0) continue;
+    const r = currentFrame(a)?.release;
+    const t = w.fighters[a.grabbedId];
+    if (!r || !t || t.heldBy !== a.id) continue;
+    breakHold(w, t);
+    hits.push({
+      attackerId: a.id, target: t, damage: r.damage, kbx: r.knockback[0] * a.facing, kby: r.knockback[1],
+      fall: r.fall, hitstun: r.hitstun, defended: false, push: r.push ?? 0, pushDir: a.facing, source: a,
+      ...(r.status ? { status: r.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
+    });
   }
 }
 
@@ -76,7 +95,7 @@ function collectCrateHits(w: World, hits: Hit[]): void {
     if (t) {
       hits.push({
         attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
-        kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), source: null,
+        kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), push: 0, pushDir: 0, source: null,
         element: 'crate', ...impact(t), sourceKind: 'crate', sourceId: -1,
       });
     }
@@ -114,8 +133,8 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
       if (!p.def.stationary) p.hitsLeft--;
       const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx) || p.facing;
       hits.push({
-        attackerId: p.ownerId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
-        kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x), source: null,
+        attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
+        kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
         ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id,
       });
@@ -143,7 +162,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
       if (prior) prior.at = e.activeTicks; else im.hitTargets.push({ id: t.id, at: e.activeTicks });
       hits.push({
         attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
-        kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x), source: null,
+        kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x, hb), push: hb.push ?? 0, pushDir: e.facing, source: null,
         ...(hb.status ? { status: hb.status } : {}), element: owner.def.theme.element, ...impact(t),
         sourceKind: 'afterimage', sourceId: im.id,
       });
@@ -155,6 +174,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
 /** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
 export function resolveHits(w: World): void {
   const hits: Hit[] = [];
+  collectReleaseHits(w, hits);
   collectFighterHits(w, hits);
   collectCrateHits(w, hits);
   collectProjectileHits(w, hits);
@@ -178,6 +198,7 @@ export function resolveHits(w: World): void {
       w.events.push({ type: 'counter', id: t.id });
       continue;
     }
+    breakHold(w, t); // any other hit knocks a held fighter loose
     const kbx = rawKbx / t.def.stats.weight;
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
     const attacker = w.fighters[attackerId];
@@ -195,6 +216,7 @@ export function resolveHits(w: World): void {
     t.hitstop = Math.max(t.hitstop, stop);
     if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, stop);
 
+    if (h.push > 0) t.shove = Math.sign(h.pushDir || 1) * h.push * (defended ? DEFEND_KNOCKBACK_MULT : 1);
     if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
     } else {
@@ -221,7 +243,7 @@ export function resolveHits(w: World): void {
 
     if (t.hp <= 0) {
       dropItem(w, t);
-      t.state = 'ko'; t.stateTick = 0; t.moveId = null;
+      t.state = 'ko'; t.stateTick = 0; t.moveId = null; t.shove = 0;
       t.vx = 0; t.vy = 0; t.vz = 0; t.y = 0;
       w.events.push({ type: 'ko', id: t.id });
       onKo(w, t);

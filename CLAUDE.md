@@ -44,7 +44,8 @@ shared/src/loop.ts           FixedStepper
 shared/src/input.ts          Button bits, InputBuffer, command detection
 shared/src/world.ts          World/Fighter/Item types, createWorld, addFighter, step
 shared/src/fighter.ts        per-fighter state machine (locomotion, moves, specials, MP)
-shared/src/combat.ts         hit detection + damage/knockback/defend/fall resolution
+shared/src/combat.ts         hit detection + damage/knockback/defend/fall/push resolution, throw (release) hits
+shared/src/grab.ts           grabs, holds (held state), breaking holds
 shared/src/items.ts          crate pickup, throw, flight, landing
 shared/src/index.ts          barrel export
 shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters

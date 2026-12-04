@@ -289,7 +289,7 @@
       ]
     },
     "groundSlam": {
-      "mpCost": 120,
+      "mpCost": 150,
       "frames": [
         {
           "ticks": 8,
@@ -303,7 +303,7 @@
             "y": 0,
             "w": 160,
             "h": 30,
-            "damage": 60,
+            "damage": 120,
             "knockback": [
               3,
               9
@@ -357,12 +357,115 @@
           "pose": "idle"
         }
       ]
+    },
+    "seismicUppercut": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 5,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 60,
+            "h": 90,
+            "damage": 75,
+            "knockback": [
+              3,
+              12
+            ],
+            "hitstun": 16,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
+    },
+    "stoneSkin": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "kneel",
+          "selfStatus": {
+            "kind": "shield",
+            "ticks": 150,
+            "amount": 100
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "avalancheGrab": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "lunge",
+          "requires": "running",
+          "vx": 10
+        },
+        {
+          "ticks": 8,
+          "pose": "lunge",
+          "vx": 10,
+          "grab": {
+            "x": 0,
+            "y": 10,
+            "w": 50,
+            "h": 80,
+            "move": "avalancheThrow"
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
+    },
+    "avalancheThrow": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 4,
+          "pose": "slam",
+          "release": {
+            "damage": 90,
+            "knockback": [
+              8,
+              8
+            ],
+            "hitstun": 16,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 14,
+          "pose": "crouch"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "boulderToss",
     "DvA": "groundSlam",
-    "D>J": "faultLine"
+    "D>J": "faultLine",
+    "D^A": "seismicUppercut",
+    "DvJ": "stoneSkin",
+    "D^J": "avalancheGrab"
   },
   "projectiles": {
     "boulder": {
@@ -395,7 +498,7 @@
       },
       "element": "earth",
       "hit": {
-        "damage": 50,
+        "damage": 70,
         "knockback": [
           2,
           8

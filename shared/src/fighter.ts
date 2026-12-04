@@ -1,4 +1,4 @@
-import { FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
+import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
 import { dropItem, nearbyPickable, pickUp } from './items';
@@ -28,6 +28,7 @@ export function isInvulnerable(f: Fighter): boolean {
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
 export function updateFighter(w: World, f: Fighter): void {
   if (f.state === 'ko') return; // frozen
+  if (f.state === 'held') { f.stateTick++; return; } // no input; position is driven by updateHolds, which times the hold out
   if (hasStatus(f, 'stun') && stunGate(w, f)) return;
   f.fall = Math.max(0, f.fall - FALL_DECAY_PER_TICK);
   const prev = f.state;
@@ -114,7 +115,8 @@ function groundLocomotion(w: World, f: Fighter): void {
   if (cmd !== null) {
     const target = def.commands[cmd];
     const move = target === undefined ? undefined : def.moves[target];
-    if (target !== undefined && move !== undefined && f.mp >= (move.mpCost ?? 0) && requirementMet(w, f, move)) {
+    // Silence: specials fail like an unmapped command (presses consumed, nothing fires).
+    if (target !== undefined && move !== undefined && !hasStatus(f, 'silence') && f.mp >= (move.mpCost ?? 0) && requirementMet(w, f, move)) {
       f.mp -= move.mpCost ?? 0;
       startMove(f, target);
       applyFrame(w, f);
@@ -221,6 +223,8 @@ function requirementMet(w: World, f: Fighter, move: MoveDef): boolean {
   const req = move.frames[0]?.requires;
   if (req === 'target') return nearestEnemy(w, f) !== null;
   if (req === 'turret') return hasTurret(w, f);
+  // Running: the command's Defend press ends the run, so look back over the command window in the history.
+  if (req === 'running') return f.state === 'run' || f.history.slice(-COMMAND_WINDOW_TICKS).some((h) => h.state === 'run');
   return true;
 }
 
