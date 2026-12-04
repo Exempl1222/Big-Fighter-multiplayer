@@ -49,7 +49,7 @@ describe('crates', () => {
     pickUp(w);
     expect(a.heldItemId).toBe(crate.id);
     expect(b.hp).toBe(500);
-    w.items.push({ id: 1, kind: 'crate', x: 400, y: 0, z: 110, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null });
+    w.items.push({ id: 1, kind: 'crate', x: 400, y: 0, z: 110, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [] });
     tick(w, A);
     expect(a.moveId).toBe('throw');
     expect(w.items[1]!.heldBy).toBeNull();

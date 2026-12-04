@@ -1,0 +1,382 @@
+{
+  "id": "npc-marksman",
+  "name": "Marksman",
+  "rig": "humanoid",
+  "rigScale": 0.98,
+  "theme": {
+    "element": "forest",
+    "tint": 5208636,
+    "accent": 15267776
+  },
+  "stats": {
+    "hp": 300,
+    "walkX": 4.3,
+    "walkZ": 2.7,
+    "runX": 9.5,
+    "jumpVy": 13.5,
+    "weight": 0.95,
+    "hurtbox": {
+      "w": 34,
+      "h": 86
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 2,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "snapShot"
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2"
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 2,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "quickShot"
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3"
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "bowFullDraw"
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "powerShot"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "dash",
+          "vx": 6
+        },
+        {
+          "ticks": 5,
+          "pose": "dive",
+          "vx": 7,
+          "hitbox": {
+            "x": 5,
+            "y": 0,
+            "w": 55,
+            "h": 30,
+            "damage": 38,
+            "knockback": [
+              5,
+              5
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "kickHit",
+          "vx": -3,
+          "hitbox": {
+            "x": 5,
+            "y": 0,
+            "w": 60,
+            "h": 55,
+            "damage": 34,
+            "knockback": [
+              4,
+              4
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    },
+    "shoot": {
+      "mpCost": 45,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 3,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "arrow"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "D>A": "shoot"
+  },
+  "weapon": {
+    "kind": "bow",
+    "length": 34
+  },
+  "projectiles": {
+    "arrow": {
+      "w": 24,
+      "h": 8,
+      "speed": 14,
+      "ttl": 50,
+      "element": "forest",
+      "hit": {
+        "damage": 25,
+        "knockback": [
+          3,
+          1
+        ],
+        "hitstun": 10,
+        "fall": 10
+      }
+    },
+    "snapShot": {
+      "w": 24,
+      "h": 8,
+      "speed": 16,
+      "ttl": 9,
+      "element": "forest",
+      "hit": {
+        "damage": 21,
+        "knockback": [
+          2,
+          0
+        ],
+        "hitstun": 12,
+        "fall": 20
+      }
+    },
+    "quickShot": {
+      "w": 24,
+      "h": 8,
+      "speed": 16,
+      "ttl": 10,
+      "element": "forest",
+      "hit": {
+        "damage": 26,
+        "knockback": [
+          3,
+          0
+        ],
+        "hitstun": 13,
+        "fall": 25
+      }
+    },
+    "powerShot": {
+      "w": 30,
+      "h": 10,
+      "speed": 18,
+      "ttl": 10,
+      "element": "forest",
+      "hit": {
+        "damage": 38,
+        "knockback": [
+          7,
+          4
+        ],
+        "hitstun": 14,
+        "fall": 60
+      }
+    }
+  }
+}

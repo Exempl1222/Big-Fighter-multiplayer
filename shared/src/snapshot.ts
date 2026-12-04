@@ -5,12 +5,14 @@ import { createRng } from './rng';
 import type { CharacterDef, StageDef } from './schema';
 import type { MatchResult } from './arena';
 import type { ArenaRules } from './rules';
+import type { CampaignState } from './campaign';
 import type { Fighter, Item, World } from './world';
 
 export type CharacterRegistry = Record<string, CharacterDef>;
 
 export interface WorldSnapshot {
   v: 2; tick: number; stageId: string; rngState: number; nextId: number; over: boolean; rules: ArenaRules; result: MatchResult | null;
+  campaign: CampaignState | null;
   fighters: (Omit<Fighter, 'def' | 'input'> & { defId: string; input: InputBufferState })[];
   items: Item[]; projectiles: Omit<Projectile, 'def'>[]; helpers: Helper[];
 }
@@ -21,7 +23,7 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 /** JSON-safe deep copy of everything that drives the sim. Events are not included. */
 export function snapshotWorld(w: World): WorldSnapshot {
   return {
-    v: 2, tick: w.tick, stageId: w.stage.id, rngState: w.rng.state(), nextId: w.nextId, over: w.over, rules: { ...w.rules }, result: clone(w.result),
+    v: 2, tick: w.tick, stageId: w.stage.id, rngState: w.rng.state(), nextId: w.nextId, over: w.over, rules: { ...w.rules }, result: clone(w.result), campaign: clone(w.campaign),
     fighters: w.fighters.map((f) => {
       const { def, input, ...rest } = f;
       return { ...clone(rest), defId: def.id, input: input.toJSON() };
@@ -53,6 +55,7 @@ export function restoreWorld(s: WorldSnapshot, stage: StageDef, registry: Charac
   return {
     tick: c.tick, stage, fighters, items: c.items, projectiles, helpers: c.helpers, nextId: c.nextId,
     rng: createRng(c.rngState), events: [], over: c.over, rules: c.rules, result: c.result,
+    campaign: c.campaign ?? null, defs: registry,
   };
 }
 

@@ -12,6 +12,8 @@ export interface ArenaRules {
   timeLimitTicks: number;
   /** A stage id, or RANDOM_STAGE in a lobby (the server resolves it at Begin; a match never holds it). */
   stageId: string;
+  /** random item drops (drinks, weapons, throwables, scrolls) every ITEM_DROP_EVERY ticks */
+  items: boolean;
 }
 
 /** Lobby stage choice meaning "pick one at Begin". */
@@ -22,10 +24,10 @@ export const MIN_TIME_LIMIT_TICKS = 60 * TICK_HZ;
 export const MAX_TIME_LIMIT_TICKS = 600 * TICK_HZ;
 
 /** What a world gets when no rules are given: one life, no timer (local versus and pre-Phase-4 tests). */
-export const CLASSIC_RULES: Readonly<ArenaRules> = Object.freeze({ mode: 'ffa', stocks: 1, timeLimitTicks: 0, stageId: 'training-yard' });
+export const CLASSIC_RULES: Readonly<ArenaRules> = Object.freeze({ mode: 'ffa', stocks: 1, timeLimitTicks: 0, stageId: 'training-yard', items: false });
 
 /** The lobby's starting rules (decision A2): free-for-all, 3 stocks, 3 minutes. */
-export const DEFAULT_RULES: Readonly<ArenaRules> = Object.freeze({ mode: 'ffa', stocks: 3, timeLimitTicks: 180 * TICK_HZ, stageId: 'training-yard' });
+export const DEFAULT_RULES: Readonly<ArenaRules> = Object.freeze({ mode: 'ffa', stocks: 3, timeLimitTicks: 180 * TICK_HZ, stageId: 'training-yard', items: true });
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
@@ -47,7 +49,8 @@ export function validateRules(r: unknown, stageIds: readonly string[], base: Rea
   const known = (id: unknown): id is string => typeof id === 'string' && (id === RANDOM_STAGE || stageIds.includes(id));
   let stageId = known(o.stageId) ? o.stageId : base.stageId;
   if (!known(stageId) && stageIds.length > 0) stageId = stageIds[0]!;
-  return { mode, stocks, timeLimitTicks, stageId };
+  const items = typeof o.items === 'boolean' ? o.items : base.items;
+  return { mode, stocks, timeLimitTicks, stageId, items };
 }
 
 /** The concrete stage for a lobby choice: RANDOM_STAGE draws one of `stageIds` with `r01` (a number in [0, 1)). */
