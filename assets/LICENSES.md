@@ -2,6 +2,8 @@
 |---|---|---|
 | `vendor/kenney-toon-characters-1/` (head, body, arm, hand, leg HD parts of 6 bodies) | Kenney, Toon Characters 1, via https://opengameart.org/content/toon-characters-1 | CC0 1.0 (see `License.txt` in the folder) |
 | `characters/*/` (per-fighter cut, rotated and recoloured parts, built by `tools/build_skins.py`) | Derived from `vendor/kenney-toon-characters-1/` | CC0 1.0 |
+| `vendor/rgsdev-modular-characters/` (24 `idle_1` part frames: body, heads, eyes, mouths, horns, hairs, hands, feet, wings) | Raphael Gonçalves (rgsdev), Free CC0 Modular Animated Vector Characters 2D, https://opengameart.org/content/free-cc0-modular-animated-vector-characters-2d | CC0 1.0 (see `License.txt` in the folder) |
+| `characters/npc-*/` (campaign enemies: composited, tinted heads, gloves and boots, built by `tools/build_npcs.py`) | Derived from `vendor/rgsdev-modular-characters/` | CC0 1.0 |
 | `vendor/kenney-particle-pack/` (8 sprites) | Kenney, Particle Pack, via https://opengameart.org/content/particle-pack-80-sprites | CC0 1.0 (see `License.txt` in the folder) |
 | `fx/` (alpha-converted, 128 px, built by `tools/build_fx.py`) | Derived from `vendor/kenney-particle-pack/` | CC0 1.0 |
 | `vendor/sound/qubodup-hits-punches/` (6 hits) | qubodup / independent.nu, 37 Hits/Punches, https://opengameart.org/content/37-hitspunches | CC0 1.0 |
@@ -17,4 +19,4 @@
 | `stages/*/` (backdrop layers and select thumbnails drawn in code by `tools/build_stages.py` and `tools/stages/*.py`) | Self-made for this project | CC0 1.0 |
 | `sfx/`, `music/` (trimmed, levelled, mp3, built by `tools/build_sfx.py`) | Derived from `vendor/sound/` | CC0 1.0 |
 
-Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas.
+Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); campaign enemy art by Raphael Gonçalves (rgsdev); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas.
