@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Button, MAX_SEATS, type LobbyMsg } from '@bf/shared';
+import { Button, MAX_SEATS, RANDOM_STAGE, type LobbyMsg } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
@@ -12,6 +12,7 @@ import { beginBlocker } from '@bf/shared';
 import { canBegin, formatClock, isHost, modeLabel, nextDifficulty, nextPreset, nextStocks, nextTime, rulesSummary, sortedSeats } from '../net/lobby';
 import { teamColor, teamName } from '../teams';
 import { onKeyDown, textButton } from '../ui';
+import { nextStageChoice, stageName } from '../gameData';
 
 declare global {
   interface Window { __bfLobby?: { code: string; seat: number | null } }
@@ -87,13 +88,14 @@ export class LobbyScene extends Phaser.Scene {
     this.botBtn = textButton(this, 820, 430, 'Add bot (B)', () => net.send('addBot', {}), 16);
     this.beginBtn = textButton(this, 850, 470, 'Begin (Enter)', () => this.begin(), 18);
     this.teamBtn = textButton(this, 610, 430, 'Team (T)', () => this.cycleTeam(), 16).setOrigin(0, 0.5);
-    this.add.text(16, 520, 'WASD move, J pick fighter, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, F fill', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0, 1);
+    this.add.text(16, 520, 'WASD move, J pick fighter, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, F fill', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0, 1);
     this.ruleBtns = [
-      textButton(this, 110, 128, '', () => this.cycleMode(), 13),
-      textButton(this, 290, 128, '', () => this.cycleStocks(), 13),
-      textButton(this, 450, 128, '', () => this.cycleTime(), 13),
-      textButton(this, 620, 128, '', () => this.cycleDifficulty(), 13),
-      textButton(this, 780, 128, 'Fill bots (F)', () => this.hostSend((n) => n.send('fill', {})), 13),
+      textButton(this, 90, 128, '', () => this.cycleMode(), 13),
+      textButton(this, 240, 128, '', () => this.cycleStocks(), 13),
+      textButton(this, 365, 128, '', () => this.cycleTime(), 13),
+      textButton(this, 530, 128, '', () => this.cycleStage(), 13),
+      textButton(this, 705, 128, '', () => this.cycleDifficulty(), 13),
+      textButton(this, 865, 128, 'Fill bots (F)', () => this.hostSend((n) => n.send('fill', {})), 13),
     ];
     this.rulesText = this.add.text(480, 128, '', { fontSize: '14px', color: '#ffe08a' }).setOrigin(0.5);
     this.infoText = this.add.text(16, 430, '', { fontSize: '14px', color: '#ff9a9a' });
@@ -107,6 +109,7 @@ export class LobbyScene extends Phaser.Scene {
       else if (e.code === 'Digit2') this.cycleStocks();
       else if (e.code === 'Digit3') this.cycleTime();
       else if (e.code === 'Digit4') this.cycleDifficulty();
+      else if (e.code === 'Digit5') this.cycleStage();
       else if (e.code === 'KeyF') this.hostSend((n) => n.send('fill', {}));
       else if (e.code === 'Enter') this.begin();
       else if (e.code === 'Escape') this.leave();
@@ -178,6 +181,11 @@ export class LobbyScene extends Phaser.Scene {
   private cycleTime(): void {
     const l = this.net.lobby;
     if (l) this.hostSend((n) => n.send('rules', { rules: { timeLimitTicks: nextTime(l.rules.timeLimitTicks) } }));
+  }
+
+  private cycleStage(): void {
+    const l = this.net.lobby;
+    if (l) this.hostSend((n) => n.send('rules', { rules: { stageId: nextStageChoice(l.rules.stageId) } }));
   }
 
   private cycleDifficulty(): void {
@@ -252,7 +260,8 @@ export class LobbyScene extends Phaser.Scene {
       this.ruleBtns[0]!.setText(`Mode: ${modeLabel(l)} (1)`);
       this.ruleBtns[1]!.setText(`Stocks: ${r.stocks} (2)`);
       this.ruleBtns[2]!.setText(`Time: ${r.timeLimitTicks === 0 ? 'off' : formatClock(r.timeLimitTicks)} (3)`);
-      this.ruleBtns[3]!.setText(`Bots: ${l.botDifficulty} (4)`);
+      this.ruleBtns[3]!.setText(`${r.stageId === RANDOM_STAGE ? 'Random stage' : stageName(r.stageId)} (5)`);
+      this.ruleBtns[4]!.setText(`Bots: ${l.botDifficulty} (4)`);
     }
     const blocker = l ? beginBlocker(l.seats, l.rules.mode) : null;
     this.infoText.setText(host ? (blocker ?? 'Ready to begin.') : 'Waiting for the host to begin.');

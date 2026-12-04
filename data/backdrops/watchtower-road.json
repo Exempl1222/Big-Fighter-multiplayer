@@ -1,0 +1,39 @@
+{
+  "id": "watchtower-road",
+  "fill": 6262089,
+  "layers": [
+    {
+      "image": "sky",
+      "scroll": 0,
+      "x": 480,
+      "y": 300,
+      "width": 8000,
+      "height": 1200,
+      "stretch": true
+    },
+    {
+      "image": "ridges",
+      "scroll": 0.12,
+      "y": 276,
+      "repeat": true
+    },
+    {
+      "image": "forest",
+      "scroll": 0.4,
+      "y": 282,
+      "repeat": true
+    },
+    {
+      "image": "props",
+      "scroll": 1,
+      "x": -900,
+      "y": 284
+    },
+    {
+      "image": "ground",
+      "scroll": 1,
+      "x": -900,
+      "y": 780
+    }
+  ]
+}

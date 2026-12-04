@@ -74,6 +74,7 @@ All names are original. Generic genre archetypes (a swordsman, an archer) are fi
 | 4 | Ember Shrine | Hexers, then the first Captain; mixes of every type | **Gauntlet:** Hollowed **Pyra and Tide** together, then **Morrow** alone |
 | 5 | Hollow Keep | Captain-led elite waves | Hollowed **Rook and Echo** pair, then **Malcor** |
 
+- **Built as arena stages first (2026-12-04).** All five exist as single-screen arena stages, plus the Training Yard. Each is home to 1 or 2 fighters, and its palette and props come from their element: Training Yard (Kael), Old Market (Brakka), Harbour Docks (Tide, Rook), Watchtower Road (Sable, Wren), Ember Shrine (Pyra, Morrow), Hollow Keep (Vesh, Echo). Campaign versions reuse the art and add width and scrolling (workstream F).
 - **Kael and the player's own pick:** Kael is held back as the optional 10th Hollowed fighter (bonus stage or Hard-mode swap).
 - **Mirror matches:** if a player picks a fighter who is also that stage's mini-boss, the mini-boss uses the Hollowed palette. Mirror matches are fine in the genre.
 
@@ -148,6 +149,7 @@ This builds the AI once and earliest, which is the highest-risk and most-reused 
 | D3 | Weapon pickups for players (swords and bows dropped by T3 enemies) | Yes or no (v1) | **No for v1.** It needs per-fighter weapon movesets. Park it in the §2.3 parking lot |
 | D4 | Campaign length | 3 stages (minimum exit test) or 5 | **5 designed, 3 built first** (Phase 5a and 5b split) |
 | D5 | Story device | Hollowed corruption, or none (plain enemies) | **Hollowed.** It justifies roster bosses and palette reuse |
+| D7 | Mini-bosses vs home stages (raised 2026-12-04) | Keep the table above, or match each mini-boss to the stage it calls home | **Match where it is cheap:** Stage 2 gets Hollowed **Tide** instead of Vesh, and Stage 5 gets the **Vesh and Echo** pair instead of Rook and Echo. Rook then joins Kael as the optional bonus or Hard-mode fighter. Trade-off: Vesh no longer tests guarding early, but Tide's pull and slow teaches movement just as well |
 | D6 | Phase order | Campaign AI before arena, or after | **Before** (§8 sequencing) |
 
 ## 10. Counterpoints and risks (devil's advocate)

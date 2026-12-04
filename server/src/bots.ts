@@ -18,7 +18,7 @@ import {
 import { OrderedLag, type LagParams } from '../../client/src/net/lagsim';
 import { ServerClock, TapAccumulator } from '../../client/src/net/clock';
 import { MatchSession, type NetMsg } from '../../client/src/net/session';
-import { loadGameData } from './data';
+import { loadGameData, stageById } from './data';
 
 const PING_EVERY_MS = 1000;
 const CODE_ACCEPT_MS = 15_000;
@@ -112,7 +112,8 @@ class Script {
 
 export async function runBot(opts: BotOptions): Promise<BotReport> {
   const log = opts.log ?? (() => {});
-  const { registry, stage } = loadGameData();
+  const data = loadGameData();
+  const { registry, stages } = data;
   const rng = createRng(opts.seed);
   // Same shape as the browser's `?lag=`: everything the server sends goes through one ordered, lossless stream (like a TCP
   // connection); only the inputs sent upstream (redundant, so loss is survivable) can be lost.
@@ -121,7 +122,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
   const extraRtt = opts.lag.latencyMs * 2;
 
   const client = new Client(opts.url);
-  const joinOpts = { name: opts.name, dataVersion: dataVersion(registry, stage) };
+  const joinOpts = { name: opts.name, dataVersion: dataVersion(registry, stages) };
   const room: Room = opts.host ? await client.create('match', joinOpts) : await client.joinById(opts.join!, joinOpts);
   log(`joined ${room.roomId} as ${opts.name}`);
 
@@ -191,7 +192,7 @@ export async function runBot(opts: BotOptions): Promise<BotReport> {
     if (!started) {
       started = m;
       // create the session now, so ticks that follow `start` immediately are not lost (the browser uses a backlog)
-      session = new MatchSession(() => new RollbackClient(resyncStart ?? m, seat, stage, registry));
+      session = new MatchSession(() => new RollbackClient(resyncStart ?? m, seat, stageById(data, m.stageId), registry));
       clock.anchor(performance.now());
       matchStartAt = performance.now();
       log('STARTED');

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {
   DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchResult, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
-import { REGISTRY, loadStage } from '../gameData';
+import { REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
@@ -89,8 +89,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     const net = this.net;
     const start = net.started;
     if (!start || net.seat === null) { this.scene.start('title', { message: 'Match data missing' }); return; }
-    if (start.seats.some((s) => !REGISTRY[s.defId])) { this.net.leave(); this.scene.start('title', { message: DATA_MISMATCH_MESSAGE }); return; }
-    this.stage = loadStage();
+    if (start.seats.some((s) => !REGISTRY[s.defId]) || !STAGE_IDS.includes(start.stageId)) { this.net.leave(); this.scene.start('title', { message: DATA_MISMATCH_MESSAGE }); return; }
+    this.stage = loadStage(start.stageId);
     const seat = net.seat;
     this.tags = seatTags(seat, start.seats.length);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, REGISTRY));

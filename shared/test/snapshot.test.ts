@@ -156,10 +156,12 @@ describe('dataVersion', () => {
     const b = { brakka: { nested: { y: 4, x: 3 }, hp: 120, id: 'brakka' }, kael: { nested: { y: 2, x: 1 }, id: 'kael', hp: 100 } } as any;
     const stage = { id: 's', width: 10, spawns: [{ x: 1, z: 2 }] } as any;
     const stage2 = { spawns: [{ z: 2, x: 1 }], width: 10, id: 's' } as any;
-    expect(dataVersion(a, stage)).toBe(dataVersion(b, stage2));
-    expect(dataVersion(a, stage)).toBeGreaterThanOrEqual(0);
+    const other = { id: 'r', width: 20, spawns: [] } as any;
+    expect(dataVersion(a, [stage, other])).toBe(dataVersion(b, [other, stage2]));
+    expect(dataVersion(a, [stage])).toBeGreaterThanOrEqual(0);
+    expect(dataVersion(a, [stage, other])).not.toBe(dataVersion(a, [stage]));
     b.kael.hp = 101;
-    expect(dataVersion(a, stage)).not.toBe(dataVersion(b, stage));
-    expect(dataVersion(a, { ...stage, width: 11 })).not.toBe(dataVersion(a, stage));
+    expect(dataVersion(a, [stage])).not.toBe(dataVersion(b, [stage]));
+    expect(dataVersion(a, [{ ...stage, width: 11 }])).not.toBe(dataVersion(a, [stage]));
   });
 });

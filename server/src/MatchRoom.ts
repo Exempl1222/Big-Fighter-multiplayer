@@ -2,10 +2,11 @@ import { randomInt } from 'node:crypto';
 import { Room, type Client } from 'colyseus';
 import {
   BOT_DIFFICULTIES, DATA_MISMATCH_MESSAGE, DEFAULT_RULES, MAX_SEATS, ServerMatch, TEAM_PRESETS, beginBlocker, botInput,
-  createBotMind, createRng, dataVersion, makeRoomCode, nextBotTeam, presetMode, presetTeam, validateRules,
+  createBotMind, createRng, dataVersion, makeRoomCode, nextBotTeam, presetMode, presetTeam, resolveStage, validateRules,
   type ArenaRules, type BotDifficulty, type BotMind, type CharacterRegistry, type ClientInput, type LobbyMsg,
-  type LobbyPhase, type LobbySeat, type MatchStart, type ResultsMsg, type StageDef, type TeamPreset,
+  type LobbyPhase, type LobbySeat, type MatchStart, type ResultsMsg, type TeamPreset,
 } from '@bf/shared';
+import { stageById, type GameData } from './data';
 import { marks, tickStats } from './tickstats';
 
 export const RECONNECT_SECONDS = 30;
@@ -15,8 +16,7 @@ const MAX_CATCHUP_TICKS = 4;
 const GRACE_TICKS_AFTER_OVER = 30;
 const DEFAULT_DEF = 'kael';
 
-export interface MatchRoomData {
-  registry: CharacterRegistry; stage: StageDef;
+export interface MatchRoomData extends GameData {
   /** Test hook: applied over the validated rules at Begin (e.g. a 1.5 s time limit), bypassing the clamps. */
   forceRules?: Partial<ArenaRules>;
 }
@@ -60,9 +60,9 @@ export class MatchRoom extends Room {
     }
     if (!this.code) throw new Error('no free room code');
     liveCodes.add(this.code);
-    this.version = dataVersion(this.data.registry, this.data.stage);
+    this.version = dataVersion(this.data.registry, this.data.stages);
     this.roomId = this.code;
-    this.rules = validateRules(DEFAULT_RULES, [this.data.stage.id]);
+    this.rules = validateRules(DEFAULT_RULES, this.stageIds());
 
     this.onMessage('pick', (client, m) => {
       const s = this.humanSeat(client);
@@ -109,7 +109,7 @@ export class MatchRoom extends Room {
     });
     this.onMessage('rules', (client, m) => {
       if (!this.hostInLobby(client) || !isObj(m) || !isObj(m.rules)) return;
-      const next = validateRules({ ...this.rules, ...m.rules }, [this.data.stage.id], this.rules);
+      const next = validateRules({ ...this.rules, ...m.rules }, this.stageIds(), this.rules);
       if (next.mode !== this.rules.mode) this.applyPreset(next.mode === 'ffa' ? 'ffa' : 'two-teams');
       this.rules = { ...next };
       this.clearReady();
@@ -260,6 +260,10 @@ export class MatchRoom extends Room {
     };
   }
 
+  private stageIds(): string[] {
+    return this.data.stages.map((s) => s.id);
+  }
+
   private sendLobby(): void {
     const msg = this.lobby();
     this.broadcast('lobby', msg);
@@ -270,12 +274,14 @@ export class MatchRoom extends Room {
   private beginMatch(): void {
     const seed = randomInt(2 ** 32);
     if (this.rules.mode === 'ffa') for (const s of this.seats) s.team = s.seat;
+    // the lobby keeps its choice (Random stays Random for the rematch); the match gets a concrete stage
+    const stage = stageById(this.data, resolveStage(this.rules.stageId, this.stageIds(), randomInt(2 ** 32) / 2 ** 32));
     this.start = {
-      seed, stageId: this.data.stage.id, startTick: 0,
+      seed, stageId: stage.id, startTick: 0,
       seats: this.seats.map((s) => ({ seat: s.seat, defId: s.defId, team: s.team })),
-      rules: { ...this.rules, ...this.data.forceRules, stageId: this.data.stage.id },
+      rules: { ...this.rules, ...this.data.forceRules, stageId: stage.id },
     };
-    this.match = new ServerMatch(this.start, this.data.stage, this.data.registry);
+    this.match = new ServerMatch(this.start, stage, this.data.registry);
     for (const s of this.seats) {
       if (s.bot) s.mind = createBotMind(createRng(this.botSeed(s.seat)), this.botDifficulty);
     }

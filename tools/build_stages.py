@@ -5,7 +5,8 @@ Every shape is drawn here with Pillow at 2x and downsampled, so the art is origi
 Output per stage:
     assets/stages/<id>/<layer>.png
     data/backdrops/<id>.json     layer list read by client/src/render/backdrop.ts (validated in client/test/backdrop.test.ts)
-    python3 tools/build_stages.py      (needs Pillow)
+    python3 tools/build_stages.py [stage-id ...]     (needs Pillow; no id = every stage)
+    python3 tools/stage_preview.py <stage-id>        in-game camera preview PNGs
 
 Coordinates: world px. A layer's `y` is where its bottom edge sits, `scroll` its parallax factor (1 = moves with the
 fighters, 0 = fixed to the screen). The fighting floor spans x 0..width and screen y horizonY..horizonY+depth.
@@ -63,7 +64,10 @@ class Canvas:
 
     def save(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.img.resize((self.w, self.h), Image.LANCZOS).save(path, optimize=True)
+        img = self.img.resize((self.w, self.h), Image.LANCZOS)
+        if min(self.w, self.h) >= 64:  # 256-colour palette for art (files ~4x smaller); gradient strips (skies) stay full colour
+            img = img.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        img.save(path, optimize=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -286,18 +290,44 @@ def ground(stage, out, rng):
     return {'image': 'ground', 'scroll': 1, 'x': -pad, 'y': stage['horizonY'] + h}
 
 
-def build_training_yard():
-    stage = json.loads((ROOT / 'data' / 'stages' / 'training-yard.json').read_text())
-    out = ROOT / 'assets' / 'stages' / stage['id']
-    rng = random.Random(7)
+def training_yard(stage, out, rng):
     layers = [sky(stage, out), sun_and_clouds(stage, out, rng), mountains(stage, out, rng), hills(stage, out, rng),
               palisade(stage, out, rng), ground(stage, out, rng)]
-    data = {'id': stage['id'], 'fill': PAL['grass'], 'layers': layers}
-    path = ROOT / 'data' / 'backdrops' / f"{stage['id']}.json"
+    return PAL['grass'], layers
+
+
+def builders() -> dict:
+    """Stage id -> build(stage, out, rng) returning (fill colour, layer list). Training Yard lives here; every other
+    stage is a module tools/stages/<id_with_underscores>.py that exposes `build`."""
+    import importlib
+    import sys
+    sys.path.insert(0, str(ROOT / 'tools'))
+    found = {'training-yard': training_yard}
+    for f in sorted((ROOT / 'tools' / 'stages').glob('*.py')):
+        if f.stem.startswith('_'):
+            continue
+        found[f.stem.replace('_', '-')] = importlib.import_module(f'stages.{f.stem}').build
+    return found
+
+
+def build(stage_id: str, seed: int = 7):
+    import sys
+    sys.path.insert(0, str(ROOT / 'tools'))
+    stage = json.loads((ROOT / 'data' / 'stages' / f'{stage_id}.json').read_text())
+    out = ROOT / 'assets' / 'stages' / stage_id
+    fill, layers = builders()[stage_id](stage, out, random.Random(seed))
+    data = {'id': stage_id, 'fill': fill, 'layers': layers}
+    path = ROOT / 'data' / 'backdrops' / f'{stage_id}.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + '\n')
-    print(f"built {stage['id']}: {len(layers)} layers")
+    # stage-select thumbnail: the in-game wide view, small
+    from stage_preview import render
+    view = render(stage, data, [80, stage['width'] - 80], guides=False).convert('RGB')
+    view.resize((240, 135), Image.LANCZOS).save(out / 'thumb.jpg', quality=85)
+    print(f'built {stage_id}: {len(layers)} layers')
 
 
 if __name__ == '__main__':
-    build_training_yard()
+    import sys
+    for sid in (sys.argv[1:] or list(builders())):
+        build(sid)

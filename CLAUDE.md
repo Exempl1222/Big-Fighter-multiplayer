@@ -36,7 +36,7 @@ assets/LICENSES.md           asset licence log
 data/rigs/humanoid.json      shared cutout rig: parts + named poses
 data/characters/kael.json    Kael frame data
 data/characters/brakka.json  Brakka frame data
-data/stages/training-yard.json
+data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
 assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack)
@@ -60,7 +60,9 @@ shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characte
 client/index.html, client/src/main.ts       Phaser boot
 client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses (?scene=sheet&poses=a,b)
-client/src/scenes/VersusScene.ts            local 2-player match
+client/src/scenes/StageSelectScene.ts       local stage pick after character select (thumbnails, Random)
+client/src/scenes/VersusScene.ts            local 2-player match (?test=1&p1=&p2=&stage= skips the menus)
+client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
@@ -76,7 +78,8 @@ tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
-tools/build_stages.py        offline: draws stage backdrop layers + data/backdrops (needs Pillow)
+tools/build_stages.py        offline: draws stage backdrop layers + thumbnails + data/backdrops (needs Pillow); one module per stage in tools/stages/
+tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 ```

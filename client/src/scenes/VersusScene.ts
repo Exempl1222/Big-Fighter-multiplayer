@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import {
   addFighter, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
-  validateStage,
+  resolveStage,
   type CharacterDef, type RigDef, type StageDef, type World,
 } from '@bf/shared';
-import stageJson from '../../../data/stages/training-yard.json';
+import { STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
@@ -17,11 +17,6 @@ import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 
 declare global {
   interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void } }
-}
-
-function load<T>(res: { ok: true; value: T } | { ok: false; errors: string[] }, what: string): T {
-  if (!res.ok) throw new Error(`invalid ${what}: ${res.errors.join('; ')}`);
-  return res.value;
 }
 
 export class VersusScene extends Phaser.Scene {
@@ -38,18 +33,21 @@ export class VersusScene extends Phaser.Scene {
   private pauseView: PauseOverlay | null = null;
 
   private picks: [number, number] = [0, 1];
+  private stageId = STAGE_IDS[0]!;
 
   constructor() {
     super('versus');
   }
 
-  init(data: { picks?: [number, number] }): void {
+  /** `stageId` may be RANDOM_STAGE: it is drawn once here, so Restart replays the same stage. */
+  init(data: { picks?: [number, number]; stageId?: string }): void {
     this.picks = data.picks ?? [0, 1];
+    this.stageId = resolveStage(data.stageId ?? STAGE_IDS[0]!, STAGE_IDS, Math.random());
   }
 
   create(): void {
     this.rig = RIG;
-    this.stage = load(validateStage(stageJson), 'stage');
+    this.stage = loadStage(this.stageId);
     this.chars = resolveDefs(this.picks);
     this.view = null;
     this.devices = new Devices();

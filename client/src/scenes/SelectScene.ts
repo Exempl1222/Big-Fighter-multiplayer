@@ -28,7 +28,8 @@ function tileRect(i: number): { x: number; y: number; w: number; h: number } {
   return { x: GRID_X + (i % GRID_COLS) * (TILE_W + GAP), y: ROW_Y[Math.floor(i / GRID_COLS)]!, w: TILE_W, h: TILE_H };
 }
 
-/** Character select. With ?test=1&p1=<id>&p2=<id> (both valid) it skips straight to the match; otherwise it shows the grid. */
+/** Character select, then stage select. With ?test=1&p1=<id>&p2=<id> (both valid) it skips straight to the match (stage from
+ *  ?stage=<id>, default Training Yard); otherwise it shows the grid. */
 export class SelectScene extends Phaser.Scene {
   private devices!: Devices;
   private state = newSelect();
@@ -53,7 +54,7 @@ export class SelectScene extends Phaser.Scene {
     const testMode = new URLSearchParams(location.search).get('test') === '1';
     const picks = testMode ? bootPicks(location.search, this.fromMatch) : null;
     if (picks) {
-      this.scene.start('versus', { picks });
+      this.scene.start('versus', { picks, stageId: new URLSearchParams(location.search).get('stage') ?? undefined });
       return;
     }
     AUDIO.attach(this);
@@ -108,7 +109,7 @@ export class SelectScene extends Phaser.Scene {
     if (selectionComplete(this.state)) {
       this.startIn += dt;
       if (this.startIn >= START_DELAY_MS) {
-        this.scene.start('versus', { picks: [this.state.locked[0]!, this.state.locked[1]!] });
+        this.scene.start('stage', { picks: [this.state.locked[0]!, this.state.locked[1]!] });
         return;
       }
     } else {

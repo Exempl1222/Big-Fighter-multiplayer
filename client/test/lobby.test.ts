@@ -56,9 +56,9 @@ describe('lobby view-model', () => {
     expect([nextDifficulty('easy'), nextDifficulty('hard')]).toEqual(['normal', 'easy']);
     expect([formatClock(5400), formatClock(31), formatClock(0), formatClock(1)]).toEqual(['3:00', '0:02', '0:00', '0:01']);
     expect(modeLabel({ seats, rules: { ...DEFAULT_RULES, mode: 'teams' } })).toBe('2 teams');
-    expect(rulesSummary({ seats, rules: DEFAULT_RULES, botDifficulty: 'hard' })).toBe('Free-for-all | 3 stocks | 3:00 | bots hard');
-    expect(rulesSummary({ seats, rules: { ...DEFAULT_RULES, stocks: 1, timeLimitTicks: 0 }, botDifficulty: 'normal' }))
-      .toBe('Free-for-all | 1 life | no time limit | bots normal');
+    expect(rulesSummary({ seats, rules: DEFAULT_RULES, botDifficulty: 'hard' })).toBe('Free-for-all | 3 stocks | 3:00 | Training Yard | bots hard');
+    expect(rulesSummary({ seats, rules: { ...DEFAULT_RULES, stocks: 1, timeLimitTicks: 0, stageId: 'random' }, botDifficulty: 'normal' }))
+      .toBe('Free-for-all | 1 life | no time limit | Random | bots normal');
   });
 
   it('8 distinct team colours and names', () => {

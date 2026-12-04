@@ -1,0 +1,45 @@
+{
+  "id": "hollow-keep",
+  "fill": 3487560,
+  "layers": [
+    {
+      "image": "sky",
+      "scroll": 0,
+      "x": 480,
+      "y": 330,
+      "width": 8000,
+      "height": 1200,
+      "stretch": true
+    },
+    {
+      "image": "clouds",
+      "scroll": 0.05,
+      "y": 220,
+      "repeat": true
+    },
+    {
+      "image": "far",
+      "scroll": 0.15,
+      "y": 306,
+      "repeat": true
+    },
+    {
+      "image": "mid",
+      "scroll": 0.4,
+      "y": 312,
+      "repeat": true
+    },
+    {
+      "image": "backwall",
+      "scroll": 1,
+      "x": -900,
+      "y": 314
+    },
+    {
+      "image": "ground",
+      "scroll": 1,
+      "x": -900,
+      "y": 770
+    }
+  ]
+}

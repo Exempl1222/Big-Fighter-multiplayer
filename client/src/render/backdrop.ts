@@ -32,6 +32,10 @@ export function backdropErrors(json: unknown): string[] {
 
 const backdropJson = import.meta.glob<BackdropDef>('../../../data/backdrops/*.json', { eager: true, import: 'default' });
 const imageUrls = import.meta.glob<string>('../../../assets/stages/*/*.png', { eager: true, query: '?url', import: 'default' });
+const thumbUrls = import.meta.glob<string>('../../../assets/stages/*/thumb.jpg', { eager: true, query: '?url', import: 'default' });
+
+/** Texture key of a stage's select-screen thumbnail (built by tools/build_stages.py); loaded by preloadBackdrops. */
+export const thumbKey = (stageId: string) => `stage-thumb:${stageId}`;
 
 export const BACKDROPS: ReadonlyMap<string, BackdropDef> = new Map(
   Object.values(backdropJson).map((j) => {
@@ -51,6 +55,8 @@ export function preloadBackdrops(scene: Phaser.Scene): void {
       if (!url) throw new Error(`backdrop ${b.id}: missing image ${l.image}.png (run tools/build_stages.py)`);
       if (!scene.textures.exists(texKey(b.id, l.image))) scene.load.image(texKey(b.id, l.image), url);
     }
+    const thumb = thumbUrls[`../../../assets/stages/${b.id}/thumb.jpg`];
+    if (thumb && !scene.textures.exists(thumbKey(b.id))) scene.load.image(thumbKey(b.id), thumb);
   }
 }
 

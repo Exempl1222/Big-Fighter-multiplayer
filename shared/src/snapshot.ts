@@ -82,8 +82,10 @@ function canonical(v: unknown): string {
 }
 
 /** Hash of the game data a match depends on (character registry + stage). Client and server must agree before a match. */
-export function dataVersion(registry: CharacterRegistry, stage: StageDef): number {
-  return fnv1a(canonical({ registry, stage }));
+/** Hash of every character and every stage (order-independent): client and server must agree on all of them, since any
+ *  stage can be picked in a lobby. */
+export function dataVersion(registry: CharacterRegistry, stages: readonly StageDef[]): number {
+  return fnv1a(canonical({ registry, stages: [...stages].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) }));
 }
 
 /** Shown to the player when client and server data differ (join/create is refused). */

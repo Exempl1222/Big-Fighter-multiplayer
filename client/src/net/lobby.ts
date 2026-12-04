@@ -2,6 +2,7 @@ import {
   BOT_DIFFICULTIES, TICK_HZ, beginBlocker, type ArenaRules, type BotDifficulty, type LobbyMsg, type LobbySeat, type TeamPreset,
 } from '@bf/shared';
 import { ROOM_CODE_ALPHABET } from '@bf/shared';
+import { stageName } from '../gameData';
 
 export const CODE_LENGTH = 4;
 
@@ -50,7 +51,7 @@ export function rulesSummary(lobby: Pick<LobbyMsg, 'seats' | 'rules' | 'botDiffi
   const r: ArenaRules = lobby.rules;
   const stocks = r.stocks === 1 ? '1 life' : `${r.stocks} stocks`;
   const time = r.timeLimitTicks === 0 ? 'no time limit' : formatClock(r.timeLimitTicks);
-  return `${modeLabel(lobby)} | ${stocks} | ${time} | bots ${lobby.botDifficulty}`;
+  return `${modeLabel(lobby)} | ${stocks} | ${time} | ${stageName(r.stageId)} | bots ${lobby.botDifficulty}`;
 }
 
 /** One typed character -> an uppercase room-code letter, or null if it is not one. */

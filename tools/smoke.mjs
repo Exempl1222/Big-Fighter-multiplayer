@@ -136,10 +136,16 @@ async function main() {
   await page.keyboard.press('KeyJ');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Comma');
+  // Stage select follows: P1 moves right once (Training Yard -> Old Market) and confirms.
+  await page.waitForFunction(() => window.__bfStage, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyD');
+  await page.waitForTimeout(100);
+  await page.keyboard.press('KeyJ');
   // __bf from the earlier match lingers, so wait for the new picks themselves
   await page.waitForFunction(() => window.__bf?.world?.fighters.map((f) => f.def.id).join(',') === 'brakka,morrow', null, { timeout: 15000 }).catch(() => {});
-  const picked = await page.evaluate(() => window.__bf.world.fighters.map((f) => f.def.id).join(','));
-  const selectOk = picked === 'brakka,morrow';
+  const picked = await page.evaluate(() => `${window.__bf.world.fighters.map((f) => f.def.id).join(',')}@${window.__bf.world.stage.id}`);
+  const selectOk = picked === 'brakka,morrow@old-market';
 
   // Online step (opt-in): needs `npm run dev:server` already running at SMOKE_SERVER (default ws://localhost:2567).
   let onlineOk = true;

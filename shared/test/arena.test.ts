@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Button, CLASSIC_RULES, DEFAULT_RULES, MAX_STOCKS, MAX_TIME_LIMIT_TICKS, MIN_TIME_LIMIT_TICKS, RESPAWN_DELAY_TICKS,
   RESPAWN_DROP_Y, RESPAWN_INVULN_TICKS, addFighter, createMatchWorld, createWorld, isOut, onKo,
-  restoreWorld, safestSpawn, snapshotWorld, standings, step, validateRules,
+  restoreWorld, safestSpawn, snapshotWorld, standings, step, validateRules, RANDOM_STAGE, resolveStage,
   type ArenaRules, type Hitbox, type MoveDef, type MoveFrame, type World,
 } from '../src';
 import { isInvulnerable } from '../src/fighter';
@@ -182,6 +182,14 @@ describe('arena: rules', () => {
       .toEqual({ ...DEFAULT_RULES });
     expect(validateRules({ mode: 'teams', stageId: 'dock' }, stages)).toMatchObject({ mode: 'teams', stageId: 'dock' });
     expect(validateRules({}, ['dock']).stageId).toBe('dock');
+  });
+
+  it('random stage: accepted in a lobby, resolved to a real stage at Begin', () => {
+    expect(validateRules({ stageId: RANDOM_STAGE }, stages).stageId).toBe(RANDOM_STAGE);
+    expect(resolveStage('dock', stages, 0.99)).toBe('dock');
+    expect(resolveStage(RANDOM_STAGE, stages, 0)).toBe('training-yard');
+    expect(resolveStage(RANDOM_STAGE, stages, 0.999999)).toBe('dock');
+    expect(resolveStage(RANDOM_STAGE, stages, 1)).toBe('dock');
   });
 
   it('MatchStart rules reach the world; omitted rules mean classic', () => {

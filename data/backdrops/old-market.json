@@ -1,0 +1,45 @@
+{
+  "id": "old-market",
+  "fill": 13214828,
+  "layers": [
+    {
+      "image": "sky",
+      "scroll": 0,
+      "x": 480,
+      "y": 330,
+      "width": 8000,
+      "height": 1200,
+      "stretch": true
+    },
+    {
+      "image": "sun",
+      "scroll": 0.05,
+      "y": 250,
+      "repeat": true
+    },
+    {
+      "image": "mesas",
+      "scroll": 0.15,
+      "y": 240,
+      "repeat": true
+    },
+    {
+      "image": "houses",
+      "scroll": 0.4,
+      "y": 312,
+      "repeat": true
+    },
+    {
+      "image": "backwall",
+      "scroll": 1,
+      "x": -900,
+      "y": 314
+    },
+    {
+      "image": "ground",
+      "scroll": 1,
+      "x": -900,
+      "y": 770
+    }
+  ]
+}

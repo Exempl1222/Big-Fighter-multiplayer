@@ -10,8 +10,12 @@ export interface ArenaRules {
   stocks: number;
   /** 0 = no limit; else MIN_TIME_LIMIT_TICKS..MAX_TIME_LIMIT_TICKS. */
   timeLimitTicks: number;
+  /** A stage id, or RANDOM_STAGE in a lobby (the server resolves it at Begin; a match never holds it). */
   stageId: string;
 }
+
+/** Lobby stage choice meaning "pick one at Begin". */
+export const RANDOM_STAGE = 'random';
 
 export const MAX_STOCKS = 9;
 export const MIN_TIME_LIMIT_TICKS = 60 * TICK_HZ;
@@ -27,7 +31,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 
 /**
  * Clamp untrusted rules field by field; a missing or malformed field takes `base`'s value. `stageIds` lists the stages that
- * exist (an unknown stage falls back to base.stageId, or the first known stage if base's is unknown too).
+ * exist; RANDOM_STAGE is also accepted (an unknown stage falls back to base.stageId, or the first known stage if base's is
+ * unknown too).
  */
 export function validateRules(r: unknown, stageIds: readonly string[], base: Readonly<ArenaRules> = DEFAULT_RULES): ArenaRules {
   const o = isObj(r) ? r : {};
@@ -39,7 +44,14 @@ export function validateRules(r: unknown, stageIds: readonly string[], base: Rea
     const t = Math.trunc(o.timeLimitTicks);
     timeLimitTicks = t <= 0 ? 0 : Math.min(MAX_TIME_LIMIT_TICKS, Math.max(MIN_TIME_LIMIT_TICKS, t));
   }
-  let stageId = typeof o.stageId === 'string' && stageIds.includes(o.stageId) ? o.stageId : base.stageId;
-  if (!stageIds.includes(stageId) && stageIds.length > 0) stageId = stageIds[0]!;
+  const known = (id: unknown): id is string => typeof id === 'string' && (id === RANDOM_STAGE || stageIds.includes(id));
+  let stageId = known(o.stageId) ? o.stageId : base.stageId;
+  if (!known(stageId) && stageIds.length > 0) stageId = stageIds[0]!;
   return { mode, stocks, timeLimitTicks, stageId };
+}
+
+/** The concrete stage for a lobby choice: RANDOM_STAGE draws one of `stageIds` with `r01` (a number in [0, 1)). */
+export function resolveStage(choice: string, stageIds: readonly string[], r01: number): string {
+  if (choice !== RANDOM_STAGE) return choice;
+  return stageIds[Math.min(stageIds.length - 1, Math.floor(r01 * stageIds.length))]!;
 }

@@ -3,7 +3,7 @@ import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
 import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
-import { loadGameData } from '../src/data';
+import { loadGameData, stageById } from '../src/data';
 import { marks } from '../src/tickstats';
 
 const freePort = () => new Promise<number>((resolve, reject) => {
@@ -34,7 +34,9 @@ const connect = async (fn: (c: Client) => Promise<Room>) => {
   clients.push(p.room);
   return p;
 };
-const DATA_VERSION = (() => { const d = loadGameData(); return dataVersion(d.registry, d.stage); })();
+const DATA_VERSION = (() => { const d = loadGameData(); return dataVersion(d.registry, d.stages); })();
+/** The default stage (the single stage before multi-stage support; these tests were written against it). */
+const yard = () => { const d = loadGameData(); return { registry: d.registry, stage: stageById(d, 'training-yard') }; };
 const host = () => connect((c) => c.create('match', { dataVersion: DATA_VERSION }));
 const guest = (code: string) => connect((c) => c.joinById(code, { dataVersion: DATA_VERSION }));
 
@@ -251,6 +253,23 @@ describe('arena lobby', () => {
     expect(lobbyOf(b).seats.map((s) => s.team)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
+  it('the host picks the stage (or Random); the match gets a concrete stage, the lobby keeps the choice', async () => {
+    const a = await host();
+    a.room.send('fill', {});
+    a.room.send('ready', { ready: true });
+    a.room.send('rules', { rules: { stageId: 'harbour-docks', stocks: 1 } });
+    await until(() => lobbyOf(a)?.rules.stageId === 'harbour-docks' && lobbyOf(a).seats.length === 8, 2000, 'stage set');
+    a.room.send('rules', { rules: { stageId: 'random' } });
+    await until(() => lobbyOf(a).rules.stageId === 'random', 2000, 'random set');
+    a.room.send('ready', { ready: true });
+    await until(() => lobbyOf(a).seats.every((s) => s.ready), 2000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('start'), 2000, 'start');
+    const start: MatchStart = a.last('start');
+    expect(loadGameData().stages.map((s) => s.id)).toContain(start.stageId);
+    expect(start.rules!.stageId).toBe(start.stageId);
+  });
+
   it('presets assign teams; a one-team match cannot begin; teams reach MatchStart with the rules', async () => {
     const a = await host();
     a.room.send('fill', {});
@@ -321,8 +340,8 @@ describe('arena match end and rematch (1.5 s time limit)', () => {
     expect(a.last('lobby').phase).toBe('results');
     // the clients' own replay of the match from the relayed inputs reaches the same result
     const start: MatchStart = a.last('start');
-    const { registry, stage } = loadGameData();
-    const sm = new ServerMatch(start, stage, registry);
+    const { registry, stages } = loadGameData();
+    const sm = new ServerMatch(start, stageById({ stages }, start.stageId), registry);
     for (const t of a.msgs.tick as any[]) {
       sm.receive(0, { fromTick: t.tick, frames: [t.inputs[0]] }); sm.receive(1, { fromTick: t.tick, frames: [t.inputs[1]] });
       sm.receive(2, { fromTick: t.tick, frames: [t.inputs[2]] });
@@ -351,7 +370,7 @@ describe('arena match end and rematch (1.5 s time limit)', () => {
 });
 
 describe('botAi', () => {
-  const { registry, stage } = loadGameData();
+  const { registry, stage } = yard();
   const mkWorld = () => {
     const w = createWorld(stage, 5);
     addFighter(w, registry.kael, 0, 0);
@@ -380,13 +399,19 @@ describe('botAi', () => {
 });
 
 describe('data', () => {
-  it('stage has 8 valid spawns inside bounds, first two unchanged', () => {
-    const { stage, registry } = loadGameData();
-    expect(validateStage(stage).ok).toBe(true);
-    expect(stage.spawns).toHaveLength(8);
-    expect(stage.spawns.slice(0, 2)).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
-    for (const s of stage.spawns) { expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(stage.width); expect(s.z).toBeGreaterThanOrEqual(0); expect(s.z).toBeLessThanOrEqual(stage.depth); }
-    expect(new Set(stage.spawns.map((s) => `${s.x},${s.z}`)).size).toBe(8);
+  it('every stage has 8 distinct valid spawns inside bounds; the yard keeps its first two', () => {
+    const { stages, registry } = loadGameData();
+    expect(stages.map((s) => s.id)).toEqual(['ember-shrine', 'harbour-docks', 'hollow-keep', 'old-market', 'training-yard', 'watchtower-road']);
+    for (const stage of stages) {
+      expect(validateStage(stage).ok, stage.id).toBe(true);
+      expect(stage.spawns, stage.id).toHaveLength(8);
+      for (const s of stage.spawns) { expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(stage.width); expect(s.z).toBeGreaterThanOrEqual(0); expect(s.z).toBeLessThanOrEqual(stage.depth); }
+      for (const c of stage.crates) { expect(c.x).toBeGreaterThan(0); expect(c.x).toBeLessThan(stage.width); expect(c.z).toBeGreaterThanOrEqual(0); expect(c.z).toBeLessThanOrEqual(stage.depth); }
+      expect(new Set(stage.spawns.map((s) => `${s.x},${s.z}`)).size, stage.id).toBe(8);
+      // the camera shows the whole floor plus a margin on a 540 px screen
+      expect(stage.horizonY + stage.depth, stage.id).toBeLessThanOrEqual(520);
+    }
+    expect(stageById({ stages }, 'training-yard').spawns.slice(0, 2)).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
     expect(Object.keys(registry).sort()).toContain('kael');
   });
 });
