@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import type { ChecksumMsg, ClientInput, LobbyMsg, MatchStart, SnapshotMsg, TickInputs } from '@bf/shared';
+import type { ArenaRules, BotDifficulty, ChecksumMsg, ClientInput, LobbyMsg, MatchStart, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
 import { clientDataVersion } from '../gameData';
 import { OrderedLag, parseLagParams } from './lagsim';
 
@@ -106,6 +106,12 @@ export class NetClient {
   send(type: 'team', payload: { team: number }): void;
   send(type: 'addBot', payload?: { defId?: string }): void;
   send(type: 'begin'): void;
+  send(type: 'fill', payload: Record<string, never>): void;
+  send(type: 'preset', payload: { preset: TeamPreset }): void;
+  send(type: 'rules', payload: { rules: Partial<ArenaRules> }): void;
+  send(type: 'botDifficulty', payload: { difficulty: BotDifficulty }): void;
+  send(type: 'removeBot', payload: { seat: number }): void;
+  send(type: 'rematch'): void;
   send(type: string, payload?: unknown): void {
     if (!this.closed) this.room.send(type, payload ?? {});
   }

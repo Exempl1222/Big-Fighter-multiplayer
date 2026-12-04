@@ -182,9 +182,9 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 - Seat rows show a team colour chip; Team (T) hidden in FFA.
 - Pure helpers in `lobby.ts` (`canBegin` gains the 2-teams rule, `rulesSummary(rules)` for the read-only line) are unit tested.
 
-- [ ] **Step 1: Failing tests:** `canBegin false with one team`, `rulesSummary text`, `team colours unique for 8 teams`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build` (PASS).
-- [ ] **Step 5: Commit** `feat(client): lobby rules panel, presets, fill bots`
+- [x] **Step 1: Failing tests:** `canBegin false with one team`, `rulesSummary text`, `team colours unique for 8 teams`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test`, `npm run build` (PASS).
+- [x] **Step 5: Commit** `feat(client): lobby rules panel, presets, fill bots`
 
 ### Task 6: Match HUD and rendering for arena
 
