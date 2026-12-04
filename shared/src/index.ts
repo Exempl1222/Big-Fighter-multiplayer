@@ -5,6 +5,8 @@ export * from './rng';
 export * from './loop';
 export * from './input';
 export * from './world';
+export * from './rules';
+export * from './arena';
 export * from './combat';
 export * from './items';
 export * from './status';

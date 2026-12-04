@@ -115,11 +115,11 @@ MatchStart += { rules: ArenaRules }
 - Respawn: full HP and MP, statuses cleared, state `fall` from `RESPAWN_DROP_Y` at the spawn whose minimum distance to living enemies is largest (ties → lowest spawn index), `invulnUntil = tick + RESPAWN_INVULN_TICKS`. `isInvulnerable` honours it.
 - Win check moves from `combat.ts` to `updateArena`, using `isOut` instead of `state === 'ko'`. Order in `step()`: after `tickStatuses`, before clamp. Document it in the binding phase-order comment.
 
-- [ ] **Step 1: Failing tests:** `stocks 1 reproduces Phase 2 win/draw exactly` (replay an existing combat fixture), `KO with stocks left respawns after 90 ticks with full HP`, `respawned fighter cannot be hit for 60 ticks`, `respawn picks spawn farthest from living enemies, ties lowest index`, `match ends when only one team has non-out fighters`, `KO credit goes to last attacker, not to self or a teammate`, `restore then step 300 ticks equals never-serialised world` mid-respawn and with `result` set, `validateRules clamps stocks, time and unknown stage`.
-- [ ] **Step 2: Run** `npx vitest run shared/test/arena.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Bump snapshot to `v: 2`; existing tests that build `MatchStart` get `rules: DEFAULT_RULES` with `stocks: 1, timeLimitTicks: 0` so their expectations are unchanged.
-- [ ] **Step 4:** `npm test`, `npm run build`. Expected: PASS (soak and rollback suites included).
-- [ ] **Step 5: Commit** `feat(shared): arena rules, stocks and respawn`
+- [x] **Step 1: Failing tests:** `stocks 1 reproduces Phase 2 win/draw exactly` (replay an existing combat fixture), `KO with stocks left respawns after 90 ticks with full HP`, `respawned fighter cannot be hit for 60 ticks`, `respawn picks spawn farthest from living enemies, ties lowest index`, `match ends when only one team has non-out fighters`, `KO credit goes to last attacker, not to self or a teammate`, `restore then step 300 ticks equals never-serialised world` mid-respawn and with `result` set, `validateRules clamps stocks, time and unknown stage`.
+- [x] **Step 2: Run** `npx vitest run shared/test/arena.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.** Bump snapshot to `v: 2`; existing tests that build `MatchStart` get `rules: DEFAULT_RULES` with `stocks: 1, timeLimitTicks: 0` so their expectations are unchanged.
+- [x] **Step 4:** `npm test`, `npm run build`. Expected: PASS (soak and rollback suites included).
+- [x] **Step 5: Commit** `feat(shared): arena rules, stocks and respawn`
 
 ### Task 2: Time limit, standings and match result
 

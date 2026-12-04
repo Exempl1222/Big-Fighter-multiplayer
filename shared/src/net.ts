@@ -1,3 +1,4 @@
+import type { ArenaRules } from './rules';
 import type { Rng } from './rng';
 import type { WorldSnapshot } from './snapshot';
 
@@ -35,6 +36,8 @@ export interface SnapshotMsg { tick: number; snap: WorldSnapshot }
 
 export interface MatchStart {
   seed: number; stageId: string; seats: { seat: number; defId: string; team: number }[]; startTick: 0;
+  /** Omitted = CLASSIC_RULES (one life, no timer). */
+  rules?: ArenaRules;
 }
 
 /** 4 letters from ROOM_CODE_ALPHABET (no I, no O), drawn from the supplied seeded RNG. */

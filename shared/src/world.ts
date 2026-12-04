@@ -8,6 +8,8 @@ import { updateHelpers, type Helper } from './helpers';
 import { updateItems } from './items';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
+import { CLASSIC_RULES, type ArenaRules } from './rules';
+import { updateArena } from './arena';
 
 export type StateId =
   | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko';
@@ -24,6 +26,16 @@ export interface Fighter {
   /** ticks this fighter has actually updated (not frozen by hit-stop); rehit gating counts these */ activeTicks: number;
   chargeTicks: number;
   /** last 90 end-of-step snapshots, newest last */ history: HistoryEntry[];
+  /** lives left, including the current one; a KO spends one */ stocks: number;
+  /** world.tick at which a KO'd fighter with stocks left respawns; -1 = none pending */ respawnAt: number;
+  /** ticks of post-respawn invulnerability left */ respawnInvuln: number;
+  stats: FighterStats;
+}
+
+export interface FighterStats {
+  /** opponents this fighter KO'd (credited to the last opposing attacker that damaged them) */ kos: number;
+  /** stocks lost */ falls: number;
+  /** fighter id of the last opponent that damaged this fighter since its last respawn, else null */ lastHitBy: number | null;
 }
 
 export interface HistoryEntry {
@@ -52,13 +64,14 @@ export interface World {
   /** Removable; ids come from the monotonic `nextId` and loops run in ascending id order. */
   projectiles: Projectile[]; helpers: Helper[]; nextId: number;
   rng: Rng; events: SimEvent[]; over: boolean;
+  rules: ArenaRules;
 }
 
-export function createWorld(stage: StageDef, seed: number): World {
+export function createWorld(stage: StageDef, seed: number, rules: Readonly<ArenaRules> = CLASSIC_RULES): World {
   const items: Item[] = stage.crates.map((c, i) => ({
     id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null,
   }));
-  return { tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false };
+  return { tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false, rules: { ...rules } };
 }
 
 export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex: number): Fighter {
@@ -72,6 +85,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, history: [],
+    stocks: w.rules.stocks, respawnAt: -1, respawnInvuln: 0, stats: { kos: 0, falls: 0, lastHitBy: null },
   };
   w.fighters.push(f);
   return f;
@@ -80,7 +94,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
  * (hitstop > 0: decrement and skip; else stun gate + updateFighter), updateHelpers, updateProjectiles,
- * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), record history, tick++.
+ * updateItems, resolveHits, tickStatuses, updateArena (respawns, match end), clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
   w.events = [];
@@ -103,6 +117,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   updateItems(w);
   resolveHits(w);
   tickStatuses(w);
+  updateArena(w);
 
   for (const f of w.fighters) {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);

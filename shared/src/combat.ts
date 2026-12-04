@@ -6,6 +6,7 @@ import type { Hitbox, StatusApply } from './schema';
 import { absorbWithShield, applyStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import { type Projectile } from './projectiles';
+import { onKo } from './arena';
 import type { Fighter, Item, World } from './world';
 
 const COUNTER_HITSTOP = 6;
@@ -160,7 +161,6 @@ export function resolveHits(w: World): void {
   collectAfterimageHits(w, hits);
   hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.sourceId - q.sourceId);
 
-  let anyKo = false;
   for (const h of hits) {
     const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
@@ -181,6 +181,8 @@ export function resolveHits(w: World): void {
     const kbx = rawKbx / t.def.stats.weight;
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
     t.hp -= damage;
+    const attacker = w.fighters[attackerId];
+    if (damage > 0 && attacker && attacker.team !== t.team) t.stats.lastHitBy = attackerId;
     const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
@@ -219,14 +221,7 @@ export function resolveHits(w: World): void {
       t.state = 'ko'; t.stateTick = 0; t.moveId = null;
       t.vx = 0; t.vy = 0; t.vz = 0; t.y = 0;
       w.events.push({ type: 'ko', id: t.id });
-      anyKo = true;
+      onKo(w, t);
     }
-  }
-
-  if (anyKo && !w.over) {
-    const teams = new Set(w.fighters.map((f) => f.team));
-    const alive = new Set(w.fighters.filter((f) => f.state !== 'ko').map((f) => f.team));
-    if (alive.size === 0) { w.events.push({ type: 'draw' }); w.over = true; }
-    else if (alive.size === 1 && teams.size > 1) { w.events.push({ type: 'win', team: [...alive][0]! }); w.over = true; }
   }
 }

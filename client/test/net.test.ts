@@ -35,7 +35,7 @@ describe('TapAccumulator', () => {
   });
 });
 
-const fighter = (id: number, team: number, state: string) => ({ id, team, state, def: { name: `F${id}` } });
+const fighter = (id: number, team: number, state: string) => ({ id, team, state, respawnAt: -1, def: { name: `F${id}` } });
 const world = (fs: ReturnType<typeof fighter>[], over: boolean) => ({ fighters: fs, over }) as unknown as World;
 
 describe('outcome', () => {

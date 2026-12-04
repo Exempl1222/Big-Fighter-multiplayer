@@ -1,11 +1,11 @@
-import type { World } from '@bf/shared';
+import { isOut, type World } from '@bf/shared';
 
 export interface Outcome { kind: 'win' | 'draw'; text: string }
 
 /** Match result from the world STATE (so it can be read from the confirmed world without replaying events). Null while running. */
 export function outcomeOf(w: Pick<World, 'fighters' | 'over'>): Outcome | null {
   if (!w.over) return null;
-  const alive = w.fighters.filter((f) => f.state !== 'ko');
+  const alive = w.fighters.filter((f) => !isOut(f));
   if (alive.length === 0) return { kind: 'draw', text: 'DRAW' };
   return { kind: 'win', text: `${alive[0]!.def.name.toUpperCase()} WINS` };
 }
