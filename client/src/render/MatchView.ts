@@ -3,6 +3,7 @@ import { CRATE_SIZE, lerpPose, type Fighter, type Pose, type RigDef, type StageD
 import { Hud } from '../hud';
 import { effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { RigView } from './RigView';
+import { fxKey, skinFor, type FxSprite } from './skins';
 import { ProjectileViews } from './ProjectileView';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
@@ -12,8 +13,19 @@ export const SCREEN_W = 960;
 export const SCREEN_H = 540;
 const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
 const PARTICLE_LIFE_MS = 420;
+const BURST_LIFE_MS = 220;
 
-interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number }
+interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number; spin: number }
+interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number }
+
+/** Sprite, on-screen size (px) and blend per particle style. Glowing styles add light; smoke and debris do not. */
+const PARTICLE_SPRITE: Record<ParticleStyle, { tex: FxSprite; px: number; add: boolean }> = {
+  spark: { tex: 'spark', px: 18, add: true },
+  ember: { tex: 'flame', px: 16, add: true },
+  frost: { tex: 'frost', px: 16, add: true },
+  leaf: { tex: 'leaf', px: 14, add: false },
+  puff: { tex: 'smoke', px: 26, add: false },
+};
 
 export interface Offset { dx: number; dy: number; dz: number }
 
@@ -69,7 +81,11 @@ export class MatchView {
   private readonly backdrop: Phaser.GameObjects.Graphics;
   private flash: number[] = [];
   private particles: Particle[] = [];
+  private bursts: Burst[] = [];
   private fxSeq = 0;
+  /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
+  private readonly fxPool: Phaser.GameObjects.Image[] = [];
+  private readonly fxSprites: boolean;
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, tints?: readonly number[]) {
@@ -82,7 +98,11 @@ export class MatchView {
     g.fillStyle(stage.colors.ground, 1).fillRect(-pad, stage.horizonY, stage.width + 2 * pad, pad);
     this.backdrop = g;
     this.shadows = scene.add.graphics().setDepth(-1);
-    this.views = fighters.map((f) => new RigView(scene, rig, tints?.[f.id] ?? f.def.theme.tint, f.def.rigScale, f.id * 0.0001, f.def.weapon));
+    this.views = fighters.map((f) => {
+      const tint = tints?.[f.id] ?? f.def.theme.tint;
+      // skinned fighters keep their art colours unless a seat override tells same-character fighters apart
+      return new RigView(scene, rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skinFor(f.def.id), tint === f.def.theme.tint ? null : tint);
+    });
     this.crates = world.items.map(() => scene.add.graphics());
     this.statusViews = fighters.map(() => new StatusView(scene));
     // objects created later (projectiles, helpers) are hidden from the HUD camera as they appear
@@ -90,6 +110,7 @@ export class MatchView {
     this.projViews = new ProjectileViews(scene, hideFromHud);
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
     this.fxGfx = scene.add.graphics().setDepth(100000);
+    this.fxSprites = scene.textures.exists(fxKey('spark'));
     this.hud = new Hud(scene, fighters);
     scene.cameras.main.ignore(this.hud.objects());
     this.hudCam.ignore([this.backdrop, this.shadows, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx]);
@@ -103,6 +124,7 @@ export class MatchView {
     this.helperViews.destroy();
     this.hud.destroy();
     for (const t of this.tagTexts) t.destroy();
+    for (const o of this.fxPool) o.destroy();
     this.fxGfx.destroy();
     this.backdrop.destroy();
     this.shadows.destroy();
@@ -119,12 +141,13 @@ export class MatchView {
   private applyEffect(fx: Effect): void {
     if (fx.kind === 'flash') this.flash[fx.fighter] = fx.frames;
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
+    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360 });
     else {
       for (let i = 0; i < fx.count; i++) {
         const v = particleVelocity(fx.style, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
         this.particles.push({
           style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
-          vx: v.vx, vy: v.vy,
+          vx: v.vx, vy: v.vy, spin: fxHash(this.fxSeq++) * 360,
         });
       }
     }
@@ -139,10 +162,13 @@ export class MatchView {
       if (p.style === 'spark') p.vy -= 260 * dt; // gravity
     }
     this.particles = this.particles.filter((p) => p.age < PARTICLE_LIFE_MS);
+    for (const b of this.bursts) b.age += dt * 1000;
+    this.bursts = this.bursts.filter((b) => b.age < BURST_LIFE_MS);
   }
 
   private drawParticles(): void {
     const g = this.fxGfx.clear();
+    if (this.fxSprites) { this.drawFxSprites(); return; }
     for (const p of this.particles) {
       const k = 1 - p.age / PARTICLE_LIFE_MS;
       const [sx, sy] = this.project(p.x, p.y, p.z);
@@ -151,6 +177,44 @@ export class MatchView {
       else if (p.style === 'spark') g.fillRect(sx - 2, sy - 2, 4, 4);
       else g.fillCircle(sx, sy, 2 + k * 2);
     }
+  }
+
+  /** Particles and impact bursts as tinted Kenney particle sprites from a reused pool. */
+  private drawFxSprites(): void {
+    let n = 0;
+    const next = (tex: FxSprite, add: boolean): Phaser.GameObjects.Image => {
+      let o = this.fxPool[n];
+      if (!o) {
+        o = this.scene.add.image(0, 0, fxKey(tex)).setDepth(100000);
+        this.hudCam.ignore(o);
+        this.fxPool.push(o);
+      }
+      n++;
+      return o.setTexture(fxKey(tex)).setBlendMode(add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL).setVisible(true);
+    };
+    for (const b of this.bursts) {
+      const t = b.age / BURST_LIFE_MS; // 0 -> 1
+      const [sx, sy] = this.project(b.x, b.y, b.z);
+      const ring = next('ring', true);
+      ring.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t)).setAngle(0);
+      ring.setScale(((18 + 52 * t) * b.size) / ring.width);
+      const star = next('burst', true);
+      star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t * t).setAngle(b.spin + t * 40);
+      star.setScale(((46 - 18 * t) * b.size) / star.width);
+      const core = next('burst', true);
+      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.8 * (1 - t)).setAngle(b.spin + 45 - t * 30);
+      core.setScale(((60 - 10 * t) * b.size) / core.width);
+    }
+    for (const p of this.particles) {
+      const k = 1 - p.age / PARTICLE_LIFE_MS;
+      const spec = PARTICLE_SPRITE[p.style];
+      const [sx, sy] = this.project(p.x, p.y, p.z);
+      const grow = p.style === 'puff' ? 0.6 + (1 - k) * 0.9 : 0.5 + 0.5 * k;
+      const o = next(spec.tex, spec.add);
+      o.setPosition(sx, sy).setTint(p.color).setAlpha(p.style === 'puff' ? 0.7 * k : k).setAngle(p.spin + p.age * 0.2);
+      o.setScale((spec.px * grow) / o.width);
+    }
+    for (let i = n; i < this.fxPool.length; i++) this.fxPool[i]!.setVisible(false);
   }
 
   private project(x: number, y: number, z: number): [number, number] {

@@ -1,12 +1,17 @@
 import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { projectileVisual } from './visuals';
+import { fxKey } from './skins';
 
 type Project = (x: number, y: number, z: number) => [number, number];
 
-/** One Graphics per live projectile, keyed by projectile id; destroyed when the id disappears. */
+/** Ground effects and walls get no halo; everything in flight glows in its element colour. */
+const NO_GLOW = new Set(['pool', 'marker', 'slab']);
+
+/** One Graphics (plus a glow sprite when loaded) per live projectile, keyed by id; destroyed when the id disappears. */
 export class ProjectileViews {
   private readonly views = new Map<number, Phaser.GameObjects.Graphics>();
+  private readonly glows = new Map<number, Phaser.GameObjects.Image>();
 
   constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
 
@@ -25,16 +30,31 @@ export class ProjectileViews {
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
       g.clear().setPosition(sx, sy).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' ? -0.5 : 0.3));
+      if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
+        let glow = this.glows.get(p.id);
+        if (!glow) {
+          glow = this.scene.add.image(0, 0, fxKey('glow')).setBlendMode(Phaser.BlendModes.ADD);
+          this.glows.set(p.id, glow);
+          this.onCreate(glow);
+        }
+        const size = Math.max(p.def.w, p.def.h, 16) * 2.6 * (1 + 0.08 * Math.sin(p.age * 0.7));
+        glow.setPosition(sx, sy).setDepth(p.z + 0.29).setTint(vis.color).setAlpha(0.55).setScale(size / glow.width);
+      }
       draw(g, p, vis.shape, vis.color, vis.trail, gy - sy);
     }
     for (const [id, g] of this.views) {
       if (!live.has(id)) { g.destroy(); this.views.delete(id); }
     }
+    for (const [id, g] of this.glows) {
+      if (!live.has(id)) { g.destroy(); this.glows.delete(id); }
+    }
   }
 
   destroy(): void {
     for (const g of this.views.values()) g.destroy();
+    for (const g of this.glows.values()) g.destroy();
     this.views.clear();
+    this.glows.clear();
   }
 }
 

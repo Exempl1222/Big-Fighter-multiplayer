@@ -1,0 +1,128 @@
+{
+ "id": "pyra",
+ "source": "kenney-toon-characters-1/female-adventurer",
+ "scale": 0.45,
+ "rootYScale": 0.59,
+ "parts": {
+  "torso": {
+   "image": "torso",
+   "pivot": [
+    37.0,
+    82
+   ],
+   "offset": [
+    0,
+    26.1
+   ],
+   "length": 35.1
+  },
+  "head": {
+   "image": "head",
+   "pivot": [
+    53.0,
+    80
+   ],
+   "offset": [
+    0.9,
+    32.4
+   ],
+   "length": 37.8
+  },
+  "armBackUpper": {
+   "image": "armUpper",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    -1.8,
+    29.7
+   ],
+   "length": 21.15
+  },
+  "armBackLower": {
+   "image": "armLower",
+   "pivot": [
+    15.0,
+    6
+   ],
+   "offset": [
+    0,
+    -21.15
+   ],
+   "length": 11.34
+  },
+  "legBackUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    -2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legBackLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "legFrontUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legFrontLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "armFrontUpper": {
+   "image": "armUpper",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    1.8,
+    29.7
+   ],
+   "length": 21.15
+  },
+  "armFrontLower": {
+   "image": "armLower",
+   "pivot": [
+    15.0,
+    6
+   ],
+   "offset": [
+    0,
+    -21.15
+   ],
+   "length": 11.34
+  }
+ }
+}

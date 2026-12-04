@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { nearestEnemy, type Fighter, type Helper, type Pose, type RigDef, type World } from '@bf/shared';
 import { RigView } from './RigView';
+import { skinFor } from './skins';
 import { afterimageEntry } from './visuals';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -66,7 +67,7 @@ export class HelperViews {
       return;
     }
     if (!v) {
-      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon);
+      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent);
       v.setLook(null, AFTERIMAGE_ALPHA);
       this.ghosts.set(h.id, v);
       for (const o of v.objects()) this.onCreate(o);

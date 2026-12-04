@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { RigView } from '../render/RigView';
+import { skinFor } from '../render/skins';
 import { ARCHETYPES, RIG, ROSTER } from '../roster';
 import {
   applyInput, GRID_COLS, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
@@ -66,7 +67,7 @@ export class SelectScene extends Phaser.Scene {
     ROSTER.forEach((def, i) => {
       const r = tileRect(i);
       g.fillStyle(0x34344a, 1).fillRect(r.x, r.y, r.w, r.h);
-      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon);
+      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id));
       view.draw(RIG.poses['idle']!, 1, r.x + r.w / 2, r.y + 112, 1);
       this.add.text(r.x + r.w / 2, r.y + 114, def.name.toUpperCase(), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(r.x + r.w / 2, r.y + 132, ARCHETYPES[i]!, { fontSize: '12px', color: '#b8b8d0' }).setOrigin(0.5, 0);

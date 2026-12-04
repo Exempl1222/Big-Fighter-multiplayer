@@ -1,33 +1,47 @@
 import Phaser from 'phaser';
-import { solveRig, type CharacterDef, type Pose, type RigDef, type RigPart } from '@bf/shared';
+import { skinnedRig, skinPose, solveRig, type CharacterDef, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
+import { skinTextureKey } from './skins';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
-/** Draws a solved cutout rig. Part shapes extend from the pivot (sprite px, origin top-left, y down). */
+/** Skin images behind the torso (back arm/leg) are shaded so the two limbs of a pair read apart. */
+const BACK_SHADE = 0xc4c4cc;
+
+/**
+ * Draws a solved cutout rig. Part shapes extend from the pivot (sprite px, origin top-left, y down).
+ * With a skin, each part is an image hung from its joint pivot and the rig takes the skin's joint geometry.
+ */
 export class RigView {
   private readonly objs = new Map<string, PartGfx>();
+  private readonly rig: RigDef;
+  /** Resting tint per skin image (back-limb shade, or the override tint); null = natural colours. */
+  private readonly restTint = new Map<string, number | null>();
   private readonly weapon: WeaponShape | null;
   private weaponGfx: Phaser.GameObjects.Graphics | null = null;
   private curTint: number;
 
   constructor(
     scene: Phaser.Scene,
-    private readonly rig: RigDef,
+    rig: RigDef,
     private readonly baseTint: number,
     private readonly scale: number,
     /** Tiny per-fighter depth offset (below the layer step) so overlapping rigs draw as units. */
     private readonly depthBias = 0,
     weapon?: CharacterDef['weapon'],
+    private readonly skin: SkinDef | null = null,
+    /** Tint multiplied into skin images (afterimages, same-character seats); null keeps the art's colours. */
+    spriteTint: number | null = null,
   ) {
+    this.rig = skin ? skinnedRig(rig, skin) : rig;
     this.curTint = baseTint;
-    for (const part of rig.parts) {
-      this.objs.set(part.name, this.make(scene, part, baseTint));
+    for (const part of this.rig.parts) {
+      this.objs.set(part.name, this.make(scene, part, baseTint, spriteTint));
     }
     this.weapon = weaponShape(weapon, scale);
-    if (this.weapon && rig.parts.some((p) => p.name === 'armFrontLower')) {
+    if (this.weapon && this.rig.parts.some((p) => p.name === 'armFrontLower')) {
       this.weaponGfx = scene.add.graphics();
-      drawWeapon(this.weaponGfx, this.weapon, rig.parts.find((p) => p.name === 'armFrontLower')!.length * scale);
+      drawWeapon(this.weaponGfx, this.weapon, this.rig.parts.find((p) => p.name === 'armFrontLower')!.length * scale);
     }
   }
 
@@ -38,7 +52,7 @@ export class RigView {
       this.curTint = t;
       for (const part of this.rig.parts) {
         const o = this.objs.get(part.name)!;
-        if (o instanceof Phaser.GameObjects.Image) { if (tint === null) o.clearTint(); else o.setTint(t); }
+        if (o instanceof Phaser.GameObjects.Image) applyTint(o, tint ?? this.restTint.get(part.name) ?? null);
         else { o.clear(); this.paint(o, part, t); }
       }
     }
@@ -46,12 +60,19 @@ export class RigView {
     this.weaponGfx?.setAlpha(alpha);
   }
 
-  private make(scene: Phaser.Scene, part: RigPart, tint: number): PartGfx {
+  private make(scene: Phaser.Scene, part: RigPart, tint: number, spriteTint: number | null): PartGfx {
     const s = this.scale;
-    const w = part.width * s;
-    const l = part.length * s;
+    const sp = this.skin?.parts[part.name];
+    if (this.skin && sp && scene.textures.exists(skinTextureKey(this.skin, sp.image))) {
+      const img = scene.add.image(0, 0, skinTextureKey(this.skin, sp.image)).setScale(this.skin.scale * s);
+      img.setOrigin(sp.pivot[0] / img.width, sp.pivot[1] / img.height);
+      const rest = spriteTint ?? (part.layer < 2 ? BACK_SHADE : null);
+      this.restTint.set(part.name, rest);
+      applyTint(img, rest);
+      return img;
+    }
     if (part.sprite && scene.textures.exists(part.sprite)) {
-      return scene.add.image(0, 0, part.sprite).setOrigin(part.pivot[0] / part.width, part.pivot[1] / part.length).setDisplaySize(w, l);
+      return scene.add.image(0, 0, part.sprite).setOrigin(part.pivot[0] / part.width, part.pivot[1] / part.length).setDisplaySize(part.width * s, part.length * s);
     }
     const g = scene.add.graphics();
     this.paint(g, part, tint);
@@ -87,7 +108,7 @@ export class RigView {
   }
 
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {
-    for (const t of solveRig(this.rig, pose, facing, this.scale)) {
+    for (const t of solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale)) {
       const o = this.objs.get(t.name);
       if (!o) continue;
       // solved: y up, CCW-positive degrees; Phaser: y down, clockwise-positive
@@ -100,8 +121,10 @@ export class RigView {
       if (o instanceof Phaser.GameObjects.Image) {
         // sprites: mirror and flip the pivot x so the limb hangs from the same joint
         const part = this.rig.parts.find((p) => p.name === t.name)!;
+        const sp = this.skin?.parts[t.name];
+        const [ox, oy] = sp ? [sp.pivot[0] / o.width, sp.pivot[1] / o.height] : [part.pivot[0] / part.width, part.pivot[1] / part.length];
         o.setFlipX(facing === -1);
-        o.setOrigin(facing === -1 ? 1 - part.pivot[0] / part.width : part.pivot[0] / part.width, part.pivot[1] / part.length);
+        o.setOrigin(facing === -1 ? 1 - ox : ox, oy);
       }
     }
   }
@@ -111,6 +134,12 @@ export class RigView {
     for (const o of this.objs.values()) o.destroy();
     this.objs.clear();
   }
+}
+
+/** White is the hit flash: a multiply tint of white is invisible on art, so it fills the silhouette instead. */
+function applyTint(o: Phaser.GameObjects.Image, tint: number | null): void {
+  if (tint === null) o.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+  else o.setTint(tint).setTintMode(tint === 0xffffff ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
 }
 
 /** Weapon in forearm-local coordinates: +y runs along the forearm from the elbow; `l` is the forearm length. */

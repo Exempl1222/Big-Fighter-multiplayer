@@ -1,0 +1,128 @@
+{
+ "id": "rook",
+ "source": "kenney-toon-characters-1/robot",
+ "scale": 0.45,
+ "rootYScale": 0.59,
+ "parts": {
+  "torso": {
+   "image": "torso",
+   "pivot": [
+    47.0,
+    72
+   ],
+   "offset": [
+    0,
+    26.1
+   ],
+   "length": 30.6
+  },
+  "head": {
+   "image": "head",
+   "pivot": [
+    53.0,
+    86
+   ],
+   "offset": [
+    0.9,
+    27.9
+   ],
+   "length": 40.5
+  },
+  "armBackUpper": {
+   "image": "armUpper",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    -1.8,
+    25.2
+   ],
+   "length": 19.35
+  },
+  "armBackLower": {
+   "image": "armLower",
+   "pivot": [
+    18.0,
+    6
+   ],
+   "offset": [
+    0,
+    -19.35
+   ],
+   "length": 12.15
+  },
+  "legBackUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    -2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legBackLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "legFrontUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legFrontLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "armFrontUpper": {
+   "image": "armUpper",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    1.8,
+    25.2
+   ],
+   "length": 19.35
+  },
+  "armFrontLower": {
+   "image": "armLower",
+   "pivot": [
+    18.0,
+    6
+   ],
+   "offset": [
+    0,
+    -19.35
+   ],
+   "length": 12.15
+  }
+ }
+}

@@ -1,4 +1,4 @@
-import type { Pose, RigDef } from './schema';
+import type { Pose, RigDef, SkinDef } from './schema';
 
 export interface PartTransform { name: string; x: number; y: number; angle: number; layer: number }
 
@@ -30,4 +30,21 @@ export function solveRig(rig: RigDef, pose: Pose, facing: 1 | -1, scale: number)
     out.push({ name: part.name, x: x * scale * facing, y: y * scale, angle: angle * facing, layer: part.layer });
   }
   return out.sort((a, b) => a.layer - b.layer);
+}
+
+/** The base rig with a skin's joint geometry (offsets, lengths) swapped in; poses are shared, so every move still works. */
+export function skinnedRig(rig: RigDef, skin: SkinDef): RigDef {
+  return {
+    ...rig,
+    parts: rig.parts.map((p) => {
+      const s = skin.parts[p.name];
+      return s ? { ...p, offset: s.offset, length: s.length } : p;
+    }),
+  };
+}
+
+/** A pose with its rootY scaled for a skin whose hip height differs from the base rig. */
+export function skinPose(pose: Pose, skin: SkinDef | null): Pose {
+  if (!skin || pose.rootY === undefined || skin.rootYScale === 1) return pose;
+  return { ...pose, rootY: pose.rootY * skin.rootYScale };
 }

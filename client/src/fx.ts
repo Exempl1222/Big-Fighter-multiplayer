@@ -12,7 +12,9 @@ export type ParticleStyle = 'spark' | 'ember' | 'frost' | 'leaf' | 'puff';
 export type Effect =
   | { kind: 'flash'; fighter: number; frames: number }
   | { kind: 'shake'; px: number; ms: number }
-  | { kind: 'particles'; style: ParticleStyle; x: number; y: number; z: number; count: number; color: number };
+  | { kind: 'particles'; style: ParticleStyle; x: number; y: number; z: number; count: number; color: number }
+  /** Impact star + shockwave ring at the hit point; `size` 1 = a light hit. */
+  | { kind: 'burst'; x: number; y: number; z: number; color: number; size: number };
 
 export interface FxContext {
   /** Theme accent of a fighter id; undefined when the id is not a fighter. */
@@ -29,6 +31,14 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
   snare: { style: 'leaf', color: 0x5fbf4a },
 };
 
+/** Colour of the dust kicked up when a fighter is knocked down. */
+export const DUST_COLOR = 0xcbb894;
+
+/** Impact size from damage: 0.6 when blocked, else 1 (jab) up to 2 (40+ damage). */
+export function burstSize(damage: number, defended: boolean): number {
+  return defended ? 0.6 : 1 + Math.min(damage, 40) / 40;
+}
+
 /** Particle count (6-10) from damage only, so it never depends on sim RNG. */
 function hitCount(damage: number, defended: boolean): number {
   return defended ? 6 : Math.min(10, 6 + Math.floor(damage / 15));
@@ -40,10 +50,13 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const out: Effect[] = [];
       if (!e.defended) out.push({ kind: 'flash', fighter: e.target, frames: FLASH_FRAMES });
       if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
-      out.push({
-        kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z,
-        count: hitCount(e.damage, e.defended), color: ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR,
-      });
+      const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
+      out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size: burstSize(e.damage, e.defended) });
+      out.push({ kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color });
+      if (e.knockdown) {
+        const t = ctx.position(e.target);
+        out.push({ kind: 'particles', style: 'puff', x: t.x, y: 0, z: t.z, count: 6, color: DUST_COLOR });
+      }
       return out;
     }
     case 'status': {
@@ -62,9 +75,12 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
     }
     case 'counter': {
       const p = ctx.position(e.id);
+      const y = p.y + ctx.bodyHeight(e.id) / 2;
+      const color = ctx.accentOf(e.id) ?? NEUTRAL_COLOR;
       return [
         { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
-        { kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 10, color: ctx.accentOf(e.id) ?? NEUTRAL_COLOR },
+        { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.5 },
+        { kind: 'particles', style: 'spark', x: p.x, y, z: p.z, count: 10, color },
       ];
     }
     default:

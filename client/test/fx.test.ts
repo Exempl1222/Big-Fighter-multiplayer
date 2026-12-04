@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SimEvent } from '@bf/shared';
-import { effectsFor, fxHash, particleVelocity, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
+import { burstSize, effectsFor, fxHash, particleVelocity, DUST_COLOR, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
 
 const ctx: FxContext = {
   accentOf: (id) => (id === 0 ? 0x11aa33 : id === 1 ? 0xcc2244 : undefined),
@@ -35,6 +35,18 @@ describe('effectsFor', () => {
       expect(p).toMatchObject({ color: 0x11aa33, x: 200, y: 30, z: 60, style: 'spark' });
     }
   });
+  it('every hit bursts at the hit point, bigger for harder hits, small when blocked', () => {
+    const b = (o: Parameters<typeof hit>[0]) => effectsFor(hit(o), ctx).find((f) => f.kind === 'burst');
+    expect(b({ damage: 10 })).toMatchObject({ x: 200, y: 30, z: 60, color: 0x11aa33 });
+    expect(burstSize(10, false)).toBeLessThan(burstSize(40, false));
+    expect(burstSize(400, false)).toBe(2);
+    expect(burstSize(40, true)).toBe(0.6);
+  });
+  it('knockdown kicks up dust at the target\'s feet; a plain hit does not', () => {
+    const dust = (o: Parameters<typeof hit>[0]) => effectsFor(hit(o), ctx).filter((f) => f.kind === 'particles' && f.style === 'puff');
+    expect(dust({ knockdown: true })).toEqual([{ kind: 'particles', style: 'puff', x: 150, y: 0, z: 40, count: 6, color: DUST_COLOR }]);
+    expect(dust({})).toEqual([]);
+  });
   it('crate / unknown attacker uses the neutral colour', () => {
     const p = effectsFor(hit({ attacker: 99 }), ctx).find((f) => f.kind === 'particles');
     expect(p).toMatchObject({ color: NEUTRAL_COLOR });
@@ -46,6 +58,7 @@ describe('effectsFor', () => {
     const fx = effectsFor({ type: 'counter', id: 0 }, ctx);
     expect(fx).toEqual([
       { kind: 'flash', fighter: 0, frames: FLASH_FRAMES },
+      { kind: 'burst', x: 100, y: 40, z: 40, color: 0x11aa33, size: 1.5 },
       { kind: 'particles', style: 'spark', x: 100, y: 40, z: 40, count: 10, color: 0x11aa33 },
     ]);
   });

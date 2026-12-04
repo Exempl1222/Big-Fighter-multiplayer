@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { NetClient, serverUrl } from '../net/NetClient';
 import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
+import { preloadArt } from '../render/skins';
 
 const CONNECT_TIMEOUT_MS = 10_000;
 const ITEMS = ['Local match', 'Host online', 'Join'] as const;
@@ -27,6 +28,10 @@ export class TitleScene extends Phaser.Scene {
 
   init(data: { message?: string }): void {
     this.status = data?.message ?? '';
+  }
+
+  preload(): void {
+    preloadArt(this);
   }
 
   create(): void {

@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Build effect sprites from the vendored Kenney Particle Pack (CC0).
+
+The pack is white-on-black with no alpha; this turns brightness into alpha (white RGB) so the sprites
+tint cleanly in Phaser, and shrinks them to 128 px.
+
+Reads  assets/vendor/kenney-particle-pack/<source>.png
+Writes assets/fx/<name>.png
+    python3 tools/build_fx.py
+"""
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / 'assets' / 'vendor' / 'kenney-particle-pack'
+OUT = ROOT / 'assets' / 'fx'
+SIZE = 128
+
+# effect name -> pack sprite
+FX = {
+    'burst': 'star_06',   # impact star
+    'ring': 'circle_02',  # impact shockwave
+    'smoke': 'smoke_04',  # puffs, knockdown dust
+    'flame': 'flame_05',  # burn embers
+    'frost': 'magic_05',  # slow sparkle
+    'leaf': 'dirt_01',    # snare debris
+    'spark': 'star_04',   # hit sparks
+    'glow': 'circle_05',  # projectile halo
+}
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, src in FX.items():
+        lum = Image.open(SRC / f'{src}.png').convert('L').resize((SIZE, SIZE), Image.LANCZOS)
+        out = Image.new('RGBA', lum.size, (255, 255, 255, 0))
+        out.putalpha(lum)
+        out.save(OUT / f'{name}.png', optimize=True)
+        print(f'{name:6s} <- {src}')
+
+
+if __name__ == '__main__':
+    main()

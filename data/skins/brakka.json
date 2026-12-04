@@ -1,0 +1,128 @@
+{
+ "id": "brakka",
+ "source": "kenney-toon-characters-1/male-person",
+ "scale": 0.45,
+ "rootYScale": 0.59,
+ "parts": {
+  "torso": {
+   "image": "torso",
+   "pivot": [
+    38.0,
+    72
+   ],
+   "offset": [
+    0,
+    26.1
+   ],
+   "length": 30.6
+  },
+  "head": {
+   "image": "head",
+   "pivot": [
+    53.0,
+    92
+   ],
+   "offset": [
+    0.9,
+    27.9
+   ],
+   "length": 43.2
+  },
+  "armBackUpper": {
+   "image": "armUpper",
+   "pivot": [
+    14.0,
+    4
+   ],
+   "offset": [
+    -1.8,
+    25.2
+   ],
+   "length": 21.6
+  },
+  "armBackLower": {
+   "image": "armLower",
+   "pivot": [
+    18.5,
+    6
+   ],
+   "offset": [
+    0,
+    -21.6
+   ],
+   "length": 11.34
+  },
+  "legBackUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    -2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legBackLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "legFrontUpper": {
+   "image": "legUpper",
+   "pivot": [
+    12.5,
+    2
+   ],
+   "offset": [
+    2.7,
+    0
+   ],
+   "length": 13.05
+  },
+  "legFrontLower": {
+   "image": "legLower",
+   "pivot": [
+    12.5,
+    4
+   ],
+   "offset": [
+    0,
+    -13.05
+   ],
+   "length": 13.05
+  },
+  "armFrontUpper": {
+   "image": "armUpper",
+   "pivot": [
+    14.0,
+    4
+   ],
+   "offset": [
+    1.8,
+    25.2
+   ],
+   "length": 21.6
+  },
+  "armFrontLower": {
+   "image": "armLower",
+   "pivot": [
+    18.5,
+    6
+   ],
+   "offset": [
+    0,
+    -21.6
+   ],
+   "length": 11.34
+  }
+ }
+}

@@ -29,6 +29,9 @@ data/rigs/humanoid.json      shared cutout rig: parts + named poses
 data/characters/kael.json    Kael frame data
 data/characters/brakka.json  Brakka frame data
 data/stages/training-yard.json
+data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
+assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack)
+assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
 shared/src/constants.ts      tick rate, physics constants
 shared/src/schema.ts         data types + validateRig / validateCharacter / validateStage
 shared/src/rig.ts            pose interpolation + forward kinematics
@@ -44,11 +47,14 @@ shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characte
 client/index.html, client/src/main.ts       Phaser boot
 client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/VersusScene.ts            local 2-player match
-client/src/render/RigView.ts                draws a solved rig (shapes or sprites)
+client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
+client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
 client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
 client/src/hud.ts                           HP/MP bars, KO banner
 client/test/mapping.test.ts
 spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by game code)
 tools/smoke.mjs              Playwright smoke test of the versus scene
+tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
+tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
 ```
