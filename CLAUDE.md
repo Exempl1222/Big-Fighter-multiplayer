@@ -8,6 +8,14 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
 - End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
 
+## Shipping to main (checklist)
+
+1. Merge the latest `origin/main` into your branch first and resolve conflicts; then `npm test`, `npm run build`, `npm run smoke`.
+2. Push the branch, then fast-forward main (`git push origin HEAD:main`). Never force-push main.
+3. Check the deploy: the `Deploy client to GitHub Pages` workflow run for your commit must succeed (`gh api "repos/<owner>/<repo>/actions/runs?branch=main&per_page=4"`).
+4. Server: Render auto-deploys `render.yaml` from main (`autoDeploy: true`). Character, rig or stage data changes alter `dataVersion`, so online play needs the new server live too; if Render did not redeploy, trigger it in the Render dashboard.
+5. Once main contains the branch (`git merge-base --is-ancestor origin/<branch> origin/main`), delete the remote branch: `git push origin --delete <branch>`.
+
 ## Global Constraints
 
 - All code TypeScript with `"strict": true`. Node 22.
