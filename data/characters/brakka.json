@@ -405,6 +405,58 @@
           "pose": "idle"
         }
       ]
+    },
+    "avalancheGrab": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "lunge",
+          "requires": "running",
+          "vx": 10
+        },
+        {
+          "ticks": 8,
+          "pose": "lunge",
+          "vx": 10,
+          "grab": {
+            "x": 0,
+            "y": 10,
+            "w": 50,
+            "h": 80,
+            "move": "avalancheThrow"
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
+    },
+    "avalancheThrow": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 4,
+          "pose": "slam",
+          "release": {
+            "damage": 90,
+            "knockback": [
+              8,
+              8
+            ],
+            "hitstun": 16,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 14,
+          "pose": "crouch"
+        }
+      ]
     }
   },
   "commands": {
@@ -412,7 +464,8 @@
     "DvA": "groundSlam",
     "D>J": "faultLine",
     "D^A": "seismicUppercut",
-    "DvJ": "stoneSkin"
+    "DvJ": "stoneSkin",
+    "D^J": "avalancheGrab"
   },
   "projectiles": {
     "boulder": {

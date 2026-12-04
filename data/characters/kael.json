@@ -490,6 +490,26 @@
           "pose": "jump"
         }
       ]
+    },
+    "repulseGale": {
+      "mpCost": 70,
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "cast"
+        },
+        {
+          "ticks": 3,
+          "pose": "cast",
+          "spawn": {
+            "projectile": "repulse"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
@@ -497,7 +517,8 @@
     "D^A": "spinKick",
     "D>J": "cyclone",
     "DvA": "downburst",
-    "D^J": "tempestLeap"
+    "D^J": "tempestLeap",
+    "DvJ": "repulseGale"
   },
   "projectiles": {
     "galeShot": {
@@ -514,6 +535,30 @@
         ],
         "hitstun": 12,
         "fall": 30
+      }
+    },
+    "repulse": {
+      "w": 40,
+      "h": 90,
+      "speed": 9,
+      "ttl": 35,
+      "pierce": 3,
+      "reflects": true,
+      "spawn": {
+        "x": 30,
+        "y": 0
+      },
+      "element": "wind",
+      "hit": {
+        "damage": 10,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 10,
+        "fall": 0,
+        "push": 140,
+        "unblockable": true
       }
     }
   }

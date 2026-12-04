@@ -452,6 +452,30 @@
           "pose": "idle"
         }
       ]
+    },
+    "mutePulse": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "cast"
+        },
+        {
+          "ticks": 4,
+          "pose": "castUp",
+          "areaStatus": {
+            "status": {
+              "kind": "silence",
+              "ticks": 120
+            },
+            "range": 180
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
@@ -459,6 +483,7 @@
     "D>J": "skip",
     "DvA": "replay",
     "D^A": "bassDrop",
-    "DvJ": "lagField"
+    "DvJ": "lagField",
+    "D^J": "mutePulse"
   }
 }

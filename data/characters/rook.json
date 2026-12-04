@@ -438,6 +438,41 @@
           "pose": "idle"
         }
       ]
+    },
+    "empBurst": {
+      "mpCost": 110,
+      "frames": [
+        {
+          "ticks": 12,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 2,
+          "pose": "slam",
+          "areaStatus": {
+            "status": {
+              "kind": "stun",
+              "ticks": 30
+            },
+            "range": 150
+          }
+        },
+        {
+          "ticks": 2,
+          "pose": "slam",
+          "areaStatus": {
+            "status": {
+              "kind": "silence",
+              "ticks": 90
+            },
+            "range": 150
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
@@ -445,6 +480,7 @@
     "D>A": "overclock",
     "D^A": "recall",
     "D>J": "wrenchToss",
-    "DvJ": "steamVent"
+    "DvJ": "steamVent",
+    "D^J": "empBurst"
   }
 }

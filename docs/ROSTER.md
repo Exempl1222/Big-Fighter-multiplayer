@@ -29,6 +29,7 @@ Basic attacks (attack1-3, runAttack, jumpAttack) follow Kael's existing pattern:
 | snare | no x/z self-movement (can still attack/defend) | green vines at feet |
 | invisible | rendered at alpha 0.12 to everyone (HP bar stays) | fade |
 | shield | absorbs the next N damage, then breaks | translucent bubble in theme accent |
+| silence | specials (commands) fail: presses consumed, no MP spent; basics, jump and defend still work | crossed-out ring over the head |
 
 Re-applying a status refreshes its duration (no stacking). Shield amounts do not stack; the larger wins.
 
@@ -93,6 +94,25 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
 | Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
 | Echo | DvJ | Lag Field | stationary area, rehits | 75 | 110×(z ±30) at 80 px ahead, ttl 120, rehit 20, dmg 6 + slow 40 per hit |
+
+### 3b. New mechanics (engine, 2026-12-04)
+
+| Mechanic | Data | Rules |
+|---|---|---|
+| **Grab + throw** | frame `grab: {x,y,w,h,move}`, throw frame `release: HitSpec` | Grab box catches the nearest grounded enemy in idle/walk/run/defend/move/hurt. Not a hit, so **defend does not stop it**. Target enters `held`, pinned 36 px in front of the grabber, no input. Grabber switches to `move`; its `release` frame (on entry) hits the held target undefended. Any other hit on the target, any hit on the grabber, or 60 ticks without a throw ends the hold. |
+| **Running gate** | first frame `requires: "running"` | Command works only if the fighter was running at some point in the last 12 ticks (the Defend press of the command ends the run). Fails like no-target: nothing spent. |
+| **Force push** | HitSpec `push: px`, `unblockable: true` | Shoves the target `push` px away from the source at 10 px/tick, ignoring weight and continuing through hurt/fall. Unblockable hits ignore defend entirely; a blockable push on a defender travels 30%. |
+| **Reflect** | projectile `reflects: true` | Armed, moving enemy projectiles touching it reverse direction, switch team, reset lifetime and hit memory; their hits are credited to the reflector. Stationary areas, walls, delayed strikes and other reflectors are not reflected. |
+| **Area disable** | frame `areaStatus: {status, range}` | On frame entry, every living, non-invulnerable enemy within `range` (x/z) gets the status, **defending or not**. Stun enters hurt immediately. Balanced by long, readable windups. |
+
+| Fighter | Input | Special | Mechanic | mp | Key numbers |
+|---|---|---|---|---|---|
+| Brakka | D^J (from a run) | Avalanche Grab | running grab → slam throw | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100 |
+| Vesh | D^J (from a run) | Shadow Clutch | running grab → throw behind | 80 | lunge vx 12, grab box 45×80, throw dmg 70, kb [-7,7], fall 100 |
+| Kael | DvJ | Repulse Gale | force push wave, reflects | 70 | speed 9, ttl 35, pierce 3, dmg 10, push 140, unblockable |
+| Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
+| Echo | D^J | Mute Pulse | area silence | 90 | 10-tick windup, range 180, silence 120 |
+| Rook | D^J | EMP Burst | area stun + silence | 110 | 12-tick windup, range 150, stun 30 then silence 90 |
 
 A special that "fails" (no target, no turret) consumes no MP and does nothing (consistent with the Phase 1 failed-command ruling).
 

@@ -61,6 +61,31 @@
         "hitstun": 16,
         "fall": 100
       }
+    },
+    "forceWave": {
+      "w": 50,
+      "h": 100,
+      "speed": 7,
+      "ttl": 45,
+      "pierce": 4,
+      "reflects": true,
+      "zRange": 30,
+      "spawn": {
+        "x": 30,
+        "y": 0
+      },
+      "element": "arcane",
+      "hit": {
+        "damage": 15,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 12,
+        "fall": 0,
+        "push": 180,
+        "unblockable": true
+      }
     }
   },
   "moves": {
@@ -451,6 +476,26 @@
           "pose": "idle"
         }
       ]
+    },
+    "forceWave": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "cast"
+        },
+        {
+          "ticks": 3,
+          "pose": "castUp",
+          "spawn": {
+            "projectile": "forceWave"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
@@ -458,6 +503,7 @@
     "D^A": "starfall",
     "D>J": "blink",
     "DvJ": "ward",
-    "DvA": "arcaneNova"
+    "DvA": "arcaneNova",
+    "D^J": "forceWave"
   }
 }

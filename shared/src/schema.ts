@@ -8,9 +8,15 @@ export interface RigPart {
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
-export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield';
+export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence';
 export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
-export interface HitSpec { damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply }
+export interface HitSpec {
+  damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply;
+  /** forced displacement in px, away from the source; ignores weight and keeps sliding through any state */ push?: number;
+  /** defending does not reduce or stop this hit */ unblockable?: boolean;
+}
+/** Grab box: the first enemy on the ground inside it is held, and the grabber switches to `move` (the throw). */
+export interface GrabSpec { x: number; y: number; w: number; h: number; move: string }
 export interface Hitbox extends HitSpec {
   x: number; y: number; w: number; h: number;
   /** ticks between re-hits of the same target within one move */
@@ -27,6 +33,7 @@ export interface ProjectileDef {
   target?: 'nearestEnemy'; delay?: number; fallFrom?: number;
   chargeScale?: { damage: Vec2; speed: Vec2 };
   hit?: HitSpec;
+  /** turns armed enemy projectiles it touches around and makes them ours */ reflects?: boolean;
   element: string;
 }
 export interface SpawnSpec { projectile: string; count?: number; vzSpread?: number; zSpread?: number }
@@ -38,8 +45,11 @@ export interface MoveFrame {
   counter?: { move: string };
   charge?: { maxTicks: number };
   helper?: { kind: 'turret' | 'afterimage' } | { command: 'overclock' | 'recall' };
-  requires?: 'target' | 'turret';
+  requires?: 'target' | 'turret' | 'running';
   refundMp?: number;
+  /** grab: on contact the target is held and this fighter starts `grab.move` */ grab?: GrabSpec;
+  /** throw: hits the fighter this one is holding (never defended), then lets go */ release?: HitSpec;
+  /** area disable: every enemy within `range` (x/z) gets `status` on frame entry, defend or not */ areaStatus?: { status: StatusApply; range: number };
 }
 export interface TurretDef { ttl: number; fireEvery: number; projectile: string; overclockTicks: number }
 export interface AfterimageDef { ticks: number; damageMult: number }
@@ -71,7 +81,7 @@ export const REQUIRED_MOVES: readonly string[] = [
   'jumpAttack', 'defend', 'hurt', 'fall', 'lying', 'getUp', 'pick', 'throw',
 ];
 
-const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield'];
+const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history'];
 
@@ -116,6 +126,8 @@ function hitSpec(h: Rec, path: string, errors: string[]): void {
   for (const k of ['damage', 'hitstun', 'fall']) num(h, k, path, errors);
   vec2(h.knockback, `${path}.knockback`, errors);
   if (h.status !== undefined) status(h.status, `${path}.status`, errors);
+  if (h.push !== undefined && !(isNum(h.push) && h.push > 0)) errors.push(`${path}.push: expected positive number`);
+  optBool(h, 'unblockable', path, errors);
 }
 
 export function validateRig(json: unknown): Result<RigDef> {
@@ -203,7 +215,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         if (!p) continue;
         for (const k of ['w', 'h', 'speed', 'ttl']) num(p, k, pp, errors);
         for (const k of ['vy', 'pierce', 'rehit', 'homing', 'delay', 'fallFrom']) optNum(p, k, pp, errors);
-        for (const k of ['gravity', 'stationary', 'blocksProjectiles']) optBool(p, k, pp, errors);
+        for (const k of ['gravity', 'stationary', 'blocksProjectiles', 'reflects']) optBool(p, k, pp, errors);
         str(p, 'element', pp, errors);
         if (p.zRange !== undefined && !(isNum(p.zRange) && p.zRange > 0)) errors.push(`${pp}.zRange: expected positive number`);
         if (p.target !== undefined && p.target !== 'nearestEnemy') errors.push(`${pp}.target: expected "nearestEnemy"`);
@@ -264,10 +276,9 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
             const hp = `${fp}.hitbox`;
             const h = obj(fo.hitbox, hp, errors);
             if (h) {
-              for (const k of ['x', 'y', 'w', 'h', 'damage', 'hitstun', 'fall']) num(h, k, hp, errors);
-              vec2(h.knockback, `${hp}.knockback`, errors);
+              for (const k of ['x', 'y', 'w', 'h']) num(h, k, hp, errors);
+              hitSpec(h, hp, errors);
               optNum(h, 'rehit', hp, errors);
-              if (h.status !== undefined) status(h.status, `${hp}.status`, errors);
             }
           }
           if (fo.spawn !== undefined) {
@@ -315,8 +326,26 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               }
             }
           }
-          if (fo.requires !== undefined && fo.requires !== 'target' && fo.requires !== 'turret') {
-            errors.push(`${fp}.requires: expected "target" or "turret"`);
+          if (fo.requires !== undefined && fo.requires !== 'target' && fo.requires !== 'turret' && fo.requires !== 'running') {
+            errors.push(`${fp}.requires: expected "target", "turret" or "running"`);
+          }
+          if (fo.grab !== undefined) {
+            const g = obj(fo.grab, `${fp}.grab`, errors);
+            if (g) {
+              for (const k of ['x', 'y', 'w', 'h']) num(g, k, `${fp}.grab`, errors);
+              if (typeof g.move !== 'string' || !moves || !(g.move in moves)) errors.push(`${fp}.grab.move: unknown move "${String(g.move)}"`);
+            }
+          }
+          if (fo.release !== undefined) {
+            const r = obj(fo.release, `${fp}.release`, errors);
+            if (r) hitSpec(r, `${fp}.release`, errors);
+          }
+          if (fo.areaStatus !== undefined) {
+            const a = obj(fo.areaStatus, `${fp}.areaStatus`, errors);
+            if (a) {
+              status(a.status, `${fp}.areaStatus.status`, errors);
+              if (!(isNum(a.range) && a.range > 0)) errors.push(`${fp}.areaStatus.range: expected positive number`);
+            }
           }
           optNum(fo, 'refundMp', fp, errors);
         });

@@ -1,16 +1,18 @@
-import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
+import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants';
 import { Button, InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
 import type { CharacterDef, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
 import { updateFighter } from './fighter';
+import { resolveGrabs } from './grab';
 import { updateHelpers, type Helper } from './helpers';
 import { updateItems } from './items';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
 
 export type StateId =
-  | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko';
+  | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko'
+  /** caught by a grab: pinned in front of `heldBy`, no input */ | 'held';
 
 export interface Fighter {
   id: number; def: CharacterDef; team: number;
@@ -23,6 +25,9 @@ export interface Fighter {
   /** ticks left frozen by hit-stop (the fighter skips its update) */ hitstop: number;
   /** ticks this fighter has actually updated (not frozen by hit-stop); rehit gating counts these */ activeTicks: number;
   chargeTicks: number;
+  /** id of the fighter holding this one, or null */ heldBy: number | null;
+  /** id of the fighter this one holds, or null */ grabbedId: number | null;
+  /** signed px of push still to travel (SHOVE_SPEED per active tick) */ shove: number;
   /** last 90 end-of-step snapshots, newest last */ history: HistoryEntry[];
 }
 
@@ -43,6 +48,8 @@ export type SimEvent =
   | { type: 'status'; id: number; kind: StatusKind }
   | { type: 'teleport'; id: number; fromX: number; fromZ: number }
   | { type: 'counter'; id: number }
+  | { type: 'grab'; attacker: number; target: number }
+  | { type: 'reflect'; id: number; team: number }
   | { type: 'ko'; id: number } | { type: 'draw' } | { type: 'win'; team: number };
 
 export interface World {
@@ -71,7 +78,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
-    statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, history: [],
+    statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
   };
   w.fighters.push(f);
   return f;
@@ -79,7 +86,7 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
- * (hitstop > 0: decrement and skip; else stun gate + updateFighter), updateHelpers, updateProjectiles,
+ * (hitstop > 0: decrement and skip; else stun gate + updateFighter, then push), resolveGrabs (+ pin holds), updateHelpers, updateProjectiles,
  * updateItems, resolveHits, tickStatuses, clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
@@ -96,7 +103,13 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     }
     f.activeTicks++;
     updateFighter(w, f);
+    if (f.shove !== 0 && f.state !== 'ko' && f.state !== 'held') {
+      const s = Math.sign(f.shove) * Math.min(Math.abs(f.shove), SHOVE_SPEED);
+      f.x += s; f.shove -= s;
+    }
   }
+
+  resolveGrabs(w, Z_HIT_RANGE);
 
   updateHelpers(w);
   updateProjectiles(w);

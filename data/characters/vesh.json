@@ -462,6 +462,58 @@
           "pose": "idle"
         }
       ]
+    },
+    "shadowClutch": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "lunge",
+          "requires": "running",
+          "vx": 12
+        },
+        {
+          "ticks": 7,
+          "pose": "lunge",
+          "vx": 12,
+          "grab": {
+            "x": 0,
+            "y": 10,
+            "w": 45,
+            "h": 80,
+            "move": "shadowSuplex"
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "shadowSuplex": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 3,
+          "pose": "throwRelease",
+          "release": {
+            "damage": 70,
+            "knockback": [
+              -7,
+              7
+            ],
+            "hitstun": 16,
+            "fall": 100
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
@@ -469,6 +521,7 @@
     "D>J": "shadeStep",
     "DvJ": "smokeVeil",
     "D^A": "nightfallRise",
-    "DvA": "shadowBind"
+    "DvA": "shadowBind",
+    "D^J": "shadowClutch"
   }
 }

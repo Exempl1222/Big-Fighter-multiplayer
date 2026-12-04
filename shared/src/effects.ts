@@ -4,7 +4,7 @@ import { nearestEnemy, spawnProjectiles } from './projectiles';
 import { deployTurret, overclockTurret, recallTurret, spawnAfterimage } from './helpers';
 import { applyStatus } from './status';
 import type { Fighter, World } from './world';
-import { currentFrame } from './fighter';
+import { currentFrame, enterStun, isInvulnerable } from './fighter';
 
 const BEHIND_TARGET_DIST = 40;
 
@@ -62,4 +62,13 @@ export function applyFrameEffects(w: World, f: Fighter): void {
 
   if (frame.selfStatus) giveStatus(w, f, frame.selfStatus);
   if (frame.allyStatus) giveStatus(w, nearestAlly(w, f, frame.allyStatus.range) ?? f, frame.allyStatus.status);
+
+  const area = frame.areaStatus;
+  if (area) { // every living, hittable enemy in range (ascending id); defending does not help
+    for (const t of w.fighters) {
+      if (t.team === f.team || t.state === 'ko' || isInvulnerable(t) || dist(t.x - f.x, t.z - f.z) > area.range) continue;
+      giveStatus(w, t, area.status);
+      if (area.status.kind === 'stun') enterStun(w, t);
+    }
+  }
 }

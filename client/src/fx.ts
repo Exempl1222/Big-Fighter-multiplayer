@@ -27,6 +27,7 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
   burn: { style: 'ember', color: 0xff8a2b },
   slow: { style: 'frost', color: 0x6fa8ff },
   snare: { style: 'leaf', color: 0x5fbf4a },
+  silence: { style: 'puff', color: 0xb9a6e0 },
 };
 
 /** Particle count (6-10) from damage only, so it never depends on sim RNG. */
@@ -66,6 +67,10 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
         { kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 10, color: ctx.accentOf(e.id) ?? NEUTRAL_COLOR },
       ];
+    }
+    case 'grab': {
+      const p = ctx.position(e.target);
+      return [{ kind: 'particles', style: 'puff', x: p.x, y: p.y + ctx.bodyHeight(e.target) / 2, z: p.z, count: 6, color: ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR }];
     }
     default:
       return [];

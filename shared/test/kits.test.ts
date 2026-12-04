@@ -79,6 +79,12 @@ const deployFirst = (c: Ctx) => {
   for (const f of frames('DvA')) c.tick(f);
   for (let i = 0; i < 30; i++) c.tick(0);
 };
+/** Run (double-tap right, then hold) and pin the first dummy `gap` px ahead: the running-grab rows cast straight after. */
+const runInto = (gap: number) => (c: Ctx) => {
+  for (const f of [Button.Right, 0, Button.Right, Button.Right, Button.Right, Button.Right, Button.Right]) c.tick(f);
+  expect(c.a.state).toBe('run');
+  c.dummies[0]!.x = c.a.x + gap;
+};
 const EXACT_POOL_HITS = 8; // ttl 120 at rehit 15, observed and deterministic
 const rows: Row[] = [
   // ---- Kael
@@ -546,12 +552,50 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(dealt);
       expect(hasStatus(dummies[0]!, 'slow')).toBe(true);
       expect(w.projectiles).toHaveLength(0);
+    } },  // ---- New mechanics: running grab, force push + reflect, area disable
+  { label: 'Brakka D^J Avalanche Grab (running grab + throw)', fighter: 'brakka', cmd: 'D^J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 300 }], ticks: 50,
+    setup: runInto(60),
+    check: ({ def, dummies, a }) => {
+      expect(def.moves.avalancheGrab!.frames[0]!.requires).toBe('running');
+      expect(def.moves.avalancheThrow!.frames.find((f) => f.release)!.release).toMatchObject({ damage: 90, fall: 100 });
+      expect(hpLoss(dummies[0]!)).toBe(90);
+      expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
+      expect(a.grabbedId).toBeNull();
+    } },
+  { label: 'Vesh D^J Shadow Clutch (running grab, throws behind)', fighter: 'vesh', cmd: 'D^J', moveId: 'shadowClutch', mp: 80, spots: [{ dx: 300 }], ticks: 50,
+    setup: runInto(60),
+    check: ({ dummies, a }) => {
+      expect(hpLoss(dummies[0]!)).toBe(70);
+      expect(dummies[0]!.x).toBeLessThan(a.x);
+    } },
+  { label: 'Kael DvJ Repulse Gale (force push, reflects)', fighter: 'kael', cmd: 'DvJ', moveId: 'repulseGale', mp: 70, spots: [{ dx: 100 }], ticks: 40,
+    check: ({ def, dummies, x0 }) => {
+      expect(def.projectiles!.repulse).toMatchObject({ reflects: true, pierce: 3, hit: { damage: 10, push: 140, unblockable: true } });
+      expect(hpLoss(dummies[0]!)).toBe(10);
+      expect(dummies[0]!.x - (x0 + 100)).toBe(140);
+    } },
+  { label: 'Morrow D^J Force Wave (force push, reflects)', fighter: 'morrow', cmd: 'D^J', moveId: 'forceWave', mp: 90, spots: [{ dx: 90 }], ticks: 50,
+    check: ({ def, dummies, x0 }) => {
+      expect(def.projectiles!.forceWave).toMatchObject({ reflects: true, hit: { damage: 15, push: 180, unblockable: true } });
+      expect(hpLoss(dummies[0]!)).toBe(15);
+      expect(dummies[0]!.x - (x0 + 90)).toBe(180);
+    } },
+  { label: 'Echo D^J Mute Pulse (area silence)', fighter: 'echo', cmd: 'D^J', moveId: 'mutePulse', mp: 90, spots: [{ dx: 150 }, { dx: -170, dz: 20 }, { dx: 250 }], ticks: 14,
+    check: ({ move, dummies }) => {
+      expect(move.frames.find((f) => f.areaStatus)!.areaStatus).toEqual({ status: { kind: 'silence', ticks: 120 }, range: 180 });
+      expect(dummies.map((d) => hasStatus(d, 'silence'))).toEqual([true, true, false]);
+    } },
+  { label: 'Rook D^J EMP Burst (area stun + silence)', fighter: 'rook', cmd: 'D^J', moveId: 'empBurst', mp: 110, spots: [{ dx: 100 }, { dx: 200 }], ticks: 16,
+    check: ({ dummies }) => {
+      expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
+      expect(hasStatus(dummies[0]!, 'silence')).toBe(true);
+      expect(hasStatus(dummies[1]!, 'stun')).toBe(false);
     } },
 ];
 
 describe('kits: one row per special', () => {
-  it('covers all 50 specials of the ten fighters, at least five each', () => {
-    expect(new Set(rows.map((r) => `${r.fighter}.${r.moveId}`)).size).toBe(50);
+  it('covers all 56 specials of the ten fighters, at least five each', () => {
+    expect(new Set(rows.map((r) => `${r.fighter}.${r.moveId}`)).size).toBe(56);
     for (const f of ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo']) {
       expect(Object.keys(char(f).commands).length, f).toBeGreaterThanOrEqual(5);
     }
@@ -845,15 +889,15 @@ describe('kits: stats, basics and data validation', () => {
   it('retired moves are gone: Kael dashPalm, Brakka shoulderCharge', () => {
     expect(char('kael').moves.dashPalm).toBeUndefined();
     expect(char('brakka').moves.shoulderCharge).toBeUndefined();
-    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap' });
-    expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin' });
-    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward', 'DvA': 'arcaneNova' });
-    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind' });
+    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'repulseGale' });
+    expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin', 'D^J': 'avalancheGrab' });
+    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
+    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'shadowClutch' });
     expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'frostPool', 'DvJ': 'iceWall', 'D>J': 'riptideSurge', 'D^A': 'geyser' });
     expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
     expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain' });
-    expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent' });
-    expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip', 'D^A': 'bassDrop', 'DvJ': 'lagField' });
+    expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
+    expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip', 'D^A': 'bassDrop', 'DvJ': 'lagField', 'D^J': 'mutePulse' });
   });
 });
