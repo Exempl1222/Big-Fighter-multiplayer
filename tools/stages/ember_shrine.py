@@ -7,15 +7,17 @@ from PIL import Image, ImageDraw, ImageFilter
 from build_stages import SS, Canvas, mix, rgb, shade
 
 PAL = {
-    'sky_top': 0x0f0b2b, 'sky_mid': 0x2b1850, 'sky_low': 0x6a3160, 'moon': 0xeee9ff, 'moon_shade': 0xcfc8ea,
-    'volc': 0x2a1c3e, 'volc_light': 0x3b2650, 'glow': 0xff8a3a, 'lava': 0xff7a2a, 'lava_hot': 0xffd27a,
-    'cliff': 0x1d1630, 'cliff_light': 0x2c2144, 'roof': 0x2a2040, 'roof_edge': 0x4a3a6a,
-    'violet': 0x7b5cd6, 'violet_pale': 0xd9ccff,
-    'wall': 0x4a3d58, 'wall_dark': 0x382e46, 'wall_light': 0x5d4e6b, 'pillar': 0x5a4b66, 'pillar_dark': 0x3f3350,
-    'brazier': 0x2b2230, 'flame': 0xd9542b, 'flame_hot': 0xffd27a, 'banner': 0x5a3a9a, 'banner_dark': 0x442b78,
-    'gold': 0xe0b060,
-    'floor': 0x7a6872, 'floor_lt': 0x86737c, 'floor_dk': 0x6b5a66, 'grout': 0x5a4a58, 'rock': 0x2a2030, 'rock_lt': 0x3a2d40,
-    'crack': 0xe0743a,
+    # fire-lit night: the volcano turns the whole sky ember red; violet survives only in Morrow's arcane accents
+    'sky_top': 0x1a0710, 'sky_mid': 0x5a1424, 'sky_low': 0xd2502a, 'moon': 0xffe2c4, 'moon_shade': 0xf0bf98,
+    'moon_glow': 0xff9a5a,
+    'volc': 0x2e0f14, 'volc_light': 0x48161c, 'glow': 0xff6a1a, 'lava': 0xff5a12, 'lava_hot': 0xffd060,
+    'cliff': 0x2a0d12, 'cliff_light': 0x4a1a1c, 'roof': 0x3a1216, 'roof_edge': 0x7a2a22,
+    'violet': 0x9b6ae6, 'violet_pale': 0xe6d4ff, 'ember': 0xffb347,
+    'wall': 0x5e3430, 'wall_dark': 0x47241f, 'wall_light': 0x7a4438, 'pillar': 0x6e3c34, 'pillar_dark': 0x502a24,
+    'brazier': 0x2b1a18, 'flame': 0xf0501e, 'flame_hot': 0xffd27a, 'banner': 0xa8261c, 'banner_dark': 0x7a1a14,
+    'gold': 0xf0b040,
+    'floor': 0x8a5e50, 'floor_lt': 0x9a6a58, 'floor_dk': 0x7a5246, 'grout': 0x5e3a30, 'rock': 0x2e1216, 'rock_lt': 0x46201c,
+    'crack': 0xff7a2a,
 }
 
 
@@ -51,7 +53,7 @@ def moon_and_stars(stage, out, rng):
         c.line([(x - 5, y), (x + 5, y)], (240, 235, 255, 200), 1)
         c.line([(x, y - 5), (x, y + 5)], (240, 235, 255, 200), 1)
     mx, my = 1150, 150
-    glow_disc(c, mx, my, ((130, 30), (95, 45), (75, 70)), PAL['violet_pale'])
+    glow_disc(c, mx, my, ((140, 40), (100, 60), (75, 80)), PAL['moon_glow'])
     c.ellipse(mx - 52, my - 52, mx + 52, my + 52, rgb(PAL['moon']) + (255,))
     for dx, dy, r in ((-18, -14, 11), (14, 10, 15), (-10, 24, 7), (22, -22, 6)):  # craters
         c.ellipse(mx + dx - r, my + dy - r, mx + dx + r, my + dy + r, rgb(PAL['moon_shade']) + (255,))
@@ -67,18 +69,24 @@ def volcano(stage, out, rng):
     c.poly(ridge + [(w, h), (0, h)], shade(PAL['volc'], 0.8))
     vx, top = 850, 70
     # glow behind the crater
-    glow_disc(c, vx, top + 6, ((62, 30), (46, 45), (32, 70)), PAL['glow'])
+    glow_disc(c, vx, top + 6, ((150, 45), (100, 70), (60, 110), (34, 150)), PAL['glow'])
     c.poly([(vx - 330, h), (vx - 250, 190), (vx - 60, top + 8), (vx - 36, top), (vx + 36, top), (vx + 60, top + 8), (vx + 250, 190), (vx + 340, h)], rgb(PAL['volc']))
     c.poly([(vx + 36, top), (vx + 60, top + 8), (vx + 250, 190), (vx + 340, h), (vx + 80, h)], rgb(PAL['volc_light']))
     c.ellipse(vx - 38, top - 6, vx + 38, top + 8, rgb(PAL['lava_hot']))
     c.line([(vx - 4, top + 8), (vx + 6, top + 40), (vx - 2, top + 80), (vx + 8, top + 130)], rgb(PAL['lava']) + (200,), 3)
     c.line([(vx - 60, top + 30), (vx - 70, top + 60), (vx - 100, top + 100)], rgb(PAL['lava']) + (170,), 2)
+    # lava rivers down both flanks
+    for pts, wd in (([(vx + 20, top + 6), (vx + 70, top + 60), (vx + 110, top + 120), (vx + 190, 230)], 4),
+                    ([(vx - 24, top + 6), (vx - 90, top + 80), (vx - 150, top + 150), (vx - 230, 250)], 3),
+                    ([(vx + 4, top + 8), (vx + 30, top + 100), (vx + 20, 260)], 2)):
+        c.line(pts, rgb(PAL['lava']) + (230,), wd)
+        c.line(pts, rgb(PAL['lava_hot']) + (160,), max(1, wd - 2))
     # smoke wisps
     sm = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sm)
     for i in range(6):
         r = 18 + i * 8
-        sd.ellipse([(vx + 8 + i * 14 - r) * SS, (top - 20 - i * 24 - r) * SS, (vx + 8 + i * 14 + r) * SS, (top - 20 - i * 24 + r) * SS], fill=(80, 55, 100, 70))
+        sd.ellipse([(vx + 8 + i * 14 - r) * SS, (top - 20 - i * 24 - r) * SS, (vx + 8 + i * 14 + r) * SS, (top - 20 - i * 24 + r) * SS], fill=(110, 40, 34, 90))
     c.img.alpha_composite(sm.filter(ImageFilter.GaussianBlur(10 * SS)))
     # second smaller peak, mid haze
     c.poly([(150, h), (300, 190), (360, 170), (470, 215), (520, h)], rgb(PAL['volc']))
@@ -131,6 +139,11 @@ def cliffs(stage, out, rng):
     for x, y, r in ((420, 60, 44), (900, 50, 54), (1330, 70, 38)):
         ring(c, x, y, r, PAL['violet'], 140)
         glow_disc(c, x, y, ((r * 0.9, 14),), PAL['violet'])
+    for _ in range(120):  # embers drifting up from the shrine
+        x, y = rng.uniform(0, w), rng.uniform(10, h - 30)
+        r = rng.choice((1.2, 1.6, 2.0, 2.6))
+        col = PAL['ember'] if rng.random() < 0.7 else PAL['lava_hot']
+        c.ellipse(x - r, y - r, x + r, y + r, rgb(col) + (rng.randint(150, 240),))
     for x in range(30, w, 70):  # tiny embers/lights on the cliffs
         if rng.random() < 0.4:
             t = top(x)
@@ -141,7 +154,7 @@ def cliffs(stage, out, rng):
 
 def brazier(c, x, base):
     s = rgb(PAL['brazier'])
-    glow_disc(c, x, base - 112, ((80, 40), (55, 70), (35, 90)), PAL['glow'])
+    glow_disc(c, x, base - 112, ((120, 50), (80, 80), (45, 110)), PAL['glow'])
     c.rect(x - 4, base - 70, x + 4, base - 8, s)
     c.rect(x - 18, base - 10, x + 18, base, s, r=3)
     c.poly([(x - 30, base - 96), (x + 30, base - 96), (x + 18, base - 70), (x - 18, base - 70)], s)
@@ -203,7 +216,7 @@ def backwall(stage, out, rng):
                 banner(c, x, base)
     # warm light wash from the braziers onto the wall base
     sh = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rectangle([0, (base - 40) * SS, w * SS, base * SS], fill=(255, 130, 60, 26))
+    ImageDraw.Draw(sh).rectangle([0, (base - 40) * SS, w * SS, base * SS], fill=(255, 110, 40, 60))
     c.img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10 * SS)))
     c.save(out / 'backwall.png')
     return {'image': 'backwall', 'scroll': 1, 'x': -pad, 'y': stage['horizonY'] + 4}
