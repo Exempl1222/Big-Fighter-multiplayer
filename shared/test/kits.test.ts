@@ -883,24 +883,32 @@ describe('kits: stats, basics and data validation', () => {
       for (const p of Object.values(c.projectiles ?? {})) expect(p.element).toBe(s.element);
     });
 
-    it(`${name} basics follow the ROSTER pattern`, () => {
+    it(`${name} basics keep the budget shape (ROSTER 3e)`, () => {
       const c = char(name);
-      const mult = s.weight >= 1.2 ? 1.2 : 1;
-      const reach = s.weapon ? 20 : 0;
-      const base = { attack1: [25, 20, 45], attack2: [30, 25, 55], attack3: [45, 60, 50], runAttack: [50, 60, 55], jumpAttack: [40, 60, 55] } as const;
-      for (const [m, [dmg, fall, w]] of Object.entries(base)) {
-        const hb = frameWithHitbox(c.moves[m]!)[0]!;
-        expect(hb.damage, `${name} ${m} damage`).toBe(Math.round(dmg * mult));
-        expect(hb.fall, `${name} ${m} fall`).toBe(fall);
-        expect(hb.w, `${name} ${m} reach`).toBe(w + reach);
-        const windup = c.moves[m]!.frames[0]!.ticks;
-        const kaelWindup = char('kael').moves[m]!.frames[0]!.ticks;
-        expect(windup, `${name} ${m} windup`).toBe(kaelWindup + (mult > 1 ? 2 : 0));
+      const heavy = s.weight >= 1.2;
+      const sum = (m: string, k: 'damage' | 'fall') => frameWithHitbox(c.moves[m]!).reduce((t, h) => t + h[k], 0);
+      // combo total and best hit fixed by the damage budget: 100 / 50, heavies 120 / 60
+      expect(sum('attack1', 'damage') + sum('attack2', 'damage') + sum('attack3', 'damage'), `${name} combo`).toBe(heavy ? 120 : 100);
+      expect(Math.max(sum('attack3', 'damage'), sum('runAttack', 'damage')), `${name} best hit`).toBeLessThanOrEqual(heavy ? 60 : 50);
+      expect(sum('attack1', 'fall'), `${name} attack1 fall`).toBeLessThan(60);
+      for (const m of ['attack3', 'runAttack', 'jumpAttack']) expect(sum(m, 'fall'), `${name} ${m} knocks down`).toBeGreaterThanOrEqual(60);
+      if (heavy) {
+        const windup = (d: CharacterDef, m: string) => d.moves[m]!.frames.findIndex((f) => f.hitbox) === -1 ? 0
+          : d.moves[m]!.frames.slice(0, d.moves[m]!.frames.findIndex((f) => f.hitbox)).reduce((t, f) => t + f.ticks, 0);
+        for (const m of ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']) {
+          expect(windup(c, m), `${name} ${m} windup`).toBeGreaterThanOrEqual(windup(char('kael'), m) + 2);
+        }
       }
       expect(c.moves.attack1!.chain).toBe('attack2');
       expect(c.moves.attack2!.chain).toBe('attack3');
     });
   }
+
+  it('every fighter has its own basic attacks (ROSTER 3e)', () => {
+    const key = (n: string) => JSON.stringify(['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack'].map((m) => char(n).moves[m]));
+    const names = Object.keys(STATS);
+    expect(new Set(names.map(key)).size).toBe(names.length);
+  });
 
   it('retired moves are gone: Kael dashPalm, Brakka shoulderCharge', () => {
     expect(char('kael').moves.dashPalm).toBeUndefined();

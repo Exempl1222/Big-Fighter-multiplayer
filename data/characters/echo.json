@@ -221,8 +221,12 @@
     "attack1": {
       "frames": [
         {
-          "ticks": 2,
+          "ticks": 1,
           "pose": "punchWind"
+        },
+        {
+          "ticks": 1,
+          "pose": "glitchTwitch"
         },
         {
           "ticks": 3,
@@ -230,7 +234,7 @@
           "hitbox": {
             "x": 10,
             "y": 45,
-            "w": 45,
+            "w": 55,
             "h": 20,
             "damage": 25,
             "knockback": [
@@ -252,27 +256,45 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "glitchTwitch"
         },
         {
-          "ticks": 3,
-          "pose": "kickHit",
+          "ticks": 2,
+          "pose": "punchHit",
           "hitbox": {
             "x": 10,
-            "y": 10,
-            "w": 55,
-            "h": 25,
-            "damage": 30,
+            "y": 30,
+            "w": 50,
+            "h": 35,
+            "damage": 15,
             "knockback": [
-              3,
+              1,
               0
             ],
             "hitstun": 12,
-            "fall": 25
+            "fall": 12
           }
         },
         {
-          "ticks": 6,
+          "ticks": 2,
+          "pose": "glitchTwitch",
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 50,
+            "h": 35,
+            "damage": 15,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 13,
+            "rehit": 2
+          }
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ],
@@ -282,20 +304,20 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "punchWind"
+          "pose": "spreadArms"
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "spreadArms",
           "hitbox": {
-            "x": 10,
-            "y": 30,
-            "w": 50,
-            "h": 50,
+            "x": -30,
+            "y": 20,
+            "w": 95,
+            "h": 60,
             "damage": 45,
             "knockback": [
-              5,
-              7
+              6,
+              6
             ],
             "hitstun": 14,
             "fall": 60
@@ -311,13 +333,13 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind",
-          "vx": 5
+          "pose": "dash",
+          "vx": 12
         },
         {
           "ticks": 4,
-          "pose": "kickHit",
-          "vx": 5,
+          "pose": "lunge",
+          "vx": 3,
           "hitbox": {
             "x": 10,
             "y": 20,
@@ -342,16 +364,16 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "glitchTwitch"
         },
         {
           "ticks": 6,
           "pose": "kickHit",
           "hitbox": {
-            "x": 5,
+            "x": -15,
             "y": 0,
-            "w": 55,
-            "h": 60,
+            "w": 75,
+            "h": 55,
             "damage": 40,
             "knockback": [
               4,

@@ -230,7 +230,7 @@
               2,
               0
             ],
-            "hitstun": 10,
+            "hitstun": 12,
             "fall": 20
           }
         },
@@ -248,24 +248,42 @@
           "pose": "punchWind"
         },
         {
-          "ticks": 3,
-          "pose": "kickHit",
+          "ticks": 2,
+          "pose": "slashWide",
           "hitbox": {
-            "x": 10,
-            "y": 10,
+            "x": 0,
+            "y": 20,
             "w": 75,
-            "h": 25,
-            "damage": 36,
+            "h": 45,
+            "damage": 18,
+            "knockback": [
+              1,
+              0
+            ],
+            "hitstun": 13,
+            "fall": 12
+          }
+        },
+        {
+          "ticks": 2,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 75,
+            "h": 45,
+            "damage": 18,
             "knockback": [
               3,
               0
             ],
-            "hitstun": 12,
-            "fall": 25
+            "hitstun": 13,
+            "fall": 13,
+            "rehit": 2
           }
         },
         {
-          "ticks": 6,
+          "ticks": 5,
           "pose": "idle"
         }
       ],
@@ -275,27 +293,27 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "punchWind"
+          "pose": "slam"
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "groundPunch",
           "hitbox": {
             "x": 10,
-            "y": 30,
-            "w": 70,
-            "h": 50,
+            "y": 0,
+            "w": 75,
+            "h": 55,
             "damage": 54,
             "knockback": [
-              5,
-              7
+              3,
+              10
             ],
             "hitstun": 14,
             "fall": 60
           }
         },
         {
-          "ticks": 8,
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -304,22 +322,22 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "punchWind",
-          "vx": 5
+          "pose": "dash",
+          "vx": 4
         },
         {
-          "ticks": 4,
-          "pose": "kickHit",
-          "vx": 5,
+          "ticks": 5,
+          "pose": "lunge",
+          "vx": 6,
           "hitbox": {
             "x": 10,
             "y": 20,
-            "w": 75,
-            "h": 40,
+            "w": 70,
+            "h": 50,
             "damage": 60,
             "knockback": [
-              6,
-              6
+              8,
+              5
             ],
             "hitstun": 14,
             "fall": 60
@@ -335,20 +353,21 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "punchWind"
+          "pose": "jump"
         },
         {
-          "ticks": 6,
-          "pose": "kickHit",
+          "ticks": 7,
+          "pose": "stomp",
+          "vy": -6,
           "hitbox": {
-            "x": 5,
-            "y": 0,
-            "w": 75,
-            "h": 60,
+            "x": -10,
+            "y": -5,
+            "w": 70,
+            "h": 45,
             "damage": 48,
             "knockback": [
-              4,
-              4
+              3,
+              6
             ],
             "hitstun": 12,
             "fall": 60

@@ -45,11 +45,17 @@ function crateHits(c: Item, t: Fighter): boolean {
     && Math.abs(c.z - t.z) <= Z_HIT_RANGE;
 }
 
-/** Snapshot defend state at collection time so earlier hits this tick cannot change the outcome of later ones. */
-const isDefending = (t: Fighter, attackerX: number, spec?: HitSpec): boolean => {
-  if (spec?.unblockable) return false;
+/**
+ * Snapshot defend state at collection time so earlier hits this tick cannot change the outcome of later ones.
+ * A defender blocks hits from the side it faces. Fighters have no body collision, so an attacker that steps or slides
+ * into the defender can end up a few px past its centre while still facing it: while the two overlap (within half the
+ * defender's hurtbox) and face each other, the hit is frontal and blockable. `attackerFacing` is given for fighter hits.
+ */
+const isDefending = (t: Fighter, attackerX: number, spec?: HitSpec, attackerFacing?: 1 | -1): boolean => {
+  if (spec?.unblockable || t.state !== 'defend') return false;
   const dir = Math.sign(attackerX - t.x);
-  return t.state === 'defend' && (dir === 0 || t.facing === dir);
+  if (dir === 0 || t.facing === dir) return true;
+  return attackerFacing === -t.facing && Math.abs(attackerX - t.x) <= t.def.stats.hurtbox.w / 2;
 };
 
 function collectFighterHits(w: World, hits: Hit[]): void {
@@ -63,7 +69,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       if (!hitboxHits(a, hb, t)) continue;
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
-        fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb), push: hb.push ?? 0, pushDir: a.facing, source: a,
+        fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb, a.facing), push: hb.push ?? 0, pushDir: a.facing, source: a,
         ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
       });
     }
@@ -162,7 +168,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
       if (prior) prior.at = e.activeTicks; else im.hitTargets.push({ id: t.id, at: e.activeTicks });
       hits.push({
         attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
-        kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x, hb), push: hb.push ?? 0, pushDir: e.facing, source: null,
+        kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x, hb, e.facing), push: hb.push ?? 0, pushDir: e.facing, source: null,
         ...(hb.status ? { status: hb.status } : {}), element: owner.def.theme.element, ...impact(t),
         sourceKind: 'afterimage', sourceId: im.id,
       });
