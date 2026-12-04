@@ -52,7 +52,9 @@ describe('data files', () => {
     });
     it('grounded poses touch the floor', () => {
       const r = rig();
-      for (const name of ['idle', 'walk1', 'walk2', 'run1', 'run2', 'defend', 'crouch', 'lying']) {
+      for (const name of ['idle', 'walk1', 'walk2', 'run1', 'run2', 'defend', 'crouch', 'lying',
+        'pushGather', 'pushPalms', 'windPalm', 'barrierRaise', 'groundRaise', 'orbHold', 'orbToss', 'powerFlex',
+        'glitchTwitch', 'spreadArms', 'bowAimHigh', 'bowFullDraw']) {
         expect(lowest(r, name), name).toBeLessThanOrEqual(3);
       }
     });

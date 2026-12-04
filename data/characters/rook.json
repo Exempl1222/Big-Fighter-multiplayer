@@ -341,7 +341,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast",
+          "pose": "powerFlex",
           "requires": "turret",
           "helper": {
             "command": "overclock"
@@ -358,7 +358,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "kneel",
+          "pose": "pushGather",
           "requires": "turret",
           "helper": {
             "command": "recall"

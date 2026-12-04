@@ -384,7 +384,7 @@
       "frames": [
         {
           "ticks": 1,
-          "pose": "bowDraw",
+          "pose": "bowFullDraw",
           "charge": {
             "maxTicks": 30
           }
@@ -411,7 +411,7 @@
         },
         {
           "ticks": 3,
-          "pose": "bowRelease",
+          "pose": "bowAimHigh",
           "spawn": {
             "projectile": "snareArrow"
           }

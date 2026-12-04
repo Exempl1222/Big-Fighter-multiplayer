@@ -50,6 +50,7 @@ shared/src/index.ts          barrel export
 shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters
 client/index.html, client/src/main.ts       Phaser boot
 client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
+client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses (?scene=sheet&poses=a,b)
 client/src/scenes/VersusScene.ts            local 2-player match
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
@@ -63,6 +64,7 @@ client/src/hud.ts                           HP/MP bars, KO banner
 client/test/mapping.test.ts
 spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by game code)
 tools/smoke.mjs              Playwright smoke test of the versus scene
+tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
 tools/build_stages.py        offline: draws stage backdrop layers + data/backdrops (needs Pillow)

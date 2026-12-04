@@ -336,11 +336,11 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "cast"
+          "pose": "orbHold"
         },
         {
           "ticks": 3,
-          "pose": "cast",
+          "pose": "orbToss",
           "spawn": {
             "projectile": "orb",
             "count": 2,
@@ -402,7 +402,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast",
+          "pose": "barrierRaise",
           "allyStatus": {
             "status": {
               "kind": "shield",

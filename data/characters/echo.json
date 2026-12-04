@@ -319,11 +319,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast"
+          "pose": "glitchTwitch"
         },
         {
           "ticks": 4,
-          "pose": "cast",
+          "pose": "glitchTwitch",
           "helper": {
             "kind": "afterimage"
           }
@@ -339,11 +339,11 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "cast"
+          "pose": "pushGather"
         },
         {
           "ticks": 2,
-          "pose": "cast",
+          "pose": "spreadArms",
           "spawn": {
             "projectile": "feedback"
           }

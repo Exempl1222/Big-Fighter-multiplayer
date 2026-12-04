@@ -324,11 +324,11 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "cast"
+          "pose": "punchWind"
         },
         {
           "ticks": 2,
-          "pose": "cast",
+          "pose": "windPalm",
           "spawn": {
             "projectile": "galeShot"
           }

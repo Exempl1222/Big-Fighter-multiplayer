@@ -6,12 +6,16 @@ import { TitleScene } from './scenes/TitleScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { OnlineVersusScene } from './scenes/OnlineVersusScene';
+import { PoseSheetScene, sheetSize } from './scenes/PoseSheetScene';
+
+const sceneParam = new URLSearchParams(location.search).get('scene');
+const size = sceneParam === 'sheet' ? sheetSize() : { width: 960, height: 540 };
 
 new Phaser.Game({
   type: Phaser.AUTO,
-  width: 960,
-  height: 540,
+  width: size.width,
+  height: size.height,
   parent: 'game',
   backgroundColor: '#222233',
-  scene: new URLSearchParams(location.search).get('scene') === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new SelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene()],
+  scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new SelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene()],
 });

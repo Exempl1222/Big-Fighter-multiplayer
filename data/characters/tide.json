@@ -355,11 +355,11 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "cast"
+          "pose": "pushGather"
         },
         {
           "ticks": 3,
-          "pose": "cast",
+          "pose": "pushPalms",
           "spawn": {
             "projectile": "undertow"
           }
@@ -395,11 +395,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "cast"
+          "pose": "crouch"
         },
         {
           "ticks": 4,
-          "pose": "cast",
+          "pose": "groundRaise",
           "spawn": {
             "projectile": "iceWall"
           }
