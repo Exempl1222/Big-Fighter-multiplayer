@@ -49,6 +49,16 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
     case 'teleport': return [{ key: 'teleport' }];
     case 'counter': return [{ key: 'counter' }];
     case 'ko': return [{ key: 'ko' }, { key: 'thud', delay: 300 }];
+    case 'item':
+      if (e.action === 'drink') return [{ key: 'status', volume: 0.6, rate: 1.4 }];
+      if (e.action === 'read') return [{ key: 'cast_arcane', volume: 0.8 }];
+      if (e.action === 'throw' || e.action === 'kick') return [{ key: `swing${variant(3, tick, e.id)}` as SfxKey, volume: 0.8 }];
+      return [{ key: 'ui_move', volume: 0.5 }];
+    case 'summon': return [{ key: 'teleport', volume: 0.9 }];
+    case 'vanish': return [{ key: 'teleport', volume: 0.5, rate: 0.8 }];
+    case 'wave': return [{ key: 'ui_select' }];
+    case 'boss': return [{ key: 'vo_fight', volume: 0.8, delay: 200 }];
+    case 'stageClear': return [{ key: 'vo_winner' }];
     default: return [];
   }
 }

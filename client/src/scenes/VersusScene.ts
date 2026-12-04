@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import {
   addFighter, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
-  resolveStage,
+  resolveStage, CLASSIC_RULES, newItem, type ItemKind,
   type CharacterDef, type RigDef, type StageDef, type World,
 } from '@bf/shared';
-import { STAGE_IDS, loadStage } from '../gameData';
+import { REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
@@ -16,7 +16,7 @@ import { onKeyDown } from '../ui';
 import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 
 declare global {
-  interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void } }
+  interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void; item(kind: ItemKind, x: number, z: number): void } }
 }
 
 export class VersusScene extends Phaser.Scene {
@@ -70,13 +70,16 @@ export class VersusScene extends Phaser.Scene {
         },
         /** Test hook: restart the match with other (already validated) characters. */
         setChars(a: CharacterDef, b: CharacterDef) { scene.chars = [a, b]; scene.startMatch(); },
+        /** Test hook: put an item on the floor. */
+        item(kind: ItemKind, x: number, z: number) { newItem(scene.world, kind, x, z); },
       } as Window['__bf'];
     }
   }
 
   private startMatch(): void {
     this.view?.destroy();
-    this.world = createWorld(this.stage, 1);
+    // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero
+    this.world = createWorld(this.stage, 1, { ...CLASSIC_RULES, items: true }, REGISTRY);
     addFighter(this.world, this.chars[0], 0, 0);
     addFighter(this.world, this.chars[1], 1, 1);
     this.view = new MatchView(this, this.rig, this.stage, this.world);

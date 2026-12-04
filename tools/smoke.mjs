@@ -147,6 +147,24 @@ async function main() {
   const picked = await page.evaluate(() => `${window.__bf.world.fighters.map((f) => f.def.id).join(',')}@${window.__bf.world.stage.id}`);
   const selectOk = picked === 'brakka,morrow@old-market';
 
+  // Campaign: boots stage 1 directly and the first wave of NPC enemies arrives.
+  const cu = new URL(base);
+  cu.searchParams.set('test', '1');
+  cu.searchParams.set('campaign', 'easy');
+  cu.searchParams.set('p1', 'kael');
+  const pc = await browser.newPage();
+  pc.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  pc.on('pageerror', (e) => errors.push(String(e)));
+  await pc.goto(cu.toString());
+  await pc.waitForFunction(() => window.__bfCampaign?.world?.campaign?.phase === 'fight', null, { timeout: 15000 }).catch(() => {});
+  await pc.waitForTimeout(2500);
+  const camp = await pc.evaluate(() => {
+    const w = window.__bfCampaign.world;
+    return { wave: w.campaign.wave, enemies: w.fighters.filter((f) => f.team === 1 && f.ai).length, npc: w.fighters[1]?.def.id ?? '' };
+  });
+  const campaignOk = camp.wave === 0 && camp.enemies >= 1 && camp.npc === 'npc-scrapper';
+  await pc.close();
+
   // Online step (opt-in): needs `npm run dev:server` already running at SMOKE_SERVER (default ws://localhost:2567).
   let onlineOk = true;
   let onlineNote = 'skipped';
@@ -163,15 +181,12 @@ async function main() {
       await p.goto(ou.toString());
       await p.waitForTimeout(1500);
     }
-    await pa.keyboard.press('ArrowDown');
-    await pa.waitForTimeout(200);
+    // title menu: Campaign, Local match, Host online, Join
+    for (let i = 0; i < 2; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
     await pa.keyboard.press('Enter');
     await pa.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
     const code = await pa.evaluate(() => window.__bfLobby.code);
-    await pb.keyboard.press('ArrowDown');
-    await pb.waitForTimeout(200);
-    await pb.keyboard.press('ArrowDown');
-    await pb.waitForTimeout(200);
+    for (let i = 0; i < 3; i++) { await pb.keyboard.press('ArrowDown'); await pb.waitForTimeout(200); }
     await pb.keyboard.press('Enter');
     await pb.waitForTimeout(200);
     await pb.keyboard.type(code);
@@ -192,8 +207,8 @@ async function main() {
     onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
   }
 
-  const ok = onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
+  const ok = campaignOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} campaign=${JSON.stringify(camp)} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }

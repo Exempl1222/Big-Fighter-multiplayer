@@ -83,6 +83,20 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const y = e.kind === 'snare' ? p.y : p.y + ctx.bodyHeight(e.id) / 2; // vines at the feet, the rest at the torso
       return [{ kind: 'particles', style: s.style, x: p.x, y, z: p.z, count: 8, color: s.color }];
     }
+    case 'item': {
+      if (e.action !== 'drink' && e.action !== 'read') return [];
+      const p = ctx.position(e.id);
+      const color = e.action === 'read' ? 0xd9b8ff : e.kind === 'beer' ? 0x6fb0ff : e.kind === 'milk' ? 0xffffff : 0xff6b7a;
+      return [{ kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 12, color }];
+    }
+    case 'summon': {
+      const p = ctx.position(e.id);
+      return [{ kind: 'burst', x: p.x, y: p.y + 40, z: p.z, color: 0xd9b8ff, size: 1.4 }, { kind: 'particles', style: 'puff', x: p.x, y: 0, z: p.z, count: 10, color: 0xffffff }];
+    }
+    case 'vanish': {
+      const p = ctx.position(e.id);
+      return [{ kind: 'particles', style: 'puff', x: p.x, y: p.y + 20, z: p.z, count: 10, color: 0xd9b8ff }];
+    }
     case 'teleport': {
       const p = ctx.position(e.id);
       return [

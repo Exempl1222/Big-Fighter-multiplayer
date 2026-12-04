@@ -7,7 +7,7 @@ import { AUDIO, preloadAudio } from '../audio/audio';
 
 /** long enough for a free-tier server to wake from sleep (about a minute) */
 const CONNECT_TIMEOUT_MS = 90_000;
-const ITEMS = ['Local match', 'Host online', 'Join'] as const;
+const ITEMS = ['Campaign', 'Local match', 'Host online', 'Join'] as const;
 type Item = (typeof ITEMS)[number];
 
 /** First screen. With ?test=1 it steps aside so the local-match boot path (select -> versus) is exactly as before. */
@@ -40,7 +40,15 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     AUDIO.attach(this);
     AUDIO.music('menu');
-    if (new URLSearchParams(location.search).get('test') === '1') {
+    const q0 = new URLSearchParams(location.search);
+    if (q0.get('test') === '1') {
+      // ?test=1&campaign=<easy|normal|hard>&p1=<id>[&p2=<id>][&cstage=<n>] boots straight into a campaign stage
+      const diff = q0.get('campaign');
+      if (diff === 'easy' || diff === 'normal' || diff === 'hard') {
+        const picks = [q0.get('p1') ?? 'kael', ...(q0.get('p2') ? [q0.get('p2')!] : [])];
+        this.scene.start('campaign', { difficulty: diff, picks, stage: Number(q0.get('cstage') ?? 0), kos: [] });
+        return;
+      }
       this.scene.start('select');
       return;
     }
@@ -48,7 +56,7 @@ export class TitleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearTimer());
     this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     this.labels = ITEMS.map((label, i) =>
-      this.add.text(480, 200 + i * 60, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
+      this.add.text(480, 180 + i * 56, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
         .on('pointerdown', () => { this.cursor = i; this.activate(); })
         .on('pointerover', () => { if (this.mode === 'menu') this.cursor = i; }),
     );
@@ -88,7 +96,8 @@ export class TitleScene extends Phaser.Scene {
     const item: Item = ITEMS[this.cursor]!;
     this.status = '';
     AUDIO.play({ key: 'ui_select' });
-    if (item === 'Local match') this.scene.start('select');
+    if (item === 'Campaign') this.scene.start('campaignSelect');
+    else if (item === 'Local match') this.scene.start('select');
     else if (item === 'Host online') this.connect(() => NetClient.host(serverUrl(location.search), location.search));
     else { this.mode = 'join'; this.code = ''; this.draw(); }
   }

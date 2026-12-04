@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { CRATE_SIZE, lerpPose, type Fighter, type Pose, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, lerpPose, type Fighter, type Pose, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPIN, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, startsSpecial, swooshFor } from './elementFx';
@@ -89,6 +90,27 @@ export function fighterPose(rig: RigDef, f: Fighter): Pose {
   return lerpPose(poseOf(cur.pose), poseOf(next.pose), tick / cur.ticks);
 }
 
+/** Items are drawn a little larger than their hit boxes so they read at a glance. */
+const ITEM_SCALE = 1.3;
+
+/** Hollowed mini-bosses: the roster skin, tinted by the crown's curse. */
+const HOLLOW_TINT = 0xb08cff;
+
+/** NPCs and summons fade out a second after they are KO'd or leave, so the field does not fill with bodies. */
+function goneFade(f: Fighter, tick: number): number {
+  if (f.state !== 'ko' || (f.ai === null && f.summonedBy === null) || f.outAt < 0) return 1;
+  return Math.max(0, Math.min(1, 1 - (tick - f.outAt - 30) / 20));
+}
+
+/** Who the camera keeps in view: everyone still in the match; in a campaign, the players plus enemies close to them. */
+function framed(w: World): Fighter[] {
+  const live = w.fighters.filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
+  if (!w.campaign) return live.length > 0 ? live : w.fighters;
+  const players = w.fighters.filter((f) => f.ai === null && f.summonedBy === null);
+  const near = live.filter((f) => f.ai !== null && players.some((p) => Math.abs(p.x - f.x) < 420));
+  return [...players, ...near];
+}
+
 /**
  * Everything drawn for a match: stage, fighters, crates, projectiles, helpers, particles, camera and HUD.
  * Shared by the local and online versus scenes; it only reads the World it is handed each frame (a World may be
@@ -97,10 +119,11 @@ export function fighterPose(rig: RigDef, f: Fighter): Pose {
 export class MatchView {
   readonly hud: Hud;
   private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
-  private readonly views: RigView[];
+  private readonly views: RigView[] = [];
   private readonly shadows: Phaser.GameObjects.Graphics;
-  private readonly crates: Phaser.GameObjects.Graphics[];
-  private readonly statusViews: StatusView[];
+  /** one Graphics per item id, created when the item first appears (drops, waves) */
+  private readonly crates: Phaser.GameObjects.Graphics[] = [];
+  private readonly statusViews: StatusView[] = [];
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
   private readonly fxGfx: Phaser.GameObjects.Graphics;
@@ -125,8 +148,7 @@ export class MatchView {
   private readonly worldSounds = new WorldSounds();
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
-  constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, tints?: readonly number[]) {
-    const fighters = world.fighters;
+  constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
     // World is drawn in world coordinates; the main camera pans/zooms over it. A second, fixed camera shows only the HUD.
     this.hudCam = scene.cameras.add(0, 0, SCREEN_W, SCREEN_H);
     const g = scene.add.graphics().setDepth(-200);
@@ -136,13 +158,6 @@ export class MatchView {
     this.backdrop = g;
     this.layers = createBackdrop(scene, stage.id, stage.width);
     this.shadows = scene.add.graphics().setDepth(-1);
-    this.views = fighters.map((f) => {
-      const tint = tints?.[f.id] ?? f.def.theme.tint;
-      // skinned fighters keep their art colours unless a seat override tells same-character fighters apart
-      return new RigView(scene, rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skinFor(f.def.id), tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element));
-    });
-    this.crates = world.items.map(() => scene.add.graphics());
-    this.statusViews = fighters.map(() => new StatusView(scene));
     // objects created later (projectiles, helpers) are hidden from the HUD camera as they appear
     const hideFromHud = (o: Phaser.GameObjects.GameObject) => this.hudCam.ignore(o);
     this.projViews = new ProjectileViews(scene, hideFromHud);
@@ -153,7 +168,30 @@ export class MatchView {
     if (this.fxSprites) ensureNoteTexture(scene);
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, ...this.views.flatMap((v) => v.objects()), ...this.crates, ...this.statusViews.map((v) => v.gfx), this.fxGfx, this.swooshGfx]);
+    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx]);
+    this.ensureViews(world);
+  }
+
+  /** Views for fighters and items that appeared since the last frame (campaign waves, summons, item drops). */
+  private ensureViews(w: World): void {
+    for (let i = this.views.length; i < w.fighters.length; i++) {
+      const f = w.fighters[i]!;
+      const hollow = f.def.id.startsWith('hollow-');
+      const tint = this.tints?.[f.id] ?? (hollow ? HOLLOW_TINT : f.def.theme.tint);
+      // skinned fighters keep their art colours unless a seat override (or the Hollowed curse) tints them
+      const skin = skinFor(hollow ? f.def.id.slice('hollow-'.length) : f.def.id);
+      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element));
+      const st = new StatusView(this.scene);
+      this.views.push(v);
+      this.statusViews.push(st);
+      this.hudCam.ignore([...v.objects(), st.gfx]);
+    }
+    for (let i = this.crates.length; i < w.items.length; i++) {
+      const g = this.scene.add.graphics();
+      drawItem(g, w.items[i]!.kind);
+      this.crates.push(g);
+      this.hudCam.ignore(g);
+    }
   }
 
   destroy(): void {
@@ -331,7 +369,8 @@ export class MatchView {
    *  small labels floated above each fighter, indexed by fighter id. */
   render(w: World, offsetOf?: (id: number) => Offset, confirmed?: World, tags?: readonly string[]): void {
     const off = (f: Fighter): Offset => offsetOf?.(f.id) ?? { dx: 0, dy: 0, dz: 0 };
-    this.frameCamera(w.fighters.map((f) => f.x + off(f).dx));
+    this.ensureViews(w);
+    this.frameCamera(framed(w).map((f) => f.x + off(f).dx));
 
     this.shadows.clear().fillStyle(0x000000, 0.35);
     for (const f of w.fighters) {
@@ -352,20 +391,27 @@ export class MatchView {
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink); // flash overrides the status tint for its frames only
+      const fade = goneFade(f, w.tick);
+      view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
+      const held = f.heldItemId === null ? null : w.items[f.heldItemId];
+      view.setHeld(held ? held.kind : null);
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z);
-      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha);
+      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
     this.drawElementFx(w);
     for (const c of w.items) {
+      const g = this.crates[c.id]!;
+      // used up, or a weapon in someone's hand (the fighter's view draws that one)
+      if (c.gone || (c.heldBy !== null && ITEM_SPECS[c.kind].use === 'weapon')) { g.setVisible(false); continue; }
       const [sx, sy] = this.project(c.x, c.y, c.z);
       const [, gy] = this.project(c.x, 0, c.z);
-      this.shadows.fillEllipse(sx, gy, CRATE_SIZE * 1.4, 8);
-      const g = this.crates[c.id]!;
-      g.clear().setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
-      g.fillStyle(0x8b5a2b, 1).fillRect(sx - CRATE_SIZE / 2, sy - CRATE_SIZE, CRATE_SIZE, CRATE_SIZE);
-      g.lineStyle(2, 0x4a2e12, 1).strokeRect(sx - CRATE_SIZE / 2, sy - CRATE_SIZE, CRATE_SIZE, CRATE_SIZE);
+      const size = ITEM_SPECS[c.kind].size;
+      this.shadows.fillEllipse(sx, gy, size * 1.4, 8);
+      const spin = c.thrownBy !== null ? (ITEM_SPIN[c.kind] ?? 0) * c.age * Math.sign(c.vx || 1) : 0;
+      const flip = c.thrownBy !== null && c.vx < 0 ? -1 : 1;
+      g.setVisible(true).setPosition(sx, sy - itemHalfHeight(c.kind) * ITEM_SCALE).setAngle(spin).setScale(flip * ITEM_SCALE, ITEM_SCALE)
+        .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
