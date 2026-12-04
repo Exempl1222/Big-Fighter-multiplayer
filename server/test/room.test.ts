@@ -392,7 +392,7 @@ describe('botAi', () => {
     const frames: number[] = [];
     for (let i = 0; i < 400; i++) frames.push(botInput(w, 1, mind)); // world not stepped: pure of (world, seat, mind)
     expect(frames.some((f) => (f & Button.Attack) && !(f & Button.Defend))).toBe(true);
-    const specials = frames.filter((f) => (f & Button.Defend) && (f & Button.Attack)).length;
+    const specials = frames.filter((f) => (f & Button.Defend) && (f & (Button.Attack | Button.Jump))).length; // D?A and D?J commands
     expect(specials).toBeGreaterThanOrEqual(3);
     expect(specials).toBeLessThanOrEqual(8);
   });
