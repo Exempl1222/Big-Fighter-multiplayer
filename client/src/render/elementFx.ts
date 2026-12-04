@@ -1,6 +1,6 @@
 // Element "bending styles": how each element's hits, specials, casts and projectile trails look (docs/CHARACTERS.md).
 // Pure data + helpers (no Phaser), so it is testable; render/elementDraw.ts draws the shapes.
-import type { CharacterDef, Fighter, Hitbox } from '@bf/shared';
+import { Z_HIT_RANGE, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
 import type { ParticleStyle } from '../fx';
 
 /** The shape drawn over an active hitbox: each element's motion language. */
@@ -54,6 +54,23 @@ export function specialMoves(def: CharacterDef): ReadonlySet<string> {
   return out;
 }
 
+const specialProjCache = new WeakMap<CharacterDef, ReadonlySet<string>>();
+
+/** Projectile keys fired by special moves (plus the turret's bolt); basic-attack projectiles (Wren's arrows) are not. */
+export function specialProjectiles(def: CharacterDef): ReadonlySet<string> {
+  const hit = specialProjCache.get(def);
+  if (hit) return hit;
+  const out = new Set<string>();
+  for (const id of specialMoves(def)) for (const f of def.moves[id]!.frames) if (f.spawn) out.add(f.spawn.projectile);
+  if (def.turret) out.add(def.turret.projectile);
+  specialProjCache.set(def, out);
+  return out;
+}
+
+/** A hit landed by a special: its source (hit event `source`) is a special move or a special's projectile. */
+export const isSpecialSource = (def: CharacterDef, source: string | undefined): boolean =>
+  source !== undefined && (specialMoves(def).has(source) || specialProjectiles(def).has(source));
+
 /** An active hitbox to dress up, in world space (x left/right edge, y bottom/top height, z depth). */
 export interface Swoosh {
   shape: SwooshShape; colors: readonly [number, number];
@@ -62,6 +79,7 @@ export interface Swoosh {
   x0: number; x1: number; y0: number; y1: number; z: number;
   /** caster feet x and facing */ fx: number; facing: 1 | -1;
   /** 0..1 through the hitbox frame */ progress: number;
+  /** depth reach when wider than a normal hit (area attacks), else undefined */ zRange?: number;
 }
 
 /** Basics: weapon fighters show their swing arc clearly (sword arcs), others only a hint of their element. */
@@ -81,6 +99,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
     shape: fx.shape, colors: fx.colors, alpha: special ? 1 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
+    ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE ? { zRange: hb.zRange } : {}),
   };
 }
 

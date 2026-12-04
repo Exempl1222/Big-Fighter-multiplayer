@@ -558,17 +558,18 @@
           "ticks": 5,
           "pose": "handsToHead",
           "hitbox": {
-            "x": -100,
+            "x": -190,
             "y": 0,
-            "w": 200,
-            "h": 110,
+            "w": 380,
+            "h": 130,
             "damage": 50,
             "knockback": [
               0,
               13
             ],
             "hitstun": 14,
-            "fall": 100
+            "fall": 100,
+            "zRange": 60
           }
         },
         {

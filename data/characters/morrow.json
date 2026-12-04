@@ -480,10 +480,10 @@
           "ticks": 5,
           "pose": "spreadArms",
           "hitbox": {
-            "x": -80,
+            "x": -120,
             "y": 0,
-            "w": 160,
-            "h": 80,
+            "w": 240,
+            "h": 100,
             "damage": 40,
             "knockback": [
               5,
@@ -494,7 +494,8 @@
             "status": {
               "kind": "stun",
               "ticks": 20
-            }
+            },
+            "zRange": 50
           }
         },
         {

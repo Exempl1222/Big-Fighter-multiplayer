@@ -58,7 +58,9 @@ export interface Item {
 
 export type SimEvent =
   | { type: 'hit'; attacker: number; target: number; damage: number; defended: boolean;
-      x: number; y: number; z: number; element: string; knockdown: boolean }
+      x: number; y: number; z: number; element: string; knockdown: boolean;
+      /** what landed it: the move id (fighter or afterimage hits), the projectile key, or 'crate' (cosmetic use only) */
+      source?: string }
   | { type: 'status'; id: number; kind: StatusKind }
   | { type: 'teleport'; id: number; fromX: number; fromZ: number }
   | { type: 'counter'; id: number }

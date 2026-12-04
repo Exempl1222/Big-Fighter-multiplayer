@@ -425,10 +425,10 @@
           "pose": "dive",
           "vx": 8,
           "hitbox": {
-            "x": 0,
+            "x": -15,
             "y": 0,
-            "w": 60,
-            "h": 70,
+            "w": 95,
+            "h": 80,
             "damage": 50,
             "knockback": [
               4,
@@ -439,7 +439,8 @@
             "status": {
               "kind": "burn",
               "ticks": 90
-            }
+            },
+            "zRange": 30
           }
         }
       ]
@@ -455,10 +456,10 @@
           "ticks": 5,
           "pose": "castUp",
           "hitbox": {
-            "x": -90,
+            "x": -140,
             "y": 0,
-            "w": 180,
-            "h": 70,
+            "w": 280,
+            "h": 90,
             "damage": 75,
             "knockback": [
               3,
@@ -469,7 +470,8 @@
             "status": {
               "kind": "burn",
               "ticks": 90
-            }
+            },
+            "zRange": 50
           }
         },
         {
@@ -490,10 +492,10 @@
           "pose": "castUp",
           "vy": 11,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 80,
+            "x": -5,
+            "y": 15,
+            "w": 85,
+            "h": 100,
             "damage": 55,
             "knockback": [
               3,

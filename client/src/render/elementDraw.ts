@@ -16,6 +16,16 @@ export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): voi
   const b: Box = { l, r, top, bot, cx: (l + r) / 2, cy: (top + bot) / 2, w: r - l, h: bot - top, gy, feetX, dir: s.facing };
   const [c1, c2] = s.colors;
   const a = s.alpha * (0.55 + 0.45 * (1 - s.progress * 0.5));
+  if (s.zRange !== undefined) {
+    // area attack: a glowing footprint on the floor covering its full reach (width and depth), growing as it lands
+    const [, zTop] = project(s.x0, 0, s.z - s.zRange);
+    const [, zBot] = project(s.x0, 0, s.z + s.zRange);
+    const grow = Math.min(1, 0.4 + s.progress);
+    const fw = b.w * grow, fh = (zBot - zTop) * grow, fcx = b.cx, fcy = (zTop + zBot) / 2;
+    g.fillStyle(c1, a * 0.22).fillEllipse(fcx, fcy, fw, fh);
+    g.lineStyle(3, c1, a * 0.85).strokeEllipse(fcx, fcy, fw, fh);
+    g.lineStyle(1.5, c2, a * 0.7).strokeEllipse(fcx, fcy, fw * 0.8, fh * 0.8);
+  }
   SHAPES[s.shape](g, b, c1, c2, a, s.progress, time);
 }
 

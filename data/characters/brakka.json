@@ -326,17 +326,18 @@
           "ticks": 5,
           "pose": "slam",
           "hitbox": {
-            "x": -80,
+            "x": -130,
             "y": 0,
-            "w": 160,
-            "h": 30,
+            "w": 260,
+            "h": 40,
             "damage": 120,
             "knockback": [
               3,
               9
             ],
             "hitstun": 14,
-            "fall": 100
+            "fall": 100,
+            "zRange": 50
           }
         },
         {
@@ -397,9 +398,9 @@
           "pose": "uppercutHit",
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 90,
+            "y": 10,
+            "w": 90,
+            "h": 110,
             "damage": 75,
             "knockback": [
               3,

@@ -330,16 +330,17 @@
           "pose": "slashWide",
           "hitbox": {
             "x": 10,
-            "y": 20,
-            "w": 90,
-            "h": 60,
+            "y": 15,
+            "w": 140,
+            "h": 80,
             "damage": 55,
             "knockback": [
               6,
               4
             ],
             "hitstun": 14,
-            "fall": 60
+            "fall": 60,
+            "zRange": 24
           }
         },
         {
@@ -375,9 +376,9 @@
           "pose": "slashWide",
           "hitbox": {
             "x": 10,
-            "y": 20,
-            "w": 90,
-            "h": 60,
+            "y": 15,
+            "w": 120,
+            "h": 70,
             "damage": 80,
             "knockback": [
               6,
@@ -405,10 +406,10 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": -40,
+            "x": -50,
             "y": 20,
-            "w": 120,
-            "h": 60,
+            "w": 150,
+            "h": 65,
             "damage": 30,
             "knockback": [
               2,
@@ -416,7 +417,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 20
           }
         },
         {
@@ -424,10 +426,10 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": -40,
+            "x": -50,
             "y": 20,
-            "w": 120,
-            "h": 60,
+            "w": 150,
+            "h": 65,
             "damage": 30,
             "knockback": [
               2,
@@ -435,7 +437,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 20
           }
         },
         {
@@ -443,10 +446,10 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": -40,
+            "x": -50,
             "y": 20,
-            "w": 120,
-            "h": 60,
+            "w": 150,
+            "h": 65,
             "damage": 30,
             "knockback": [
               2,
@@ -454,7 +457,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 20
           }
         },
         {
@@ -462,10 +466,10 @@
           "pose": "dash",
           "vx": 11,
           "hitbox": {
-            "x": -40,
+            "x": -50,
             "y": 20,
-            "w": 120,
-            "h": 60,
+            "w": 150,
+            "h": 65,
             "damage": 30,
             "knockback": [
               2,
@@ -473,7 +477,8 @@
             ],
             "hitstun": 10,
             "fall": 60,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 20
           }
         },
         {
@@ -495,9 +500,9 @@
           "vy": 8,
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 70,
-            "h": 80,
+            "y": 15,
+            "w": 100,
+            "h": 100,
             "damage": 55,
             "knockback": [
               3,

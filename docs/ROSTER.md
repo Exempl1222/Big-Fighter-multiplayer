@@ -233,7 +233,9 @@ Every fighter has its own basics, built inside the damage budget (3d), enforced 
 | Rook | wrench tap 30 | **ratchet 18+18** | gear slam 54, high launch | steam ram 60 | piston drop 48 |
 | Echo | stutter jab 25 | stutter strike 15+15 | sonic burst 45, **hits both sides** | glitch rush 50 (vx 12 approach) | glitch kick 40, both sides |
 
-Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 100 px either side lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
+Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 190 px either side and 60 px up and down the floor lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
+
+Special reach (2026-12-04): melee specials were widened (most from punch size, 45-60 px, to 80-150 px) and area specials got depth reach with the hitbox `zRange` field (default 14 px, the normal hit lane): Ground Slam, Flare Burst and Arcane Nova 50 px; Downburst and Bass Drop 45; Steam Vent 40; Inferno Dive 30; Crescent Slash, Cyclone and Riptide Surge 24; Blade Rush 20; Wildsong 60. Damage is unchanged, so the budget above still holds. Special hits are drawn bigger on the client (larger burst, element shockwave, particle shower, screen shake) and area specials show their footprint on the floor.
 
 Blocking: fighters have no body collision, so an attacker can slide a few px past a defender's centre. While the two overlap (within half the defender's hurtbox) and face each other the hit is frontal and blockable; a real attack from behind is not.
 
