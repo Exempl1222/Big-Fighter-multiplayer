@@ -84,7 +84,10 @@ describe('roster', () => {
       const c = char(name);
       expect(c.moves.attack1!.chain).toBe('attack2');
       expect(c.moves.attack2!.chain).toBe('attack3');
-      const hb = (m: string) => c.moves[m]!.frames.find((f) => f.hitbox)!.hitbox!;
+      const hb = (m: string) => {
+        const f = c.moves[m]!.frames.find((fr) => fr.hitbox || fr.spawn)!;
+        return f.hitbox ?? c.projectiles![f.spawn!.projectile]!.hit!;
+      };
       expect(hb('attack3').fall).toBeGreaterThanOrEqual(60);
       expect(hb('attack1').fall).toBeLessThan(60);
 
@@ -97,7 +100,8 @@ describe('roster', () => {
         step(w, { 0: i % 6 === 0 ? A : 0 });
       }
       expect(['fall', 'lying'], name).toContain(d.state);
-      const total = (m: string) => c.moves[m]!.frames.reduce((t, f) => t + (f.hitbox?.damage ?? 0), 0);
+      const total = (m: string) => c.moves[m]!.frames.reduce((t, f) => t + (f.hitbox?.damage ?? 0)
+        + (f.spawn ? c.projectiles![f.spawn.projectile]!.hit?.damage ?? 0 : 0), 0);
       expect(hp0 - d.hp, name).toBe(total('attack1') + total('attack2') + total('attack3'));
     }
   });

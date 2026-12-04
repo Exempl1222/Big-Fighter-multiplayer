@@ -26,8 +26,9 @@ const char = (name: string): CharacterDef => {
 const FIGHTERS = ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo'];
 const CONTROL = ['slow', 'snare', 'stun', 'silence'];
 
-const basicHit = (def: CharacterDef, m: string) =>
-  def.moves[m]!.frames.reduce((s, f) => s + (f.hitbox?.damage ?? 0), 0);
+/** A basic's damage: its hitboxes plus the projectiles it fires (Wren's arrows). Burn is not counted on basics. */
+const basicHit = (def: CharacterDef, m: string) => def.moves[m]!.frames.reduce((s, f) => s + (f.hitbox?.damage ?? 0)
+  + (f.spawn ? (def.projectiles![f.spawn.projectile]!.hit?.damage ?? 0) * (f.spawn.count ?? 1) : 0), 0);
 const burnOf = (h?: HitSpec) => (h?.status?.kind === 'burn' ? BURN_DAMAGE * Math.floor(h.status.ticks / BURN_EVERY) : 0);
 
 export function expectedDamage(def: CharacterDef, moveId: string, combo: number): number {

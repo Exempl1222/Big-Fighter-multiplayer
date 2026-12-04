@@ -198,6 +198,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Wren | snareArrow | 70 | control | 40 | 0.80 | 0.40 |
 | Wren | retreatShot | 75 | damage | 55 | 1.10 | 0.55 |
 | Wren | arrowRain | 150 | signature | 100 | 2.00 | 1.00 |
+| Wren | wildsong | 90 | damage (launcher) | 50 | 1.11 | 0.50 |
 | Rook | deployTurret | 150 | signature | 120 | 2.00 | 1.00 |
 | Rook | overclock | 75 | utility | - | - | - |
 | Rook | recall | 0 | utility | - | - | - |
@@ -228,9 +229,11 @@ Every fighter has its own basics, built inside the damage budget (3d), enforced 
 | Tide | palm 25 | tidal kick 30 + **slow 30** | wave push 45, knocks far, low | surf slide 50, long active | splash 40 + slow 30, wide |
 | Pyra | jab 25 | knee 30 | flame uppercut 45 + **burn 30** | blazing knee 50 + burn | meteor kick 40 + burn, diving |
 | Sable | quick thrust 25 | rising arc 30, tall | long thrust 45 (90 px), knocks straight back | dash thrust 50 | downward arc 40 |
-| Wren | bow jab 25 | push kick 30 | **point-blank arrow** 45 (110 px, thin) | slide kick 45, low | back-drifting kick 40 (vx -3) |
+| Wren | **snap shot** arrow 25 (~145 px) | **quick shot** arrow 30 (~160 px) | **power shot** arrow 45 (~180 px), knocks down | slide kick 45, low | back-drifting kick 40 (vx -3) |
 | Rook | wrench tap 30 | **ratchet 18+18** | gear slam 54, high launch | steam ram 60 | piston drop 48 |
 | Echo | stutter jab 25 | stutter strike 15+15 | sonic burst 45, **hits both sides** | glitch rush 50 (vx 12 approach) | glitch kick 40, both sides |
+
+Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 100 px either side lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
 
 Blocking: fighters have no body collision, so an attacker can slide a few px past a defender's centre. While the two overlap (within half the defender's hurtbox) and face each other the hit is frontal and blockable; a real attack from behind is not.
 
