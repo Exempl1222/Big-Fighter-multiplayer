@@ -18,6 +18,65 @@ export function onKo(w: World, t: Fighter): void {
   const by = t.stats.lastHitBy === null ? undefined : w.fighters[t.stats.lastHitBy];
   if (by && by.team !== t.team) by.stats.kos++;
   t.respawnAt = t.stocks > 0 ? w.tick + RESPAWN_DELAY_TICKS : -1;
+  if (t.stocks === 0) t.outAt = w.tick;
+}
+
+/** One team's line in the final table. In free-for-all every fighter is its own team. */
+export interface Standing {
+  team: number;
+  /** fighter ids (= seats) on this team, ascending */ seats: number[];
+  /** 1 = best; equal teams share a place (1, 1, 3) */ place: number;
+  /** stocks left across the team (a KO'd fighter awaiting respawn still counts its remaining stocks) */ stocks: number;
+  /** sum over members of max(0, hp) / max hp (KO'd members count 0) */ hpFrac: number;
+  /** tick the team's last member went out, or -1 if it is still in */ outAt: number;
+}
+
+export interface MatchResult {
+  /** world tick after the final step */ endTick: number;
+  reason: 'last-team' | 'time' | 'draw';
+  /** null on a draw (nobody left, or first place shared at time-out) */ winnerTeam: number | null;
+  standings: Standing[];
+}
+
+/**
+ * Current standings. Teams still in rank above eliminated ones; teams still in rank by stocks, then hpFrac (decision A4);
+ * eliminated teams rank by how late they went out. Exact ties share a place. Order within a shared place: team number.
+ */
+export function standings(w: World): Standing[] {
+  const byTeam = new Map<number, Fighter[]>();
+  for (const f of w.fighters) {
+    const list = byTeam.get(f.team);
+    if (list) list.push(f); else byTeam.set(f.team, [f]);
+  }
+  const rows: Standing[] = [...byTeam.entries()].map(([team, fs]) => {
+    let stocks = 0, hpFrac = 0, outAt = -1;
+    const allOut = fs.every(isOut);
+    for (const f of fs) {
+      stocks += f.stocks;
+      hpFrac += f.state === 'ko' ? 0 : Math.max(0, f.hp) / f.def.stats.hp;
+      if (allOut) outAt = Math.max(outAt, f.outAt);
+    }
+    return { team, seats: fs.map((f) => f.id), place: 0, stocks, hpFrac, outAt };
+  });
+  // a > 0: a ranks below b
+  const cmp = (a: Standing, b: Standing): number => {
+    const aIn = a.outAt < 0, bIn = b.outAt < 0;
+    if (aIn !== bIn) return aIn ? -1 : 1;
+    if (aIn) return (b.stocks - a.stocks) || (b.hpFrac - a.hpFrac);
+    return b.outAt - a.outAt;
+  };
+  rows.sort((a, b) => cmp(a, b) || a.team - b.team);
+  rows.forEach((r, i) => { r.place = i > 0 && cmp(rows[i - 1]!, r) === 0 ? rows[i - 1]!.place : i + 1; });
+  return rows;
+}
+
+function finish(w: World, reason: MatchResult['reason']): void {
+  const table = standings(w);
+  const sole = table.length > 0 && table.filter((r) => r.place === 1).length === 1;
+  const winnerTeam = reason !== 'draw' && sole ? table[0]!.team : null;
+  w.result = { endTick: w.tick + 1, reason, winnerTeam, standings: table };
+  w.events.push(winnerTeam === null ? { type: 'draw' } : { type: 'win', team: winnerTeam });
+  w.over = true;
 }
 
 /**
@@ -54,16 +113,24 @@ function respawn(w: World, f: Fighter): void {
 
 /**
  * Per tick, after statuses: count down respawn invulnerability, respawn fighters whose time has come, and end the match
- * when a KO this tick leaves at most one team with fighters still in it.
+ * when a KO this tick leaves at most one team with fighters still in it, or when this step reaches the time limit.
+ * A match with a single team never ends by KO (practice). The result is written once.
  */
 export function updateArena(w: World): void {
   for (const f of w.fighters) {
     if (f.respawnInvuln > 0) f.respawnInvuln--;
     if (f.state === 'ko' && f.respawnAt >= 0 && w.tick >= f.respawnAt) respawn(w, f);
   }
-  if (w.over || !w.events.some((e) => e.type === 'ko')) return;
-  const teams = new Set(w.fighters.map((f) => f.team));
-  const alive = new Set(w.fighters.filter((f) => !isOut(f)).map((f) => f.team));
-  if (alive.size === 0) { w.events.push({ type: 'draw' }); w.over = true; }
-  else if (alive.size === 1 && teams.size > 1) { w.events.push({ type: 'win', team: [...alive][0]! }); w.over = true; }
+  if (w.over) return;
+  if (w.events.some((e) => e.type === 'ko')) {
+    const teams = new Set(w.fighters.map((f) => f.team));
+    const alive = new Set(w.fighters.filter((f) => !isOut(f)).map((f) => f.team));
+    if (alive.size === 0) { finish(w, 'draw'); return; }
+    if (alive.size === 1 && teams.size > 1) { finish(w, 'last-team'); return; }
+  }
+  const limit = w.rules.timeLimitTicks;
+  if (limit > 0 && w.tick + 1 >= limit) {
+    w.events.push({ type: 'timeUp' });
+    finish(w, 'time');
+  }
 }

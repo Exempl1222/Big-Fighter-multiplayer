@@ -87,6 +87,7 @@ function keyOf(e: SimEvent): string {
     case 'teleport': return `teleport:${e.id}`;
     case 'counter': return `counter:${e.id}`;
     case 'ko': return `ko:${e.id}`;
+    case 'timeUp': return 'timeUp';
     case 'draw': return 'draw';
     case 'win': return `win:${e.team}`;
   }

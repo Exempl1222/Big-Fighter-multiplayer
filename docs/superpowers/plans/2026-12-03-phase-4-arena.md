@@ -135,9 +135,9 @@ function standings(w: World): Standing[];   // place 1 = best; teams that went o
 - Time-out ranks living teams by total stocks, then total `hp / maxHp` (exact division, compared as numbers), then shared place (draw if first place is shared).
 - `damageDealt` adds the HP actually removed (clamped at the target's remaining HP), only against other teams.
 
-- [ ] **Step 1: Failing tests:** `time limit ends match at exactly timeLimitTicks`, `time-out ranks by stocks then hp fraction`, `equal stocks and hp at time-out is a draw`, `FFA places by elimination tick`, `team standings sum members`, `result is set once and never changes after`, `damageDealt excludes overkill and teammates`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
-- [ ] **Step 5: Commit** `feat(shared): time limit, standings and match result`
+- [x] **Step 1: Failing tests:** `time limit ends match at exactly timeLimitTicks`, `time-out ranks by stocks then hp fraction`, `equal stocks and hp at time-out is a draw`, `FFA places by elimination tick`, `team standings sum members`, `result is set once and never changes after`, `damageDealt excludes overkill and teammates`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
+- [x] **Step 5: Commit** `feat(shared): time limit, standings and match result`
 
 ### Task 3: Bot brain in shared, difficulty, 8-bot headless match
 

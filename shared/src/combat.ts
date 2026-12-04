@@ -180,9 +180,12 @@ export function resolveHits(w: World): void {
     }
     const kbx = rawKbx / t.def.stats.weight;
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
-    t.hp -= damage;
     const attacker = w.fighters[attackerId];
-    if (damage > 0 && attacker && attacker.team !== t.team) t.stats.lastHitBy = attackerId;
+    if (damage > 0 && attacker && attacker.team !== t.team) {
+      t.stats.lastHitBy = attackerId;
+      attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
+    }
+    t.hp -= damage;
     const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,

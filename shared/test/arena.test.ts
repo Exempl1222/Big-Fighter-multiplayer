@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Button, CLASSIC_RULES, DEFAULT_RULES, MAX_STOCKS, MAX_TIME_LIMIT_TICKS, MIN_TIME_LIMIT_TICKS, RESPAWN_DELAY_TICKS,
   RESPAWN_DROP_Y, RESPAWN_INVULN_TICKS, addFighter, createMatchWorld, createWorld, isOut, onKo,
-  restoreWorld, safestSpawn, snapshotWorld, step, validateRules,
+  restoreWorld, safestSpawn, snapshotWorld, standings, step, validateRules,
   type ArenaRules, type Hitbox, type MoveDef, type MoveFrame, type World,
 } from '../src';
 import { isInvulnerable } from '../src/fighter';
@@ -210,5 +210,98 @@ describe('arena: snapshots', () => {
     }
     expect(snapshotWorld(copy)).toEqual(snapshotWorld(w));
     expect(w.fighters[1]!.stats.falls).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('arena: time limit, standings, result', () => {
+  const trio = (r: ArenaRules) => {
+    const w = createWorld({ ...testStage(), spawns: [{ x: 400, z: 110 }, { x: 1200, z: 110 }, { x: 800, z: 30 }] }, 1, r);
+    const a = addFighter(w, hitter(), 0, 0);
+    const b = addFighter(w, testChar(), 1, 1);
+    const c = addFighter(w, testChar(), 2, 2);
+    return { w, a, b, c };
+  };
+
+  it('the time limit ends the match on exactly that tick, once', () => {
+    const { w } = duel(rules({ timeLimitTicks: 100 }));
+    for (let i = 0; i < 99; i++) tick(w);
+    expect(w.over).toBe(false);
+    expect(w.result).toBeNull();
+    tick(w);
+    expect(w.tick).toBe(100);
+    expect(w.over).toBe(true);
+    expect(w.events.map((e) => e.type)).toEqual(['timeUp', 'draw']);
+    expect(w.result).toMatchObject({ endTick: 100, reason: 'time', winnerTeam: null });
+    const frozen = JSON.stringify(w.result);
+    tick(w); tick(w);
+    expect(JSON.stringify(w.result)).toBe(frozen);
+    expect(w.events.some((e) => e.type === 'timeUp')).toBe(false);
+  });
+
+  it('time-out ranks by stocks, then hp fraction', () => {
+    const { w, a, b, c } = trio(rules({ stocks: 3, timeLimitTicks: 10 }));
+    a.stocks = 2; b.stocks = 3; c.stocks = 3;
+    b.hp = 100; c.hp = 400;
+    for (let i = 0; i < 10; i++) tick(w);
+    const r = w.result!;
+    expect(r.reason).toBe('time');
+    expect(r.winnerTeam).toBe(2);
+    expect(r.standings.map((s) => [s.team, s.place])).toEqual([[2, 1], [1, 2], [0, 3]]);
+    expect(w.events).toContainEqual({ type: 'win', team: 2 });
+  });
+
+  it('equal stocks and hp at time-out share first place and draw', () => {
+    const { w } = trio(rules({ timeLimitTicks: 5 }));
+    w.fighters[0]!.stocks = 1;
+    for (let i = 0; i < 5; i++) tick(w);
+    expect(w.result!.winnerTeam).toBeNull();
+    expect(w.result!.standings.map((s) => [s.team, s.place])).toEqual([[1, 1], [2, 1], [0, 3]]);
+  });
+
+  it('free-for-all places by elimination order', () => {
+    const { w, a, b, c } = trio(rules({ stocks: 1 }));
+    // c goes out first, then b: a wins, b second, c third
+    c.x = a.x + 40; c.z = a.z; c.hp = 10;
+    tick(w, A); tick(w);
+    expect(isOut(c)).toBe(true);
+    expect(w.over).toBe(false);
+    for (let i = 0; i < 20; i++) tick(w);
+    koB(w);
+    const r = w.result!;
+    expect(r).toMatchObject({ reason: 'last-team', winnerTeam: 0 });
+    expect(r.standings.map((s) => [s.team, s.place])).toEqual([[0, 1], [1, 2], [2, 3]]);
+    expect(r.standings[2]!.outAt).toBeLessThan(r.standings[1]!.outAt);
+    expect(b.outAt).toBe(r.endTick - 1);
+  });
+
+  it('team standings sum their members', () => {
+    const w = createWorld({ ...testStage(), spawns: [{ x: 400, z: 110 }, { x: 1200, z: 110 }] }, 1, rules({ stocks: 2 }));
+    const a = addFighter(w, testChar(), 0, 0), a2 = addFighter(w, testChar(), 0, 1);
+    const b = addFighter(w, testChar(), 1, 1);
+    a.hp = 250; a2.stocks = 1; b.hp = 500;
+    const s = standings(w);
+    expect(s[0]).toMatchObject({ team: 0, seats: [0, 1], stocks: 3, hpFrac: 1.5, place: 1 });
+    expect(s[1]).toMatchObject({ team: 1, seats: [2], stocks: 2, hpFrac: 1, place: 2 });
+  });
+
+  it('damage dealt counts hp removed from opponents only, without overkill', () => {
+    const { w, a, b } = duel();
+    b.x = a.x + 40;
+    tick(w, A); tick(w);
+    expect(a.stats.damageDealt).toBe(30);
+    for (let i = 0; i < 30; i++) tick(w);
+    b.x = a.x + 40; b.z = a.z; b.y = 0; b.hp = 12;
+    tick(w, A); tick(w);
+    expect(b.state).toBe('ko');
+    expect(a.stats.damageDealt).toBe(42);
+    expect(b.stats.damageDealt).toBe(0);
+  });
+
+  it('result survives snapshot and restore', () => {
+    const { w } = duel(rules({ timeLimitTicks: 20 }));
+    for (let i = 0; i < 25; i++) tick(w);
+    const reg = Object.fromEntries(w.fighters.map((f) => [f.def.id, f.def]));
+    const copy = restoreWorld(JSON.parse(JSON.stringify(snapshotWorld(w))), w.stage, reg);
+    expect(copy.result).toEqual(w.result);
   });
 });
