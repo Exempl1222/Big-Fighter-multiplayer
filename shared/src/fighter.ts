@@ -20,9 +20,9 @@ export function currentFrame(f: Fighter): MoveFrame | null {
   return f.def.moves[f.moveId]?.frames[f.frameIndex] ?? null;
 }
 
-/** Lying/ko fighters, freshly respawned fighters and moves on an `invuln` frame cannot be hit. */
+/** Lying, getting-up and KO'd fighters, freshly respawned fighters and moves on an `invuln` frame cannot be hit. */
 export function isInvulnerable(f: Fighter): boolean {
-  return f.state === 'lying' || f.state === 'ko' || f.respawnInvuln > 0 || currentFrame(f)?.invuln === true;
+  return f.state === 'lying' || f.state === 'getUp' || f.state === 'ko' || f.respawnInvuln > 0 || currentFrame(f)?.invuln === true;
 }
 
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
