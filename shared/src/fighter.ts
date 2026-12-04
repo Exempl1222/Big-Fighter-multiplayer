@@ -25,6 +25,17 @@ export function isInvulnerable(f: Fighter): boolean {
   return f.state === 'lying' || f.state === 'getUp' || f.state === 'ko' || f.respawnInvuln > 0 || currentFrame(f)?.invuln === true;
 }
 
+/**
+ * How a lying fighter gets up: holding forward or back (relative to facing) rolls that way, keeping its facing;
+ * otherwise it stands in place. A character without the roll moves always stands in place.
+ */
+function wakeUpMove(f: Fighter): string {
+  const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
+  if (dx === 0) return 'getUp';
+  const roll = dx === f.facing ? 'getUpRoll' : 'getUpRollBack';
+  return f.def.moves[roll] ? roll : 'getUp';
+}
+
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
 export function updateFighter(w: World, f: Fighter): void {
   if (f.state === 'ko') return; // frozen
@@ -49,7 +60,10 @@ export function updateFighter(w: World, f: Fighter): void {
       if (airStep(f)) setState(f, 'lying');
       break;
     case 'lying':
-      if (f.stateTick >= LYING_TICKS - 1) startMove(f, 'getUp', 'getUp');
+      if (f.stateTick >= LYING_TICKS - 1) {
+        startMove(f, wakeUpMove(f), 'getUp');
+        applyFrame(w, f);
+      }
       break;
     default:
       break;

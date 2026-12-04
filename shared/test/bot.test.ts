@@ -76,9 +76,9 @@ describe('bot', () => {
   it('hard beats easy in most seeded 1v1s', () => {
     const rules: ArenaRules = { ...DEFAULT_RULES, stocks: 2 };
     let hardWins = 0;
-    for (let s = 1; s <= 10; s++) {
-      // alternate sides and fighters so neither spawn nor kit decides it
-      const hardFirst = s % 2 === 0;
+    for (let k = 0; k < 10; k++) {
+      // each seed twice with the same fighters and spawns, difficulties swapped, so neither spawn nor kit decides it
+      const s = (k >> 1) + 1, hardFirst = k % 2 === 0;
       const w = botMatch(s, hardFirst ? ['hard', 'easy'] : ['easy', 'hard'], rules);
       const hardTeam = hardFirst ? 0 : 1;
       if (w.result?.winnerTeam === hardTeam) hardWins++;

@@ -164,6 +164,32 @@
         }
       ]
     },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
     "pick": {
       "frames": [
         {
