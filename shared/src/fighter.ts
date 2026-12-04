@@ -232,6 +232,11 @@ export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): 
   f.vx = 0; f.vz = 0;
 }
 
+function canRepeat(w: World, f: Fighter, moveId: string, move: MoveDef): boolean {
+  return repeatButton(f, moveId, move) !== null && !move.next && !hasStatus(f, 'silence')
+    && f.mp >= (move.mpCost ?? 0) && requirementMet(w, f, move);
+}
+
 /** A move's first frame may demand a precondition; failing it behaves like too little MP (presses consumed, nothing happens). */
 function requirementMet(w: World, f: Fighter, move: MoveDef): boolean {
   const req = move.frames[0]?.requires;
@@ -242,10 +247,33 @@ function requirementMet(w: World, f: Fighter, move: MoveDef): boolean {
   return true;
 }
 
+/**
+ * The button that repeats a projectile special: the last button of its command (A or J), when the move has an MP cost,
+ * no chain of its own and spawns at least one travelling projectile (not a field, wall or sky strike). Otherwise null.
+ */
+export function repeatButton(f: Fighter, moveId: string, move: MoveDef): number | null {
+  if (move.chain || !(move.mpCost ?? 0)) return null;
+  const travels = move.frames.some((fr) => {
+    const p = fr.spawn ? f.def.projectiles?.[fr.spawn.projectile] : undefined;
+    return !!p && !p.stationary && !p.target;
+  });
+  if (!travels) return null;
+  for (const [cmd, target] of Object.entries(f.def.commands)) {
+    if (target === moveId) return cmd.endsWith('J') ? Button.Jump : Button.Attack;
+  }
+  return null;
+}
+
+/** Attack queues a chain; a projectile special instead queues a repeat on its command's last button (A or J). */
+export function queueButton(f: Fighter): number {
+  const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
+  return (move && f.moveId !== null && repeatButton(f, f.moveId, move)) || Button.Attack;
+}
+
 function updateMove(w: World, f: Fighter): void {
   const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
   if (!move) { endMove(w, f, null); return; }
-  if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
+  if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
   const cur = move.frames[f.frameIndex]!;
   if (cur.charge && f.state === 'move' && f.input.held(Button.Attack) && f.chargeTicks < cur.charge.maxTicks) {
     f.chargeTicks++; // hold the frame while Attack stays down; frame effects already fired on entry
@@ -282,6 +310,14 @@ export function applyFrame(w: World, f: Fighter, held = false): void {
 }
 
 function endMove(w: World, f: Fighter, move: MoveDef | null): void {
+  const moveId = f.moveId;
+  if (move && moveId !== null && f.chainQueued && f.state === 'move' && f.y <= 0 && canRepeat(w, f, moveId, move)) {
+    // projectile special repeated by tapping its last button: costs MP again, stops when MP runs out
+    f.mp -= move.mpCost ?? 0;
+    startMove(f, moveId);
+    applyFrame(w, f);
+    return;
+  }
   const target = (f.chainQueued && move?.chain) || move?.next;
   f.moveId = null;
   if (!target) f.chargeTicks = 0;

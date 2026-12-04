@@ -34,7 +34,7 @@ const localOf = (m: unknown): number => (isObj(m) && Number.isInteger(m.local) &
 
 /**
  * Lobby, then an authoritative ServerMatch behind a Colyseus room. Wire format is plain JSON messages (no Schema state):
- * server -> client: lobby, seat, start, tick, checksum, snapshot. client -> server: pick, ready, team, addBot, begin, input.
+ * server -> client: lobby, seat, start, tick, checksum, snapshot. client -> server: pick, ready, team, addBot, botPick, randomBots, begin, input.
  */
 export class MatchRoom extends Room {
   maxClients = MAX_SEATS;
@@ -106,14 +106,27 @@ export class MatchRoom extends Room {
     });
     this.onMessage('addBot', (client, m) => {
       if (!this.hostInLobby(client) || this.seats.length >= MAX_SEATS) return;
-      const defId = isObj(m) && typeof m.defId === 'string' && this.data.registry[m.defId] ? m.defId : DEFAULT_DEF;
+      const defId = isObj(m) && typeof m.defId === 'string' && this.data.registry[m.defId] ? m.defId : this.randomDef();
       this.pushBot(defId);
       this.sendLobby();
     });
     this.onMessage('fill', (client) => {
       if (!this.hostInLobby(client)) return;
-      const ids = Object.keys(this.data.registry).sort();
-      while (this.seats.length < MAX_SEATS) this.pushBot(ids[this.seats.length % ids.length] ?? DEFAULT_DEF);
+      while (this.seats.length < MAX_SEATS) this.pushBot(this.randomDef());
+      this.sendLobby();
+    });
+    // host sets one bot's fighter
+    this.onMessage('botPick', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m) || !Number.isInteger(m.seat) || typeof m.defId !== 'string' || !this.data.registry[m.defId]) return;
+      const s = this.seats[m.seat as number];
+      if (!s?.bot) return;
+      s.defId = m.defId;
+      this.sendLobby();
+    });
+    // host rerolls every bot's fighter
+    this.onMessage('randomBots', (client) => {
+      if (!this.hostInLobby(client)) return;
+      for (const s of this.seats) if (s.bot) s.defId = this.randomDef();
       this.sendLobby();
     });
     this.onMessage('removeBot', (client, m) => {
@@ -230,6 +243,12 @@ export class MatchRoom extends Room {
   private hostInLobby(client: Client): boolean {
     const s = this.humanSeat(client);
     return !!s && this.isHost(s) && this.phase === 'lobby';
+  }
+
+  /** A uniformly random fighter id (lobby only: never used by the simulation, so it need not be seeded). */
+  private randomDef(): string {
+    const ids = Object.keys(this.data.registry).sort();
+    return ids.length ? ids[randomInt(ids.length)]! : DEFAULT_DEF;
   }
 
   private pushBot(defId: string): void {

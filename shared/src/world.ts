@@ -1,9 +1,9 @@
 import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants';
-import { Button, InputBuffer, type InputFrame } from './input';
+import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
 import type { CharacterDef, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
-import { updateFighter } from './fighter';
+import { queueButton, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
 import { updateHelpers, type Helper } from './helpers';
 import { updateItems } from './items';
@@ -115,8 +115,8 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
 
   for (const f of w.fighters) {
     if (f.hitstop > 0) {
-      // updateFighter is skipped but pressed() is edge-only: latch an Attack press so a chain is not lost to hit-stop
-      if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
+      // updateFighter is skipped but pressed() is edge-only: latch the press so a chain (or repeat) is not lost to hit-stop
+      if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
       f.hitstop--;
       continue;
     }

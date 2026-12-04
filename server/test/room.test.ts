@@ -302,6 +302,33 @@ describe('arena lobby', () => {
     expect(lobbyOf(b).seats.map((s) => s.team)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
+  it('the host sets a bot\'s fighter and can randomize every bot; guests cannot; humans are never changed', async () => {
+    const a = await host();
+    const b = await guest(a.room.roomId);
+    await until(() => lobbyOf(a)?.seats.length === 2, 2000, 'two seats');
+    a.room.send('addBot', {});
+    a.room.send('addBot', {});
+    await until(() => lobbyOf(a).seats.length === 4, 2000, 'two bots');
+    const ids = Object.keys(loadGameData().registry);
+    expect(lobbyOf(a).seats.slice(2).every((s: any) => ids.includes(s.defId))).toBe(true);
+    a.room.send('botPick', { seat: 2, defId: 'wren' });
+    a.room.send('botPick', { seat: 3, defId: 'tide' });
+    a.room.send('botPick', { seat: 1, defId: 'wren' }); // a human seat: ignored
+    a.room.send('botPick', { seat: 2, defId: 'nobody' }); // unknown fighter: ignored
+    await until(() => lobbyOf(b).seats[2].defId === 'wren' && lobbyOf(b).seats[3].defId === 'tide', 2000, 'bot picks');
+    b.room.send('botPick', { seat: 2, defId: 'pyra' }); // guest: ignored
+    b.room.send('randomBots', {});
+    await sleep(150);
+    expect(lobbyOf(b).seats.map((s: any) => s.defId).slice(1)).toEqual(['kael', 'wren', 'tide']);
+    a.room.send('randomBots', {});
+    a.room.send('fill', {});
+    await until(() => lobbyOf(a).seats.length === 8, 2000, 'filled');
+    const bots = lobbyOf(a).seats.filter((s: any) => s.bot).map((s: any) => s.defId);
+    expect(bots.every((d: string) => ids.includes(d))).toBe(true);
+    expect(new Set(bots).size).toBeGreaterThan(1); // six random bots all on one fighter: (1/10)^5
+    expect(lobbyOf(a).seats[1].defId).toBe('kael');
+  });
+
   it('the host picks the stage (or Random); the match gets a concrete stage, the lobby keeps the choice', async () => {
     const a = await host();
     a.room.send('fill', {});

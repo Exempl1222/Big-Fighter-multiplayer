@@ -2,7 +2,7 @@
 
 The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md` holds the numbers; this file holds the *feel*. When a new move or effect is proposed, check it against the fighter's page: if it does not fit the verbs and the visual language, it belongs to someone else.
 
-**Scale.** Little Fighter is the reference: area moves hit crowds, and each fighter's signature reach can cross the screen. Specials keep you on the ground unless leaving it *is* the move. Numbers and the rules tests: `ROSTER.md`.
+**Scale.** Little Fighter is the reference: area moves hit crowds, and each fighter's signature reach can cross the screen. Specials keep you on the ground unless leaving it *is* the move. A special that throws a travelling projectile fires again if you tap its command's last button (A or J) during it, as long as MP lasts (fields, walls and sky strikes don't repeat). Numbers and the rules tests: `ROSTER.md`.
 
 **Guiding idea (bending styles).** Each element has its own *motion language*, not just its own colour. You should be able to tell who threw a special with the colours turned off: wind moves in circles, earth in straight heavy blocks, fire in sharp bursts, water in flowing waves. Every fighter's specials, hit sparks and projectile trails follow their element's shape rules below.
 
