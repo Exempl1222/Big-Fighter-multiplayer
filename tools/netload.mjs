@@ -127,7 +127,7 @@ const f = (n, d = 1) => (typeof n === 'number' && Number.isFinite(n) ? n.toFixed
 // ---- server -------------------------------------------------------------------------------------------------------
 async function startServer() {
   const port = await freePort();
-  const child = launch(process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port) } });
+  const child = launch(process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port), BF_STATS_STDIN: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
   let tick = null;
   lines(child, (l) => { if (l.startsWith('TICKSTATS ')) tick = JSON.parse(l.slice(10)); }, `server:${port}`);
   await waitPort(port, 30000);
@@ -135,7 +135,7 @@ async function startServer() {
     port, child,
     async tickStats() {
       tick = null;
-      child.kill('SIGUSR2');
+      child.stdin.write('stats\n');
       for (let i = 0; i < 50 && !tick; i++) await sleep(100);
       return tick;
     },
