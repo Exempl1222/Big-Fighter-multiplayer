@@ -465,9 +465,9 @@
           "ticks": 5,
           "pose": "slam",
           "hitbox": {
-            "x": -120,
+            "x": -150,
             "y": 0,
-            "w": 240,
+            "w": 300,
             "h": 75,
             "damage": 70,
             "knockback": [
@@ -476,7 +476,8 @@
             ],
             "hitstun": 14,
             "fall": 60,
-            "zRange": 40
+            "zRange": 50,
+            "push": 220
           }
         },
         {

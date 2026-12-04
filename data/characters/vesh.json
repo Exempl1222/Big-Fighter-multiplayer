@@ -454,12 +454,11 @@
         {
           "ticks": 6,
           "pose": "uppercutHit",
-          "vy": 9,
           "hitbox": {
             "x": 0,
-            "y": 15,
+            "y": 0,
             "w": 80,
-            "h": 100,
+            "h": 130,
             "damage": 55,
             "knockback": [
               3,
@@ -471,7 +470,7 @@
         },
         {
           "ticks": 8,
-          "pose": "jump"
+          "pose": "idle"
         }
       ]
     },

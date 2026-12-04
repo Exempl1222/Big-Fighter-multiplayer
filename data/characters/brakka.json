@@ -326,9 +326,9 @@
           "ticks": 5,
           "pose": "slam",
           "hitbox": {
-            "x": -130,
+            "x": -180,
             "y": 0,
-            "w": 260,
+            "w": 360,
             "h": 40,
             "damage": 120,
             "knockback": [
@@ -337,7 +337,7 @@
             ],
             "hitstun": 14,
             "fall": 100,
-            "zRange": 50
+            "zRange": 60
           }
         },
         {
@@ -518,8 +518,8 @@
       "w": 40,
       "h": 20,
       "speed": 8,
-      "ttl": 70,
-      "pierce": 3,
+      "ttl": 120,
+      "pierce": 6,
       "spawn": {
         "x": 30,
         "y": 0
@@ -533,7 +533,8 @@
         ],
         "hitstun": 14,
         "fall": 60
-      }
+      },
+      "zRange": 30
     }
   }
 }

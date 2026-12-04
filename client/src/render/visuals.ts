@@ -26,11 +26,12 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
   const d = p.def;
   const el = ELEMENT[d.element] ?? { shape: 'ball' as const, color: 0xffffff };
   if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
-  if (d.stationary) return { shape: 'pool', color: 0x6fb8ff, trail: false, shadow: false };
+  // ground areas and dropped strikes take their element's colour (cinder field burns orange, lag field glitches pink)
+  if (d.stationary) return { shape: 'pool', color: el.color, trail: false, shadow: false };
   if (d.target === 'nearestEnemy') {
     return p.armed
-      ? { shape: 'rock', color: 0x9b6cff, trail: true, shadow: true }
-      : { shape: 'marker', color: 0xb48cff, trail: false, shadow: false };
+      ? { shape: 'rock', color: el.color, trail: true, shadow: true }
+      : { shape: 'marker', color: el.color, trail: false, shadow: false };
   }
   return { shape: el.shape, color: el.color, trail: el.trail ?? false, shadow: true };
 }

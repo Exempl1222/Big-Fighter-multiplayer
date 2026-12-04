@@ -45,8 +45,8 @@
       "w": 30,
       "h": 10,
       "speed": 12,
-      "ttl": 60,
-      "pierce": 3,
+      "ttl": 80,
+      "pierce": 5,
       "chargeScale": {
         "damage": [
           30,
@@ -89,7 +89,7 @@
       }
     },
     "arrowRain": {
-      "w": 110,
+      "w": 200,
       "h": 40,
       "speed": 0,
       "vy": -16,
@@ -106,7 +106,8 @@
         ],
         "hitstun": 14,
         "fall": 60
-      }
+      },
+      "zRange": 50
     },
     "retreatArrow": {
       "w": 24,
@@ -558,10 +559,10 @@
           "ticks": 5,
           "pose": "handsToHead",
           "hitbox": {
-            "x": -190,
+            "x": -200,
             "y": 0,
-            "w": 380,
-            "h": 130,
+            "w": 400,
+            "h": 180,
             "damage": 50,
             "knockback": [
               0,
@@ -569,7 +570,7 @@
             ],
             "hitstun": 14,
             "fall": 100,
-            "zRange": 60
+            "zRange": 80
           }
         },
         {

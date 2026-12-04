@@ -20,14 +20,26 @@ export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): voi
     // area attack: a glowing footprint on the floor covering its full reach (width and depth), growing as it lands
     const [, zTop] = project(s.x0, 0, s.z - s.zRange);
     const [, zBot] = project(s.x0, 0, s.z + s.zRange);
-    const grow = Math.min(1, 0.4 + s.progress);
+    const grow = Math.min(1, 0.75 + s.progress);
     const fw = b.w * grow, fh = (zBot - zTop) * grow, fcx = b.cx, fcy = (zTop + zBot) / 2;
     g.fillStyle(c1, a * 0.22).fillEllipse(fcx, fcy, fw, fh);
     g.lineStyle(3, c1, a * 0.85).strokeEllipse(fcx, fcy, fw, fh);
     g.lineStyle(1.5, c2, a * 0.7).strokeEllipse(fcx, fcy, fw * 0.8, fh * 0.8);
   }
+  if (s.zRange !== undefined && GROUND_SHAPES.has(s.shape)) {
+    // ground areas (earth spikes, fire tongues) erupt across the whole footprint: a back, middle and front row
+    for (const k of [-0.6, 0, 0.6]) {
+      const dy = project(s.x0, 0, s.z + k * s.zRange)[1] - gy;
+      const row: Box = { ...b, top: b.top + dy, bot: b.bot + dy, cy: b.cy + dy, gy: b.gy + dy };
+      SHAPES[s.shape](g, row, c1, c2, k < 0 ? a * 0.7 : a, s.progress, time + k);
+    }
+    return;
+  }
   SHAPES[s.shape](g, b, c1, c2, a, s.progress, time);
 }
+
+/** Shapes that rise out of the floor, so an area version fills its footprint with several rows. */
+const GROUND_SHAPES: ReadonlySet<Swoosh['shape']> = new Set(['spikes', 'flames']);
 
 const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: number, t: number, time: number) => void> = {
   /** wind: three curling arcs spinning around the strike */
@@ -42,7 +54,7 @@ const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: 
   },
   /** earth: jagged rock spikes punching up from the ground under the strike */
   spikes(g, b, c1, c2, a, t) {
-    const n = Math.max(3, Math.min(7, Math.round(b.w / 18)));
+    const n = Math.max(3, Math.min(10, Math.round(b.w / 36)));
     const grow = Math.min(1, 0.3 + t * 1.4);
     for (let i = 0; i < n; i++) {
       const x = b.l + (i + 0.5) * (b.w / n);
@@ -54,7 +66,7 @@ const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: 
   },
   /** fire: flickering flame tongues leaping out of the strike */
   flames(g, b, c1, c2, a, _t, time) {
-    const n = 4;
+    const n = Math.max(4, Math.min(9, Math.round(b.w / 40)));
     for (let i = 0; i < n; i++) {
       const x = b.l + (i + 0.5) * (b.w / n);
       const hh = b.h * (0.55 + 0.3 * Math.sin(time * 24 + i * 1.7));

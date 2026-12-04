@@ -331,7 +331,7 @@
           "hitbox": {
             "x": 10,
             "y": 15,
-            "w": 140,
+            "w": 180,
             "h": 80,
             "damage": 55,
             "knockback": [
@@ -340,7 +340,7 @@
             ],
             "hitstun": 14,
             "fall": 60,
-            "zRange": 24
+            "zRange": 40
           }
         },
         {
@@ -497,12 +497,11 @@
         {
           "ticks": 6,
           "pose": "slashWide",
-          "vy": 8,
           "hitbox": {
             "x": 0,
-            "y": 15,
+            "y": 0,
             "w": 100,
-            "h": 100,
+            "h": 120,
             "damage": 55,
             "knockback": [
               3,
@@ -514,7 +513,7 @@
         },
         {
           "ticks": 8,
-          "pose": "jump"
+          "pose": "idle"
         }
       ]
     },
@@ -550,8 +549,8 @@
     "severingWave": {
       "w": 24,
       "h": 60,
-      "speed": 10,
-      "ttl": 40,
+      "speed": 12,
+      "ttl": 80,
       "element": "steel",
       "hit": {
         "damage": 55,
@@ -561,7 +560,9 @@
         ],
         "hitstun": 12,
         "fall": 20
-      }
+      },
+      "pierce": 4,
+      "zRange": 30
     }
   }
 }
