@@ -216,6 +216,7 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 
 - Select screen gains a rules line (stocks, time) and "+ bots (0 to 6)". Bots run `botInput` from `@bf/shared` on the client. Gives offline practice and a fast local bench for bot tuning.
 - Skip if the phase is running long; nothing else depends on it.
+- **Status 2026-12-04: skipped in the first pass** (see `docs/playtests/phase-4.md`).
 
 - [ ] **Step 1-4:** test the select-state helper, implement, `npm test`, `npm run build`, `npm run smoke`.
 - [ ] **Step 5: Commit** `feat(client): local arena with bots`
@@ -224,14 +225,14 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 
 **Files:** Modify `tools/netload.mjs`, `server/src/bots.ts`. Create `docs/playtests/phase-4.md`. Modify `docs/PLAN.md` §7.
 
-- `npm run netload -- --full-match`: 7 bot clients + 1 Playwright browser, 150 ms ± 30 ms, 2% loss, teams preset `four-teams`, 3 stocks, 3 min. Pass when: the match ends with a result, the browser reaches `ResultsScene`, every client's confirmed `result` deep-equals the server's `results` message, zero unrepaired checksum mismatches, then one `rematch` reaches the lobby with 8 seats.
+- `NETLOAD_FULL=1 npm run netload` (env var, like the tool's other options): 7 bot clients + 1 Playwright browser, 150 ms ± 30 ms, 2% loss, teams preset `four-teams`, 3 stocks, 3 min. Pass when: the match ends with a result, the browser reaches `ResultsScene`, every client's confirmed `result` deep-equals the server's `results` message, zero unrepaired checksum mismatches, then one `rematch` reaches the lobby with 8 seats.
 - Screenshots: lobby with rules, mid-match with timer and team rings, results table.
 - Log decisions A1 to A8 in `docs/PLAN.md` §7.
 
-- [ ] **Step 1:** implement `--full-match`, run it, record numbers.
-- [ ] **Step 2:** write `docs/playtests/phase-4.md` (results, screenshots, known limits, still open: human online playtest).
-- [ ] **Step 3:** `npm test`, `npm run build`, `npm run smoke`, `npm run netload -- --full-match`.
-- [ ] **Step 4: Commit** `test: phase 4 full-match exit test, playtest notes`
+- [x] **Step 1:** implement `--full-match`, run it, record numbers.
+- [x] **Step 2:** write `docs/playtests/phase-4.md` (results, screenshots, known limits, still open: human online playtest).
+- [x] **Step 3:** `npm test`, `npm run build`, `npm run smoke`, `npm run netload -- --full-match`.
+- [x] **Step 4: Commit** `test: phase 4 full-match exit test, playtest notes`
 
 ---
 

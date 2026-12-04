@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchStart, type StageDef, type World,
+  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, type MatchResult, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
 import { REGISTRY, loadStage } from '../gameData';
 import { RIG } from '../roster';
@@ -20,7 +20,9 @@ const RESULTS_DELAY_MS = 2500;
 
 declare global {
   interface Window { __bfOnline?: { readonly world: World; readonly confirmedTick: number; readonly rtt: number; readonly rollbacks: number; readonly seat: number;
-    readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } } }
+    readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } };
+    /** debug: the confirmed world's result, kept after the scene ends (netload compares it with the server's) */
+    __bfConfirmedResult?: MatchResult | null }
 }
 
 /** Same-character fighters get their accent colour as tint so they can be told apart (the local mirror-match rule). */
@@ -169,6 +171,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     if (out.outcome) {
       this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
       this.endedAt = now;
+      if (window.__bfOnline) window.__bfConfirmedResult = this.rb.confirmedWorld.result;
     }
   }
 

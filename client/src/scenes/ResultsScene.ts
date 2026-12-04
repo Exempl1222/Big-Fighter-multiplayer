@@ -11,6 +11,11 @@ const ROW_Y = 150;
 const ROW_H = 38;
 const COLS = { place: 60, name: 130, fighter: 330, team: 470, kos: 640, falls: 730, damage: 840 } as const;
 
+declare global {
+  /** debug: the server's result as this scene received it (netload) */
+  interface Window { __bfResults?: MatchResult }
+}
+
 /** End of an online match: placings and stats from the server's result; Rematch takes the whole room back to the lobby. */
 export class ResultsScene extends Phaser.Scene {
   private net!: NetClient;
@@ -30,6 +35,7 @@ export class ResultsScene extends Phaser.Scene {
     const net = this.net;
     const result: MatchResult | undefined = net.results?.result;
     if (!result) { this.scene.start('title', { message: 'Results missing' }); return; }
+    if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') window.__bfResults = result;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const f of this.off) f();
       this.off = [];
