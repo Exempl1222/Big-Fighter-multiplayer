@@ -3,8 +3,8 @@ import { Room, type Client } from 'colyseus';
 import {
   DATA_MISMATCH_MESSAGE, MAX_SEATS, ServerMatch, createRng, dataVersion, makeRoomCode,
   type CharacterRegistry, type ClientInput, type LobbyMsg, type LobbySeat, type MatchStart, type StageDef,
+  botInput, createBotMind, type BotMind,
 } from '@bf/shared';
-import { botInput, createBotMind, type BotMind } from './botAi';
 import { marks, tickStats } from './tickstats';
 
 export const RECONNECT_SECONDS = 30;

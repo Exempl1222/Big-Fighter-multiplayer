@@ -12,11 +12,11 @@ import { Client, type Room } from '@colyseus/sdk';
 import {
   Button, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, checksumWorld, createRng, dataVersion,
   type ChecksumMsg, type LobbyMsg, type MatchStart, type Rng, type SnapshotMsg, type TickInputs, type World,
+  botInput, createBotMind, type BotMind,
 } from '@bf/shared';
 import { OrderedLag, type LagParams } from '../../client/src/net/lagsim';
 import { ServerClock, TapAccumulator } from '../../client/src/net/clock';
 import { MatchSession, type NetMsg } from '../../client/src/net/session';
-import { botInput, createBotMind, type BotMind } from './botAi';
 import { loadGameData } from './data';
 
 const PING_EVERY_MS = 1000;

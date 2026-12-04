@@ -154,9 +154,9 @@ function botInput(world: World, seat: number, mind: BotMind): number;     // pur
 - Bots ignore fighters that are out, and stop chasing a target that is respawn-invulnerable (pick the next nearest).
 - `normal` matches today's behaviour so Phase 2 netload numbers stay comparable.
 
-- [ ] **Step 1: Failing tests:** `bot never reads world.rng (world checksum identical with and without a bot reading it)`, `bot targets nearest non-out enemy and skips invulnerable ones`, `8 normal bots, 3 stocks, 3 min: match ends with a result between 60 s and the limit` (seeded, headless `step()` loop), `same seeds give the same result`, `hard bots beat easy bots in 7 of 10 seeded 1v1s`.
-- [ ] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
-- [ ] **Step 5: Commit** `feat(shared): bot brain with difficulty levels`
+- [x] **Step 1: Failing tests:** `bot never reads world.rng (world checksum identical with and without a bot reading it)`, `bot targets nearest non-out enemy and skips invulnerable ones`, `8 normal bots, 3 stocks, 3 min: match ends with a result between 60 s and the limit` (seeded, headless `step()` loop), `same seeds give the same result`, `hard bots beat easy bots in 7 of 10 seeded 1v1s`.
+- [x] **Step 2-4:** run (FAIL), implement, `npm test` (PASS).
+- [x] **Step 5: Commit** `feat(shared): bot brain with difficulty levels`
 
 ### Task 4: Server lobby rules, fill bots, bot takeover, rematch
 

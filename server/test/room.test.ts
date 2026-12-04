@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
-import { Button, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg } from '@bf/shared';
+import { Button, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
 import { loadGameData } from '../src/data';
-import { botInput, createBotMind } from '../src/botAi';
 import { marks } from '../src/tickstats';
 
 const freePort = () => new Promise<number>((resolve, reject) => {
