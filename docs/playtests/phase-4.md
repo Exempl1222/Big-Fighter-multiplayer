@@ -37,6 +37,8 @@ Rollback numbers are in line with Phase 2: about 18 to 19 rollbacks/s per client
 
 ## Findings and known limits
 
+- **Fixed: the netload stats request shut the server down.** Colyseus treats `SIGUSR2` (like SIGINT and SIGTERM) as a graceful-shutdown signal, and netload used it to ask for tick stats 0.6 s before the end of a run. Every room closed, and the browser's reconnect attempt logged a console error that failed the Phase 2 check. The measurements were unaffected because they are taken before that point. Stats are now requested over the server's stdin. Phase 2 `npm run netload` after the fix, 2026-12-04: every check PASS (0 desyncs over 1786 ticks, server tick p95 1.39 ms, 7.91 KB/s worst, rejoin in sync in 501 ms, 0 console errors).
+
 - **One stage, crowded.** Eight fighters with respawns on the 1,600 px training yard bunch up; the safest-spawn rule helps, but Phase 3 stages are needed for variety.
 - **The bots are simple.** They chase, attack and sometimes cast specials; hard bots also guard. That fills seats, but a bot-heavy match feels samey. Phase 5a's in-sim AI is the fix; `botInput()` is the swap point.
 - **Rematch moves everyone.** Anyone choosing Rematch returns the whole room to the lobby (other players follow from their results screen). That is simple and predictable, but a player still reading the table gets moved.
