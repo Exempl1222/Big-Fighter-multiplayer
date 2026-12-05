@@ -22,8 +22,8 @@
   },
   "projectiles": {
     "ember": {
-      "w": 14,
-      "h": 12,
+      "w": 26,
+      "h": 22,
       "speed": 12,
       "ttl": 45,
       "element": "fire",
@@ -426,7 +426,7 @@
           "pose": "windPalm"
         },
         {
-          "ticks": 4,
+          "ticks": 8,
           "pose": "pushPalms",
           "hitbox": {
             "x": 0,
@@ -463,7 +463,7 @@
           "hitbox": {
             "x": -5,
             "y": 0,
-            "w": 85,
+            "w": 120,
             "h": 150,
             "damage": 55,
             "knockback": [

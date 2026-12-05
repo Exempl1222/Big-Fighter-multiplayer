@@ -465,22 +465,22 @@
           "pose": "stomp"
         },
         {
-          "ticks": 5,
+          "ticks": 10,
           "pose": "slam",
           "hitbox": {
-            "x": -150,
+            "x": -210,
             "y": 0,
-            "w": 300,
-            "h": 75,
+            "w": 420,
+            "h": 110,
             "damage": 70,
             "knockback": [
-              8,
-              4
+              14,
+              8
             ],
             "hitstun": 14,
             "fall": 60,
-            "zRange": 50,
-            "push": 220
+            "zRange": 80,
+            "push": 360
           }
         },
         {

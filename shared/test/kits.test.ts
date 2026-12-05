@@ -532,10 +532,11 @@ const rows: Row[] = [
       expect(hits).toBe(1);
       expect(hpLoss(dummies[0]!)).toBe(70);
     } },
-  { label: 'Rook DvJ Steam Vent', fighter: 'rook', cmd: 'DvJ', moveId: 'steamVent', mp: 80, spots: [{ dx: -50 }], ticks: 25,
+  { label: 'Rook DvJ Steam Vent (wide, deep blast that throws foes far)', fighter: 'rook', cmd: 'DvJ', moveId: 'steamVent', mp: 80, spots: [{ dx: -50 }, { dx: 190 }], ticks: 25,
     check: ({ move, dummies }) => {
-      expect(frameWithHitbox(move)[0]).toMatchObject({ x: -150, w: 300, zRange: 50, damage: 70, knockback: [8, 4], fall: 60 });
+      expect(frameWithHitbox(move)[0]).toMatchObject({ x: -210, w: 420, h: 110, zRange: 80, damage: 70, knockback: [14, 8], fall: 60, push: 360 });
       expect(hpLoss(dummies[0]!)).toBe(70);
+      expect(hpLoss(dummies[1]!)).toBe(70); // the old 300-wide vent missed a foe this far out
     } },
   { label: 'Echo D^A Bass Drop', fighter: 'echo', cmd: 'D^A', moveId: 'bassDrop', mp: 80, spots: [{ dx: -50 }], ticks: 8,
     check: ({ dummies, hits }) => {

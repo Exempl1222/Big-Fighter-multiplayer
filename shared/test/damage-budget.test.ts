@@ -5,7 +5,8 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
 /**
  * Damage budget: every special must out-reward a free basic attack, but stay comparable to the basics.
  * Expected damage (EV) is on one target, from the data alone:
- * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each;
+ * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each; a hitbox with `rehit` counts
+ *   once per pulse, ceil(frame ticks / rehit);
  * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down; a moving projectile
  *   with `rehit` hits min(3, ttl/rehit) times per projectile (the cap models the target being carried out of its box);
  * - a pulling projectile (pull + rehit, Tornado) drags its target in and, once it lifts it, juggles it inside: it re-hits
@@ -50,7 +51,9 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
   for (const f of def.moves[moveId]!.frames) {
     if (f.selfDamage) dmg -= f.selfDamage;
     if (f.hitbox) {
-      dmg += (f.hitbox.chargeScale ? (f.hitbox.chargeScale.damage[0] + f.hitbox.chargeScale.damage[1]) / 2 : f.hitbox.damage) + 0.5 * (f.hitbox.ignite ?? 0);
+      // a lingering box re-hits every `rehit` ticks while it is out (Wildsong's pulses juggle the target inside it)
+      const pulses = f.hitbox.rehit ? Math.ceil(f.ticks / f.hitbox.rehit) : 1;
+      dmg += pulses * (f.hitbox.chargeScale ? (f.hitbox.chargeScale.damage[0] + f.hitbox.chargeScale.damage[1]) / 2 : f.hitbox.damage) + 0.5 * (f.hitbox.ignite ?? 0);
       burn = Math.max(burn, burnOf(f.hitbox));
       if (f.hitbox.mark) dmg += MARK_PAYOFF * bestBasic(def); // Night Mark: the marker's next hit deals x1.5, counted as +50% of the best basic hit
     }
