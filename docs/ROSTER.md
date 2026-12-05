@@ -65,7 +65,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
 | Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
-| Echo | DvA | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage, no specials; one per Echo (2026-12-04) |
+| Echo | DvA | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
 | Echo | D>A | Playback | fire the stored sample | 70 | copied projectile (the source's def) or copied strike (box x 10 w 120 h 70, the copied hit); nothing stored: Feedback bolt (speed 9, ttl 25, dmg 40, stun 30) |
 | Echo | D>J | Sample | catch window | 30 | 2-tick wind-up, 16-tick window: a projectile or a special's strike landing in it is nullified and stored. Passive (mimic): any of those that hits her is stored too |
 

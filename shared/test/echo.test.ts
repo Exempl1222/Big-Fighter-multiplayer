@@ -140,12 +140,42 @@ describe('Echo: Echo Clone', () => {
     expect(clone(w)).toBeUndefined();
   });
 
-  it('cannot cast specials (it has no MP)', () => {
-    const { w } = duel('brakka', 300);
+  it('is a pure clone: it casts her specials 8 ticks after her, from its own MP, credited to Echo at 60%', () => {
+    const { w, e } = duel('brakka', 300);
     run(w, as(0, cmd(DN, A)));
     run(w, idle(20));
-    run(w, as(0, [...cmd(R, A), ...Array<number>(12).fill(0)]));
-    expect(clone(w)!.body.moveId).not.toBe('playback');
-    expect(w.projectiles.every((p) => p.ownerId === 0)).toBe(true);
+    const c0 = clone(w)!;
+    expect(c0.body.mp).toBeGreaterThan(100); // starts with Echo's MP (after paying for the clone)
+    const mp0 = c0.body.mp;
+    // Echo fires Playback (nothing sampled: the Feedback bolt), out of reach of Brakka 300 px away; the clone, standing
+    // next to Brakka, mirrors it 8 ticks later and its bolt lands at once
+    const b = w.fighters[1]!;
+    const hits: { attacker: number; source?: string; damage: number }[] = [];
+    for (const f of [...cmd(R, A), ...Array<number>(20).fill(0)]) {
+      step(w, { 0: f });
+      for (const ev of w.events) if (ev.type === 'hit') hits.push(ev);
+    }
+    expect(hits).toEqual([{ ...hits[0], attacker: 0, source: 'feedback', damage: Math.round(40 * 0.6) }]);
+    expect(b.hp).toBe(b.def.stats.hp - 24);
+    expect(clone(w)!.body.mp).toBeLessThan(mp0); // it paid for its own cast
+    expect(e.sample).toBeNull();
+  });
+
+  it('plays back what Echo holds, cannot clone itself, and survives a snapshot round trip', () => {
+    const { w, e } = duel('brakka', 300);
+    e.sample = { kind: 'projectile', from: 1, key: 'boulder' };
+    run(w, as(0, cmd(DN, A)));
+    run(w, idle(20));
+    expect(clone(w)!.body.sample).toEqual(e.sample);
+    e.mp = 300;
+    run(w, as(0, cmd(DN, A)));
+    run(w, idle(30)); // Echo recasts (replacing the clone); the new clone's mirrored DvA must not spawn a third
+    expect(w.helpers.filter((h) => h.kind === 'clone')).toHaveLength(1);
+    run(w, as(0, cmd(R, A)));
+    run(w, idle(10));
+    expect(w.projectiles.filter((p) => p.ownerId === 0 && p.defKey === 'boulder' && p.defFrom === 1).length).toBeGreaterThanOrEqual(1);
+    const copy = restoreWorld(snapshotWorld(w), stage, { echo: char('echo'), brakka: char('brakka') });
+    for (let i = 0; i < 30; i++) { step(w, {}); step(copy, {}); }
+    expect(snapshotWorld(copy)).toEqual(snapshotWorld(w));
   });
 });

@@ -236,11 +236,13 @@ export function resolveHits(w: World): void {
       if (prior) prior.at = source.activeTicks; else source.hitTargets.push({ id: t.id, at: source.activeTicks });
     }
     const clone = isClone(t);
+    // whoever keeps the sample: the fighter, or a clone's owner (one memory shared with its clone)
+    const keeper = clone ? w.fighters[clones.get(t)!.ownerId] : t;
     // Sample window: a copyable hit is caught (nullified) and stored instead.
-    if (!clone && h.copy && t.state === 'move' && currentFrame(t)?.sample) {
+    if (keeper && h.copy && t.state === 'move' && currentFrame(t)?.sample) {
       if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, COUNTER_HITSTOP);
-      t.sample = h.copy;
-      w.events.push({ type: 'sample', id: t.id, name: sampleName(h.copy), caught: true });
+      keeper.sample = h.copy; t.sample = h.copy;
+      w.events.push({ type: 'sample', id: keeper.id, name: sampleName(h.copy), caught: true });
       continue;
     }
     // Counter: an undefended hit on a counter frame is nullified and answered with the counter move.
@@ -296,13 +298,13 @@ export function resolveHits(w: World): void {
       }
     }
 
+    if (keeper && t.def.mimic && h.copy && t.hp > 0) {
+      keeper.sample = h.copy; t.sample = h.copy;
+      w.events.push({ type: 'sample', id: keeper.id, name: sampleName(h.copy), caught: false });
+    }
     if (clone) {
       if (t.hp <= 0) t.state = 'ko'; // destroyed: removed after this loop, no stock or KO credit
       continue;
-    }
-    if (t.def.mimic && h.copy && t.hp > 0) {
-      t.sample = h.copy;
-      w.events.push({ type: 'sample', id: t.id, name: sampleName(h.copy), caught: false });
     }
 
     if (t.hp <= 0) {

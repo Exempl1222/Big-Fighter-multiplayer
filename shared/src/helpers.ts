@@ -1,8 +1,8 @@
-import { MP_MAX } from './constants';
+import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
 import { Button, InputBuffer, type InputBufferState } from './input';
 import { DEFAULT_SPAWN, nearestEnemy, type Projectile } from './projectiles';
 import { updateFighter } from './fighter';
-import type { Fighter, HistoryEntry, World } from './world';
+import { HISTORY_LEN, type Fighter, type HistoryEntry, type World } from './world';
 
 /** A clone's fighter state as stored (JSON-safe): the def is the owner's, the input buffer is kept as its plain state. */
 export type CloneBody = Omit<Fighter, 'def' | 'input'> & { input: InputBufferState };
@@ -58,25 +58,29 @@ export function spawnClone(w: World, owner: Fighter): void {
   const body: CloneBody = {
     id: cloneBodyId(id), team: owner.team,
     x, y: 0, z, vx: 0, vy: 0, vz: 0, facing: foe ? (side > 0 ? -1 : 1) : owner.facing,
-    hp: def.hp, mp: 0, fall: 0, stun: 0, state: 'idle', stateTick: 0,
+    hp: def.hp, mp: owner.mp, fall: 0, stun: 0, state: 'idle', stateTick: 0,
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: { frames: [], used: [] },
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks: 1, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
-    sample: null,
+    sample: owner.sample,
   };
   w.helpers.push({ id, kind: 'clone', ownerId: owner.id, team: owner.team, age: 0, ttl: def.ttl, delay: def.delay, damageMult: def.damageMult, queue: [], body });
 }
 
 /** Per tick: feed the owner's (delayed, mirrored) input to the clone's body and run the normal fighter update on it.
- *  It has no MP, so its specials fail; it never picks up crates. Gone when its owner is KO'd or its time runs out. */
+ *  A pure clone: it casts the owner's specials from its own MP pool (the owner's MP when cast, regenerating), plays back
+ *  the owner's sample, and keeps its own history (Rewind). It cannot make clones and never picks up crates. Its projectiles
+ *  are credited to the owner at its damageMult. Gone when its owner is KO'd or its time runs out. */
 function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
   const owner = w.fighters[h.ownerId];
   if (!owner || owner.state === 'ko' || h.age >= h.ttl || h.body.hp <= 0) { removeClone(w, h); return; }
   h.queue.push(mirror(owner.input.last()));
   const frame = h.queue.length > h.delay ? h.queue.shift()! : 0;
   const v = cloneView(w, h)!;
+  v.sample = owner.sample; // one memory: whatever Echo holds, her clone plays back
   v.input.push(frame);
+  const before = w.nextId;
   if (v.hitstop > 0) {
     if (v.state === 'move' && v.input.pressed(Button.Attack)) v.chainQueued = true;
     v.hitstop--;
@@ -86,7 +90,16 @@ function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
   }
   v.x = Math.min(Math.max(v.x, 0), w.stage.width);
   v.z = Math.min(Math.max(v.z, 0), w.stage.depth);
-  v.mp = 0;
+  v.mp = Math.min(MP_MAX, v.mp + MP_REGEN_PER_TICK);
+  v.history.push({ x: v.x, y: v.y, z: v.z, facing: v.facing, state: v.state, moveId: v.moveId, frameIndex: v.frameIndex, activeTicks: v.activeTicks, hp: v.hp });
+  if (v.history.length > HISTORY_LEN) v.history.shift();
+  // projectiles it fired this tick belong to the owner (credit, defs and snapshots key on real fighter ids), scaled down
+  for (const p of w.projectiles) {
+    if (p.id < before || p.ownerId !== v.id) continue;
+    p.ownerId = owner.id; p.creditId = owner.id;
+    if (p.defFrom === v.id) p.defFrom = owner.id;
+    p.damageMult *= h.damageMult;
+  }
   storeClone(h, v);
 }
 

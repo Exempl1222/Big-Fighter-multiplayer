@@ -37,7 +37,7 @@ export function applyFrameEffects(w: World, f: Fighter): void {
   if (hp) {
     if ('kind' in hp) {
       if (hp.kind === 'turret') deployTurret(w, f);
-      else if (hp.kind === 'clone') spawnClone(w, f);
+      else if (hp.kind === 'clone') { if (f.id >= 0) spawnClone(w, f); } // a clone cannot clone itself
       else spawnAfterimage(w, f);
     }
     else if (hp.command === 'overclock') overclockTurret(w, f);

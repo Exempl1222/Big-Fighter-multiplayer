@@ -97,7 +97,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the bug in the system. Repeats you, skips frames, desyncs reality.
 - **Verbs:** stutter, replay, skip, mute.
 - **Basics:** stutter jab, two-hit stutter strike, sonic burst on both sides, glitch rush.
-- **Specials:** sample (catch a special), playback (fire the stored copy, or a feedback bolt), echo clone (a fighting copy that plays her inputs late and mirrored, from the far side of the foe), bass drop, rewind, mute pulse. Signatures: **sample/playback** and **echo clone**. Being hit by a special also stores it; the HUD shows what she holds.
+- **Specials:** sample (catch a special), playback (fire the stored copy, or a feedback bolt), echo clone (a pure copy that plays her inputs, specials included, late and mirrored, from the far side of the foe), bass drop, rewind, mute pulse. Signatures: **sample/playback** and **echo clone**. Being hit by a special also stores it; the HUD shows what she holds.
 - **Looks:** offset pink and cyan rectangles that snap rather than fade. Hits burst into pixel squares.
 - **Sound:** bit-crushed clicks, a record scratch.
 
