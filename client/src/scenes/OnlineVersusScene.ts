@@ -103,6 +103,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     const registry = matchRegistry(start, REGISTRY, Object.fromEntries(NPCS.map((c) => [c.id, c])), CAMPAIGN);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, locals, this.stage, registry, { campaign: CAMPAIGN }));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
+    this.view.focusIds = locals;
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     this.clock = new ServerClock();
