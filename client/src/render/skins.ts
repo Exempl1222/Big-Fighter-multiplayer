@@ -36,6 +36,7 @@ export function preloadSkins(scene: Phaser.Scene): void {
 const fxUrls = import.meta.glob<string>('../../../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
 
 export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square'
+  /** second batch (tools/build_fx2.py): CC0 sprites for signature moves */ | 'twirl' | 'zap' | 'claws' | 'fire_ring' | 'fire_burst' | 'fire_flame' | 'wave' | 'circle' | 'slash' | 'crescent' | 'lunge'
   /** generated at runtime by MatchView (no file in assets/fx) */ | 'note';
 export const fxKey = (name: FxSprite): string => `fx:${name}`;
 

@@ -97,6 +97,8 @@ tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
+tools/build_fx2.py           offline: signature-move sprites from Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow); client/src/render/spriteFx.ts maps moves to them (?fx=code disables)
+tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&fx=code' for the code-shape baseline)
 tools/build_stages.py        offline: draws stage backdrop layers + thumbnails + data/backdrops (needs Pillow); one module per stage in tools/stages/
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)

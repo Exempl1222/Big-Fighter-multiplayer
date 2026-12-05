@@ -5,6 +5,11 @@
 | `vendor/rgsdev-modular-characters/` (24 `idle_1` part frames: body, heads, eyes, mouths, horns, hairs, hands, feet, wings) | Raphael Gonçalves (rgsdev), Free CC0 Modular Animated Vector Characters 2D, https://opengameart.org/content/free-cc0-modular-animated-vector-characters-2d | CC0 1.0 (see `License.txt` in the folder) |
 | `characters/npc-*/` (campaign enemies: composited, tinted heads, gloves and boots, built by `tools/build_npcs.py`) | Derived from `vendor/rgsdev-modular-characters/` | CC0 1.0 |
 | `vendor/kenney-particle-pack/` (8 sprites) | Kenney, Particle Pack, via https://opengameart.org/content/particle-pack-80-sprites | CC0 1.0 (see `License.txt` in the folder) |
+| `vendor/kenney-particle-pack/` (+3: scratch_01, spark_02, twirl_03) | Kenney, Particle Pack, https://opengameart.org/content/particle-pack-80-sprites | CC0 1.0 (`License.txt` in the folder) |
+| `vendor/rubberduck-blender-effects/` (4 sheets) | rubberduck, 25 special effects rendered with Blender, https://opengameart.org/content/25-special-effects-rendered-with-blender | CC0 1.0 (OpenGameArt page; see `SOURCE.txt`, the zip has no licence file) |
+| `vendor/summoning-circles/` (circle7) | 4 summoning circles, https://opengameart.org/content/4-summoning-circles | CC0 1.0 (OpenGameArt page; see `SOURCE.txt`) |
+| `vendor/slash-effect-collection/` (3 slashes) | Slash Effect Collection, https://opengameart.org/content/slash-effect-collection | CC0 1.0 (OpenGameArt page; see `SOURCE.txt`) |
+| `fx/{circle,claws,crescent,fire_burst,fire_flame,fire_ring,lunge,slash,twirl,wave,zap}.png` (cut, tinted, built by `tools/build_fx2.py`) | Derived from the four packs above | CC0 1.0 |
 | `fx/` (alpha-converted, 128 px, built by `tools/build_fx.py`) | Derived from `vendor/kenney-particle-pack/` | CC0 1.0 |
 | `vendor/sound/qubodup-hits-punches/` (6 hits) | qubodup / independent.nu, 37 Hits/Punches, https://opengameart.org/content/37-hitspunches | CC0 1.0 |
 | `vendor/sound/artisticdude-swishes/` (3 swishes) | artisticdude, Swishes Sound Pack, https://opengameart.org/content/swishes-sound-pack | CC0 1.0 |
@@ -19,4 +24,4 @@
 | `stages/*/` (backdrop layers and select thumbnails drawn in code by `tools/build_stages.py` and `tools/stages/*.py`) | Self-made for this project | CC0 1.0 |
 | `sfx/`, `music/` (trimmed, levelled, mp3, built by `tools/build_sfx.py`) | Derived from `vendor/sound/` | CC0 1.0 |
 
-Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); campaign enemy art by Raphael Gonçalves (rgsdev); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas.
+Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); campaign enemy art by Raphael Gonçalves (rgsdev); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas; effect sprites by Kenney, rubberduck, peteris963 and the 4 summoning circles author (OpenGameArt).

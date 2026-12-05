@@ -10,6 +10,7 @@ import { RigView } from './RigView';
 import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
+import { SpritePool, drawSwooshSprite } from './spriteFx';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
 import { statusVisual } from './visuals';
@@ -104,6 +105,8 @@ export class MatchView {
   private readonly fxGfx: Phaser.GameObjects.Graphics;
   /** element swooshes over active hitboxes (redrawn every frame) */
   private readonly swooshGfx: Phaser.GameObjects.Graphics;
+  /** fx sprites for swooshes (charged cut, fire areas), drawn under the code shapes */
+  private readonly swooshSprites: SpritePool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
   private prevMove: (string | null)[] = [];
   /** last sim tick element particles were spawned for, so 60 fps rendering of a 30 Hz sim does not double them */
@@ -142,6 +145,7 @@ export class MatchView {
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
     this.fxGfx = scene.add.graphics().setDepth(100000);
     this.swooshGfx = scene.add.graphics().setDepth(99999);
+    this.swooshSprites = new SpritePool(scene, 99998, hideFromHud);
     this.fxSprites = scene.textures.exists(fxKey('spark'));
     if (this.fxSprites) ensureNoteTexture(scene);
     this.hud = new Hud(scene, world);
@@ -184,6 +188,7 @@ export class MatchView {
     for (const o of this.fxPool) o.destroy();
     this.fxGfx.destroy();
     this.swooshGfx.destroy();
+    this.swooshSprites.destroy();
     this.backdrop.destroy();
     for (const l of this.layers) l.destroy();
     this.shadows.destroy();
@@ -294,12 +299,17 @@ export class MatchView {
    */
   private drawElementFx(w: World): void {
     const g = this.swooshGfx.clear();
+    this.swooshSprites.begin();
     const time = this.scene.time.now / 1000;
     const newTick = w.tick !== this.lastFxTick;
     this.lastFxTick = w.tick;
     for (const f of w.fighters) {
       const s = swooshFor(f);
-      if (s) drawSwoosh(g, s, (x, y, z) => this.project(x, y, z), time);
+      if (s) {
+        const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
+        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, f.def.theme.element, proj);
+        if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
+      }
       if (!newTick) continue;
       const el = elementFx(f.def.theme.element);
       if (startsSpecial(f, this.prevMove[f.id])) {
@@ -314,6 +324,7 @@ export class MatchView {
         this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 2, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] });
       }
     }
+    this.swooshSprites.end();
     if (!newTick) return;
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;

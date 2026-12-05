@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { projectileVisual } from './visuals';
 import { fxKey } from './skins';
+import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
 
@@ -12,6 +13,8 @@ const NO_GLOW = new Set(['pool', 'marker', 'slab', 'spike', 'crack', 'tornado'])
 export class ProjectileViews {
   private readonly views = new Map<number, Phaser.GameObjects.Graphics>();
   private readonly glows = new Map<number, Phaser.GameObjects.Image>();
+  /** fx sprites (spriteFx.ts) per projectile id */
+  private readonly sprites = new Map<number, Phaser.GameObjects.Container[]>();
 
   constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
 
@@ -40,7 +43,10 @@ export class ProjectileViews {
         const size = Math.max(p.def.w, p.def.h, 16) * 2.6 * (1 + 0.08 * Math.sin(p.age * 0.7));
         glow.setPosition(sx, sy).setDepth(p.z + 0.29).setTint(vis.color).setAlpha(0.55).setScale(size / glow.width);
       }
-      draw(g, p, vis.shape, vis.color, vis.trail, gy - sy);
+      const spec = projectileSprite(p.defKey);
+      const drewSprite = spec !== undefined && p.armed && hasFx(this.scene, spec.tex) && this.drawSprites(p, spec, sx, sy, gy);
+      if (!drewSprite) this.hideSprites(p.id);
+      if (!drewSprite || spec!.keepShape) draw(g, p, vis.shape, vis.color, vis.trail, gy - sy);
     }
     for (const [id, g] of this.views) {
       if (!live.has(id)) { g.destroy(); this.views.delete(id); }
@@ -48,11 +54,62 @@ export class ProjectileViews {
     for (const [id, g] of this.glows) {
       if (!live.has(id)) { g.destroy(); this.glows.delete(id); }
     }
+    for (const [id, list] of this.sprites) {
+      if (!live.has(id)) { for (const o of list) o.destroy(); this.sprites.delete(id); }
+    }
+  }
+
+  private hideSprites(id: number): void { for (const o of this.sprites.get(id) ?? []) o.setVisible(false); }
+
+  /** Place the sprite layers of `p` (one disc on the floor, a stack up its height, or one upright body image). */
+  private drawSprites(p: Projectile, spec: ProjectileSprite, sx: number, sy: number, gy: number): boolean {
+    const n = spec.layout === 'stack' ? spec.layers ?? 4 : 1;
+    let list = this.sprites.get(p.id);
+    if (!list) {
+      list = [];
+      for (let i = 0; i < n; i++) {
+        // a container so a flattened disc can spin: the child rotates, then the container squashes it
+        const img = this.scene.add.image(0, 0, fxKey(spec.tex)).setBlendMode(spec.add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+        const o = this.scene.add.container(0, 0, [img]);
+        this.onCreate(o);
+        list.push(o);
+      }
+      this.sprites.set(p.id, list);
+    }
+    const { w, h } = p.def;
+    const dir = p.vx !== 0 ? Math.sign(p.vx) : p.facing;
+    const fade = Math.min(1, (p.def.ttl - p.age) / 12, (p.age + 1) / 6);
+    const base = p.z + (spec.layout === 'body' ? 0.3 : -0.4);
+    list.forEach((o, i) => {
+      const img = o.list[0] as Phaser.GameObjects.Image;
+      o.setVisible(true).setAlpha(spec.alpha * fade);
+      img.setTexture(fxKey(spec.tex));
+      if (spec.tint !== null) img.setTint(spec.tint); else img.clearTint();
+      const width = w * spec.widthMul;
+      if (spec.layout === 'body') {
+        o.setPosition(sx, sy).setDepth(base).setRotation(0);
+        const k = width / img.width;
+        img.setFlipX(dir < 0).setRotation(0);
+        o.setScale(k, k * (1 + 0.06 * Math.sin(p.age * 0.5)));
+      } else {
+        const t = n > 1 ? i / (n - 1) : 0;
+        const yy = spec.layout === 'stack' ? gy - t * h : gy;
+        const ww = spec.layout === 'stack' ? width * (0.35 + 0.65 * t) : width;
+        const sign = i % 2 === 0 ? 1 : -1;
+        o.setPosition(spec.layout === 'stack' ? sx + Math.sin(p.age * 0.35 + t * 3) * 6 * t : sx, yy).setDepth(spec.layout === 'stack' ? p.z + 0.35 : base).setRotation(0);
+        img.setRotation(sign * p.age * spec.spin + i);
+        const k = ww / img.width;
+        o.setScale(k, k * spec.flatten);
+      }
+    });
+    return true;
   }
 
   destroy(): void {
     for (const g of this.views.values()) g.destroy();
     for (const g of this.glows.values()) g.destroy();
+    for (const list of this.sprites.values()) for (const o of list) o.destroy();
+    this.sprites.clear();
     this.views.clear();
     this.glows.clear();
   }

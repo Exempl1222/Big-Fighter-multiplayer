@@ -1,0 +1,4 @@
+rubberduck, 25 special effects rendered with Blender (OpenGameArt, submitted by tinyboat)
+https://opengameart.org/content/25-special-effects-rendered-with-blender
+Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), as stated on the page. The zip has no licence file of its own.
+Untouched sheets used from blender-volumetric-particles-effects.zip: effects/{ring_fire,explosion_fire,flame_fire,shockwave_blueish_flame}.png
