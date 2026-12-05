@@ -1,6 +1,6 @@
 // Pure sound mapping: sim events and frame-to-frame world changes -> sound cues. No Phaser, so it is testable.
 // Effects are built by tools/build_sfx.py (names must match its SFX table); levels are mixed there, not here.
-import type { CharacterDef, SimEvent, World } from '@bf/shared';
+import { ITEM_MOVES, type CharacterDef, type SimEvent, type World } from '@bf/shared';
 
 export const SFX_KEYS = [
   'hit_light1', 'hit_light2', 'hit_light3', 'hit_heavy1', 'hit_heavy2', 'hit_heavy3',
@@ -67,7 +67,7 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
 
 /** What starting a move sounds like: a swing for melee moves, nothing for moves that spawn (the projectile casts). */
 export function moveSoundKind(def: CharacterDef, moveId: string): 'swing' | 'none' {
-  const m = def.moves[moveId];
+  const m = def.moves[moveId] ?? ITEM_MOVES[moveId]; // picked-up weapons swing with the generic item:* moves
   if (!m || m.frames.some((f) => f.spawn)) return 'none';
   return m.frames.some((f) => f.hitbox) ? 'swing' : 'none';
 }
@@ -92,7 +92,7 @@ export class WorldSounds {
       const rate = pitchFor(f.def.rigScale);
       if (f.state === 'move' && f.moveId && f.stateTick < 6 && moveSoundKind(f.def, f.moveId) === 'swing'
           && once(`m:${f.id}:${f.moveId}:${start}`)) {
-        const blade = f.def.weapon?.kind === 'blade';
+        const blade = f.def.weapon?.kind === 'blade' || f.moveId.startsWith('item:sword') || f.moveId.startsWith('item:spear');
         out.push({ key: `${blade ? 'blade' : 'swing'}${variant(3, start, f.id)}` as SfxKey, rate });
       }
       if (f.state === 'jump' && f.stateTick < 6 && once(`j:${f.id}:${start}`)) out.push({ key: 'jump', rate, volume: 0.8 });
