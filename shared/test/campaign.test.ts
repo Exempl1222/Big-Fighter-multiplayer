@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  RollbackClient, ServerMatch, botInput, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
+  RollbackClient, ServerMatch, botInput, botLivesLeft, onKo, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
   validateCampaign, validateCharacter, validateRig, validateStage,
   type BotMind, type CampaignDef, type MatchStart, type CharacterDef, type CharacterRegistry, type Difficulty, type StageDef, type World,
 } from '../src';
@@ -62,6 +62,51 @@ describe('campaign director', () => {
     for (let i = 0; i < 3000 && !w.over; i++) step(w, {});
     expect(w.over).toBe(true);
     expect(w.campaign!.outcome).toBe('failed');
+  });
+
+  describe('bot friends have their own lives', () => {
+    const withBots = (difficulty: Difficulty, botLives?: number[]): World => {
+      const players = ['kael', 'rook', 'pyra'];
+      const registry = campaignRegistry(base, def, difficulty, players.length);
+      return createCampaignWorld({
+        def, stage: 0, difficulty, players, registry, stageDef: stages.find((s) => s.id === def.stages[0]!.stage)!, seed: 5,
+        bots: 2, ...(botLives ? { botLives } : {}),
+      });
+    };
+    const ko = (w: World, id: number) => { const f = w.fighters[id]!; f.state = 'ko'; f.hp = 0; onKo(w, f); };
+
+    it('each bot gets a solo player\'s lives; the shared pool is sized for the humans only', () => {
+      const w = withBots('hard'); // hard: 1 life per player
+      expect(w.campaign!.lives).toBe(1);
+      expect(botLivesLeft(w)).toEqual([1, 1]);
+      expect(withBots('easy').campaign!.lives).toBe(5);
+    });
+
+    it('a bot KO spends its own life, never the shared ones, and a bot out of lives stays out', () => {
+      const w = withBots('normal');
+      ko(w, 1);
+      expect(w.campaign!.lives).toBe(3);
+      expect(botLivesLeft(w)).toEqual([2, 3]);
+      expect(w.fighters[1]!.respawnAt).toBeGreaterThan(0);
+      w.fighters[1]!.stocks = 1; ko(w, 1);
+      expect(botLivesLeft(w)).toEqual([-1, 3]);
+      expect(w.fighters[1]!.respawnAt).toBe(-1);
+      expect(w.campaign!.lives).toBe(3);
+    });
+
+    it('the stage fails once every human is out, even with bots still standing', () => {
+      const w = withBots('normal');
+      w.campaign!.lives = 0;
+      ko(w, 0);
+      step(w, {});
+      expect(w.campaign!.outcome).toBe('failed');
+    });
+
+    it('bot lives carry into the next stage; a bot that was out sits it out', () => {
+      const w = withBots('normal', [1, -1]);
+      expect(botLivesLeft(w)).toEqual([1, -1]);
+      expect(w.fighters[2]!.state).toBe('ko');
+    });
   });
 
   it('is deterministic through snapshot and restore mid-wave', () => {

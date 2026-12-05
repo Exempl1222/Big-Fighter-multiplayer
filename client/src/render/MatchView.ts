@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ITEM_SPECS, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
 import { fighterPose } from './pose';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
@@ -69,8 +69,9 @@ const ITEM_SCALE = 1.3;
 const HOLLOW_TINT = 0xb08cff;
 
 /** NPCs and summons fade out a second after they are KO'd or leave, so the field does not fill with bodies. */
-function goneFade(f: Fighter, tick: number): number {
-  if (f.state !== 'ko' || (f.ai === null && f.summonedBy === null) || f.outAt < 0) return 1;
+function goneFade(w: World, f: Fighter, tick: number): number {
+  // bot friends out of lives fade too (they sit out the rest of the run)
+  if (f.state !== 'ko' || (f.ai === null && f.summonedBy === null && !isBotSeat(w, f)) || f.outAt < 0) return 1;
   return Math.max(0, Math.min(1, 1 - (tick - f.outAt - 30) / 20));
 }
 
@@ -378,7 +379,7 @@ export class MatchView {
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
       const look = statusVisual(f.statuses, w.tick);
-      const fade = goneFade(f, w.tick);
+      const fade = goneFade(w, f, w.tick);
       // the shadow fades with the body: a KO'd NPC's shadow stayed behind after its body had gone, and those stacked
       // up into dark patches where enemies fell
       if (fade > 0) this.shadows.fillStyle(0x000000, 0.35 * look.alpha * fade).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);

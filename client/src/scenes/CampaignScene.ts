@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  botInput, createBotMind, createCampaignWorld, createRng, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS, type BotMind, type World,
+  botInput, botLivesLeft, createBotMind, createCampaignWorld, createRng, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS, type BotMind, type World,
 } from '@bf/shared';
 import { AUDIO, fightTrack, matchIntro } from '../audio/audio';
 import { CampaignHud } from '../campaignHud';
@@ -22,8 +22,9 @@ const PAUSE_ITEMS = LOCAL_PAUSE_ITEMS.map((i) => (i.action === 'restart' ? { ...
 
 /**
  * One campaign stage, played locally by 1 or 2 players plus any bot friends; a clear moves on to the next stage with the
- * lives left. Bot friends are ordinary player seats driven by the arena bot (as online co-op bot seats are): they share
- * the lives, count toward the co-op enemy scaling and play at the campaign's difficulty.
+ * lives left. Bot friends are player seats driven by the arena bot at the campaign's difficulty: each has its own lives
+ * (a solo player's count, carried from stage to stage) and never spends the shared ones; they count toward the co-op
+ * enemy scaling, and the stage fails once every human is out.
  */
 export class CampaignScene extends Phaser.Scene {
   private run!: CampaignRun;
@@ -71,6 +72,7 @@ export class CampaignScene extends Phaser.Scene {
     this.world = createCampaignWorld({
       def: CAMPAIGN, stage: this.run.stage, difficulty: this.run.difficulty, players: this.run.picks, registry,
       stageDef: loadStage(st.stage), seed: (Date.now() >>> 0) || 1, ...(this.run.lives === undefined ? {} : { lives: this.run.lives }),
+      bots: this.run.bots ?? 0, ...(this.run.botLives === undefined ? {} : { botLives: this.run.botLives }),
     });
     const humans = this.humans();
     const seed = this.world.rng.state();
@@ -95,7 +97,7 @@ export class CampaignScene extends Phaser.Scene {
   private onKey(e: KeyboardEvent): void {
     if (e.repeat) return;
     if (this.ended && !this.pause.open) {
-      if (this.ended === 'failed' && e.code === 'Enter') { this.run.lives = undefined; this.startStage(); }
+      if (this.ended === 'failed' && e.code === 'Enter') { this.run.lives = undefined; this.run.botLives = undefined; this.startStage(); }
       else if (this.ended === 'complete' && e.code === 'Enter') this.scene.start('title');
       else if (e.code === 'Escape') this.scene.start('title');
       return;
@@ -139,7 +141,7 @@ export class CampaignScene extends Phaser.Scene {
     view.hud.showBanner('STAGE CLEAR', `Lives left: ${c.lives}`);
     this.time.delayedCall(NEXT_STAGE_MS, () => {
       if (this.leaving || !this.scene.isActive()) return;
-      this.scene.start('campaign', { ...this.run, stage: this.run.stage + 1, lives: c.lives } satisfies CampaignRun);
+      this.scene.start('campaign', { ...this.run, stage: this.run.stage + 1, lives: c.lives, botLives: botLivesLeft(this.world) } satisfies CampaignRun);
     });
   }
 

@@ -27,6 +27,7 @@ export interface CampaignRun {
   difficulty: Difficulty;
   /** character id per seat: the local players (1 or 2) first, then any bot friends */ picks: string[];
   /** how many of the last picks are bot friends (AI allies on the players' side); undefined = none */ bots?: number;
+  /** each bot friend's own lives carried into this stage (-1 = out); undefined = fresh */ botLives?: number[];
   stage: number;
   /** shared lives carried into this stage (undefined = the difficulty's starting lives) */ lives?: number;
   /** enemies KO'd per player so far */ kos: number[];

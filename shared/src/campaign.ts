@@ -3,7 +3,7 @@ import { BOT_PROFILES, createAiState, type BotProfile } from './bot';
 import { ITEM_KINDS, ITEM_SPECS, dropRandomItem, newItem } from './items';
 import type { CharacterDef, StageDef } from './schema';
 import type { CharacterRegistry } from './snapshot';
-import { addFighter, createWorld, spawnFighter, type ItemKind, type World } from './world';
+import { addFighter, createWorld, spawnFighter, type Fighter, type ItemKind, type World } from './world';
 
 /**
  * Campaign mode (docs/superpowers/specs/2026-12-03-campaign-design.md): co-op stages of enemy waves ending in Hollowed
@@ -55,6 +55,9 @@ export interface CampaignState {
   phase: 'intro' | 'fight' | 'break' | 'done';
   timer: number; queue: string[]; spawnIn: number; dropIn: number; seq: number;
   /** shared lives left (a KO'd player respawns while this is above 0) */ lives: number;
+  /** fighter ids of bot friends: player seats an AI plays, each on its own lives (stocks), outside the shared pool.
+   *  Optional so snapshots from before bot friends load. */
+  botSeats?: number[];
   bossIds: number[];
   outcome: 'clear' | 'failed' | null;
   /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
@@ -119,19 +122,41 @@ export interface CampaignStart {
   /** the registry from campaignRegistry */ registry: CharacterRegistry;
   stageDef: StageDef; seed: number;
   /** shared lives carried in from the previous stage; omitted = the difficulty's starting lives */ lives?: number;
+  /** how many of the last players are bot friends (default 0): they have their own lives and never spend the shared ones */
+  bots?: number;
+  /** each bot friend's lives carried in (as botLivesLeft gave them; -1 = out for the run); omitted = a solo player's lives */
+  botLives?: number[];
 }
+
+/** Lives left per bot friend (respawns still to come), -1 for one that is out. Carry them into the next stage. */
+export function botLivesLeft(w: World): number[] {
+  return (w.campaign?.botSeats ?? []).map((id) => {
+    const f = w.fighters[id]!;
+    return isOut(f) ? -1 : Math.max(0, f.stocks - 1);
+  });
+}
+
+/** True for a bot friend's seat (its own lives, not the shared pool). */
+export const isBotSeat = (w: World, f: Fighter): boolean => (w.campaign?.botSeats ?? []).includes(f.id);
 
 export function createCampaignWorld(o: CampaignStart): World {
   const st = o.def.stages[o.stage];
   if (!st) throw new Error(`no campaign stage ${o.stage}`);
   if (st.stage !== o.stageDef.id) throw new Error(`campaign stage ${st.id} wants stage ${st.stage}, got ${o.stageDef.id}`);
   const n = o.players.length;
+  const bots = Math.max(0, Math.min(n - 1, o.bots ?? 0));
   const d = o.def.difficulty[o.difficulty];
   const w = createWorld(o.stageDef, o.seed, { mode: 'teams', stocks: 1, timeLimitTicks: 0, stageId: o.stageDef.id, items: false }, o.registry);
   for (let i = 0; i < n; i++) {
     const def = o.registry[o.players[i]!];
     if (!def) throw new Error(`unknown character ${o.players[i]}`);
-    addFighter(w, def, PLAYER_TEAM, i);
+    const f = addFighter(w, def, PLAYER_TEAM, i);
+    if (i >= n - bots) {
+      // a bot friend: a solo player's lives of its own (lives = respawns, so one more stock than lives)
+      const lives = o.botLives?.[i - (n - bots)] ?? campaignLives(d, 1);
+      if (lives >= 0) f.stocks = lives + 1;
+      else { f.state = 'ko'; f.hp = 0; f.stocks = 0; f.respawnAt = -1; f.outAt = 0; } // out earlier in the run
+    }
   }
   const profiles: Record<string, BotProfile> = {};
   for (const [id, ai] of Object.entries(o.def.npcs)) profiles[id] = profileFor(ai, d, false);
@@ -144,7 +169,8 @@ export function createCampaignWorld(o: CampaignStart): World {
   w.campaign = {
     stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
     waves, wave: -1, phase: 'intro', timer: INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
-    lives: o.lives ?? campaignLives(d, n), bossIds: [], outcome: null, profiles,
+    lives: o.lives ?? campaignLives(d, n - bots), bossIds: [], outcome: null, profiles,
+    botSeats: Array.from({ length: bots }, (_, k) => n - bots + k),
   };
   return w;
 }
@@ -184,7 +210,8 @@ const enemiesAlive = (w: World): number =>
 export function updateCampaign(w: World): void {
   const c = w.campaign!;
   if (c.outcome !== null) return;
-  const players = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null);
+  // bot friends cannot carry the stage on their own: it fails once every human player is out
+  const players = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null && !isBotSeat(w, f));
   if (players.length > 0 && players.every(isOut)) {
     c.outcome = 'failed'; c.phase = 'done'; w.over = true;
     w.result = campaignResult(w, false);

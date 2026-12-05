@@ -15,8 +15,9 @@ export const isOut = (f: Fighter): boolean => f.state === 'ko' && f.respawnAt < 
 /** Called by combat the moment `t` is KO'd (state already 'ko'): spend a stock, credit the KO, schedule a respawn. */
 export function onKo(w: World, t: Fighter): void {
   const c = w.campaign;
-  if (c && t.ai === null && t.summonedBy === null) {
-    // campaign players share one pool of lives: a KO spends one from the pool while any are left
+  if (c && t.ai === null && t.summonedBy === null && !(c.botSeats ?? []).includes(t.id)) {
+    // campaign players share one pool of lives: a KO spends one from the pool while any are left (bot friends use their
+    // own stocks, below)
     t.stats.falls++;
     if (c.lives > 0) { c.lives--; t.respawnAt = w.tick + RESPAWN_DELAY_TICKS; }
     else { t.stocks = 0; t.respawnAt = -1; t.outAt = w.tick; }
