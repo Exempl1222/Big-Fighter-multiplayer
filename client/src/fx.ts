@@ -56,6 +56,10 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
 
 /** Colour of the dust kicked up when a fighter is knocked down. */
 export const DUST_COLOR = 0xcbb894;
+/** Tempest Step's wind ring, super armor's stone flash, Mountain Drop's quake. */
+export const WIND_COLOR = 0xdff4f0;
+export const STONE_COLOR = 0xb3a58c;
+export const QUAKE_COLOR = 0x8a6a3b;
 
 /** Impact size from damage: 0.6 when blocked, else 1 (jab) up to 2 (40+ damage). */
 export function burstSize(damage: number, defended: boolean): number {
@@ -188,6 +192,27 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: 12, color: PARRY_COLOR },
       ];
     }
+    case 'airJump': // Tempest Step: a wind ring kicked off under the feet
+      return [
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: WIND_COLOR, size: 1.1 },
+        { kind: 'particles', style: 'wisp', x: e.x, y: e.y, z: e.z, count: 10, color: WIND_COLOR },
+      ];
+    case 'armor': { // super armor took the hit: a stone flash and chips off the body
+      const p = ctx.position(e.id);
+      const y = p.y + ctx.bodyHeight(e.id) / 2;
+      return [
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
+        { kind: 'burst', x: p.x, y, z: p.z, color: STONE_COLOR, size: 1.3 },
+        { kind: 'particles', style: 'rock', x: p.x, y, z: p.z, count: 6, color: STONE_COLOR },
+      ];
+    }
+    case 'quake': // Mountain Drop: the landing shakes the ground
+      return [
+        { kind: 'shake', px: 8, ms: 260 },
+        { kind: 'burst', x: e.x, y: 0, z: e.z, color: QUAKE_COLOR, size: 3 },
+        { kind: 'particles', style: 'rock', x: e.x, y: 0, z: e.z, count: 16, color: QUAKE_COLOR },
+        { kind: 'particles', style: 'puff', x: e.x, y: 0, z: e.z, count: 12, color: DUST_COLOR },
+      ];
     case 'cloneGone':
       return [{ kind: 'particles', style: 'pixel', x: e.x, y: 40, z: e.z, count: 16, color: ctx.accentOf(e.owner) ?? NEUTRAL_COLOR }];
     case 'grab': {

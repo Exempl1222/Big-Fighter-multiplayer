@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SimEvent } from '@bf/shared';
-import { burstSize, effectsFor, fxHash, particleVelocity, DUST_COLOR, FLASH_FRAMES, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
+import { burstSize, effectsFor, fxHash, particleVelocity, DUST_COLOR, FLASH_FRAMES, STONE_COLOR, WIND_COLOR, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
 
 const ctx: FxContext = {
   accentOf: (id) => (id === 0 ? 0x11aa33 : id === 1 ? 0xcc2244 : undefined),
@@ -77,6 +77,21 @@ describe('effectsFor', () => {
     expect(fx).toHaveLength(2);
     expect(fx[0]).toMatchObject({ kind: 'particles', style: 'puff', x: 10, z: 20, y: 0 });
     expect(fx[1]).toMatchObject({ kind: 'particles', style: 'puff', x: 150, z: 40 });
+  });
+  it('Tempest Step air jump: a wind ring and wisps under the feet', () => {
+    const fx = effectsFor({ type: 'airJump', id: 0, x: 300, y: 90, z: 50 }, ctx);
+    expect(fx).toContainEqual({ kind: 'burst', x: 300, y: 90, z: 50, color: WIND_COLOR, size: 1.1 });
+    expect(fx.some((f) => f.kind === 'particles' && f.style === 'wisp' && f.y === 90)).toBe(true);
+  });
+  it('super armor: a stone flash on the armored fighter', () => {
+    const fx = effectsFor({ type: 'armor', id: 1 }, ctx);
+    expect(fx[0]).toEqual({ kind: 'flash', fighter: 1, frames: FLASH_FRAMES });
+    expect(fx.some((f) => f.kind === 'particles' && f.style === 'rock' && f.color === STONE_COLOR)).toBe(true);
+  });
+  it('Mountain Drop quake: a big shake, a ground burst, rocks and dust at the landing spot', () => {
+    const fx = effectsFor({ type: 'quake', id: 0, x: 500, z: 70 }, ctx);
+    expect(fx.map((f) => f.kind)).toEqual(['shake', 'burst', 'particles', 'particles']);
+    expect(fx[1]).toMatchObject({ x: 500, y: 0, z: 70, size: 3 });
   });
   it('ko/win/draw yield nothing', () => {
     expect(effectsFor({ type: 'ko', id: 0 }, ctx)).toEqual([]);

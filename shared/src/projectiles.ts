@@ -3,6 +3,8 @@ import { GRAVITY, Z_HIT_RANGE } from './constants';
 import { dist } from './math';
 import type { ProjectileDef, SpawnSpec } from './schema';
 import type { Fighter, World } from './world';
+import { isInvulnerable } from './fighter';
+import { cloneView, storeClone } from './helpers';
 
 export interface Projectile {
   id: number; ownerId: number;
@@ -111,6 +113,32 @@ export function projectilesOverlap(a: Projectile, b: Projectile): boolean {
     && Math.abs(a.z - b.z) <= Math.max(a.def.zRange ?? Z_HIT_RANGE, b.def.zRange ?? Z_HIT_RANGE);
 }
 
+/** Can a pull move this body? Not KO'd, lying, getting up, held or otherwise invulnerable. */
+const pullable = (t: Fighter): boolean => t.state !== 'held' && !isInvulnerable(t);
+
+/** Draw `t` up to `pull` px toward (x, z) on each axis, never past it. */
+function drag(t: Fighter, x: number, z: number, pull: number): void {
+  const dx = x - t.x, dz = z - t.z;
+  t.x += Math.sign(dx) * Math.min(pull, Math.abs(dx));
+  t.z += Math.sign(dz) * Math.min(pull, Math.abs(dz));
+}
+
+/** A pulling projectile (Tornado) draws enemy fighters and clone bodies within pullRange (x/z distance) toward itself. */
+function pullToward(w: World, p: Projectile): void {
+  const pull = p.def.pull ?? 0, range = p.def.pullRange ?? 0;
+  const near = (t: { x: number; z: number; team: number }) => t.team !== p.team && dist(t.x - p.x, t.z - p.z) <= range;
+  for (const t of w.fighters) if (near(t) && pullable(t)) drag(t, p.x, p.z, pull);
+  for (const h of w.helpers) {
+    if (h.kind !== 'clone' || !near(h.body)) continue;
+    const v = cloneView(w, h);
+    if (!v || !pullable(v)) continue;
+    drag(v, p.x, p.z, pull);
+    v.x = Math.min(Math.max(v.x, 0), w.stage.width);
+    v.z = Math.min(Math.max(v.z, 0), w.stage.depth);
+    storeClone(h, v);
+  }
+}
+
 /** Move, apply gravity, age; drop expired, landed or out-of-bounds projectiles; walls delete enemy projectiles. */
 export function updateProjectiles(w: World): void {
   w.projectiles = w.projectiles.filter((p) => !p.landed); // landed last tick, after its hits
@@ -125,6 +153,7 @@ export function updateProjectiles(w: World): void {
     if (p.def.gravity) p.vy -= GRAVITY;
     if ((p.def.target || p.def.gravity) && p.y <= 0) { p.y = 0; p.landed = true; }
   }
+  for (const p of w.projectiles) if (p.armed && p.def.pull) pullToward(w, p);
   // Reflectors (ascending id) turn armed, moving enemy projectiles around: new team, credit, direction and lifetime.
   for (const r of w.projectiles) {
     if (!r.armed || !r.def.reflects) continue;

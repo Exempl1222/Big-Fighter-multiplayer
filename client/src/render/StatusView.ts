@@ -4,7 +4,7 @@ import { statusVisual } from './visuals';
 
 const BODY_H = 90;
 
-/** Overlay effects for one fighter (bubble, embers, stars, vines, silence ring). Tint and alpha are applied by RigView.setLook. */
+/** Overlay effects for one fighter (bubble, stone plates, embers, stars, vines, silence ring). Tint and alpha are applied by RigView.setLook. */
 export class StatusView {
   readonly gfx: Phaser.GameObjects.Graphics;
 
@@ -29,6 +29,15 @@ export class StatusView {
       g.fillStyle(a, 0.18).fillEllipse(0, -h / 2, w * 1.6, h * 1.15);
       g.lineStyle(2, a, 0.7).strokeEllipse(0, -h / 2, w * 1.6, h * 1.15);
       g.fillStyle(0xffffff, 0.35).fillEllipse(-w * 0.4, -h * 0.75, 8, 14);
+    }
+    if (v.stone) { // armor stance: rocky plates around the body
+      const a = (tick * 0.04) % (Math.PI * 2);
+      for (let i = 0; i < 6; i++) {
+        const t = a + (i * Math.PI) / 3;
+        const px = Math.cos(t) * w * 0.7, py = -h / 2 + Math.sin(t) * h * 0.45;
+        g.fillStyle(0x8a7a5c, 0.85).lineStyle(1, 0x4a3f2c, 1);
+        g.beginPath().moveTo(px - 5, py + 3).lineTo(px - 2, py - 5).lineTo(px + 5, py - 3).lineTo(px + 4, py + 4).closePath().fillPath().strokePath();
+      }
     }
     if (v.embers) {
       for (let i = 0; i < 6; i++) {

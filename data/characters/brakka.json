@@ -319,8 +319,9 @@
       "mpCost": 150,
       "frames": [
         {
-          "ticks": 8,
-          "pose": "holdOverhead"
+          "ticks": 16,
+          "pose": "holdOverhead",
+          "armor": true
         },
         {
           "ticks": 5,
@@ -350,8 +351,9 @@
       "mpCost": 75,
       "frames": [
         {
-          "ticks": 8,
-          "pose": "holdOverhead"
+          "ticks": 12,
+          "pose": "holdOverhead",
+          "armor": true
         },
         {
           "ticks": 4,
@@ -370,8 +372,9 @@
       "mpCost": 100,
       "frames": [
         {
-          "ticks": 8,
-          "pose": "crouch"
+          "ticks": 14,
+          "pose": "crouch",
+          "armor": true
         },
         {
           "ticks": 4,
@@ -390,8 +393,9 @@
       "mpCost": 90,
       "frames": [
         {
-          "ticks": 8,
-          "pose": "crouch"
+          "ticks": 12,
+          "pose": "crouch",
+          "armor": true
         },
         {
           "ticks": 5,
@@ -423,9 +427,8 @@
           "ticks": 8,
           "pose": "kneel",
           "selfStatus": {
-            "kind": "shield",
-            "ticks": 150,
-            "amount": 100
+            "kind": "armor",
+            "ticks": 150
           }
         },
         {
@@ -477,7 +480,18 @@
               8
             ],
             "hitstun": 16,
-            "fall": 100
+            "fall": 100,
+            "landingShock": {
+              "w": 240,
+              "damage": 45,
+              "knockback": [
+                3,
+                8
+              ],
+              "hitstun": 14,
+              "fall": 100,
+              "zRange": 60
+            }
           }
         },
         {

@@ -8,6 +8,9 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each;
  * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down; a moving projectile
  *   with `rehit` hits min(3, ttl/rehit) times per projectile (the cap models the target being carried out of its box);
+ * - a pulling projectile (pull + rehit, Tornado) drags its target in and, once it lifts it, juggles it inside: it re-hits
+ *   every `rehit` ticks for its whole life, ttl/rehit times (no cap); pull counts as control;
+ * - a throw's landing shock hits other fighters, never the thrown one, so it adds nothing on one target;
  *   charge-scaled shots and charge-scaled cuts (hitbox chargeScale) count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
@@ -59,6 +62,7 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
       if (p.hit) {
         const count = f.spawn.count ?? 1;
         const hits = p.stationary && p.rehit && p.hit.fall < FALL_KNOCKDOWN ? Math.floor(p.ttl / p.rehit)
+          : p.pull && p.rehit ? count * Math.floor(p.ttl / p.rehit)
           : !p.stationary && p.rehit ? count * Math.min(MOVING_REHIT_CAP, Math.floor(p.ttl / p.rehit)) : count;
         const per = p.chargeScale ? (p.chargeScale.damage[0] + p.chargeScale.damage[1]) / 2 : p.hit.damage;
         dmg += hits * per;
@@ -86,7 +90,8 @@ function isControl(def: CharacterDef, moveId: string): boolean {
     ...(f.spawn ? [def.projectiles![f.spawn.projectile]!] : []), ...(f.playback ? [def.projectiles![f.playback.fallback]!] : []),
   ]);
   const text = JSON.stringify([move, projs]);
-  return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"mark"') || text.includes('"reflects"');
+  return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"mark"') || text.includes('"reflects"')
+    || text.includes('"pull"');
 }
 
 describe('damage budget: specials vs punches and kicks', () => {
@@ -119,5 +124,7 @@ describe('damage budget: specials vs punches and kicks', () => {
     expect(expectedDamage(char('vesh'), 'nightMark', C('vesh'))).toBe(20 + 0.5 * 50); // mark hit + payoff of half her best basic (attack3 = 50)
     expect(expectedDamage(char('morrow'), 'glyphTrap', C('morrow'))).toBe(55); // one glyph, consumed by its first hit
     expect(expectedDamage(char('sable'), 'iaido', C('sable'))).toBe((75 + 135) / 2); // charged cut at mid charge (sable.test.ts)
+    expect(expectedDamage(char('kael'), 'tornado', C('kael'))).toBe(6 * 12); // pulled in, lifted on hit 3, juggled to the end of its life: 6 hits (kits.test.ts, kael.test.ts)
+    expect(expectedDamage(char('brakka'), 'avalancheThrow', C('brakka'))).toBe(90); // the landing shock hits others, not the thrown fighter
   });
 });

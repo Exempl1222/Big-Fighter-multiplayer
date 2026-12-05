@@ -6,7 +6,7 @@ import { fxKey } from './skins';
 type Project = (x: number, y: number, z: number) => [number, number];
 
 /** Ground effects and walls get no halo; everything in flight glows in its element colour. */
-const NO_GLOW = new Set(['pool', 'marker', 'slab', 'spike', 'crack']);
+const NO_GLOW = new Set(['pool', 'marker', 'slab', 'spike', 'crack', 'tornado']);
 
 /** One Graphics (plus a glow sprite when loaded) per live projectile, keyed by id; destroyed when the id disappears. */
 export class ProjectileViews {
@@ -176,6 +176,31 @@ function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<t
         g.fillStyle(0xcfe89a, fade).fillTriangle(dx * 0.6 + sway * 1.5 - 3, groundDy - bh, dx * 0.6 + sway * 1.5 + 3, groundDy - bh, dx * 0.6 + sway * 1.5, groundDy - bh - 8);
       }
       g.fillStyle(color, 0.8 * fade).fillCircle(-w * 0.25 + sway, groundDy - bh * 0.4, 3).fillCircle(w * 0.25 + sway, groundDy - bh * 0.7, 3);
+      break;
+    }
+    case 'tornado': {
+      // a funnel standing on the ground: rings widen with height and spin; wind streaks wrap around it
+      const fade = Math.min(1, (p.def.ttl - p.age) / 12, (p.age + 1) / 6);
+      const rings = 7;
+      for (let i = 0; i < rings; i++) {
+        const t = i / (rings - 1);
+        const y = groundDy - t * h;
+        const rw = w * (0.18 + 0.42 * t) * (1 + 0.08 * Math.sin(p.age * 0.9 + i));
+        const sway = Math.sin(p.age * 0.35 + t * 3) * 6 * t;
+        g.fillStyle(color, 0.22 * fade).fillEllipse(sway, y, rw * 2, rw * 0.45);
+        g.lineStyle(2, 0xffffff, 0.55 * fade).strokeEllipse(sway, y, rw * 2, rw * 0.45);
+      }
+      g.lineStyle(2, dark, 0.7 * fade);
+      for (let k = 0; k < 3; k++) {
+        const a = p.age * 0.5 + (k * Math.PI * 2) / 3;
+        g.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const t = i / 10, rw = w * (0.18 + 0.42 * t);
+          const x = Math.cos(a + t * 5) * rw, y = groundDy - t * h + Math.sin(a + t * 5) * rw * 0.22;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokePath();
+      }
       break;
     }
     case 'marker': {

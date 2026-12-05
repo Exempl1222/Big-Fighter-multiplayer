@@ -1,7 +1,7 @@
 import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants';
 import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
-import type { CharacterDef, HitSpec, StageDef, StatusKind } from './schema';
+import type { CharacterDef, HitSpec, LandingShock, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
 import { queueButton, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
@@ -44,7 +44,13 @@ export interface Fighter {
   /** world.tick at which a summon leaves; -1 = never */ expiresAt: number;
   /** mimic's stored copy (see CharacterDef.mimic / MoveFrame.sample, played back by MoveFrame.playback), else null */
   sample: Sample | null;
+  /** air jumps left this airtime (CharacterDef stats.airJumps, refilled on landing) */ airJumpsLeft: number;
+  /** a throw's landing shock riding on the thrown fighter: fires (once) where it next lands; cleared on landing, KO, respawn */
+  landingShock: PendingShock | null;
 }
+
+/** A landing shock waiting on its thrown fighter; `by` is the thrower (credited), `landed` is set on the landing tick. */
+export type PendingShock = LandingShock & { by: number; landed: boolean };
 
 /** A copied attack: a projectile (its def lives on fighter `from`'s character) or a special's strike. */
 export type Sample =
@@ -108,7 +114,13 @@ export type SimEvent =
   | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }
   | { type: 'summon'; id: number; by: number } | { type: 'vanish'; id: number }
   | { type: 'wave'; wave: number; of: number } | { type: 'boss'; ids: number[] }
-  | { type: 'stageClear' } | { type: 'campaignFailed' };
+  | { type: 'stageClear' } | { type: 'campaignFailed' }
+  /** fighter `id` jumped again in mid-air (at its feet) */
+  | { type: 'airJump'; id: number; x: number; y: number; z: number }
+  /** fighter `id` took a hit on super armor (armored frame or armor status) and kept going */
+  | { type: 'armor'; id: number }
+  /** a thrown fighter landed with a landing shock: ground quake at x/z, thrown by fighter `id` */
+  | { type: 'quake'; id: number; x: number; z: number };
 
 export interface World {
   tick: number; stage: StageDef;
@@ -154,7 +166,7 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
-    ai, summonedBy: null, expiresAt: -1, sample: null,
+    ai, summonedBy: null, expiresAt: -1, sample: null, airJumpsLeft: def.stats.airJumps ?? 0, landingShock: null,
   };
   w.fighters.push(f);
   return f;

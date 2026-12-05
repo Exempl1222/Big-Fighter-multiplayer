@@ -25,16 +25,16 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the wandering air monk. Never where you hit, always where you are open.
 - **Verbs:** circle, redirect, gust, dodge.
 - **Basics:** the reference set: jab, kick, uppercut. Clean and honest.
-- **Specials:** gale shot (spiral projectile), spin kick launcher, cyclone dash, downburst, tempest leap, repulse gale.
-- **Looks:** every special leaves curling wind arcs. Hits throw wisps that spiral out, not straight sparks.
+- **Specials:** gale shot (spiral projectile), spin kick launcher, cyclone dash, downburst, tempest leap, and two signatures: **Tornado** (DvJ: a slow vortex that drags nearby foes in, lifts them on the third gust and juggles them while it lives) and **Tempest Step** (passive: one jump in mid-air, steered with the stick; the air attack comes back, so jump, kick, step, kick).
+- **Looks:** every special leaves curling wind arcs. Hits throw wisps that spiral out, not straight sparks. The tornado is a spinning funnel of white-teal rings; an air step kicks a wind ring and wisps off under his feet.
 - **Sound:** whooshes and air pops.
 
 ## Brakka, Earth (grappler)
 - **Fantasy:** the mountain that walks. Slow to start, impossible to stop.
 - **Verbs:** stomp, shove, slam, grab, throw.
 - **Basics:** palm shove, hammer hook, earth slam finisher, shoulder ram, body drop. Every hit moves you.
-- **Specials:** boulder toss, ground slam, fault line, seismic uppercut, stone skin, avalanche grab.
-- **Looks:** rock spikes jut up from the ground under his strikes. Hits spit rock chunks and dust that fall. The screen should feel heavy.
+- **Specials:** boulder toss, ground slam, fault line, seismic uppercut, stone skin, avalanche grab. Signatures: **super armor** (the wind-ups of ground slam, seismic uppercut, boulder toss and fault line are long, 12-16 ticks, but armored: a hit there deals 75% and does not stop him; grabs and throws still do) and **Stone Skin** is now an armor stance (150 ticks of the same armor on every hit); **Mountain Drop**: the avalanche throw's victim lands with a quake that knocks down everyone else standing where it lands.
+- **Looks:** rock spikes jut up from the ground under his strikes. Hits spit rock chunks and dust that fall. The screen should feel heavy. Armor: a stone flash and chips on every absorbed hit; in the stance, a stone-grey body with rocky plates circling it. Mountain Drop: a ground burst, rocks, dust and a big shake where the victim lands.
 - **Sound:** deep thuds and cracking stone.
 
 ## Morrow, Arcane (mage)

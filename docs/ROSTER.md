@@ -8,6 +8,8 @@ All fighters are original. Inputs: **D** = Defend, **>** = forward, **v** = down
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Kael | All-rounder | Wind | 500 | 4 | 2.5 | 9 | 13 | 1.0 | 36×88 | 1.00 | 0x4fb3a5 | 0xe8f6f3 | none |
 | Brakka | Grappler | Earth | 600 | 3.4 | 2.2 | 7.5 | 11.5 | 1.4 | 44×100 | 1.15 | 0x8a6a3b | 0xd9c08c | none |
+
+Kael also has `airJumps: 1` (Tempest Step, see 3b); every other fighter has none.
 | Morrow | Mage | Arcane | 420 | 3.6 | 2.3 | 8 | 12.5 | 0.9 | 34×86 | 0.98 | 0x7b5cd6 | 0xd9ccff | staff (len 40) |
 | Vesh | Rushdown | Shadow | 450 | 4.6 | 2.8 | 10.5 | 13.5 | 0.9 | 34×86 | 0.97 | 0x3a3a52 | 0x9c7bd6 | none |
 | Tide | Control | Water | 520 | 3.8 | 2.4 | 8.5 | 12.5 | 1.05 | 38×90 | 1.02 | 0x2f7fd0 | 0xbfe6ff | none |
@@ -31,6 +33,7 @@ Basic attacks (attack1-3, runAttack, jumpAttack) are per fighter: see section 3e
 | shield | absorbs the next N damage, then breaks | translucent bubble in theme accent |
 | freeze | held in place like stun (no slide, no input); the next undefended hit adds +30 damage, breaks the ice and always knocks down (`shatter` event). A hit that knocks down never applies freeze, and a freeze hit never shatters another | pale blue ice block, shard burst on shatter |
 | silence | specials (commands) fail: presses consumed, no MP spent; basics, jump and defend still work | crossed-out ring over the head |
+| armor | every hit is taken like an armored frame (super armor, see 3b): 75% damage, hit-stop only, no flinch | stone-grey tint, rocky plates circling the body; stone flash on each absorbed hit |
 
 Re-applying a status refreshes its duration (no stacking). Shield amounts do not stack; the larger wins.
 
@@ -41,9 +44,9 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Kael | D>A | Gale Shot | projectile | 50 | speed 11, dmg 45, kb [6,3], hitstun 12, fall 30, ttl 60 |
 | Kael | D^A | Updraft | launcher (existing spinKick) | 80 | vy 10, dmg 60, kb [4,9], fall 60 |
 | Kael | D>J | Cyclone Dash | multi-hit dash | 150 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 24, last hit fall 60 |
-| Brakka | D>A | Boulder Toss | arcing projectile | 75 | vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
-| Brakka | DvA | Ground Slam | radial hitbox (existing) | 150 | x -80 w 160, dmg 60, kb [3,9], fall 100 |
-| Brakka | D>J | Fault Line | ground projectile, pierce | 100 | speed 8, y 0, h 20, pierce 3, dmg 50, kb [2,8], fall 60, ttl 70 |
+| Brakka | D>A | Boulder Toss | arcing projectile | 75 | **12-tick armored wind-up**; vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
+| Brakka | DvA | Ground Slam | radial hitbox (existing) | 150 | **16-tick armored wind-up**; x -180 w 360 zRange 60, dmg 120, kb [3,9], fall 100 |
+| Brakka | D>J | Fault Line | ground projectile, pierce | 100 | **14-tick armored wind-up**; speed 8, y 0, h 20, pierce 6, dmg 70, kb [2,8], fall 60, ttl 120 |
 | Morrow | D>A | Seeker Orbs | 2 homing projectiles | 80 | speed 7, turn 0.25 px/tick², dmg 25 each, hitstun 12, ttl 90, spawn z ±10 |
 | Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
 | Morrow | D>J | Glyph Trap | floor trap, consumed by the first enemy | 60 | 12-tick cast; glyph 60×30 at 90 px, speed 0, ttl 450, pierce 1, `maxActive` 2 (a third removes the oldest), dmg 55, kb [2,9], fall 100 (launch) |
@@ -79,8 +82,8 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 |---|---|---|---|---|---|
 | Kael | DvA | Downburst | radial hitbox | 90 | x -70 w 140, dmg 40, kb [6,4], fall 60 |
 | Kael | D^J | Tempest Leap | rising multi-hit | 85 | vy 12, vx 4, 2 hits × 22 (rehit 4), last kb [3,8] fall 60 |
-| Brakka | D^A | Seismic Uppercut | heavy launcher | 90 | 8-tick windup, dmg 75, kb [3,12], fall 100 |
-| Brakka | DvJ | Stone Skin | self shield | 90 | absorb 100, lasts 150 ticks |
+| Brakka | D^A | Seismic Uppercut | heavy launcher | 90 | **12-tick armored wind-up**, dmg 75, kb [3,12], fall 100 |
+| Brakka | DvJ | Stone Skin | armor stance (self status) | 90 | `armor` status 150 ticks: every hit on him is taken like an armored frame; no shield |
 | Morrow | DvA | Arcane Nova | radial hitbox + stun | 100 | x -80 w 160, dmg 35, fall 60, stun 20 |
 | Vesh | D^A | Nightfall Rise | rising launcher | 80 | vy 9, dmg 50, kb [3,10], fall 60 |
 | Vesh | DvA | Shadow Bind | short strike + snare | 65 | dmg 30, snare 45 |
@@ -107,12 +110,17 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | **Reflect** | projectile `reflects: true` | Armed, moving enemy projectiles touching it reverse direction, switch team, reset lifetime and hit memory; their hits are credited to the reflector. Stationary areas, walls, delayed strikes and other reflectors are not reflected. |
 | **Perfect Guard** | character `parry: true` | A blockable hit from the front landing within `PARRY_WINDOW` (4) ticks of entering defend is nullified (no chip, no push): the striking fighter gets stun 20 (a clone is held in hurt 20 ticks), a travelling projectile is destroyed (stationary areas only miss that hit). Event `parry`. Holding defend longer is a normal block. |
 | **Charged cut** | charge frame + hitbox `chargeScale: {w, damage}`, frame `teleport: {to: "cut"}` | A charge frame holds while the command's last button (A or J) is held (Attack for moves no command starts). The hitbox width and damage lerp from min to max by chargeTicks / maxTicks. Teleport `cut` moves forward by the charged width, then on past every body the move hit. |
+| **Air jump** | stats `airJumps: n` | Pressing Jump in the air (state `jump`, also after an air move ends) with an air jump left starts a new jump: vy = 0.85 x jumpVy, vx = walkX toward the held direction (0 with none), facing turns to it, the air attack is available again (still one per jump). Event `airJump`. Refills on landing (any grounded state). |
+| **Pull** | projectile `pull: px/tick`, `pullRange: px` | Each tick after it moves, the projectile draws enemy fighters and clone bodies within `pullRange` (x/z distance) `pull` px toward itself on x and z, never past it. Lying, getting-up, KO'd, held and invulnerable bodies are not pulled. |
+| **Super armor** | frame `armor: true`; status `armor` | An undefended hit on an armored frame (or on a fighter with the armor status) deals 75% damage (rounded, shatter/ignite bonuses included) and hit-stop, but no hurt, knockback, fall, push or status: the move continues. Grabs and throws (`release`) ignore armor. Event `armor`. |
+| **Landing shock** | `release.landingShock: {w, damage, knockback, hitstun, fall, zRange}` | A throw that knocks its target down arms the shock on the thrown fighter. When it next lands (fall → lying), a one-tick ground hit (w wide, 40 high, ±zRange) centred on the landing spot hits every other body opposing the thrower (never the thrown fighter), credited to the thrower, knocked away from the spot. Event `quake`. Cleared on landing, KO and respawn. |
 | **Area disable** | frame `areaStatus: {status, range}` | On frame entry, every living, non-invulnerable enemy within `range` (x/z) gets the status, **defending or not**. Stun enters hurt immediately. Balanced by long, readable windups. |
 
 | Fighter | Input | Special | Mechanic | mp | Key numbers |
 |---|---|---|---|---|---|
-| Brakka | D^J (from a run) | Avalanche Grab | running grab → slam throw | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100 |
-| Kael | DvJ | Repulse Gale | force push wave, reflects | 70 | speed 9, ttl 35, pierce 3, dmg 10, push 140, unblockable |
+| Brakka | D^J (from a run) | Avalanche Grab + **Mountain Drop** | running grab → slam throw, landing shockwave | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100; landing shock w 240, zRange 60, dmg 45, kb [3,8], hitstun 14, fall 100 |
+| Kael | DvJ | Tornado (replaced Repulse Gale) | slow pulling vortex, lifts and juggles | 80 | 5-tick crouch, cast, 10 recovery; w 70 h 120 at 40 px, speed 3, ttl 75, pierce 99, rehit 12, zRange 40, pull 3 within 160; dmg 12, kb [0,6], hitstun 10, fall 30 (the third hit lifts, then it juggles: 6 hits on a caught target) |
+| Kael | (passive) | Tempest Step | air jump | 0 | 1 air jump per airtime, vy 0.85 x 13, steered at walkX; the air attack comes back |
 | Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
 | Echo | D^J | Mute Pulse | area silence | 150 | 10-tick windup, range 180, silence 120 |
 | Rook | D^J | EMP Burst | machine-vs-machine burst | 110 | 12-tick windup, `emp` range 180: removes every enemy projectile and helper (turret, afterimage, clone via `cloneGone`) in range, stuns enemy fighters 20 ticks, **no silence** (event `emp`) |
@@ -151,7 +159,7 @@ Rule, enforced by `shared/test/damage-budget.test.ts`: every special must out-re
 | signature (150 MP) | 1.0 C to 1.6 C | 100-160 |
 | utility (no damage: shields, teleports, area disables, turret commands) | exempt | - |
 
-Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); moving projectiles with `rehit` min(3, ttl/rehit) hits per projectile (the wave carries the target out of its box; anchor: Tidal Wave 3 × 19 = 57); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
+Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); moving projectiles with `rehit` min(3, ttl/rehit) hits per projectile (the wave carries the target out of its box; anchor: Tidal Wave 3 × 19 = 57); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. A pulling projectile (Tornado) counts ttl/rehit hits (it holds and juggles its target) and is a control special; a throw's landing shock adds nothing (it never hits the thrown fighter). One target only, so AoE and pierce are upside the model ignores.
 
 Signature rework (2026-12): the EV model counts `ignite` at 50% (the target burns half the time) and subtracts `selfDamage` (a move is judged by what it nets over what it costs). Kindle 55 + 0.5 x 90 = 100; Detonation 80 + 27 burn - 30 = 77; Thornline 5 hits x 20 = 100 (the model counts one thorn). Rook's Self-Overclock and EMP Burst deal no damage (exempt).
 
@@ -164,7 +172,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Kael | cyclone | 150 | signature | 108 | 2.16 | 1.08 |
 | Kael | downburst | 90 | damage | 55 | 1.10 | 0.55 |
 | Kael | tempestLeap | 85 | damage | 56 | 1.12 | 0.56 |
-| Kael | repulseGale | 70 | control | 40 | 0.80 | 0.40 |
+| Kael | tornado | 80 | control (pull) | 72 | 1.44 | 0.72 |
 | Brakka | boulderToss | 75 | damage | 70 | 1.17 | 0.58 |
 | Brakka | groundSlam | 150 | signature | 120 | 2.00 | 1.00 |
 | Brakka | faultLine | 100 | damage | 70 | 1.17 | 0.58 |
@@ -265,7 +273,6 @@ Special review (2026-12-04, scale: Little Fighter, so some moves reach far, not 
 | Severing Wave (Sable) | 960 px | 4 fighters |
 | Charged Shot (Wren) | 960 to 1440 px by charge | 5 |
 | Fault Line (Brakka) | 960 px along the floor | 6 |
-| Repulse Gale (Kael) | 540 px, pushes 300 px | 6 |
 | Force Wave (Morrow) | 560 px, pushes 320 px | 8 |
 | Undertow (Tide) | 630 px pull | 1 |
 

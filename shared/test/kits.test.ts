@@ -437,8 +437,9 @@ const rows: Row[] = [
     } },
   { label: 'Brakka DvJ Stone Skin', fighter: 'brakka', cmd: 'DvJ', moveId: 'stoneSkin', mp: 90, spots: [], ticks: 2,
     check: ({ a, move }) => {
-      expect(move.frames.find((f) => f.selfStatus)!.selfStatus).toEqual({ kind: 'shield', ticks: 150, amount: 100 });
-      expect(a.statuses.find((s) => s.kind === 'shield')?.amount).toBe(100);
+      expect(move.frames.find((f) => f.selfStatus)!.selfStatus).toEqual({ kind: 'armor', ticks: 150 });
+      expect(hasStatus(a, 'armor')).toBe(true);
+      expect(hasStatus(a, 'shield')).toBe(false);
     } },
   { label: 'Morrow DvA Arcane Nova', fighter: 'morrow', cmd: 'DvA', moveId: 'arcaneNova', mp: 100, spots: [{ dx: -50 }], ticks: 8,
     check: ({ move, dummies, hits }) => {
@@ -567,11 +568,15 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(20);
       expect(dummies[0]!.statuses.find((x) => x.kind === 'mark')).toMatchObject({ amount: a.id });
     } },
-  { label: 'Kael DvJ Repulse Gale (force push, reflects)', fighter: 'kael', cmd: 'DvJ', moveId: 'repulseGale', mp: 70, spots: [{ dx: 100 }], ticks: 60,
-    check: ({ def, dummies, x0 }) => {
-      expect(def.projectiles!.repulse).toMatchObject({ reflects: true, pierce: 6, hit: { damage: 40, push: 300, unblockable: true } });
-      expect(hpLoss(dummies[0]!)).toBe(40);
-      expect(dummies[0]!.x - (x0 + 100)).toBe(300);
+  { label: 'Kael DvJ Tornado (slow pulling vortex, lifts)', fighter: 'kael', cmd: 'DvJ', moveId: 'tornado', mp: 80, spots: [{ dx: 150 }], ticks: 75,
+    check: ({ def, move, dummies, hits, x0 }) => {
+      expect(def.projectiles!.tornado).toMatchObject({ w: 70, h: 120, speed: 3, ttl: 75, pierce: 99, rehit: 12, zRange: 40, pull: 3, pullRange: 160,
+        hit: { damage: 12, knockback: [0, 6], hitstun: 10, fall: 30 } });
+      expect(move.frames.map((f) => f.ticks)).toEqual([5, 3, 10]);
+      expect(dummies[0]!.x).toBeGreaterThan(x0 + 150); // caught and carried along by the travelling vortex
+      expect(hits).toBe(6); // re-hits every 12 ticks; the third lifts it and the vortex juggles it until it fades
+      expect(hpLoss(dummies[0]!)).toBe(72);
+      expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
     } },
   { label: 'Morrow D^J Force Wave (force push, reflects)', fighter: 'morrow', cmd: 'D^J', moveId: 'forceWave', mp: 90, spots: [{ dx: 90 }], ticks: 70,
     check: ({ def, dummies, x0 }) => {
@@ -851,8 +856,8 @@ describe('kits: extra effects', () => {
 
 describe('kits: stats, basics and data validation', () => {
   const STATS: Record<string, { hp: number; walkX: number; walkZ: number; runX: number; jumpVy: number; weight: number; w: number; h: number;
-    rigScale: number; tint: number; accent: number; element: string; weapon?: { kind: string; length: number } }> = {
-    kael: { hp: 500, walkX: 4, walkZ: 2.5, runX: 9, jumpVy: 13, weight: 1.0, w: 36, h: 88, rigScale: 1.0, tint: 0x4fb3a5, accent: 0xe8f6f3, element: 'wind' },
+    rigScale: number; tint: number; accent: number; element: string; weapon?: { kind: string; length: number }; airJumps?: number }> = {
+    kael: { hp: 500, walkX: 4, walkZ: 2.5, runX: 9, jumpVy: 13, weight: 1.0, w: 36, h: 88, rigScale: 1.0, tint: 0x4fb3a5, accent: 0xe8f6f3, element: 'wind', airJumps: 1 },
     brakka: { hp: 600, walkX: 3.4, walkZ: 2.2, runX: 7.5, jumpVy: 11.5, weight: 1.4, w: 44, h: 100, rigScale: 1.15, tint: 0x8a6a3b, accent: 0xd9c08c, element: 'earth' },
     morrow: { hp: 420, walkX: 3.6, walkZ: 2.3, runX: 8, jumpVy: 12.5, weight: 0.9, w: 34, h: 86, rigScale: 0.98, tint: 0x7b5cd6, accent: 0xd9ccff, element: 'arcane', weapon: { kind: 'staff', length: 40 } },
     vesh: { hp: 450, walkX: 4.6, walkZ: 2.8, runX: 10.5, jumpVy: 13.5, weight: 0.9, w: 34, h: 86, rigScale: 0.97, tint: 0x3a3a52, accent: 0x9c7bd6, element: 'shadow' },
@@ -876,7 +881,8 @@ describe('kits: stats, basics and data validation', () => {
   for (const [name, s] of Object.entries(STATS)) {
     it(`${name} stats, theme and weapon match ROSTER section 1`, () => {
       const c = char(name);
-      expect(c.stats).toEqual({ hp: s.hp, walkX: s.walkX, walkZ: s.walkZ, runX: s.runX, jumpVy: s.jumpVy, weight: s.weight, hurtbox: { w: s.w, h: s.h } });
+      expect(c.stats).toEqual({ hp: s.hp, walkX: s.walkX, walkZ: s.walkZ, runX: s.runX, jumpVy: s.jumpVy, weight: s.weight, hurtbox: { w: s.w, h: s.h },
+        ...(s.airJumps ? { airJumps: s.airJumps } : {}) });
       expect(c.rigScale).toBe(s.rigScale);
       expect(c.theme).toEqual({ element: s.element, tint: s.tint, accent: s.accent });
       expect(c.weapon).toEqual(s.weapon);
@@ -917,7 +923,9 @@ describe('kits: stats, basics and data validation', () => {
   it('retired moves are gone: Kael dashPalm, Brakka shoulderCharge', () => {
     expect(char('kael').moves.dashPalm).toBeUndefined();
     expect(char('brakka').moves.shoulderCharge).toBeUndefined();
-    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'repulseGale' });
+    expect(char('kael').moves.repulseGale).toBeUndefined();
+    expect(char('kael').projectiles!.repulse).toBeUndefined();
+    expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'tornado' });
     expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin', 'D^J': 'avalancheGrab' });
     expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'glyphTrap', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
     expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'nightMark' });

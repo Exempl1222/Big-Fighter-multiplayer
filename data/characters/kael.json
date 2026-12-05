@@ -18,7 +18,8 @@
     "hurtbox": {
       "w": 36,
       "h": 88
-    }
+    },
+    "airJumps": 1
   },
   "moves": {
     "idle": {
@@ -520,8 +521,8 @@
         }
       ]
     },
-    "repulseGale": {
-      "mpCost": 70,
+    "tornado": {
+      "mpCost": 80,
       "frames": [
         {
           "ticks": 5,
@@ -529,9 +530,9 @@
         },
         {
           "ticks": 3,
-          "pose": "spreadArms",
+          "pose": "spin",
           "spawn": {
-            "projectile": "repulse"
+            "projectile": "tornado"
           }
         },
         {
@@ -547,7 +548,7 @@
     "D>J": "cyclone",
     "DvA": "downburst",
     "D^J": "tempestLeap",
-    "DvJ": "repulseGale"
+    "DvJ": "tornado"
   },
   "projectiles": {
     "galeShot": {
@@ -566,30 +567,30 @@
         "fall": 30
       }
     },
-    "repulse": {
-      "w": 60,
-      "h": 90,
-      "speed": 9,
-      "ttl": 60,
-      "pierce": 6,
-      "reflects": true,
+    "tornado": {
+      "w": 70,
+      "h": 120,
+      "speed": 3,
+      "ttl": 75,
+      "pierce": 99,
+      "rehit": 12,
+      "zRange": 40,
+      "pull": 3,
+      "pullRange": 160,
       "spawn": {
-        "x": 30,
+        "x": 40,
         "y": 0
       },
       "element": "wind",
       "hit": {
-        "damage": 40,
+        "damage": 12,
         "knockback": [
           0,
-          0
+          6
         ],
         "hitstun": 10,
-        "fall": 0,
-        "push": 300,
-        "unblockable": true
-      },
-      "zRange": 40
+        "fall": 30
+      }
     }
   }
 }

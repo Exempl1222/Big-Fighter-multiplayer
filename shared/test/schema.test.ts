@@ -210,5 +210,22 @@ describe('schema', () => {
       j.turret.projectile = 'nope';
       expect(errs(j)).toContain('turret.projectile: unknown projectile "nope"');
     });
+    it('group 4 fields: airJumps, pull, armor, armor status and landing shocks', () => {
+      const ok = v2Json();
+      ok.stats.airJumps = 1;
+      ok.projectiles.bolt.pull = 3; ok.projectiles.bolt.pullRange = 160;
+      ok.moves.special.frames[0].armor = true;
+      ok.moves.special.frames[1].selfStatus = { kind: 'armor', ticks: 150 };
+      ok.moves.special.frames[2].release = { damage: 9, knockback: [1, 1], hitstun: 4, fall: 100,
+        landingShock: { w: 240, damage: 45, knockback: [3, 8], hitstun: 14, fall: 100, zRange: 60 } };
+      expect(errs(ok)).toBe('');
+      const bad = (edit: (j: any) => void) => { const j = v2Json(); edit(j); return errs(j); };
+      expect(bad((j) => { j.stats.airJumps = 1.5; })).toContain('stats.airJumps: expected integer >= 0');
+      expect(bad((j) => { j.projectiles.bolt.pull = -1; j.projectiles.bolt.pullRange = 10; })).toContain('projectiles.bolt.pull: expected positive number');
+      expect(bad((j) => { j.projectiles.bolt.pull = 3; })).toContain('projectiles.bolt: pull and pullRange go together');
+      expect(bad((j) => { j.moves.special.frames[0].armor = 'yes'; })).toContain('moves.special.frames[0].armor: expected boolean');
+      expect(bad((j) => { j.moves.special.frames[2].release = { damage: 9, knockback: [1, 1], hitstun: 4, fall: 100, landingShock: { w: 0, damage: 1, knockback: [1], hitstun: 1, fall: 1, zRange: 60 } }; }))
+        .toMatch(/landingShock\.w: expected positive number[\s\S]*landingShock\.knockback: expected \[number, number\]/);
+    });
   });
 });

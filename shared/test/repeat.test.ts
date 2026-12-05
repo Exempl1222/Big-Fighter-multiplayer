@@ -43,7 +43,7 @@ describe('projectile specials repeat on the last button of their command', () =>
   });
 
   it('Brakka D>J Fault Line repeats on Jump, not on Attack', () => {
-    expect(cast('brakka', J, J, 300, 'faultLine').shots).toBe(3) // 300 MP, 100 each;
+    expect(cast('brakka', J, J, 300, 'faultLine', 90).shots).toBe(3) // 300 MP, 100 each (28-tick move, armored wind-up);
     expect(cast('brakka', J, A, 300, 'faultLine').shots).toBe(1);
   });
 

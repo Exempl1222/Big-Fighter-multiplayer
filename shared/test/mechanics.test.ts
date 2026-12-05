@@ -156,15 +156,15 @@ describe('grab (running grab + throw)', () => {
 });
 
 describe('force push and reflect', () => {
-  it('Repulse Gale shoves a defending foe 300 px: unblockable, full damage, weight ignored', () => {
+  it('Force Wave shoves a defending foe 320 px: unblockable, full damage, weight ignored', () => {
     for (const weight of [1, 1.4]) {
       const heavy = testChar({ stats: { hp: 5000, weight } });
-      const { w, others: [t] } = arena(char('kael'), [{ def: heavy, dx: 100 }]);
+      const { w, others: [t] } = arena(char('morrow'), [{ def: heavy, dx: 90 }]);
       const x0 = t!.x;
-      for (const f of cmd(Dn, J)) tick(w, { 0: f, 1: D });
-      for (let i = 0; i < 40; i++) tick(w, { 1: D });
+      for (const f of cmd(U, J)) tick(w, { 0: f, 1: D });
+      for (let i = 0; i < 50; i++) tick(w, { 1: D });
       expect(t!.def.stats.hp - t!.hp).toBe(40);
-      expect(t!.x - x0).toBe(300);
+      expect(t!.x - x0).toBe(320);
     }
   });
 
@@ -176,13 +176,13 @@ describe('force push and reflect', () => {
     others.forEach((o, i) => expect(o.x - x0[i]!).toBe(320));
   });
 
-  it('Repulse Gale reflects an incoming Gale Shot: it turns around and the hit is credited to the reflector', () => {
-    const { w, a, others: [k] } = arena(char('kael'), [{ def: char('kael'), dx: 400 }]);
+  it('Force Wave reflects an incoming Gale Shot: it turns around and the hit is credited to the reflector', () => {
+    const { w, a, others: [k] } = arena(char('morrow'), [{ def: char('kael'), dx: 400 }]);
     for (const f of cmd(Button.Left, A)) tick(w, { 1: f }); // foe Kael (facing left) fires a Gale Shot at us
     for (let i = 0; i < 12; i++) tick(w);
     let reflected = false;
     const hits: { attacker: number; target: number }[] = [];
-    for (const f of [...cmd(Dn, J), ...Array<number>(60).fill(0)]) {
+    for (const f of [...cmd(U, J), ...Array<number>(60).fill(0)]) {
       tick(w, { 0: f });
       if (w.events.some((e) => e.type === 'reflect')) reflected = true;
       for (const e of w.events) if (e.type === 'hit') hits.push({ attacker: e.attacker, target: e.target });

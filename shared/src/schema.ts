@@ -8,7 +8,9 @@ export interface RigPart {
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
-export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark' | 'haste';
+export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark' | 'haste'
+  /** every hit is taken like an armored frame (MoveFrame.armor) */
+  | 'armor';
 export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
 export interface HitSpec {
   damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply;
@@ -17,6 +19,10 @@ export interface HitSpec {
   /** ticks: an undefended hit applies status `mark` with the attacker's fighter id as `amount` (see Night Mark in combat.ts) */ mark?: number;
   /** extra damage if the target is burning when hit (and not defending): the burn is consumed (Pyra's Kindle) */ ignite?: number;
 }
+/** A ground hit centred where a thrown fighter lands: hits the thrower's other enemies, never the thrown fighter. */
+export interface LandingShock { w: number; damage: number; knockback: Vec2; hitstun: number; fall: number; zRange: number }
+/** A throw's hit; `landingShock` fires when the thrown fighter next lands. */
+export interface ReleaseSpec extends HitSpec { landingShock?: LandingShock }
 /** Grab box: the first enemy on the ground inside it is held, and the grabber switches to `move` (the throw). */
 export interface GrabSpec { x: number; y: number; w: number; h: number; move: string }
 export interface Hitbox extends HitSpec {
@@ -41,6 +47,8 @@ export interface ProjectileDef {
   chargeScale?: { damage: Vec2; speed: Vec2 };
   hit?: HitSpec;
   /** turns armed enemy projectiles it touches around and makes them ours */ reflects?: boolean;
+  /** px per tick that enemies within `pullRange` (x/z) are drawn toward it (not lying, getting up, held or invulnerable) */
+  pull?: number; pullRange?: number;
   element: string;
 }
 export interface SpawnSpec {
@@ -66,7 +74,9 @@ export interface MoveFrame {
   requires?: 'target' | 'turret' | 'running';
   refundMp?: number;
   /** grab: on contact the target is held and this fighter starts `grab.move` */ grab?: GrabSpec;
-  /** throw: hits the fighter this one is holding (never defended), then lets go */ release?: HitSpec;
+  /** throw: hits the fighter this one is holding (never defended), then lets go */ release?: ReleaseSpec;
+  /** super armor: a hit on this frame deals 75% damage and hit-stop only; the move goes on (grabs and throws ignore it) */
+  armor?: boolean;
   /** area disable: every enemy within `range` (x/z) gets `status` on frame entry, defend or not */ areaStatus?: { status: StatusApply; range: number };
   /** self cost on frame entry: this much hp is lost (never below 1; defend and shield do not reduce it) */ selfDamage?: number;
   /** machine-vs-machine burst on frame entry: removes every enemy projectile and helper within `range` (x/z) and stuns enemy fighters there (no silence) */ emp?: { range: number };
@@ -84,6 +94,7 @@ export interface CharacterDef {
   stats: {
     hp: number; walkX: number; walkZ: number; runX: number; jumpVy: number; weight: number;
     hurtbox: { w: number; h: number };
+    /** extra jumps in the air, refilled on landing (default 0) */ airJumps?: number;
   };
   weapon?: { kind: 'blade' | 'bow' | 'staff' | 'wrench'; length: number };
   projectiles?: Record<string, ProjectileDef>;
@@ -123,7 +134,8 @@ export const REQUIRED_MOVES: readonly string[] = [
   'jumpAttack', 'defend', 'hurt', 'fall', 'lying', 'getUp', 'pick', 'throw',
 ];
 
-const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste'];
+const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste',
+  'armor'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history', 'cut'];
 
@@ -237,6 +249,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     for (const k of ['hp', 'walkX', 'walkZ', 'runX', 'jumpVy', 'weight']) num(stats, k, 'stats', errors);
     const hb = obj(stats.hurtbox, 'stats.hurtbox', errors);
     if (hb) { num(hb, 'w', 'stats.hurtbox', errors); num(hb, 'h', 'stats.hurtbox', errors); }
+    if (stats.airJumps !== undefined && !(Number.isInteger(stats.airJumps) && (stats.airJumps as number) >= 0)) errors.push('stats.airJumps: expected integer >= 0');
   }
 
   if (j.weapon !== undefined) {
@@ -263,6 +276,8 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         if (p.maxActive !== undefined && !(isNum(p.maxActive) && Number.isInteger(p.maxActive) && p.maxActive > 0)) errors.push(`${pp}.maxActive: expected positive integer`);
         str(p, 'element', pp, errors);
         if (p.zRange !== undefined && !(isNum(p.zRange) && p.zRange > 0)) errors.push(`${pp}.zRange: expected positive number`);
+        for (const k of ['pull', 'pullRange']) if (p[k] !== undefined && !(isNum(p[k]) && (p[k] as number) > 0)) errors.push(`${pp}.${k}: expected positive number`);
+        if ((p.pull === undefined) !== (p.pullRange === undefined)) errors.push(`${pp}: pull and pullRange go together`);
         if (p.target !== undefined && p.target !== 'nearestEnemy') errors.push(`${pp}.target: expected "nearestEnemy"`);
         if (p.spawn !== undefined) {
           const sp = obj(p.spawn, `${pp}.spawn`, errors);
@@ -404,7 +419,18 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
           }
           if (fo.release !== undefined) {
             const r = obj(fo.release, `${fp}.release`, errors);
-            if (r) hitSpec(r, `${fp}.release`, errors);
+            if (r) {
+              hitSpec(r, `${fp}.release`, errors);
+              if (r.landingShock !== undefined) {
+                const ls = obj(r.landingShock, `${fp}.release.landingShock`, errors);
+                if (ls) {
+                  const lp = `${fp}.release.landingShock`;
+                  for (const k of ['damage', 'hitstun', 'fall']) num(ls, k, lp, errors);
+                  for (const k of ['w', 'zRange']) if (!(isNum(ls[k]) && (ls[k] as number) > 0)) errors.push(`${lp}.${k}: expected positive number`);
+                  vec2(ls.knockback, `${lp}.knockback`, errors);
+                }
+              }
+            }
           }
           if (fo.areaStatus !== undefined) {
             const a = obj(fo.areaStatus, `${fp}.areaStatus`, errors);
@@ -419,6 +445,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
             if (e && !(isNum(e.range) && e.range > 0)) errors.push(`${fp}.emp.range: expected positive number`);
           }
           optNum(fo, 'refundMp', fp, errors);
+          optBool(fo, 'armor', fp, errors);
           optBool(fo, 'sample', fp, errors);
           if (fo.playback !== undefined) {
             const pb = obj(fo.playback, `${fp}.playback`, errors);

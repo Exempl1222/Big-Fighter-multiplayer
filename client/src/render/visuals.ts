@@ -2,7 +2,8 @@
 import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
 
 export type ProjectileShape =
-  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble';
+  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble'
+  /** a pulling vortex (Kael's Tornado): a spinning funnel standing on the ground */ | 'tornado';
 
 export interface ProjectileVisual {
   shape: ProjectileShape; color: number; trail: boolean;
@@ -25,6 +26,7 @@ const ELEMENT: Record<string, { shape: ProjectileShape; color: number; trail?: b
 export function projectileVisual(p: Projectile): ProjectileVisual {
   const d = p.def;
   const el = ELEMENT[d.element] ?? { shape: 'ball' as const, color: 0xffffff };
+  if (d.pull) return { shape: 'tornado', color: el.color, trail: false, shadow: true };
   if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
   // ground areas and dropped strikes take their element's colour (cinder field burns orange, lag field glitches pink)
   // tall narrow ground strikes (ice pillars): a crack in the floor while unarmed, an ice spike once up
@@ -46,6 +48,8 @@ export const INVISIBLE_ALPHA = 0.12;
 export const SLOW_TINT = 0x6fa8ff;
 export const FREEZE_TINT = 0xbfe6ff;
 export const HASTE_TINT = 0xffd23a;
+/** Stone grey of the armor stance (Brakka's Stone Skin). */
+export const STONE_TINT = 0xb3a58c;
 
 export interface StatusVisual {
   alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
@@ -53,12 +57,14 @@ export interface StatusVisual {
   /** hasted: gold gear tint and steam puffs */ steam: boolean;
   /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
   /** carrying a Night Mark: dark sigil over the head */ marked: boolean;
+  /** armor stance: stone-grey body with a rocky outline */ stone: boolean;
 }
 
-/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker. */
+/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey. */
 export function statusVisual(statuses: readonly Status[], tick: number): StatusVisual {
   const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
   let tint: number | null = null;
+  if (has('armor')) tint = STONE_TINT;
   if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
   if (has('haste')) tint = HASTE_TINT;
   if (has('slow')) tint = SLOW_TINT;
@@ -66,6 +72,7 @@ export function statusVisual(statuses: readonly Status[], tick: number): StatusV
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
     bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'), marked: has('mark'), steam: has('haste'),
+    stone: has('armor'),
   };
 }
 

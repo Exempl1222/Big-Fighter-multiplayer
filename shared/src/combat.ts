@@ -4,7 +4,7 @@ import {
   PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, chargedHitbox, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
-import type { HitSpec, Hitbox, MoveFrame, StatusApply } from './schema';
+import type { HitSpec, Hitbox, LandingShock, MoveFrame, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus, hasStatus } from './status';
 import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, THROW_WEAR, bounceBall, dropItem, heldItem, knockLoose, settleCrate, wearItem } from './items';
@@ -16,6 +16,13 @@ import type { Fighter, Item, Sample, World } from './world';
 const COUNTER_HITSTOP = 6;
 /** Night Mark payoff: damage multiplier and silence ticks on the marker's next hit */
 const MARK_DAMAGE_MULT = 1.5, MARK_SILENCE_TICKS = 60;
+/** share of a hit's damage that super armor lets through */
+export const ARMOR_DAMAGE_MULT = 0.75;
+/** height of a landing shock's ground box (px above the floor) */
+export const QUAKE_HEIGHT = 40;
+
+/** Super armor: an armored frame of the current move, or the armor status. */
+const isArmored = (t: Fighter): boolean => (t.state === 'move' && currentFrame(t)?.armor === true) || hasStatus(t, 'armor');
 
 interface Hit {
   attackerId: number; target: Fighter;
@@ -28,7 +35,9 @@ interface Hit {
   /** Night Mark: ticks of the mark this hit applies to an undefended target (amount = attacker id) */ mark?: number;
   /** extra damage against a burning, undefended target; consumes the burn */ ignite?: number;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
-  sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
+  sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage' | 'quake';
+  /** a throw (release): ignores armor */ isThrow?: boolean;
+  /** a throw's landing shock, armed on the target when the throw knocks it down */ shock?: LandingShock;
   /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
   /** tie-breaker after attacker and target ids: projectile or helper id; -1 for other hits */ sourceId: number;
   /** what a mimic struck by this hit can copy: projectiles, and strikes from specials (moves with an MP cost) */
@@ -127,7 +136,37 @@ function collectReleaseHits(w: World, hits: Hit[]): void {
       attackerId: a.id, target: t, damage: r.damage, kbx: r.knockback[0] * a.facing, kby: r.knockback[1],
       fall: r.fall, hitstun: r.hitstun, defended: false, push: r.push ?? 0, pushDir: a.facing, source: a,
       ...(r.status ? { status: r.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1, sourceName: a.moveId ?? '',
+      isThrow: true, ...(r.landingShock ? { shock: r.landingShock } : {}),
     });
+  }
+}
+
+/**
+ * Landing shocks: a thrown fighter that landed this tick sets off a one-tick ground hit centred on its landing spot. It hits
+ * every other hittable body opposing the thrower (fighters and clone bodies) on the ground in the box, never the thrown
+ * fighter, credited to the thrower and pushed away from the spot. The shock is spent either way.
+ */
+function collectQuakeHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>): void {
+  const bodies = [...w.fighters, ...clones.keys()];
+  for (const f of w.fighters) {
+    const s = f.landingShock;
+    if (!s?.landed) continue;
+    f.landingShock = null;
+    const thrower = w.fighters[s.by];
+    if (!thrower) continue;
+    w.events.push({ type: 'quake', id: s.by, x: f.x, z: f.z });
+    for (const t of bodies) {
+      if (t === f || t.team === thrower.team || isInvulnerable(t)) continue;
+      const hurt = t.def.stats.hurtbox;
+      if (!overlaps(f.x - s.w / 2, f.x + s.w / 2, t.x - hurt.w / 2, t.x + hurt.w / 2) || !overlaps(0, QUAKE_HEIGHT, t.y, t.y + hurt.h)
+        || Math.abs(t.z - f.z) > s.zRange) continue;
+      const dir = Math.sign(t.x - f.x) || 1;
+      hits.push({
+        attackerId: s.by, target: t, damage: s.damage, kbx: s.knockback[0] * dir, kby: s.knockback[1], fall: s.fall, hitstun: s.hitstun,
+        defended: isDefending(t, f.x), push: 0, pushDir: dir, source: null, element: thrower.def.theme.element, ...impact(t),
+        sourceKind: 'quake', sourceId: f.id, sourceName: 'quake',
+      });
+    }
   }
 }
 
@@ -265,6 +304,7 @@ export function resolveHits(w: World): void {
     if (v) clones.set(v, h);
   }
   collectReleaseHits(w, hits);
+  collectQuakeHits(w, hits, clones);
   collectFighterHits(w, hits, clones);
   kickBalls(w);
   collectCrateHits(w, hits);
@@ -322,7 +362,11 @@ export function resolveHits(w: World): void {
     // Ignite: a burning, undefended target takes extra damage and loses its burn (clones carry no statuses)
     const ignited = !!h.ignite && !defended && !clone && hasStatus(t, 'burn');
     if (ignited) t.statuses = t.statuses.filter((x) => x.kind !== 'burn');
-    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0));
+    // Super armor: reduced damage and hit-stop only; no hurt, knockback, fall, push or status, and the move goes on.
+    const armored = !defended && !h.isThrow && isArmored(t);
+    const full = baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0);
+    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
+      : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : full);
     const attacker = w.fighters[attackerId];
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
@@ -334,19 +378,22 @@ export function resolveHits(w: World): void {
       const wpn = heldItem(w, attacker);
       if (wpn && ITEM_SPECS[wpn.kind].use === 'weapon') wearItem(w, wpn, 1);
     }
-    const knockdown = !defended && (shatter || t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
+    const knockdown = !defended && !armored && (shatter || t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
       x: h.x, y: h.y, z: h.z, element: h.element, knockdown, source: h.sourceName,
     });
     if (shatter) w.events.push({ type: 'shatter', id: t.id, x: h.x, y: h.y, z: h.z });
     if (ignited) w.events.push({ type: 'ignite', id: t.id, x: h.x, y: h.y, z: h.z });
+    if (armored) w.events.push({ type: 'armor', id: t.id });
     const stop = defended ? HITSTOP_DEFENDED : knockdown ? HITSTOP_KNOCKDOWN : HITSTOP_NORMAL;
     t.hitstop = Math.max(t.hitstop, stop);
     if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, stop);
 
-    if (h.push > 0) t.shove = Math.sign(h.pushDir || 1) * h.push * (defended ? DEFEND_KNOCKBACK_MULT : 1);
-    if (defended) {
+    if (h.push > 0 && !armored) t.shove = Math.sign(h.pushDir || 1) * h.push * (defended ? DEFEND_KNOCKBACK_MULT : 1);
+    if (armored) {
+      // the hit is absorbed: state, velocity, fall and the current move are untouched
+    } else if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
     } else {
       // only a knockdown knocks the held item loose; a flinch keeps it in hand
@@ -359,6 +406,7 @@ export function resolveHits(w: World): void {
         t.fall = 0;
         t.vy = Math.max(kby / t.def.stats.weight, 4);
         setState(t, 'fall');
+        if (h.shock && !clone) t.landingShock = { ...h.shock, knockback: [h.shock.knockback[0], h.shock.knockback[1]], by: attackerId, landed: false };
       } else {
         t.stun = hitstun;
         setState(t, 'hurt');
@@ -392,7 +440,7 @@ export function resolveHits(w: World): void {
 
     if (t.hp <= 0) {
       dropItem(w, t);
-      t.state = 'ko'; t.stateTick = 0; t.moveId = null; t.shove = 0;
+      t.state = 'ko'; t.stateTick = 0; t.moveId = null; t.shove = 0; t.landingShock = null;
       t.vx = 0; t.vy = 0; t.vz = 0; t.y = 0;
       w.events.push({ type: 'ko', id: t.id });
       onKo(w, t);

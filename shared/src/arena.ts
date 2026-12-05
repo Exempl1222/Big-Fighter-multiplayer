@@ -132,7 +132,7 @@ function respawn(w: World, f: Fighter): void {
   f.hitTargets = []; f.heldItemId = null; f.statuses = [];
   f.heldBy = null; f.grabbedId = null; f.shove = 0; // holds were already broken by the KO (updateHolds); be explicit
   // drops in as an ordinary jump that has already spent its air attack, so it cannot attack on the way down
-  f.state = 'jump'; f.stateTick = 0; f.airAttackUsed = true;
+  f.state = 'jump'; f.stateTick = 0; f.airAttackUsed = true; f.airJumpsLeft = 0; f.landingShock = null;
   f.respawnAt = -1; f.respawnInvuln = RESPAWN_INVULN_TICKS; f.stats.lastHitBy = null;
 }
 

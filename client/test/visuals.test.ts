@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Projectile, Status } from '@bf/shared';
-import { projectileVisual, statusVisual, weaponShape, afterimageEntry, INVISIBLE_ALPHA } from '../src/render/visuals';
+import { projectileVisual, statusVisual, weaponShape, afterimageEntry, INVISIBLE_ALPHA, STONE_TINT } from '../src/render/visuals';
 
 const proj = (element: string, def: Partial<Projectile['def']> = {}, p: Partial<Projectile> = {}): Projectile => ({
   id: 1, ownerId: 0, creditId: 0, defFrom: 0, team: 0, defKey: 'k',
@@ -28,6 +28,9 @@ describe('projectileVisual', () => {
     expect(projectileVisual(proj('arcane', { target: 'nearestEnemy' }, { armed: false })).shape).toBe('marker');
     expect(projectileVisual(proj('arcane', { target: 'nearestEnemy' }, { armed: true })).shape).toBe('rock');
   });
+  it('a pulling projectile is drawn as a tornado in its element colour', () => {
+    expect(projectileVisual(proj('wind', { pull: 3, pullRange: 160 }))).toMatchObject({ shape: 'tornado', color: 0xdff4f0, shadow: true });
+  });
   it('only ground-level projectiles get no shadow gap: shadow flag is true except marker and pool', () => {
     expect(projectileVisual(proj('fire')).shadow).toBe(true);
     expect(projectileVisual(proj('water', { stationary: true, hit: { damage: 8 } as never })).shadow).toBe(false);
@@ -37,7 +40,7 @@ describe('projectileVisual', () => {
 
 describe('statusVisual', () => {
   it('has no effects with no statuses', () => {
-    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false, ice: false, marked: false, steam: false });
+    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false, ice: false, marked: false, steam: false, stone: false });
   });
   it('maps each status to its roster visual', () => {
     expect(statusVisual([st('invisible')], 0).alpha).toBe(INVISIBLE_ALPHA);
@@ -51,6 +54,10 @@ describe('statusVisual', () => {
     const b0 = statusVisual([st('burn')], 0), b1 = statusVisual([st('burn')], 2);
     expect(b0.embers).toBe(true);
     expect(b0.tint).not.toBe(b1.tint); // flicker
+  });
+  it('armor: stone plates and a stone-grey tint that burn and slow override', () => {
+    expect(statusVisual([st('armor')], 0)).toMatchObject({ stone: true, tint: STONE_TINT });
+    expect(statusVisual([st('armor'), st('slow')], 0).tint).toBe(0x6fa8ff);
   });
   it('slow tint wins over burn flicker', () => {
     expect(statusVisual([st('burn'), st('slow')], 0).tint).toBe(0x6fa8ff);

@@ -95,6 +95,9 @@ function keyOf(e: SimEvent): string {
     case 'markPop': return `markPop:${e.id}`;
     case 'ignite': return `ignite:${e.id}`;
     case 'emp': return `emp:${e.id}`;
+    case 'airJump': return `airJump:${e.id}`;
+    case 'armor': return `armor:${e.id}`;
+    case 'quake': return `quake:${e.id}`;
     case 'ko': return `ko:${e.id}`;
     case 'timeUp': return 'timeUp';
     case 'draw': return 'draw';

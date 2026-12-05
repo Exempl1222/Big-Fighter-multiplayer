@@ -59,7 +59,10 @@ export function updateFighter(w: World, f: Fighter): void {
       hurt(f);
       break;
     case 'fall':
-      if (airStep(f)) setState(f, 'lying');
+      if (airStep(f)) {
+        setState(f, 'lying');
+        if (f.landingShock) f.landingShock.landed = true; // combat fires it this tick, then clears it
+      }
       break;
     case 'lying':
       if (f.stateTick >= LYING_TICKS - 1) {
@@ -70,6 +73,7 @@ export function updateFighter(w: World, f: Fighter): void {
     default:
       break;
   }
+  if (f.y <= 0 && f.state !== 'jump') f.airJumpsLeft = f.def.stats.airJumps ?? 0; // back on the ground: air jumps refill
   if (f.state === prev) f.stateTick++;
 }
 
@@ -159,6 +163,7 @@ function groundLocomotion(w: World, f: Fighter): void {
     f.vz = 0;
     f.vy = s.jumpVy;
     f.airAttackUsed = false;
+    f.airJumpsLeft = def.stats.airJumps ?? 0;
     setState(f, 'jump');
     return;
   }
@@ -223,7 +228,22 @@ function jumping(w: World, f: Fighter): void {
     applyFrame(w, f);
     return;
   }
+  if (f.airJumpsLeft > 0 && f.input.pressed(Button.Jump)) { airJump(w, f); return; }
   if (airStep(f)) setState(f, 'idle');
+}
+
+/** Air jump (Tempest Step): a fresh, slightly lower jump steered by the held direction; the air attack is back. */
+const AIR_JUMP_VY = 0.85;
+function airJump(w: World, f: Fighter): void {
+  const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
+  f.airJumpsLeft--;
+  f.vy = AIR_JUMP_VY * f.def.stats.jumpVy;
+  f.vx = dx * f.def.stats.walkX * speedMult(f);
+  f.vz = 0;
+  if (dx !== 0) f.facing = dx > 0 ? 1 : -1;
+  f.airAttackUsed = false;
+  f.stateTick = 0;
+  w.events.push({ type: 'airJump', id: f.id, x: f.x, y: f.y, z: f.z });
 }
 
 function slide(f: Fighter): void {
