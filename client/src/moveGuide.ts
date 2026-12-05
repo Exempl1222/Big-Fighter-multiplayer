@@ -135,7 +135,7 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
   echo: {
     moves: {
       playback: { name: 'Playback', desc: 'Fire back the stored special. Nothing stored: a stunning bolt.' },
-      sample: { name: 'Sample', desc: 'Brief catch window: a special that lands in it is stored for Playback.' },
+      sample: { name: 'Sample', desc: 'Arm a 5 s ward: the next special that hits you is caught unharmed for Playback.' },
       echoClone: { name: 'Echo Clone', desc: 'A clone appears past the foe and copies your inputs, mirrored.' },
       bassDrop: { name: 'Bass Drop', desc: 'Shockwave around you that stuns nearby foes.' },
       rewind: { name: 'Rewind', desc: 'Warp back to where you stood 2 seconds ago, regaining half the HP lost.' },

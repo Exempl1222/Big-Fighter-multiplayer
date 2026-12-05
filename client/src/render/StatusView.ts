@@ -72,6 +72,16 @@ export class StatusView {
         g.fillStyle(0xf2f2e6, 0.55 * (1 - life)).fillCircle(Math.sin(i * 3.1) * w * 0.5, -h * 0.4 - life * h * 0.5, 3 + life * 4);
       }
     }
+    if (v.ward) { // Sample ward: pink and cyan glitch blocks orbit the body, snapping to new spots, plus a faint frame
+      g.lineStyle(1.5, 0x6ff0e6, 0.35 + 0.25 * Math.sin(tick * 0.3)).strokeRect(-w * 0.85, -h * 1.05, w * 1.7, h * 1.1);
+      const seed = Math.floor(tick / 3);
+      for (let i = 0; i < 6; i++) {
+        const a = tick * 0.08 + (i * Math.PI) / 3;
+        const jx = ((seed * 7 + i * 13) % 5) - 2;
+        const px = Math.cos(a) * w * 0.85 + jx, py = -h / 2 + Math.sin(a) * h * 0.5;
+        g.fillStyle(i % 2 ? 0xff3fd0 : 0x6ff0e6, 0.85).fillRect(px - 4, py - 2, 8, 4);
+      }
+    }
     if (v.muted) { // crossed-out ring above the head: specials locked
       const cy = -h - (v.stars ? 20 : 10), r = 7;
       g.lineStyle(2.5, 0xb9a6e0, 1).strokeCircle(0, cy, r);

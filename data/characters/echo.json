@@ -459,9 +459,12 @@
           "pose": "glitchTwitch"
         },
         {
-          "ticks": 16,
+          "ticks": 6,
           "pose": "pushPalms",
-          "sample": true
+          "selfStatus": {
+            "kind": "ward",
+            "ticks": 150
+          }
         },
         {
           "ticks": 6,

@@ -60,6 +60,7 @@ export interface StatusVisual {
   /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
   /** carrying a Night Mark: dark sigil over the head */ marked: boolean;
   /** armor stance: stone-grey body with a rocky outline */ stone: boolean;
+  /** Sample ward armed: glitch blocks flicker around the body, waiting to catch a special */ ward: boolean;
 }
 
 /** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey. */
@@ -74,7 +75,7 @@ export function statusVisual(statuses: readonly Status[], tick: number): StatusV
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
     bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'), marked: has('mark'), steam: has('haste'),
-    stone: has('armor'),
+    stone: has('armor'), ward: has('ward'),
   };
 }
 

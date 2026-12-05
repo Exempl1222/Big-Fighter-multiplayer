@@ -322,8 +322,11 @@ export function resolveHits(w: World): void {
     const clone = isClone(t);
     // whoever keeps the sample: the fighter, or a clone's owner (one memory shared with its clone)
     const keeper = clone ? w.fighters[clones.get(t)!.ownerId] : t;
-    // Sample window: a copyable hit is caught (nullified) and stored instead.
-    if (keeper && h.copy && t.state === 'move' && currentFrame(t)?.sample) {
+    // Sample: a copyable hit landing in a sample window, or on a fighter carrying the ward, is caught (nullified: no damage,
+    // knockback or hitstun) and stored instead. The ward is spent on the catch; later hits of the same special land as normal.
+    const warded = hasStatus(t, 'ward');
+    if (keeper && h.copy && (warded || (t.state === 'move' && currentFrame(t)?.sample))) {
+      if (warded) t.statuses = t.statuses.filter((s) => s.kind !== 'ward');
       if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, COUNTER_HITSTOP);
       keeper.sample = h.copy; t.sample = h.copy;
       w.events.push({ type: 'sample', id: keeper.id, name: sampleName(h.copy), caught: true });

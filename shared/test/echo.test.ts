@@ -179,3 +179,52 @@ describe('Echo: Echo Clone', () => {
     expect(snapshotWorld(copy)).toEqual(snapshotWorld(w));
   });
 });
+
+describe('Echo: Sample arms a ward (no timing window)', () => {
+  const ward = (e: Fighter) => e.statuses.find((s) => s.kind === 'ward');
+
+  it('the ward outlasts the cast and catches a special fired well after it, unharmed', () => {
+    const { w, e } = duel('kael', 150);
+    run(w, as(0, cmd(R, J)));
+    run(w, idle(60)); // the cast is long over
+    expect(e.state).toBe('idle');
+    expect(ward(e)).toBeDefined();
+    run(w, as(1, cmd(L, A)));
+    run(w, idle(25));
+    expect(e.hp).toBe(e.def.stats.hp);
+    expect(e.sample).toEqual({ kind: 'projectile', from: 1, key: 'galeShot' });
+    expect(ward(e)).toBeUndefined(); // spent on the catch
+  });
+
+  it('catches once: the next special lands as normal', () => {
+    const { w, e, f } = duel('kael', 150);
+    f.mp = 300;
+    run(w, as(0, cmd(R, J)));
+    run(w, idle(10));
+    run(w, as(1, cmd(L, A)));
+    run(w, idle(25));
+    expect(e.hp).toBe(e.def.stats.hp);
+    run(w, as(1, cmd(L, A)));
+    run(w, idle(25));
+    expect(e.hp).toBeLessThan(e.def.stats.hp);
+  });
+
+  it('a basic attack hurts and does not spend the ward', () => {
+    const { w, e } = duel('kael', 40);
+    run(w, as(0, cmd(R, J)));
+    run(w, idle(15));
+    run(w, as(1, [A]));
+    run(w, idle(10));
+    expect(e.hp).toBeLessThan(e.def.stats.hp);
+    expect(ward(e)).toBeDefined();
+  });
+
+  it('runs out after 5 seconds', () => {
+    const { w, e } = duel('kael', 400);
+    run(w, as(0, cmd(R, J)));
+    run(w, idle(140));
+    expect(ward(e)).toBeDefined();
+    run(w, idle(20));
+    expect(ward(e)).toBeUndefined();
+  });
+});

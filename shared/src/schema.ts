@@ -12,7 +12,9 @@ export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Po
 
 export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark' | 'haste'
   /** every hit is taken like an armored frame (MoveFrame.armor) */
-  | 'armor';
+  | 'armor'
+  /** Echo's Sample ward: the next copyable hit (a special) is caught, nullified and stored, then the ward ends */
+  | 'ward';
 export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
 export interface HitSpec {
   damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply;
@@ -139,7 +141,7 @@ export const REQUIRED_MOVES: readonly string[] = [
 ];
 
 const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste',
-  'armor'];
+  'armor', 'ward'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history', 'cut'];
 

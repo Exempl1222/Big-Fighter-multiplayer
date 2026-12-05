@@ -126,7 +126,7 @@ Travelling projectile specials repeat when you tap their last button again while
 | Input | Special | MP | What it does |
 |---|---|---|---|
 | L → J | Playback | 70 | Fire back the stored special. Nothing stored: a stunning bolt. |
-| L → K | Sample | 30 | Brief catch window: a special that lands in it is stored for Playback. |
+| L → K | Sample | 30 | Arm a 5 s ward: the next special that hits you is caught unharmed for Playback. |
 | L ↓ J | Echo Clone | 120 | A clone appears past the foe and copies your inputs, mirrored. |
 | L ↑ J | Bass Drop | 80 | Shockwave around you that stuns nearby foes. |
 | L ↓ K | Rewind | 90 | Warp back to where you stood 2 seconds ago, regaining half the HP lost. |

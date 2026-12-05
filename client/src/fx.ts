@@ -52,6 +52,7 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
   snare: { style: 'leaf', color: 0x5fbf4a },
   silence: { style: 'puff', color: 0xb9a6e0 },
   mark: { style: 'smoke', color: 0x9c7bd6 },
+  ward: { style: 'pixel', color: 0x6ff0e6 },
 };
 
 /** Colour of the dust kicked up when a fighter is knocked down. */
@@ -169,8 +170,14 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const p = ctx.position(e.id);
       const y = p.y + ctx.bodyHeight(e.id) / 2;
       const color = ctx.accentOf(e.id) ?? NEUTRAL_COLOR;
-      const out: Effect[] = [{ kind: 'particles', style: 'pixel', x: p.x, y, z: p.z, count: e.caught ? 14 : 6, color }];
-      if (e.caught) out.push({ kind: 'flash', fighter: e.id, frames: FLASH_FRAMES }, { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.4 });
+      const out: Effect[] = [{ kind: 'particles', style: 'pixel', x: p.x, y, z: p.z, count: e.caught ? 24 : 6, color }];
+      // a catch (the ward or a sample window) lands big: flash, a pink and a cyan ring, and a second shower of cyan pixels
+      if (e.caught) out.push(
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
+        { kind: 'burst', x: p.x, y, z: p.z, color, size: 2.2 },
+        { kind: 'burst', x: p.x, y, z: p.z, color: 0x6ff0e6, size: 1.4 },
+        { kind: 'particles', style: 'pixel', x: p.x, y, z: p.z, count: 14, color: 0x6ff0e6 },
+      );
       return out;
     }
     case 'ignite': // big fire burst on the consumed burn
