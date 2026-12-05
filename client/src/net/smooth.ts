@@ -91,6 +91,7 @@ function keyOf(e: SimEvent): string {
     case 'reflect': return `reflect:${e.id}`;
     case 'sample': return `sample:${e.id}`;
     case 'cloneGone': return `cloneGone:${e.id}`;
+    case 'markPop': return `markPop:${e.id}`;
     case 'ko': return `ko:${e.id}`;
     case 'timeUp': return 'timeUp';
     case 'draw': return 'draw';

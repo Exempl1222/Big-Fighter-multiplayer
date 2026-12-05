@@ -51,6 +51,12 @@ export class StatusView {
         g.fillStyle(0x6fcf5a, 1).fillCircle(dx + 3, -22, 2.5);
       }
     }
+    if (v.marked) { // Night Mark: a dark sigil (ringed, slashed eye) floating over the head
+      const cy = -h - 18 + Math.sin(tick * 0.1) * 2;
+      g.fillStyle(0x1a1228, 0.85).fillCircle(0, cy, 9);
+      g.lineStyle(2, 0x9c7bd6, 1).strokeCircle(0, cy, 9);
+      g.lineStyle(2, 0xd9b8ff, 1).lineBetween(-6, cy + 6, 6, cy - 6).lineBetween(-2, cy + 7, 8, cy - 3);
+    }
     if (v.muted) { // crossed-out ring above the head: specials locked
       const cy = -h - (v.stars ? 20 : 10), r = 7;
       g.lineStyle(2.5, 0xb9a6e0, 1).strokeCircle(0, cy, r);

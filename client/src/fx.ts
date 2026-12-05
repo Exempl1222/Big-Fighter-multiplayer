@@ -49,6 +49,7 @@ const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>
   freeze: { style: 'frost', color: 0xbfe6ff },
   snare: { style: 'leaf', color: 0x5fbf4a },
   silence: { style: 'puff', color: 0xb9a6e0 },
+  mark: { style: 'smoke', color: 0x9c7bd6 },
 };
 
 /** Colour of the dust kicked up when a fighter is knocked down. */
@@ -147,6 +148,15 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
         { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.5 },
         { kind: 'particles', style: 'spark', x: p.x, y, z: p.z, count: 10, color },
+      ];
+    }
+    case 'markPop': { // purple claw burst
+      const color = 0x9c7bd6;
+      return [
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color, size: 2 },
+        { kind: 'particles', style: 'smoke', x: e.x, y: e.y, z: e.z, count: 10, color },
+        { kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: 12, color: 0xd9b8ff },
       ];
     }
     case 'sample': { // the copy snaps into Echo: glitch pixels, plus a flash when caught out of the air

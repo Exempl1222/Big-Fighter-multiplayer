@@ -149,6 +149,24 @@ function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<t
       g.lineStyle(1, color, 0.7).lineBetween(0, groundDy + 2, hw * 0.2, groundDy + 7);
       break;
     }
+    case 'glyph': { // armed floor trap: two counter-turning rune rings and a pulsing core
+      const rw = w / 2, ry = rw * 0.35, a = p.age * 0.05;
+      g.fillStyle(color, 0.22).fillEllipse(0, groundDy, w, w * 0.7);
+      g.lineStyle(2, color, 0.9).strokeEllipse(0, groundDy, w, w * 0.7).strokeEllipse(0, groundDy, w * 0.65, w * 0.45);
+      for (let i = 0; i < 6; i++) { // six rune ticks on the outer ring
+        const t = a + (i * Math.PI) / 3;
+        g.fillStyle(0xe6d9ff, 0.9).fillCircle(Math.cos(t) * rw * 0.82, groundDy + Math.sin(t) * ry * 1.1, 2.5);
+      }
+      g.beginPath();
+      for (let i = 0; i <= 3; i++) { // triangle, turning the other way
+        const t = -a * 1.5 + (i * 2 * Math.PI) / 3;
+        const x = Math.cos(t) * rw * 0.5, y = groundDy + Math.sin(t) * ry * 0.6;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.lineStyle(1.5, 0xe6d9ff, 0.8).strokePath();
+      g.fillStyle(0xffffff, 0.5 + 0.3 * Math.sin(p.age * 0.2)).fillCircle(0, groundDy, 3);
+      break;
+    }
     case 'marker': {
       const pulse = 1 + 0.25 * Math.sin(p.age * 0.5);
       const rw = p.def.w * 0.5 * pulse;

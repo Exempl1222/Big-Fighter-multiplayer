@@ -37,7 +37,7 @@ describe('projectileVisual', () => {
 
 describe('statusVisual', () => {
   it('has no effects with no statuses', () => {
-    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false, ice: false });
+    expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false, ice: false, marked: false });
   });
   it('maps each status to its roster visual', () => {
     expect(statusVisual([st('invisible')], 0).alpha).toBe(INVISIBLE_ALPHA);

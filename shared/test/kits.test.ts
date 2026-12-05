@@ -152,12 +152,14 @@ const rows: Row[] = [
       expect(p.ttl).toBeGreaterThan(p.delay! + Math.ceil(p.fallFrom! / -p.vy!));
       expect(hpLoss(dummies[0]!)).toBe(p.hit!.damage);
     } },
-  { label: 'Morrow D>J Blink', fighter: 'morrow', cmd: 'D>J', moveId: 'blink', mp: 50, spots: [], ticks: 30,
-    check: ({ a, x0, move }) => {
-      const tp = move.frames.find((f) => f.teleport)!;
-      expect(tp.teleport).toEqual({ to: 'forward', dist: 160 });
-      expect(a.x - x0).toBe(160);
-      expect(invulnTicks(move)).toBe(6);
+  { label: 'Morrow D>J Glyph Trap (floor trap, launches the first enemy)', fighter: 'morrow', cmd: 'D>J', moveId: 'glyphTrap', mp: 60, spots: [{ dx: 90 }], ticks: 20,
+    check: ({ def, move, dummies, w }) => {
+      expect(def.projectiles!.glyph).toMatchObject({ speed: 0, pierce: 1, maxActive: 2, ttl: 450, hit: { damage: 55, knockback: [2, 9], hitstun: 14, fall: 100 } });
+      expect(def.projectiles!.glyph!.stationary).toBeUndefined();
+      expect(move.frames[0]!.ticks).toBe(12);
+      expect(hpLoss(dummies[0]!)).toBe(55);
+      expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
+      expect(w.projectiles).toHaveLength(0); // consumed
     } },
   { label: 'Morrow DvJ Ward (self)', fighter: 'morrow', cmd: 'DvJ', moveId: 'ward', mp: 100, spots: [], ticks: 2,
     check: ({ a, move }) => {
@@ -192,7 +194,7 @@ const rows: Row[] = [
       expect(a.facing).toBe(d.facing); // same facing as the target: looking at their back, i.e. facing them
       expect(invulnTicks(move)).toBe(6);
     } },
-  { label: 'Vesh DvJ Smoke Veil', fighter: 'vesh', cmd: 'DvJ', moveId: 'smokeVeil', mp: 80, spots: [], ticks: 2,
+  { label: 'Vesh DvJ Smoke Veil', fighter: 'vesh', cmd: 'DvJ', moveId: 'smokeVeil', mp: 150, spots: [], ticks: 2,
     check: ({ a, move }) => {
       const st = move.frames.find((f) => f.selfStatus)!.selfStatus!;
       expect(st).toEqual({ kind: 'invisible', ticks: 90 });
@@ -556,11 +558,11 @@ const rows: Row[] = [
       expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
       expect(a.grabbedId).toBeNull();
     } },
-  { label: 'Vesh D^J Shadow Clutch (running grab, throws behind)', fighter: 'vesh', cmd: 'D^J', moveId: 'shadowClutch', mp: 150, spots: [{ dx: 300 }], ticks: 50,
-    setup: runInto(60),
-    check: ({ dummies, a }) => {
-      expect(hpLoss(dummies[0]!)).toBe(110);
-      expect(dummies[0]!.x).toBeLessThan(a.x);
+  { label: 'Vesh D^J Night Mark (marks the target, next hit pays off)', fighter: 'vesh', cmd: 'D^J', moveId: 'nightMark', mp: 90, spots: [{ dx: 30 }], ticks: 6,
+    check: ({ def, move, dummies, a }) => {
+      expect(frameWithHitbox(move)[0]).toMatchObject({ x: 0, w: 70, h: 70, damage: 20, knockback: [2, 1], hitstun: 10, fall: 10, mark: 180 });
+      expect(hpLoss(dummies[0]!)).toBe(20);
+      expect(dummies[0]!.statuses.find((x) => x.kind === 'mark')).toMatchObject({ amount: a.id });
     } },
   { label: 'Kael DvJ Repulse Gale (force push, reflects)', fighter: 'kael', cmd: 'DvJ', moveId: 'repulseGale', mp: 70, spots: [{ dx: 100 }], ticks: 60,
     check: ({ def, dummies, x0 }) => {
@@ -829,7 +831,7 @@ describe('kits: extra effects', () => {
     expect(walled.hp).toBe(walled.def.stats.hp);
   });
 
-  it('Blink and Shade Step invulnerability covers exactly 6 ticks in the sim, Rewind 8', () => {
+  it('Shade Step invulnerability covers exactly 6 ticks in the sim, Rewind 8', () => {
     const count = (fighter: string, cmd: Cmd, spots: Spot[]) => {
       const { w, a } = arena(char(fighter), spots);
       let n = 0;
@@ -837,7 +839,6 @@ describe('kits: extra effects', () => {
       for (let i = 0; i < 20; i++) { tickAll(w); if (isInvulnerable(a)) n++; }
       return n;
     };
-    expect(count('morrow', 'D>J', [])).toBe(6);
     expect(count('vesh', 'D>J', [{ dx: 300 }])).toBe(6);
     expect(count('echo', 'DvJ', [])).toBe(8);
   });
@@ -913,8 +914,8 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('brakka').moves.shoulderCharge).toBeUndefined();
     expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'repulseGale' });
     expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin', 'D^J': 'avalancheGrab' });
-    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
-    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'shadowClutch' });
+    expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'glyphTrap', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
+    expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'nightMark' });
     expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'icePillars', 'DvJ': 'iceWall', 'D>J': 'tidalWave', 'D^A': 'geyser' });
     expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });

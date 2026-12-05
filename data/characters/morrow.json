@@ -87,6 +87,29 @@
         "push": 320,
         "unblockable": true
       }
+    },
+    "glyph": {
+      "w": 60,
+      "h": 30,
+      "speed": 0,
+      "ttl": 450,
+      "pierce": 1,
+      "maxActive": 2,
+      "zRange": 30,
+      "spawn": {
+        "x": 90,
+        "y": 0
+      },
+      "element": "arcane",
+      "hit": {
+        "damage": 55,
+        "knockback": [
+          2,
+          9
+        ],
+        "hitstun": 14,
+        "fall": 100
+      }
     }
   },
   "moves": {
@@ -422,29 +445,22 @@
         }
       ]
     },
-    "blink": {
-      "mpCost": 50,
+    "glyphTrap": {
+      "mpCost": 60,
       "frames": [
         {
-          "ticks": 3,
+          "ticks": 12,
           "pose": "cast"
         },
         {
-          "ticks": 1,
-          "pose": "lunge",
-          "invuln": true,
-          "teleport": {
-            "to": "forward",
-            "dist": 160
+          "ticks": 3,
+          "pose": "palmDown",
+          "spawn": {
+            "projectile": "glyph"
           }
         },
         {
-          "ticks": 5,
-          "pose": "idle",
-          "invuln": true
-        },
-        {
-          "ticks": 4,
+          "ticks": 8,
           "pose": "idle"
         }
       ]
@@ -529,7 +545,7 @@
   "commands": {
     "D>A": "seekerOrbs",
     "D^A": "starfall",
-    "D>J": "blink",
+    "D>J": "glyphTrap",
     "DvJ": "ward",
     "DvA": "arcaneNova",
     "D^J": "forceWave"

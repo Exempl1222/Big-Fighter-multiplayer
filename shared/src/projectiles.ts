@@ -40,6 +40,10 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from
   const speed = def.chargeScale ? lerp(def.chargeScale.speed, t) : def.speed;
   const dmg = def.chargeScale && def.hit && def.hit.damage > 0 ? lerp(def.chargeScale.damage, t) / def.hit.damage : 1;
   for (let i = 0; i < count; i++) {
+    if (def.maxActive) { // spawning one more drops the owner's oldest of this key (lowest id, projectiles are in id order)
+      const mine = w.projectiles.filter((q) => q.ownerId === owner.id && q.defKey === spec.projectile);
+      for (let k = 0; k <= mine.length - def.maxActive; k++) w.projectiles.splice(w.projectiles.indexOf(mine[k]!), 1);
+    }
     const p: Projectile = {
       id: w.nextId++, ownerId: owner.id, creditId: owner.id, defFrom: from.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + (off.x + i * (spec.xStep ?? 0)) * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),

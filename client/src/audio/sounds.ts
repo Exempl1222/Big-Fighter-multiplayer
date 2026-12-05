@@ -48,6 +48,7 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
     case 'status': return [{ key: 'status', volume: 0.7 }];
     case 'teleport': return [{ key: 'teleport' }];
     case 'counter': return [{ key: 'counter' }];
+    case 'markPop': return [{ key: 'counter', volume: 0.8 }];
     case 'sample': return e.caught ? [{ key: 'counter' }, { key: 'cast_glitch', volume: 0.8, delay: 60 }] : [{ key: 'cast_glitch', volume: 0.5 }];
     case 'cloneGone': return [{ key: 'teleport', volume: 0.8 }];
     case 'ko': return [{ key: 'ko' }, { key: 'thud', delay: 300 }];

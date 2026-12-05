@@ -39,9 +39,9 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 
 ## Morrow, Arcane (mage)
 - **Fantasy:** the scholar who solved fighting as a geometry problem.
-- **Verbs:** zone, place, blink, ward.
+- **Verbs:** zone, place, trap, ward.
 - **Basics:** long staff poke and sweep. The finisher pops arcane force *at range* and misses point blank. Keep him at staff length.
-- **Specials:** seeker orbs, starfall, blink, ward, arcane nova, force wave.
+- **Specials:** seeker orbs, starfall, glyph trap (floor trap, max 2), ward, arcane nova, force wave.
 - **Looks:** glyph circles turn under every spell. Hits scatter drifting runes. Purple and precise.
 - **Sound:** chimes, hums, glassy pings.
 
@@ -49,7 +49,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the knife in the dark. Gone before you see the hit.
 - **Verbs:** dash, flick, swarm, vanish.
 - **Basics:** 1-tick flicks, twin claws, a spin that catches both sides, low slide, dive kick.
-- **Specials:** umbral claw, shade step (teleport behind), smoke veil, nightfall rise, shadow bind, shadow clutch.
+- **Specials:** umbral claw, shade step (teleport behind), smoke veil, nightfall rise, shadow bind, night mark (mark a foe; his next hit on it does x1.5 and silences).
 - **Looks:** three dark claw streaks on every strike. Hits leave smoke that lingers. Never bright.
 - **Sound:** quiet swishes, a soft hiss on vanish.
 

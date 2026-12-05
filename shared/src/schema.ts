@@ -8,12 +8,13 @@ export interface RigPart {
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
-export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze';
+export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark';
 export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
 export interface HitSpec {
   damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply;
   /** forced displacement in px, away from the source; ignores weight and keeps sliding through any state */ push?: number;
   /** defending does not reduce or stop this hit */ unblockable?: boolean;
+  /** ticks: an undefended hit applies status `mark` with the attacker's fighter id as `amount` (see Night Mark in combat.ts) */ mark?: number;
 }
 /** Grab box: the first enemy on the ground inside it is held, and the grabber switches to `move` (the throw). */
 export interface GrabSpec { x: number; y: number; w: number; h: number; move: string }
@@ -28,6 +29,7 @@ export interface ProjectileDef {
   w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
   pierce?: number;
   rehit?: number;
+  /** at most this many live projectiles of this key per owner: spawning one more removes the owner's oldest */ maxActive?: number;
   /** depth overlap against targets/projectiles (default Z_HIT_RANGE) */ zRange?: number;
   homing?: number;
   stationary?: boolean; blocksProjectiles?: boolean;
@@ -113,7 +115,7 @@ export const REQUIRED_MOVES: readonly string[] = [
   'jumpAttack', 'defend', 'hurt', 'fall', 'lying', 'getUp', 'pick', 'throw',
 ];
 
-const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze'];
+const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history'];
 
@@ -160,6 +162,7 @@ function hitSpec(h: Rec, path: string, errors: string[]): void {
   if (h.status !== undefined) status(h.status, `${path}.status`, errors);
   if (h.push !== undefined && !(isNum(h.push) && h.push > 0)) errors.push(`${path}.push: expected positive number`);
   optBool(h, 'unblockable', path, errors);
+  if (h.mark !== undefined && !(isNum(h.mark) && h.mark > 0)) errors.push(`${path}.mark: expected positive number`);
 }
 
 export function validateRig(json: unknown): Result<RigDef> {
@@ -248,6 +251,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         for (const k of ['w', 'h', 'speed', 'ttl']) num(p, k, pp, errors);
         for (const k of ['vy', 'pierce', 'rehit', 'homing', 'delay', 'fallFrom']) optNum(p, k, pp, errors);
         for (const k of ['gravity', 'stationary', 'blocksProjectiles', 'reflects']) optBool(p, k, pp, errors);
+        if (p.maxActive !== undefined && !(isNum(p.maxActive) && Number.isInteger(p.maxActive) && p.maxActive > 0)) errors.push(`${pp}.maxActive: expected positive integer`);
         str(p, 'element', pp, errors);
         if (p.zRange !== undefined && !(isNum(p.zRange) && p.zRange > 0)) errors.push(`${pp}.zRange: expected positive number`);
         if (p.target !== undefined && p.target !== 'nearestEnemy') errors.push(`${pp}.target: expected "nearestEnemy"`);

@@ -119,15 +119,6 @@ describe('grab (running grab + throw)', () => {
     expect(a.grabbedId).toBeNull();
   });
 
-  it('Vesh Shadow Clutch throws the target behind her', () => {
-    const { w, a, others: [t] } = arena(char('vesh'), [{ dx: 300 }]);
-    runAt(w, a, t!, 60);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
-    for (let i = 0; i < 50; i++) tick(w);
-    expect(t!.def.stats.hp - t!.hp).toBe(110);
-    expect(t!.x).toBeLessThan(a.x); // landed on the far side
-  });
-
   it('a hold that is never thrown ends after HOLD_MAX_TICKS', () => {
     const grabOnly = testChar({
       moves: {

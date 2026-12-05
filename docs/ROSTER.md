@@ -46,11 +46,12 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Brakka | D>J | Fault Line | ground projectile, pierce | 100 | speed 8, y 0, h 20, pierce 3, dmg 50, kb [2,8], fall 60, ttl 70 |
 | Morrow | D>A | Seeker Orbs | 2 homing projectiles | 80 | speed 7, turn 0.25 px/tick², dmg 25 each, hitstun 12, ttl 90, spawn z ±10 |
 | Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
-| Morrow | D>J | Blink | teleport forward | 50 | 160 px forward, invuln 6 ticks |
+| Morrow | D>J | Glyph Trap | floor trap, consumed by the first enemy | 60 | 12-tick cast; glyph 60×30 at 90 px, speed 0, ttl 450, pierce 1, `maxActive` 2 (a third removes the oldest), dmg 55, kb [2,9], fall 100 (launch) |
 | Morrow | DvJ | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
 | Vesh | D>A | Umbral Claw | multi-hit lunge | 70 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
 | Vesh | D>J | Shade Step | teleport behind nearest enemy | 80 | lands 40 px behind, faces them, invuln 6 ticks |
-| Vesh | DvJ | Smoke Veil | invisible | 80 | 90 ticks |
+| Vesh | DvJ | Smoke Veil | invisible | 150 | 90 ticks |
+| Vesh | D^J | Night Mark | mark status, payoff on his next hit | 90 | hitbox 70×70, dmg 20, kb [2,1], mark 180 ticks (amount = his id). His next undefended hit on the marked fighter (any move) deals x1.5 and silences 60 ticks, then clears the mark; other attackers ignore it; `markPop` event |
 | Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
 | Tide | DvA | Ice Pillars | row of 4 stationary pillars, freeze | 150 | 8-tick wind-up; pillars w 44 h 110 at 70, 130, 190, 250 px ahead (xStep 60), erupting 4 ticks apart (delayStep 4), ttl 26, zRange 34, dmg 30 + freeze 50, no knockback |
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
@@ -109,7 +110,6 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Fighter | Input | Special | Mechanic | mp | Key numbers |
 |---|---|---|---|---|---|
 | Brakka | D^J (from a run) | Avalanche Grab | running grab → slam throw | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100 |
-| Vesh | D^J (from a run) | Shadow Clutch | running grab → throw behind | 150 | lunge vx 12, grab box 45×80, throw dmg 70, kb [-7,7], fall 100 |
 | Kael | DvJ | Repulse Gale | force push wave, reflects | 70 | speed 9, ttl 35, pierce 3, dmg 10, push 140, unblockable |
 | Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
 | Echo | D^J | Mute Pulse | area silence | 150 | 10-tick windup, range 180, silence 120 |
@@ -129,7 +129,7 @@ Signatures were buffed to justify the price; cheap kits were repriced up.
 | Kael | Cyclone Dash (was 90) | hits 24 → 36 (72 → 108 total) | none | 4.0 |
 | Brakka | Ground Slam (was 120) | dmg 60 → 85 | none | 3.4 |
 | Morrow | Starfall (already 150) | none | none | 3.6 |
-| Vesh | Shadow Clutch (was 80) | throw dmg 70 → 110 | Umbral Claw 70, Shade Step 80, Smoke Veil 80, Nightfall Rise 80, Shadow Bind 65 | 4.0 |
+| Vesh | Smoke Veil (was 80; Night Mark 90 is his mark, Shadow Clutch retired) | none | Umbral Claw 70, Shade Step 80, Night Mark 90, Nightfall Rise 80, Shadow Bind 65 | 3.9 |
 | Tide | Frost Pool (was 80), replaced 2026-12-05 by Ice Pillars | 4 pillars × 30 = 120 | none | 3.7 |
 | Pyra | Flare Burst (was 120) | dmg 45 → 65 | none | 3.6 |
 | Sable | Blade Rush (was 100) | hits 20 → 30 (80 → 120 total) | Crescent Slash 75, Severing Wave 70 | 4.0 |
@@ -169,16 +169,16 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Brakka | avalancheGrab | 90 | damage | 90 | 1.50 | 0.75 |
 | Morrow | seekerOrbs | 80 | damage | 56 | 1.12 | 0.56 |
 | Morrow | starfall | 150 | signature | 100 | 2.00 | 1.00 |
-| Morrow | blink | 50 | utility | - | - | - |
+| Morrow | glyphTrap | 60 | damage | 55 | 1.10 | 0.55 |
 | Morrow | ward | 100 | utility | - | - | - |
 | Morrow | arcaneNova | 100 | control | 40 | 0.80 | 0.40 |
 | Morrow | forceWave | 90 | control | 40 | 0.80 | 0.40 |
 | Vesh | umbralClaw | 70 | damage | 57 | 1.14 | 0.57 |
 | Vesh | shadeStep | 80 | utility | - | - | - |
-| Vesh | smokeVeil | 80 | utility | - | - | - |
+| Vesh | smokeVeil | 150 | utility | - | - | - |
 | Vesh | nightfallRise | 80 | damage | 55 | 1.10 | 0.55 |
 | Vesh | shadowBind | 65 | control | 40 | 0.80 | 0.40 |
-| Vesh | shadowClutch | 150 | signature | 110 | 2.20 | 1.10 |
+| Vesh | nightMark | 90 | control | 45 | 0.90 | 0.45 |
 | Tide | undertow | 75 | control | 40 | 0.80 | 0.40 |
 | Tide | icePillars | 150 | signature | 120 | 2.40 | 1.20 |
 | Tide | iceWall | 75 | utility | - | - | - |

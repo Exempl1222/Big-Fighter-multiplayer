@@ -11,6 +11,8 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  *   charge-scaled shots count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
+ * - a hit that applies a mark (Night Mark) adds MARK_PAYOFF x the fighter's best basic hit for the x1.5 payoff, and the move
+ *   counts as control (the payoff silences);
  * - playback counts its fallback bolt (what it fires with nothing sampled).
  * Bands, from the fighter's own basics (B = best single basic hit, C = attack1-3 combo):
  * - damage specials 1.1B..0.8C; control specials (slow/snare/stun/silence, push, reflect) 0.8B..0.8C;
@@ -33,12 +35,18 @@ const MOVING_REHIT_CAP = 3;
 /** A basic's damage: its hitboxes plus the projectiles it fires (Wren's arrows). Burn is not counted on basics. */
 const basicHit = (def: CharacterDef, m: string) => def.moves[m]!.frames.reduce((s, f) => s + (f.hitbox?.damage ?? 0)
   + (f.spawn ? (def.projectiles![f.spawn.projectile]!.hit?.damage ?? 0) * (f.spawn.count ?? 1) : 0), 0);
+/** B: the best single basic hit (the Night Mark payoff is +50% of it). */
+const bestBasic = (def: CharacterDef) => Math.max(basicHit(def, 'attack3'), basicHit(def, 'runAttack'));
+const MARK_PAYOFF = 0.5;
 const burnOf = (h?: HitSpec) => (h?.status?.kind === 'burn' ? BURN_DAMAGE * Math.floor(h.status.ticks / BURN_EVERY) : 0);
 
 export function expectedDamage(def: CharacterDef, moveId: string, combo: number): number {
   let dmg = 0, burn = 0;
   for (const f of def.moves[moveId]!.frames) {
-    if (f.hitbox) { dmg += f.hitbox.damage; burn = Math.max(burn, burnOf(f.hitbox)); }
+    if (f.hitbox) {
+      dmg += f.hitbox.damage; burn = Math.max(burn, burnOf(f.hitbox));
+      if (f.hitbox.mark) dmg += MARK_PAYOFF * bestBasic(def); // Night Mark: the marker's next hit deals x1.5, counted as +50% of the best basic hit
+    }
     if (f.release) { dmg += f.release.damage; burn = Math.max(burn, burnOf(f.release)); }
     if (f.grab) dmg += expectedDamage(def, f.grab.move, combo);
     if (f.counter) dmg += expectedDamage(def, f.counter.move, combo);
@@ -74,14 +82,14 @@ function isControl(def: CharacterDef, moveId: string): boolean {
     ...(f.spawn ? [def.projectiles![f.spawn.projectile]!] : []), ...(f.playback ? [def.projectiles![f.playback.fallback]!] : []),
   ]);
   const text = JSON.stringify([move, projs]);
-  return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"reflects"');
+  return CONTROL.some((k) => text.includes(`"kind":"${k}"`)) || text.includes('"push"') || text.includes('"mark"') || text.includes('"reflects"');
 }
 
 describe('damage budget: specials vs punches and kicks', () => {
   for (const name of FIGHTERS) {
     it(`${name}: every damaging special beats a free basic hit and stays comparable to the basic combo`, () => {
       const def = char(name);
-      const B = Math.max(basicHit(def, 'attack3'), basicHit(def, 'runAttack'));
+      const B = bestBasic(def);
       const C = basicHit(def, 'attack1') + basicHit(def, 'attack2') + basicHit(def, 'attack3');
       const report: string[] = [];
       for (const moveId of Object.values(def.commands)) {
@@ -102,5 +110,7 @@ describe('damage budget: specials vs punches and kicks', () => {
     expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 20 + 18); // burn 60 once, not per ember
     expect(expectedDamage(char('brakka'), 'avalancheGrab', C('brakka'))).toBe(90); // grab counts its throw
     expect(expectedDamage(char('tide'), 'geyser', C('tide'))).toBe(55); // knockdown column: one hit
+    expect(expectedDamage(char('vesh'), 'nightMark', C('vesh'))).toBe(20 + 0.5 * 50); // mark hit + payoff of half her best basic (attack3 = 50)
+    expect(expectedDamage(char('morrow'), 'glyphTrap', C('morrow'))).toBe(55); // one glyph, consumed by its first hit
   });
 });

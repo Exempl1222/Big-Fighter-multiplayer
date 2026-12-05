@@ -95,6 +95,8 @@ export type SimEvent =
   | { type: 'sample'; id: number; name: string; caught: boolean }
   /** a clone (helper `id`, owned by fighter `owner`) was destroyed or ran out, at x/z */
   | { type: 'cloneGone'; id: number; owner: number; x: number; z: number }
+  /** Night Mark paid off on fighter `id` at x/y/z */
+  | { type: 'markPop'; id: number; x: number; y: number; z: number }
   | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number }
   | { type: 'item'; id: number; kind: ItemKind; action: 'pick' | 'drink' | 'read' | 'throw' | 'kick' }
   | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }

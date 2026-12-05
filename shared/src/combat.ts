@@ -13,6 +13,8 @@ import { onKo } from './arena';
 import type { Fighter, Item, Sample, World } from './world';
 
 const COUNTER_HITSTOP = 6;
+/** Night Mark payoff: damage multiplier and silence ticks on the marker's next hit */
+const MARK_DAMAGE_MULT = 1.5, MARK_SILENCE_TICKS = 60;
 
 interface Hit {
   attackerId: number; target: Fighter;
@@ -22,6 +24,7 @@ interface Hit {
   /** Fighter hits remember their victim so a move hits each target once; crate hits have no such memory. */
   source: Fighter | null;
   status?: StatusApply; element: string;
+  /** Night Mark: ticks of the mark this hit applies to an undefended target (amount = attacker id) */ mark?: number;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
   /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
@@ -103,7 +106,7 @@ function collectFighterHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>):
         attackerId: clone ? clone.ownerId : a.id, target: t, damage: clone ? Math.round(hb.damage * clone.damageMult) : hb.damage,
         kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb, a.facing), push: hb.push ?? 0, pushDir: a.facing, source: a,
-        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: clone ? clone.id : -1, sourceName: a.moveId ?? '',
+        ...(hb.status ? { status: hb.status } : {}), ...(hb.mark ? { mark: hb.mark } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: clone ? clone.id : -1, sourceName: a.moveId ?? '',
         ...(copy ? { copy } : {}),
       });
     }
@@ -212,7 +215,7 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
       hits.push({
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
-        ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
+        ...(spec.status ? { status: spec.status } : {}), ...(spec.mark ? { mark: spec.mark } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
         copy: { kind: 'projectile', from: p.defFrom, key: p.defKey },
       });
@@ -241,7 +244,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
         kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x, hb, e.facing), push: hb.push ?? 0, pushDir: e.facing, source: null,
-        ...(hb.status ? { status: hb.status } : {}), element: owner.def.theme.element, ...impact(t),
+        ...(hb.status ? { status: hb.status } : {}), ...(hb.mark ? { mark: hb.mark } : {}), element: owner.def.theme.element, ...impact(t),
         sourceKind: 'afterimage', sourceId: im.id, sourceName: e.moveId ?? '',
       });
     }
@@ -268,7 +271,7 @@ export function resolveHits(w: World): void {
   hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.sourceId - q.sourceId);
 
   for (const h of hits) {
-    const { attackerId, target: t, damage: baseDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
+    const { attackerId, target: t, damage: rawDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
     if (source) {
       const prior = source.hitTargets.find((x) => x.id === t.id);
@@ -295,6 +298,15 @@ export function resolveHits(w: World): void {
       continue;
     }
     breakHold(w, t); // any other hit knocks a held fighter loose
+    // Night Mark payoff: an undefended hit from the marker on a fighter carrying their mark deals x1.5, silences, and clears it.
+    // A hit that itself applies a mark just refreshes it.
+    let baseDamage = rawDamage;
+    const marked = !defended && !clone && !h.mark ? t.statuses.find((x) => x.kind === 'mark' && x.amount === attackerId) : undefined;
+    if (marked) {
+      baseDamage = Math.round(rawDamage * MARK_DAMAGE_MULT);
+      t.statuses = t.statuses.filter((x) => x !== marked);
+      w.events.push({ type: 'markPop', id: t.id, x: h.x, y: h.y, z: h.z });
+    }
     const kbx = rawKbx / t.def.stats.weight;
     // Shatter: an undefended hit on a frozen fighter (not another freeze) breaks the ice for bonus damage and a knockdown.
     const shatter = !defended && !clone && h.status?.kind !== 'freeze' && hasStatus(t, 'freeze');
@@ -340,6 +352,14 @@ export function resolveHits(w: World): void {
         setState(t, 'hurt');
       }
       t.stateTick = 0;
+      if (marked) { // the pop's silence lands with the hit
+        applyStatus(t, { kind: 'silence', ticks: MARK_SILENCE_TICKS });
+        w.events.push({ type: 'status', id: t.id, kind: 'silence' });
+      }
+      if (h.mark && !clone) {
+        applyStatus(t, { kind: 'mark', ticks: h.mark, amount: attackerId });
+        w.events.push({ type: 'status', id: t.id, kind: 'mark' });
+      }
       // statuses tick on world.fighters only: a clone shrugs them off; freeze never stacks with a knockdown
       if (h.status && !clone && !(knockdown && h.status.kind === 'freeze')) {
         applyStatus(t, h.status);
