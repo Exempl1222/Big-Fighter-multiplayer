@@ -15,7 +15,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 2. Push the branch, then fast-forward main (`git push origin HEAD:main`). Never force-push main.
 3. Check the deploy: the `Deploy client to GitHub Pages` workflow run for your commit must succeed (`gh api "repos/<owner>/<repo>/actions/runs?branch=main&per_page=4"`).
 4. Server: Render auto-deploys `render.yaml` from main (`autoDeploy: true`). Character, rig or stage data changes alter `dataVersion`, so online play needs the new server live too; if Render did not redeploy, trigger it in the Render dashboard.
-5. Once main contains the branch (`git merge-base --is-ancestor origin/<branch> origin/main`), delete the remote branch: `git push origin --delete <branch>`.
+5. Once main contains the branch (`git merge-base --is-ancestor origin/<branch> origin/main`), delete the remote branch: `git push origin --delete <branch>`. Cloud sessions may be refused (HTTP 403, or the permission check blocks it): don't retry or work around it, just tell the user the branch is merged and can be deleted under GitHub > Branches.
 
 ## Global Constraints
 
