@@ -22,6 +22,10 @@ export const ARMOR_DAMAGE_MULT = 0.75;
 export const QUAKE_HEIGHT = 40;
 
 /** Super armor: an armored frame of the current move, or the armor status. */
+/** A launcher: the hit throws mostly upward (at least twice as much lift as push, and a real lift). Cosmetic: the client aims its particles up. */
+export const isLaunch = (kbx: number, kby: number): boolean => kby >= LAUNCH_MIN_LIFT && kby >= 2 * Math.abs(kbx);
+const LAUNCH_MIN_LIFT = 8;
+
 const isArmored = (t: Fighter): boolean => (t.state === 'move' && currentFrame(t)?.armor === true) || hasStatus(t, 'armor');
 
 interface Hit {
@@ -385,6 +389,7 @@ export function resolveHits(w: World): void {
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
       x: h.x, y: h.y, z: h.z, element: h.element, knockdown, source: h.sourceName,
+      ...(isLaunch(rawKbx, kby) && !defended ? { launch: true } : {}),
     });
     if (shatter) w.events.push({ type: 'shatter', id: t.id, x: h.x, y: h.y, z: h.z });
     if (ignited) w.events.push({ type: 'ignite', id: t.id, x: h.x, y: h.y, z: h.z });

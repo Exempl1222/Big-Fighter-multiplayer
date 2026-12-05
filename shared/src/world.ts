@@ -89,7 +89,8 @@ export type SimEvent =
   | { type: 'hit'; attacker: number; target: number; damage: number; defended: boolean;
       x: number; y: number; z: number; element: string; knockdown: boolean;
       /** what landed it: the move id (fighter or afterimage hits), the projectile key, or 'crate' (cosmetic use only) */
-      source?: string }
+      source?: string;
+      /** the hit throws the target mostly upward (a launcher): the client aims its particles up */ launch?: boolean }
   | { type: 'status'; id: number; kind: StatusKind }
   /** a frozen fighter's ice broke under a hit, at its centre */
   | { type: 'shatter'; id: number; x: number; y: number; z: number }

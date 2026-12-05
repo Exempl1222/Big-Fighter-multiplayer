@@ -7,13 +7,14 @@ type G = Phaser.GameObjects.Graphics;
 type Project = (x: number, y: number, z: number) => [number, number];
 
 /** Screen rectangle of the hitbox plus the caster's feet. `time` (s) drives flicker and spin. */
-interface Box { l: number; r: number; top: number; bot: number; cx: number; cy: number; w: number; h: number; gy: number; feetX: number; dir: 1 | -1 }
+interface Box { l: number; r: number; top: number; bot: number; cx: number; cy: number; w: number; h: number; gy: number; feetX: number; dir: 1 | -1;
+  /** launcher: shapes with a slant rake upward */ up: boolean }
 
 export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): void {
   const [l, top] = project(s.x0, s.y1, s.z);
   const [r, bot] = project(s.x1, s.y0, s.z);
   const [feetX, gy] = project(s.fx, 0, s.z);
-  const b: Box = { l, r, top, bot, cx: (l + r) / 2, cy: (top + bot) / 2, w: r - l, h: bot - top, gy, feetX, dir: s.facing };
+  const b: Box = { l, r, top, bot, cx: (l + r) / 2, cy: (top + bot) / 2, w: r - l, h: bot - top, gy, feetX, dir: s.facing, up: s.launch === true };
   const [c1, c2] = s.colors;
   const a = s.alpha * (0.55 + 0.45 * (1 - s.progress * 0.5));
   if (s.zRange !== undefined) {
@@ -36,6 +37,20 @@ export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): voi
     return;
   }
   SHAPES[s.shape](g, b, c1, c2, a, s.progress, time);
+  if (s.launch) risingStreaks(g, b, c1, c2, a, s.progress);
+}
+
+/** Launchers: streaks shooting up through the hitbox, so the hit reads as throwing the target upward. */
+function risingStreaks(g: G, b: Box, c1: number, c2: number, a: number, t: number): void {
+  const n = Math.max(3, Math.min(6, Math.round(b.w / 30)));
+  for (let i = 0; i < n; i++) {
+    const x = b.l + (i + 0.5) * (b.w / n);
+    const ph = (t + fxHash(i * 5 + 1) * 0.6) % 1; // each streak at its own point of its climb
+    const y1 = b.bot - b.h * (0.35 + ph * 0.9), y0 = y1 + b.h * 0.45;
+    g.lineStyle(4, c1, a * 0.55).lineBetween(x, y0, x, y1);
+    g.lineStyle(2, c2, a).lineBetween(x, y0 - 4, x, y1);
+    g.fillStyle(c2, a).fillTriangle(x - 5, y1 + 6, x + 5, y1 + 6, x, y1 - 4);
+  }
 }
 
 /** Shapes that rise out of the floor, so an area version fills its footprint with several rows. */
@@ -102,8 +117,10 @@ const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: 
       const y0 = b.top + b.h * (0.15 + k * 0.25);
       const len = Math.max(b.w, 70) * 1.2;
       const xs = (b.dir === 1 ? b.l : b.r) - b.dir * 15, xe = xs + b.dir * len * reach;
-      g.lineStyle(10, c1, a * 0.85).lineBetween(xs, y0, xe, y0 + b.h * 0.3);
-      g.lineStyle(3, c2, a).lineBetween(xs, y0 - 3, xe, y0 + b.h * 0.3 - 3);
+      // a slash rakes down and forward; a launcher's claws rake up from the floor (Nightfall Rise)
+      const ys = b.up ? b.bot - b.h * (0.1 + k * 0.2) : y0, ye = b.up ? ys - b.h * 0.7 * reach : y0 + b.h * 0.3;
+      g.lineStyle(10, c1, a * 0.85).lineBetween(xs, ys, xe, ye);
+      g.lineStyle(3, c2, a).lineBetween(xs, ys - 3, xe, ye - 3);
     }
   },
   /** steel: a bright crescent arc sweeping from the caster through the strike */

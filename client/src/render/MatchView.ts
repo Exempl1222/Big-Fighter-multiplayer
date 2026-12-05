@@ -3,7 +3,7 @@ import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type W
 import { fighterPose } from './pose';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
-import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
+import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, isSpecialSource, startsSpecial, swooshFor } from './elementFx';
 import { drawSwoosh } from './elementDraw';
 import { RigView } from './RigView';
@@ -218,7 +218,9 @@ export class MatchView {
     else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360 });
     else {
       for (let i = 0; i < fx.count; i++) {
-        const v = particleVelocity(fx.style, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
+        const mag = fxHash(this.fxSeq++);
+        const base = particleVelocity(fx.style, fxHash(this.fxSeq++), mag);
+        const v = fx.up ? launchVelocity(base, mag) : base;
         this.particles.push({
           style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
           vx: v.vx, vy: v.vy, spin: fxHash(this.fxSeq++) * 360,

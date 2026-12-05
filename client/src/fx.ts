@@ -27,7 +27,8 @@ export const PARTICLE_LIFE: Readonly<Record<ParticleStyle, number>> = {
 export type Effect =
   | { kind: 'flash'; fighter: number; frames: number }
   | { kind: 'shake'; px: number; ms: number }
-  | { kind: 'particles'; style: ParticleStyle; x: number; y: number; z: number; count: number; color: number }
+  | { kind: 'particles'; style: ParticleStyle; x: number; y: number; z: number; count: number; color: number;
+      /** launcher hit: the particles fly upward with the target (launchVelocity) */ up?: boolean }
   /** Impact star + shockwave ring at the hit point; `size` 1 = a light hit. */
   | { kind: 'burst'; x: number; y: number; z: number; color: number; size: number };
 
@@ -78,6 +79,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const out: Effect[] = [];
       if (!e.defended) out.push({ kind: 'flash', fighter: e.target, frames: FLASH_FRAMES });
       const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
+      const up = e.launch ? { up: true } : {}; // launchers throw their particles upward, with the target
       if (!e.defended && ctx.isSpecialHit?.(e.attacker, e.source)) {
         const el = elementFx(e.element);
         const [px, ms] = e.knockdown ? SPECIAL_HIT.shakeKnockdown : SPECIAL_HIT.shake;
@@ -85,8 +87,8 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         out.push({ kind: 'shake', px, ms });
         out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size });
         out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color: el.colors[0], size: SPECIAL_HIT.wave });
-        out.push({ kind: 'particles', style: el.impact, x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.particles, color: el.colors[0] });
-        out.push({ kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.sparks, color: el.colors[1] });
+        out.push({ kind: 'particles', style: el.impact, x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.particles, color: el.colors[0], ...up });
+        out.push({ kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.sparks, color: el.colors[1], ...up });
         if (e.knockdown) {
           const t = ctx.position(e.target);
           out.push({ kind: 'particles', style: 'puff', x: t.x, y: 0, z: t.z, count: 10, color: DUST_COLOR });
@@ -98,7 +100,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       // the attacker's element decides what flies off the hit (wisps, rock chunks, drops, runes...); crates spark
       const el = elementFx(e.element);
       const style = e.defended ? 'spark' : el.impact;
-      out.push({ kind: 'particles', style, x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color: style === 'spark' && el.impact === 'spark' ? color : el.colors[0] });
+      out.push({ kind: 'particles', style, x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color: style === 'spark' && el.impact === 'spark' ? color : el.colors[0], ...up });
       if (e.knockdown) {
         const t = ctx.position(e.target);
         out.push({ kind: 'particles', style: 'puff', x: t.x, y: 0, z: t.z, count: 6, color: DUST_COLOR });
@@ -229,6 +231,11 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
     default:
       return [];
   }
+}
+
+/** A launcher's particle: a narrow fan flying upward, fast enough to clear the target's head whatever its style. */
+export function launchVelocity(v: { vx: number; vy: number }, mag: number): { vx: number; vy: number } {
+  return { vx: v.vx * 0.3, vy: Math.abs(v.vy) * 0.5 + 220 + mag * 160 };
 }
 
 /** Small deterministic hash -> [0,1), for particle jitter (client side only). */

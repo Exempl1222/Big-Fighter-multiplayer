@@ -1,6 +1,6 @@
 // Element "bending styles": how each element's hits, specials, casts and projectile trails look (docs/CHARACTERS.md).
 // Pure data + helpers (no Phaser), so it is testable; render/elementDraw.ts draws the shapes.
-import { Z_HIT_RANGE, chargedHitbox, moveOf, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
+import { Z_HIT_RANGE, chargedHitbox, isLaunch, moveOf, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
 import type { ParticleStyle } from '../fx';
 
 /** The shape drawn over an active hitbox: each element's motion language. */
@@ -82,6 +82,7 @@ export interface Swoosh {
   /** caster feet x and facing */ fx: number; facing: 1 | -1;
   /** 0..1 through the hitbox frame */ progress: number;
   /** depth reach when wider than a normal hit (area attacks), else undefined */ zRange?: number;
+  /** a launcher (the hit throws mostly upward): the shape rakes upward and rising streaks are added */ launch?: boolean;
 }
 
 /** Picked-up weapons swing a steel crescent whatever the wielder's element. */
@@ -107,6 +108,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
+    ...(isLaunch(hb.knockback[0], hb.knockback[1]) ? { launch: true } : {}),
   };
 }
 
