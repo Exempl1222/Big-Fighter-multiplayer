@@ -2,7 +2,7 @@
 import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
 
 export type ProjectileShape =
-  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble'
+  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'wave' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble'
   /** a pulling vortex (Kael's Tornado): a spinning funnel standing on the ground */ | 'tornado';
 
 export interface ProjectileVisual {
@@ -35,6 +35,8 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
   if (d.speed === 0 && !d.target && !d.vy && !d.stationary && d.hit) return { shape: 'glyph', color: el.color, trail: false, shadow: false };
   // a row of upright brambles (Wren's Thornline), not a floor pool
   if (d.stationary && d.element === 'forest') return { shape: 'bramble', color: el.color, trail: false, shadow: false };
+  // a moving water projectile that re-hits as it goes (Tide's Tidal Wave): a rolling wall, not a drop
+  if (!d.stationary && d.element === 'water' && d.rehit) return { shape: 'wave', color: el.color, trail: false, shadow: true };
   if (d.stationary) return { shape: 'pool', color: el.color, trail: false, shadow: false };
   if (d.target === 'nearestEnemy') {
     return p.armed

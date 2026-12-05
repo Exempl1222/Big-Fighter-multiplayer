@@ -147,11 +147,33 @@ function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<t
       g.fillStyle(color, 1).fillCircle(0, 0, r);
       g.fillStyle(0xffffff, 0.8).fillCircle(-r * 0.3, -r * 0.3, r * 0.35);
       break;
-    case 'droplet':
-      g.fillStyle(color, 1).fillCircle(-dir * r * 0.2, 0, r);
-      g.fillTriangle(dir * r * 1.7, 0, -dir * r * 0.2, -r * 0.9, -dir * r * 0.2, r * 0.9);
-      g.fillStyle(0xffffff, 0.6).fillCircle(-dir * r * 0.4, -r * 0.35, r * 0.25);
+    case 'droplet': // round head leading, tail trailing behind (like a thrown drop)
+      g.fillStyle(color, 1).fillCircle(dir * r * 0.2, 0, r);
+      g.fillTriangle(-dir * r * 1.7, 0, dir * r * 0.2, -r * 0.9, dir * r * 0.2, r * 0.9);
+      g.fillStyle(0xffffff, 0.6).fillCircle(dir * r * 0.45, -r * 0.35, r * 0.25);
       break;
+    case 'wave': { // a wall of water rolling forward: low at the back, cresting and curling over at the front
+      const hw = w / 2, top = groundDy - h, bob = Math.sin(p.age * 0.3) * 3;
+      const body = (sc: number, a: number, c: number) => {
+        g.fillStyle(c, a).beginPath()
+          .moveTo(-dir * hw * sc, groundDy)
+          .lineTo(-dir * hw * 0.6 * sc, groundDy - h * 0.35)
+          .lineTo(0, groundDy - h * 0.8 * sc + bob)
+          .lineTo(dir * hw * 0.55, top + bob)
+          .lineTo(dir * hw * 1.05, top + h * 0.18 + bob) // the lip curls forward
+          .lineTo(dir * hw * 0.7, top + h * 0.3 + bob)
+          .lineTo(dir * hw * 0.85, groundDy)
+          .closePath().fillPath();
+      };
+      body(1.15, 0.35, color); body(1, 0.9, color);
+      g.lineStyle(3, 0xffffff, 0.85).beginPath().moveTo(0, groundDy - h * 0.8 + bob).lineTo(dir * hw * 0.55, top + bob).lineTo(dir * hw * 1.05, top + h * 0.18 + bob).strokePath();
+      for (let i = 0; i < 5; i++) { // foam flecks along the crest and spray off the lip
+        const t = (p.age * 0.15 + i / 5) % 1;
+        g.fillStyle(0xffffff, 0.8 * (1 - t)).fillCircle(dir * (hw * 0.6 + t * hw * 0.7), top + h * 0.1 + bob - t * 10 + i * 3, 2 + i % 2);
+      }
+      g.fillStyle(dark, 0.5).fillRect(-hw, groundDy - 3, w, 3); // spray line where it meets the floor
+      break;
+    }
     case 'ball':
       g.fillStyle(0xff5a1a, 0.5).fillCircle(-dir * r * 0.8, 0, r * 0.9);
       g.fillStyle(color, 1).fillCircle(0, 0, r);
