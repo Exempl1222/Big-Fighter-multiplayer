@@ -6,7 +6,8 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * Damage budget: every special must out-reward a free basic attack, but stay comparable to the basics.
  * Expected damage (EV) is on one target, from the data alone:
  * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each;
- * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down;
+ * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down; a moving projectile
+ *   with `rehit` hits min(3, ttl/rehit) times per projectile (the cap models the target being carried out of its box);
  *   charge-scaled shots count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
@@ -25,7 +26,9 @@ const char = (name: string): CharacterDef => {
 };
 
 const FIGHTERS = ['kael', 'brakka', 'morrow', 'vesh', 'tide', 'pyra', 'sable', 'wren', 'rook', 'echo'];
-const CONTROL = ['slow', 'snare', 'stun', 'silence'];
+const CONTROL = ['slow', 'snare', 'stun', 'silence', 'freeze'];
+/** a moving re-hitting projectile (a carrying wave) lands at most this many hits on one target: it carries the target out of its box */
+const MOVING_REHIT_CAP = 3;
 
 /** A basic's damage: its hitboxes plus the projectiles it fires (Wren's arrows). Burn is not counted on basics. */
 const basicHit = (def: CharacterDef, m: string) => def.moves[m]!.frames.reduce((s, f) => s + (f.hitbox?.damage ?? 0)
@@ -42,7 +45,9 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
     if (f.spawn) {
       const p = def.projectiles![f.spawn.projectile]!;
       if (p.hit) {
-        const hits = p.stationary && p.rehit && p.hit.fall < FALL_KNOCKDOWN ? Math.floor(p.ttl / p.rehit) : (f.spawn.count ?? 1);
+        const count = f.spawn.count ?? 1;
+        const hits = p.stationary && p.rehit && p.hit.fall < FALL_KNOCKDOWN ? Math.floor(p.ttl / p.rehit)
+          : !p.stationary && p.rehit ? count * Math.min(MOVING_REHIT_CAP, Math.floor(p.ttl / p.rehit)) : count;
         const per = p.chargeScale ? (p.chargeScale.damage[0] + p.chargeScale.damage[1]) / 2 : p.hit.damage;
         dmg += hits * per;
         burn = Math.max(burn, burnOf(p.hit));
@@ -92,7 +97,8 @@ describe('damage budget: specials vs punches and kicks', () => {
 
   it('the model sees what the sim does: a few anchor values', () => {
     const C = (n: string) => { const d = char(n); return basicHit(d, 'attack1') + basicHit(d, 'attack2') + basicHit(d, 'attack3'); };
-    expect(expectedDamage(char('tide'), 'frostPool', C('tide'))).toBe(8 * 14); // EXACT_POOL_HITS in kits.test.ts
+    expect(expectedDamage(char('tide'), 'icePillars', C('tide'))).toBe(4 * 30); // a row of 4 pillars, one freeze hit each
+    expect(expectedDamage(char('tide'), 'tidalWave', C('tide'))).toBe(3 * 19); // moving rehit: min(3, 60 / 6) hits
     expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 20 + 18); // burn 60 once, not per ember
     expect(expectedDamage(char('brakka'), 'avalancheGrab', C('brakka'))).toBe(90); // grab counts its throw
     expect(expectedDamage(char('tide'), 'geyser', C('tide'))).toBe(55); // knockdown column: one hit

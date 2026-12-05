@@ -25,3 +25,5 @@ export const HOLD_DIST = 36;
 export const HOLD_MAX_TICKS = 60;
 /** px per tick a push (shove) moves its target */
 export const SHOVE_SPEED = 10;
+/** extra damage when a hit lands on a frozen fighter (the hit also shatters the ice and knocks down) */
+export const FREEZE_SHATTER_BONUS = 30;

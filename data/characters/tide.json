@@ -41,30 +41,29 @@
         }
       }
     },
-    "frostPool": {
-      "w": 200,
-      "h": 20,
+    "icePillar": {
+      "w": 44,
+      "h": 110,
       "speed": 0,
-      "ttl": 120,
+      "ttl": 26,
       "stationary": true,
-      "rehit": 15,
-      "zRange": 50,
+      "zRange": 34,
       "spawn": {
-        "x": 80,
+        "x": 70,
         "y": 0
       },
       "element": "water",
       "hit": {
-        "damage": 14,
+        "damage": 30,
         "knockback": [
           0,
           0
         ],
-        "hitstun": 6,
+        "hitstun": 10,
         "fall": 0,
         "status": {
-          "kind": "slow",
-          "ticks": 30
+          "kind": "freeze",
+          "ticks": 50
         }
       }
     },
@@ -103,6 +102,25 @@
         "fall": 60
       },
       "zRange": 30
+    },
+    "tidalWave": {
+      "w": 70,
+      "h": 90,
+      "speed": 6,
+      "ttl": 60,
+      "pierce": 8,
+      "rehit": 6,
+      "zRange": 40,
+      "element": "water",
+      "hit": {
+        "damage": 19,
+        "knockback": [
+          6,
+          1
+        ],
+        "hitstun": 8,
+        "fall": 0
+      }
     }
   },
   "moves": {
@@ -427,22 +445,25 @@
         }
       ]
     },
-    "frostPool": {
+    "icePillars": {
       "mpCost": 150,
       "frames": [
         {
-          "ticks": 6,
+          "ticks": 8,
           "pose": "kneel"
         },
         {
           "ticks": 4,
-          "pose": "kneel",
+          "pose": "groundRaise",
           "spawn": {
-            "projectile": "frostPool"
+            "projectile": "icePillar",
+            "count": 4,
+            "xStep": 60,
+            "delayStep": 4
           }
         },
         {
-          "ticks": 10,
+          "ticks": 12,
           "pose": "idle"
         }
       ]
@@ -467,79 +488,22 @@
         }
       ]
     },
-    "riptideSurge": {
+    "tidalWave": {
       "mpCost": 90,
       "frames": [
         {
-          "ticks": 4,
-          "pose": "crouch"
+          "ticks": 6,
+          "pose": "pushGather"
         },
         {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 9,
-          "hitbox": {
-            "x": 0,
-            "y": 15,
-            "w": 95,
-            "h": 70,
-            "damage": 20,
-            "knockback": [
-              2,
-              2
-            ],
-            "hitstun": 10,
-            "fall": 10,
-            "rehit": 4,
-            "zRange": 24
+          "ticks": 3,
+          "pose": "pushPalms",
+          "spawn": {
+            "projectile": "tidalWave"
           }
         },
         {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 9,
-          "hitbox": {
-            "x": 0,
-            "y": 15,
-            "w": 95,
-            "h": 70,
-            "damage": 20,
-            "knockback": [
-              2,
-              2
-            ],
-            "hitstun": 10,
-            "fall": 10,
-            "rehit": 4,
-            "zRange": 24
-          }
-        },
-        {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 9,
-          "hitbox": {
-            "x": 0,
-            "y": 15,
-            "w": 95,
-            "h": 70,
-            "damage": 20,
-            "knockback": [
-              3,
-              6
-            ],
-            "hitstun": 12,
-            "fall": 60,
-            "rehit": 4,
-            "status": {
-              "kind": "slow",
-              "ticks": 30
-            },
-            "zRange": 24
-          }
-        },
-        {
-          "ticks": 8,
+          "ticks": 12,
           "pose": "idle"
         }
       ]
@@ -567,9 +531,9 @@
   },
   "commands": {
     "D>A": "undertow",
-    "DvA": "frostPool",
+    "DvA": "icePillars",
     "DvJ": "iceWall",
-    "D>J": "riptideSurge",
+    "D>J": "tidalWave",
     "D^A": "geyser"
   }
 }

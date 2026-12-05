@@ -1,10 +1,10 @@
 import {
-  DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
+  DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
 import type { HitSpec, Hitbox, MoveFrame, StatusApply } from './schema';
 import { breakHold } from './grab';
-import { absorbWithShield, applyStatus } from './status';
+import { absorbWithShield, applyStatus, hasStatus } from './status';
 import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
 import { type Projectile } from './projectiles';
 import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
@@ -257,18 +257,22 @@ export function resolveHits(w: World): void {
     }
     breakHold(w, t); // any other hit knocks a held fighter loose
     const kbx = rawKbx / t.def.stats.weight;
-    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage);
+    // Shatter: an undefended hit on a frozen fighter (not another freeze) breaks the ice for bonus damage and a knockdown.
+    const shatter = !defended && !clone && h.status?.kind !== 'freeze' && hasStatus(t, 'freeze');
+    if (shatter) t.statuses = t.statuses.filter((s) => s.kind !== 'freeze');
+    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0));
     const attacker = w.fighters[attackerId];
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
     }
     t.hp -= damage;
-    const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
+    const knockdown = !defended && (shatter || t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
       x: h.x, y: h.y, z: h.z, element: h.element, knockdown, source: h.sourceName,
     });
+    if (shatter) w.events.push({ type: 'shatter', id: t.id, x: h.x, y: h.y, z: h.z });
     const stop = defended ? HITSTOP_DEFENDED : knockdown ? HITSTOP_KNOCKDOWN : HITSTOP_NORMAL;
     t.hitstop = Math.max(t.hitstop, stop);
     if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, stop);
@@ -291,10 +295,12 @@ export function resolveHits(w: World): void {
         setState(t, 'hurt');
       }
       t.stateTick = 0;
-      if (h.status && !clone) { // statuses tick on world.fighters only: a clone shrugs them off
+      // statuses tick on world.fighters only: a clone shrugs them off; freeze never stacks with a knockdown
+      if (h.status && !clone && !(knockdown && h.status.kind === 'freeze')) {
         applyStatus(t, h.status);
         w.events.push({ type: 'status', id: t.id, kind: h.status.kind });
-        if (h.status.kind === 'stun') enterStun(w, t);
+        if (h.status.kind === 'freeze') { t.vx = 0; t.stun = 1; } // held in place, thaws straight back to idle
+        if (h.status.kind === 'stun' || h.status.kind === 'freeze') enterStun(w, t);
       }
     }
 

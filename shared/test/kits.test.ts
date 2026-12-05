@@ -85,7 +85,6 @@ const runInto = (gap: number) => (c: Ctx) => {
   expect(c.a.state).toBe('run');
   c.dummies[0]!.x = c.a.x + gap;
 };
-const EXACT_POOL_HITS = 8; // ttl 120 at rehit 15, observed and deterministic
 const rows: Row[] = [
   // ---- Kael
   { label: 'Kael D>A Gale Shot', fighter: 'kael', cmd: 'D>A', moveId: 'galeShot', mp: 50, spots: [{ dx: 200 }], ticks: 40,
@@ -211,17 +210,18 @@ const rows: Row[] = [
       // pulled toward the caster: ends up closer than a wall-push would leave it
       expect(d.x).toBeLessThan(a.x + 150);
     } },
-  { label: 'Tide DvA Frost Pool', fighter: 'tide', cmd: 'DvA', moveId: 'frostPool', mp: 150, spots: [{ dx: 80, dz: 25 }], ticks: 130,
-    check: ({ def, dummies, w, hits }) => {
-      const p = def.projectiles!.frostPool!;
-      expect(p).toMatchObject({ w: 200, ttl: 120, rehit: 15, zRange: 50, stationary: true, spawn: { x: 80 }, hit: { damage: 14, status: { kind: 'slow', ticks: 30 } } });
-      const d = dummies[0]!;
-      expect(hpLoss(d)).toBeGreaterThanOrEqual(2 * p.hit!.damage);
-      expect(hpLoss(d) % p.hit!.damage).toBe(0);
-      expect(hasStatus(d, 'slow')).toBe(true);
-      expect(hits).toBe(hpLoss(d) / p.hit!.damage);
-      expect(hits).toBe(EXACT_POOL_HITS);
-      expect(w.projectiles).toHaveLength(0); // expired at ttl
+  { label: 'Tide DvA Ice Pillars', fighter: 'tide', cmd: 'DvA', moveId: 'icePillars', mp: 150, spots: [{ dx: 70 }, { dx: 250 }], ticks: 32,
+    check: ({ def, dummies, move, hits }) => {
+      const p = def.projectiles!.icePillar!;
+      expect(p).toMatchObject({ w: 44, h: 110, speed: 0, ttl: 26, stationary: true, zRange: 34, spawn: { x: 70, y: 0 }, hit: { damage: 30, knockback: [0, 0], hitstun: 10, fall: 0, status: { kind: 'freeze', ticks: 50 } } });
+      expect(move.frames.map((f) => f.ticks)).toEqual([8, 4, 12]);
+      expect(move.frames[1]!.spawn).toEqual({ projectile: 'icePillar', count: 4, xStep: 60, delayStep: 4 });
+      // the first and the last pillar of the row each freeze their foe, once
+      expect(hits).toBe(2);
+      for (const d of dummies) {
+        expect(hpLoss(d)).toBe(30);
+        expect(hasStatus(d, 'freeze')).toBe(true);
+      }
     } },
   { label: 'Tide DvJ Ice Wall', fighter: 'tide', cmd: 'DvJ', moveId: 'iceWall', mp: 75, spots: [{ dx: 300 }], ticks: 10,
     check: ({ w, a, def, dummies }) => {
@@ -457,14 +457,15 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(40);
       expect(hasStatus(dummies[0]!, 'snare')).toBe(true);
     } },
-  { label: 'Tide D>J Riptide Surge', fighter: 'tide', cmd: 'D>J', moveId: 'riptideSurge', mp: 90, spots: [{ dx: 40 }], ticks: 30,
-    each: pin(0, 40),
-    check: ({ move, dummies, hits }) => {
-      expect(frameWithHitbox(move).map((h) => h.damage)).toEqual([20, 20, 20]);
-      expect(frameWithHitbox(move)[2]!.status).toEqual({ kind: 'slow', ticks: 30 });
-      expect(hits).toBe(3);
-      expect(hpLoss(dummies[0]!)).toBe(60);
-      expect(hasStatus(dummies[0]!, 'slow')).toBe(true);
+  { label: 'Tide D>J Tidal Wave', fighter: 'tide', cmd: 'D>J', moveId: 'tidalWave', mp: 90, spots: [{ dx: 100 }], ticks: 40,
+    check: ({ def, dummies, a, hits, move }) => {
+      const p = def.projectiles!.tidalWave!;
+      expect(p).toMatchObject({ w: 70, h: 90, speed: 6, ttl: 60, pierce: 8, rehit: 6, zRange: 40, hit: { damage: 19, knockback: [6, 1], hitstun: 8, fall: 0 } });
+      expect(move.frames.map((f) => f.ticks)).toEqual([6, 3, 12]);
+      // the wave carries the foe: several re-hits, each at full damage, and it ends up well ahead of where it stood
+      expect(hits).toBeGreaterThanOrEqual(3);
+      expect(hpLoss(dummies[0]!)).toBe(hits * p.hit!.damage);
+      expect(dummies[0]!.x).toBeGreaterThan(a.x + 100 + 40);
     } },
   { label: 'Tide D^A Geyser', fighter: 'tide', cmd: 'D^A', moveId: 'geyser', mp: 85, spots: [{ dx: 90 }], ticks: 30,
     check: ({ def, dummies, w, hits, dealt }) => {
@@ -914,7 +915,7 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('brakka').commands).toEqual({ 'D>A': 'boulderToss', 'DvA': 'groundSlam', 'D>J': 'faultLine', 'D^A': 'seismicUppercut', 'DvJ': 'stoneSkin', 'D^J': 'avalancheGrab' });
     expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'blink', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
     expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'shadowClutch' });
-    expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'frostPool', 'DvJ': 'iceWall', 'D>J': 'riptideSurge', 'D^A': 'geyser' });
+    expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'icePillars', 'DvJ': 'iceWall', 'D>J': 'tidalWave', 'D^A': 'geyser' });
     expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
     expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain', 'D^J': 'wildsong' });

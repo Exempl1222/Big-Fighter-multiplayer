@@ -40,7 +40,7 @@ function wakeUpMove(f: Fighter): string {
 export function updateFighter(w: World, f: Fighter): void {
   if (f.state === 'ko') return; // frozen
   if (f.state === 'held') { f.stateTick++; return; } // no input; position is driven by updateHolds, which times the hold out
-  if (hasStatus(f, 'stun') && stunGate(w, f)) return;
+  if ((hasStatus(f, 'stun') || hasStatus(f, 'freeze')) && stunGate(w, f)) return;
   f.fall = Math.max(0, f.fall - FALL_DECAY_PER_TICK);
   const prev = f.state;
   switch (f.state) {
@@ -89,7 +89,7 @@ export function enterStun(w: World, f: Fighter): boolean {
 /** Per-tick stun hold: true means skip the normal update. */
 function stunGate(w: World, f: Fighter): boolean {
   if (!enterStun(w, f)) return false;
-  if (f.state === 'hurt') slide(f); // hit knockback keeps sliding while held
+  if (f.state === 'hurt' && !hasStatus(f, 'freeze')) slide(f); // hit knockback keeps sliding while stunned; ice holds in place
   f.stateTick++;
   return true;
 }

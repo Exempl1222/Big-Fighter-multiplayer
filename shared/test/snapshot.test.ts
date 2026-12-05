@@ -26,7 +26,7 @@ const R = Button.Right, DN = Button.Down, UP = Button.Up;
 /** Scripted inputs per fighter id, keyed by tick (driven, not hand-set): commands are Defend, direction, Attack. */
 const script: Record<number, Record<number, number>> = {
   0: { 1: D, 2: D | R, 3: D | R | A },                      // Morrow D>A seekerOrbs (homing)
-  1: { 1: D, 2: D | DN, 3: D | DN | A },                    // Tide DvA frostPool
+  1: { 1: D, 2: D | DN, 3: D | DN | A },                    // Tide DvA icePillar
   2: { 1: D, 2: D | DN, 3: D | DN | A },                    // Rook DvA deployTurret
   3: { 1: D, 2: D | DN, 3: D | DN | A },                    // Echo DvA echoClone (a fighting clone helper)
   4: { 1: D, 2: D | UP, 3: D | UP | A, 4: A, 5: A, 6: A, 7: A, 8: A, 9: A, 10: A, 11: A, 12: A, 13: A, 14: A }, // Wren D^A chargedShot, attack held
@@ -76,7 +76,7 @@ describe('snapshot', () => {
   it('mid-match fixture covers every state the brief names', () => {
     const w = midMatch();
     expect(w.projectiles.some((p) => p.def.homing)).toBe(true);
-    expect(w.projectiles.some((p) => p.defKey === 'frostPool')).toBe(true);
+    expect(w.projectiles.some((p) => p.defKey === 'icePillar')).toBe(true);
     expect(w.helpers.some((h) => h.kind === 'turret')).toBe(true);
     expect(w.helpers.some((h) => h.kind === 'clone')).toBe(true);
     expect(w.fighters.some((f) => f.statuses.some((s) => s.kind === 'burn'))).toBe(true);

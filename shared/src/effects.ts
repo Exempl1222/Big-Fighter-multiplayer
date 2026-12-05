@@ -92,7 +92,7 @@ export function applyFrameEffects(w: World, f: Fighter): void {
     for (const t of w.fighters) {
       if (t.team === f.team || t.state === 'ko' || isInvulnerable(t) || dist(t.x - f.x, t.z - f.z) > area.range) continue;
       giveStatus(w, t, area.status);
-      if (area.status.kind === 'stun') enterStun(w, t);
+      if (area.status.kind === 'stun' || area.status.kind === 'freeze') enterStun(w, t);
     }
   }
 }

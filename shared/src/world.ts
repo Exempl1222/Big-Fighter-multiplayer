@@ -70,6 +70,8 @@ export type SimEvent =
       /** what landed it: the move id (fighter or afterimage hits), the projectile key, or 'crate' (cosmetic use only) */
       source?: string }
   | { type: 'status'; id: number; kind: StatusKind }
+  /** a frozen fighter's ice broke under a hit, at its centre */
+  | { type: 'shatter'; id: number; x: number; y: number; z: number }
   | { type: 'teleport'; id: number; fromX: number; fromZ: number }
   | { type: 'counter'; id: number }
   | { type: 'grab'; attacker: number; target: number }
