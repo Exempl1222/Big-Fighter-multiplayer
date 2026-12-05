@@ -8,7 +8,9 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 ## Design rules
 
 - **Signatures should feel powerful.** A signature special gets a clearly visible hitbox, an effect sized to match it, and enough active time to land.
-- **Launchers throw particles upward.** See the All / Launcher hit effects item.
+- **Launchers throw particles upward.** Shipped: any hit with lift >= 8 and at least twice its push.
+- **Effects match the hitbox.** The drawn effect covers the box the sim uses, no bigger and no smaller. Check with `?boxes=1`.
+- **Special directions:** up (^) = launchers, down (v) = moves that hit a ground area, forward (>) = moves that travel. When a move fits two, launcher wins, then movement, then ground.
 
 ## Where to fix
 
@@ -25,16 +27,17 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 
 | Done | Fighter | Move / area | Issue | Size | Noted |
 |---|---|---|---|---|---|
-| [ ] | Rook | Steam Vent (D v J) | Hard to see and unclear what it does. Hitbox hard to read (now 300 x 75, zRange 50, active only 5 ticks). Blowback feels small (knockback [8, 4], push 220). Want: a bigger hitbox, much larger blowback, and a steam effect that matches the hitbox. | M | 2026-12-05 |
-| [ ] | Wren | Wildsong (D ^ J) | Feels too strong. Hitbox 400 x 180 (covers both sides and juggle height), active 30 ticks (1 s) with rehit 10, so up to 3 hits x 50 = 150 damage for 90 MP. Upward knockback 13 plus the tall box likely re-catches launched foes. Options: cut to 2 pulses (active 20), drop damage to about 35, shrink height to about 120, or add MP. Playtest one change at a time. **Decision: option 2, damage 50 -> 35 per pulse (max 150 -> 105).** | S | 2026-12-05 |
-| [ ] | Brakka | Avalanche Grab (D ^ J) | Can't cast it. It needs a run (`requires: running`), but the Defend press in D ^ J ends the run, so Brakka stops dead before the grab comes out. The grab box is also tiny (50 x 80, active 8 ticks). **Decision:** (1) castable from standing with D ^ J at the normal 90 MP (drop `requires: running`, keep a short lunge); (2) while running, pressing Attack or Jump Attack casts it at a lower MP cost (suggest 50), keeping the run's speed into the lunge. Open: does (2) replace Brakka's normal run attack and running jump attack (suggest: only when he has the MP, else the normal move); exact reduced cost; widen the grab box to about 90 either way. Needs sim code (an MP-costed run-attack override per fighter in `shared/src/fighter.ts`), so build with Opus. | L | 2026-12-05 |
-| [ ] | Echo | Sample (D > J) catch window | Catch window feels impossible to hit (16 ticks, 0.53 s, must guess the special). **Decision: remove the timed window. Sample becomes a ward:** casting it arms Echo, and the next special that hits her is caught. The first hit tick of that special does no damage, it is stored for Playback, and a catch particle effect plays (glitch pixels plus a flash). Later ticks of a multi-hit special hurt as normal. Open: how long the ward lasts if nothing hits (suggest about 5 s), does it still block knockback and hitstun on the caught tick (suggest yes), does it stack. Needs sim code (`shared/src/combat.ts` sample branch, a new Echo status), a catch fx in `client/src/fx.ts`, and new move guide text. | L | 2026-12-05 |
-| [ ] | Vesh | Nightfall Rise (D ^ A) | It launches upward (knockback [3, 10]) but the hit looks like it strikes downward. Likely the shadow look: claw swoosh plus smoke particles with no direction. Fix with the all-launchers rule below. | M | 2026-12-05 |
-| [ ] | All | Launcher hit effects | Rule: every launching hit throws its particles **upward**. Today the hit event carries no knockback direction, so the client cannot tell a launcher from a straight hit (`client/src/fx.ts`, hit case). Fix: add the launch direction to the `hit` event in `shared/src/combat.ts`, then bias particles and burst upward when vertical knockback dominates. Covers Brakka, Kael, Pyra, Sable, Vesh launchers and Tide's Geyser. | M | 2026-12-05 |
-| [ ] | Pyra | Special hitboxes | Confirmed by Eric: Ember Volley, Kindle and Phoenix Rise all feel small. Ember 14 x 12 (second smallest projectile in the game; Kael's Gale Shot is 30 x 20), Kindle active only 4 ticks, Phoenix Rise 85 wide. **Decision:** ember to about 26 x 22, Kindle active 4 -> 8 ticks, Phoenix Rise width 85 -> 120, and each fx sprite sized to match its box. Inferno Dive and Detonation stay. | S | 2026-12-05 |
-| [ ] | All | Debug hitbox overlay | No way to see hitboxes in game, so size reports are by feel. Add a `?boxes=1` client switch that draws hurtboxes and active hitboxes. Makes every item above faster to check. | M | 2026-12-05 |
+| [ ] | All | Direction rule remap | Proposed, needs sign-off (see Design rules). Brakka: Avalanche Grab ^J -> >J, Fault Line >J -> vJ, Stone Skin vJ -> ^J. Morrow: Force Wave ^J -> >J, Glyph Trap >J -> vJ, Ward vJ -> ^J. Echo: Bass Drop ^A -> vA, Echo Clone vA -> ^A. The other 7 fighters already fit. | M | 2026-12-05 |
 
 ## Done
 
 | Fighter | Move / area | Fix | Shipped |
 |---|---|---|---|
+| Rook | Steam Vent | 420 x 110, depth 80, active 10 ticks, knockback [14, 8], push 360; four gears plus steam jets cover the box | 2026-12-05 |
+| Wren | Wildsong | 25 per pulse (all three pulses land, so 150 -> 75); damage budget now counts pulses. 35 would still have been 105, over budget | 2026-12-05 |
+| Brakka | Avalanche Grab | Works from standing (90 MP, 80 px lunge, grab box 90 wide). Attack while running = Avalanche Rush (50 MP, keeps run speed); without the MP it is the normal run attack. Running jump attack not changed (a grab cannot catch from the air) | 2026-12-05 |
+| Echo | Sample | 5 s ward: the next special that hits is caught unharmed and stored; spent on the catch. Glitch shimmer while armed, bigger catch burst | 2026-12-05 |
+| Vesh | Nightfall Rise | Claws rake upward on a launcher, plus rising streaks and upward particles | 2026-12-05 |
+| All | Launcher hit effects | Hit events carry `launch`; launcher particles fly up, launcher swooshes get rising streaks | 2026-12-05 |
+| Pyra | Special hitboxes | Embers 26 x 22, Kindle active 8 ticks, Phoenix Rise 120 wide | 2026-12-05 |
+| All | Debug hitbox overlay | `?boxes=1`: hurt (blue), hit (red), grab (yellow), projectile (orange) boxes | 2026-12-05 |
