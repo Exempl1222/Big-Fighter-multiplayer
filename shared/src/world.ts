@@ -68,6 +68,7 @@ export interface Item {
   /** used up (drunk, read, a spent shuriken or net): never drawn, picked up or hit again */ gone: boolean;
   /** ticks since this throw began (0 while resting or held) */ age: number;
   /** fighter ids this throw already hit (boomerangs and balls keep flying) */ hit: number[];
+  /** durability used so far (see ItemSpec.durability); the item breaks when it reaches the spec's durability */ wear: number;
 }
 
 export type SimEvent =
@@ -80,6 +81,7 @@ export type SimEvent =
   | { type: 'reflect'; id: number; team: number }
   | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number }
   | { type: 'item'; id: number; kind: ItemKind; action: 'pick' | 'drink' | 'read' | 'throw' | 'kick' }
+  | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }
   | { type: 'summon'; id: number; by: number } | { type: 'vanish'; id: number }
   | { type: 'wave'; wave: number; of: number } | { type: 'boss'; ids: number[] }
   | { type: 'stageClear' } | { type: 'campaignFailed' };
@@ -100,7 +102,7 @@ export interface World {
 
 export function createWorld(stage: StageDef, seed: number, rules: Readonly<ArenaRules> = CLASSIC_RULES, defs: CharacterRegistry = {}): World {
   const items: Item[] = stage.crates.map((c, i) => ({
-    id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [],
+    id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [], wear: 0,
   }));
   return {
     tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false,

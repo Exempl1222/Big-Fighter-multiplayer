@@ -108,7 +108,7 @@ describe('bots use items', () => {
       }
       expect(used.has('pick')).toBe(true);
       expect([...used].some((m) => m.startsWith('item:sword'))).toBe(true);
-      expect(sword.heldBy === bot.id || sword.thrownBy !== null || sword.y === 0).toBe(true);
+      expect(sword.gone || sword.heldBy === bot.id || sword.thrownBy !== null || sword.y === 0).toBe(true);
     });
   }
 

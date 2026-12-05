@@ -93,6 +93,7 @@ function keyOf(e: SimEvent): string {
     case 'draw': return 'draw';
     case 'win': return `win:${e.team}`;
     case 'item': return `item:${e.id}:${e.kind}:${e.action}`;
+    case 'itemBreak': return `itemBreak:${e.item}`;
     case 'summon': return `summon:${e.id}`;
     case 'vanish': return `vanish:${e.id}`;
     case 'wave': return `wave:${e.wave}`;

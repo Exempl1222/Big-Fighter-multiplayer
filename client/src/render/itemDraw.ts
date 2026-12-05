@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { ItemKind } from '@bf/shared';
+import { ITEM_SPECS, itemHealth, type Item, type ItemKind } from '@bf/shared';
 
 /**
  * Items drawn in code (self-made, like the stage backdrops): one Graphics per item, centred on (0, 0) so the caller can
@@ -18,7 +18,36 @@ function poly(g: Phaser.GameObjects.Graphics, pts: readonly number[], fill: numb
   g.lineStyle(width, line, 1); path(); g.strokePath();
 }
 
-export function drawItem(g: Phaser.GameObjects.Graphics, kind: ItemKind): void {
+/** Wear shown on an item: 0 none, 1 cracked (half its durability used), 2 badly cracked (three quarters). */
+export function crackLevel(c: Item): 0 | 1 | 2 {
+  const h = itemHealth(c);
+  return h <= 0.25 ? 2 : h <= 0.5 ? 1 : 0;
+}
+
+const CRACK_COLOR = 0x1a1208;
+
+/**
+ * Dark zigzag cracks centred on (cx, cy), `r` px long each way; level 2 adds a second crack and a red warning glint.
+ * `vertical`: the crack runs along y (held weapons are drawn along the arm).
+ */
+export function drawCracks(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number, level: 0 | 1 | 2, vertical = false): void {
+  if (level === 0) return;
+  const line = (pts: number[][]) => {
+    g.beginPath().moveTo(cx + pts[0]![0]!, cy + pts[0]![1]!);
+    for (const [x, y] of pts.slice(1)) g.lineTo(cx + x!, cy + y!);
+    g.strokePath();
+  };
+  const p = (a: number, b: number) => (vertical ? [b * r, a * r] : [a * r, b * r]);
+  g.lineStyle(1.6, CRACK_COLOR, 0.9);
+  line([p(-0.8, -0.3), p(-0.3, 0.15), p(0.1, -0.2), p(0.5, 0.25), p(0.8, 0)]);
+  if (level === 2) {
+    line([p(-0.4, 0.5), p(0, 0.05), p(0.3, 0.55)]);
+    g.lineStyle(1, 0xff5040, 0.8);
+    line([p(-0.3, 0.15), p(0.1, -0.2)]);
+  }
+}
+
+export function drawItem(g: Phaser.GameObjects.Graphics, kind: ItemKind, crack: 0 | 1 | 2 = 0): void {
   g.clear();
   switch (kind) {
     case 'crate': {
@@ -99,6 +128,7 @@ export function drawItem(g: Phaser.GameObjects.Graphics, kind: ItemKind): void {
       g.fillStyle(0xc0282a, 1).fillRect(-1.5, -5, 3, 10);
       break;
   }
+  drawCracks(g, 0, 0, ITEM_SPECS[kind].size * 0.4, crack);
 }
 
 /** Half the drawn height, so the caller can sit the item on its floor point. */

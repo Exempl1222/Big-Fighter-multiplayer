@@ -23,6 +23,8 @@ export interface ItemSpec {
   /** hit dealt when thrown */ hit?: HitSpec;
   /** after hitting a fighter: settle where it is, vanish, keep flying (each target once), or bounce back */
   afterHit: 'settle' | 'gone' | 'pass' | 'bounce';
+  /** wear it takes before breaking (absent = never breaks): 1 per melee hit, THROW_WEAR (weapons) or 1 per thrown hit */
+  durability?: number;
   heal?: number; mana?: number;
   /** relative chance in random drops (0 = placed by stage data only) */ dropWeight: number;
 }
@@ -31,8 +33,8 @@ const hit = (damage: number, kb: [number, number], fall: number, hitstun: number
   ({ damage, knockback: kb, fall, hitstun, ...extra });
 
 export const ITEM_SPECS: Readonly<Record<ItemKind, ItemSpec>> = {
-  crate: { size: 24, use: 'throw', flight: 'arc', throwVx: 14, throwVy: 6, hit: hit(60, [8, 7], 100, 0), afterHit: 'settle', dropWeight: 2 },
-  barrel: { size: 30, use: 'throw', flight: 'arc', throwVx: 11, throwVy: 5, hit: hit(75, [9, 8], 100, 0), afterHit: 'settle', dropWeight: 0 },
+  crate: { size: 24, use: 'throw', flight: 'arc', throwVx: 14, throwVy: 6, hit: hit(60, [8, 7], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 2 },
+  barrel: { size: 30, use: 'throw', flight: 'arc', throwVx: 11, throwVy: 5, hit: hit(75, [9, 8], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 0 },
   rock: { size: 14, use: 'throw', flight: 'arc', throwVx: 16, throwVy: 5, hit: hit(40, [5, 4], 40, 12), afterHit: 'settle', dropWeight: 2 },
   ball: { size: 18, use: 'throw', flight: 'bounce', throwVx: 13, throwVy: 7, hit: hit(30, [6, 6], 60, 12), afterHit: 'bounce', dropWeight: 2 },
   shuriken: { size: 12, use: 'throw', flight: 'flat', throwVx: 18, throwVy: 0, hit: hit(28, [3, 1], 10, 10), afterHit: 'gone', dropWeight: 2 },
@@ -40,9 +42,9 @@ export const ITEM_SPECS: Readonly<Record<ItemKind, ItemSpec>> = {
     size: 22, use: 'throw', flight: 'arc', throwVx: 12, throwVy: 5,
     hit: hit(15, [1, 0], 0, 10, { status: { kind: 'snare', ticks: 50 } }), afterHit: 'gone', dropWeight: 1,
   },
-  sword: { size: 30, use: 'weapon', flight: 'flat', throwVx: 16, throwVy: 0, hit: hit(50, [7, 4], 60, 14), afterHit: 'settle', dropWeight: 2 },
-  spear: { size: 40, use: 'weapon', flight: 'flat', throwVx: 18, throwVy: 0, hit: hit(55, [8, 3], 60, 14), afterHit: 'settle', dropWeight: 2 },
-  boomerang: { size: 20, use: 'weapon', flight: 'return', throwVx: 15, throwVy: 0, hit: hit(32, [4, 3], 30, 12), afterHit: 'pass', dropWeight: 2 },
+  sword: { size: 30, use: 'weapon', flight: 'flat', throwVx: 16, throwVy: 0, hit: hit(50, [7, 4], 60, 14), afterHit: 'settle', durability: 12, dropWeight: 2 },
+  spear: { size: 40, use: 'weapon', flight: 'flat', throwVx: 18, throwVy: 0, hit: hit(55, [8, 3], 60, 14), afterHit: 'settle', durability: 12, dropWeight: 2 },
+  boomerang: { size: 20, use: 'weapon', flight: 'return', throwVx: 15, throwVy: 0, hit: hit(32, [4, 3], 30, 12), afterHit: 'pass', durability: 8, dropWeight: 2 },
   potion: { size: 16, use: 'drink', flight: 'arc', throwVx: 0, throwVy: 0, afterHit: 'settle', heal: 150, dropWeight: 2 },
   beer: { size: 18, use: 'drink', flight: 'arc', throwVx: 0, throwVy: 0, afterHit: 'settle', mana: 150, dropWeight: 2 },
   milk: { size: 18, use: 'drink', flight: 'arc', throwVx: 0, throwVy: 0, afterHit: 'settle', heal: 80, mana: 100, dropWeight: 1 },
@@ -78,7 +80,7 @@ export const isWeapon = (c: Item | undefined | null): boolean => !!c && ITEM_SPE
 export const heldItem = (w: World, f: Fighter): Item | null => (f.heldItemId === null ? null : w.items[f.heldItemId] ?? null);
 
 export function newItem(w: World, kind: ItemKind, x: number, z: number, y = 0): Item {
-  const c: Item = { id: w.items.length, kind, x, y, z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [] };
+  const c: Item = { id: w.items.length, kind, x, y, z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [], wear: 0 };
   w.items.push(c);
   return c;
 }
@@ -98,6 +100,27 @@ export function nearbyPickable(w: World, f: Fighter): Item | null {
 export function pickUp(f: Fighter, c: Item): void {
   c.heldBy = f.id;
   f.heldItemId = c.id;
+}
+
+/** Wear a thrown weapon takes per fighter it hits (a melee hit with it costs 1). */
+export const THROW_WEAR = 3;
+
+/** Adds `n` wear to c; at its durability it breaks: gone (out of any hand) with an itemBreak event. True if it broke. */
+export function wearItem(w: World, c: Item, n: number): boolean {
+  const dur = ITEM_SPECS[c.kind].durability;
+  if (dur === undefined || c.gone) return false;
+  c.wear += n;
+  if (c.wear < dur) return false;
+  if (c.heldBy !== null) { const f = w.fighters[c.heldBy]; if (f && f.heldItemId === c.id) f.heldItemId = null; }
+  c.gone = true; c.heldBy = null; c.thrownBy = null; c.vx = 0; c.vy = 0; c.vz = 0;
+  w.events.push({ type: 'itemBreak', item: c.id, kind: c.kind, x: c.x, y: c.y, z: c.z });
+  return true;
+}
+
+/** Wear left as a fraction of durability (1 = new; items that never break are always 1). */
+export function itemHealth(c: Item): number {
+  const dur = ITEM_SPECS[c.kind].durability;
+  return dur === undefined ? 1 : Math.max(0, 1 - c.wear / dur);
 }
 
 /** Drink: HP and MP top-ups (never above max); the bottle is used up. */

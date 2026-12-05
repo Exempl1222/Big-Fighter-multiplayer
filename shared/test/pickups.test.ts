@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BOOMERANG_HALF, Button, ITEM_DROP_EVERY, ITEM_SPECS, MP_MAX, SUMMON_TICKS, addFighter, createWorld, newItem, standings, step,
+  BOOMERANG_HALF, Button, ITEM_DROP_EVERY, ITEM_SPECS, MP_MAX, SUMMON_TICKS, THROW_WEAR, addFighter, createWorld, itemHealth, newItem, standings, step,
+  wearItem,
   type ItemKind, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
@@ -149,5 +150,67 @@ describe('item drops rule', () => {
     for (const w of [on, off]) { addFighter(w, testChar(), 0, 0); addFighter(w, testChar(), 1, 1); run(w, ITEM_DROP_EVERY + 1); }
     expect(on.items).toHaveLength(1);
     expect(off.items).toHaveLength(0);
+  });
+});
+
+describe('durability', () => {
+  it('weapons and crates break; drinks, rocks and balls never wear', () => {
+    expect(ITEM_SPECS.sword.durability).toBe(12);
+    expect(ITEM_SPECS.spear.durability).toBe(12);
+    expect(ITEM_SPECS.boomerang.durability).toBe(8);
+    expect(ITEM_SPECS.crate.durability).toBe(2);
+    expect(ITEM_SPECS.barrel.durability).toBe(2);
+    for (const k of ['rock', 'ball', 'potion', 'scroll'] as const) expect(ITEM_SPECS[k].durability).toBeUndefined();
+  });
+
+  it('a melee hit with a held sword costs 1 wear', () => {
+    const { w, a, b, item } = setup('sword', 460);
+    take(w);
+    const hp = b.hp;
+    tick(w, A); run(w, 6);
+    expect(b.hp).toBeLessThan(hp);
+    expect(item.wear).toBe(1);
+    expect(itemHealth(item)).toBeCloseTo(11 / 12);
+    expect(a.heldItemId).toBe(item.id);
+  });
+
+  it('a sword breaks out of the hand at its 12th wear, with an itemBreak event', () => {
+    const { w, a, item } = setup('sword');
+    take(w);
+    for (let i = 0; i < 11; i++) expect(wearItem(w, item, 1)).toBe(false);
+    expect(a.heldItemId).toBe(item.id);
+    expect(wearItem(w, item, 1)).toBe(true);
+    expect(item.gone).toBe(true);
+    expect(a.heldItemId).toBeNull();
+    expect(w.events).toContainEqual({ type: 'itemBreak', item: item.id, kind: 'sword', x: item.x, y: item.y, z: item.z });
+    tick(w, A); // swings bare-handed again
+    expect(a.moveId).toBe('attack1');
+  });
+
+  it('a thrown weapon that hits costs THROW_WEAR', () => {
+    const { w, a, b, item } = setup('spear', 800);
+    take(w);
+    tick(w, D); tick(w, D | A);
+    const hp = b.hp;
+    run(w, 40);
+    expect(b.hp).toBeLessThan(hp);
+    expect(item.wear).toBe(THROW_WEAR);
+    expect(a.heldItemId).toBeNull();
+  });
+
+  it('a crate breaks on its second thrown hit', () => {
+    const { w, a, b, item } = setup('crate', 640);
+    take(w);
+    tick(w, A); run(w, 40);
+    expect(item.wear).toBe(1);
+    expect(item.gone).toBe(false);
+    // pick it up where it fell and throw it again
+    a.x = item.x - 10; b.x = a.x + 240; b.hp = b.def.stats.hp;
+    run(w, 30);
+    take(w);
+    expect(a.heldItemId).toBe(item.id);
+    tick(w, A); run(w, 40);
+    expect(item.gone).toBe(true);
+    expect(w.events.some((e) => e.type === 'itemBreak') || item.wear >= 2).toBe(true);
   });
 });

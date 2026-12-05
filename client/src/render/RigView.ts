@@ -1,3 +1,4 @@
+import { drawCracks } from './itemDraw';
 import Phaser from 'phaser';
 import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
@@ -30,6 +31,7 @@ export class RigView {
   /** a picked-up weapon item, drawn in the front hand in place of the character's own weapon */
   private readonly heldGfx: Phaser.GameObjects.Graphics;
   private heldKind: ItemKind | null = null;
+  private heldCrack: 0 | 1 | 2 = 0;
   private readonly lowerArm: number;
   private curTint: number;
   private alpha = 1;
@@ -160,13 +162,21 @@ export class RigView {
   }
 
   /** Show a held weapon item (sword, spear, boomerang) in the front hand; null hides it. Redraws only on change. */
-  setHeld(kind: ItemKind | null): void {
+  /** `crack`: wear shown on the held weapon (crackLevel). */
+  setHeld(kind: ItemKind | null, crack: 0 | 1 | 2 = 0): void {
     const k = kind === 'sword' || kind === 'spear' || kind === 'boomerang' ? kind : null;
-    if (k === this.heldKind) return;
+    if (k === this.heldKind && crack === this.heldCrack) return;
     this.heldKind = k;
+    this.heldCrack = crack;
     this.heldGfx.clear().setVisible(k !== null);
     this.weaponGfx?.setVisible(k === null);
-    if (k) drawHeldWeapon(this.heldGfx, k, this.lowerArm, this.scale);
+    if (k) {
+      drawHeldWeapon(this.heldGfx, k, this.lowerArm, this.scale);
+      // on the blade / shaft / bend, a little past the grip
+      const grip = this.lowerArm * 0.85;
+      const at = k === 'sword' ? grip + 5 + 21 * this.scale : k === 'spear' ? grip + 20 * this.scale : grip + 11 * this.scale;
+      drawCracks(this.heldGfx, k === 'boomerang' ? 9 * this.scale : 0, at, (k === 'boomerang' ? 7 : 10) * this.scale, crack, true);
+    }
   }
 
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {

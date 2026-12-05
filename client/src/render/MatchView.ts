@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, lerpPose, type Fighter, type Pose, type RigDef, type StageDef, type World } from '@bf/shared';
-import { ITEM_SPIN, drawItem, itemHalfHeight } from './itemDraw';
+import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, startsSpecial, swooshFor } from './elementFx';
@@ -123,6 +123,8 @@ export class MatchView {
   private readonly shadows: Phaser.GameObjects.Graphics;
   /** one Graphics per item id, created when the item first appears (drops, waves) */
   private readonly crates: Phaser.GameObjects.Graphics[] = [];
+  /** crack level each item's graphics was last drawn with */
+  private readonly crateCracks: (0 | 1 | 2)[] = [];
   private readonly statusViews: StatusView[] = [];
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
@@ -190,6 +192,7 @@ export class MatchView {
       const g = this.scene.add.graphics();
       drawItem(g, w.items[i]!.kind);
       this.crates.push(g);
+      this.crateCracks.push(0);
       this.hudCam.ignore(g);
     }
   }
@@ -394,7 +397,7 @@ export class MatchView {
       const fade = goneFade(f, w.tick);
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
-      view.setHeld(held ? held.kind : null);
+      view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
       view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
@@ -404,6 +407,8 @@ export class MatchView {
       const g = this.crates[c.id]!;
       // used up, or a weapon in someone's hand (the fighter's view draws that one)
       if (c.gone || (c.heldBy !== null && ITEM_SPECS[c.kind].use === 'weapon')) { g.setVisible(false); continue; }
+      const crack = crackLevel(c);
+      if (crack !== this.crateCracks[c.id]) { drawItem(g, c.kind, crack); this.crateCracks[c.id] = crack; }
       const [sx, sy] = this.project(c.x, c.y, c.z);
       const [, gy] = this.project(c.x, 0, c.z);
       const size = ITEM_SPECS[c.kind].size;

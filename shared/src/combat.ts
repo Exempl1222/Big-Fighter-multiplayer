@@ -6,7 +6,7 @@ import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMov
 import type { HitSpec, Hitbox, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus } from './status';
-import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, bounceBall, dropItem, knockLoose, settleCrate } from './items';
+import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, THROW_WEAR, bounceBall, dropItem, heldItem, knockLoose, settleCrate, wearItem } from './items';
 import { type Projectile } from './projectiles';
 import { onKo } from './arena';
 import type { Fighter, Item, World } from './world';
@@ -114,6 +114,7 @@ function collectCrateHits(w: World, hits: Hit[]): void {
         ...(h.status ? { status: h.status } : {}), element: c.kind, ...impact(t), sourceKind: 'crate', sourceId: -1,
       });
       c.hit.push(t.id);
+      if (wearItem(w, c, spec.use === 'weapon' ? THROW_WEAR : 1)) continue;
       if (spec.afterHit === 'gone') { c.gone = true; c.thrownBy = null; continue; }
       if (spec.afterHit === 'bounce') { c.vx = -c.vx * 0.4; c.vy = 5; continue; }
       if (spec.afterHit === 'settle') { settleCrate(c); continue; }
@@ -251,6 +252,11 @@ export function resolveHits(w: World): void {
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
     }
     t.hp -= damage;
+    // a melee swing with a held weapon wears it (blocked hits too)
+    if (h.sourceKind === 'fighter' && attacker?.moveId?.startsWith('item:')) {
+      const wpn = heldItem(w, attacker);
+      if (wpn && ITEM_SPECS[wpn.kind].use === 'weapon') wearItem(w, wpn, 1);
+    }
     const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
