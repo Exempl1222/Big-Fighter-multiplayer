@@ -6,7 +6,9 @@ import type { Fighter, World } from './world';
 
 export interface Projectile {
   id: number; ownerId: number;
-  /** fighter credited with its hits: the owner, or whoever reflected it last */ creditId: number; team: number; defKey: string; def: ProjectileDef;
+  /** fighter credited with its hits: the owner, or whoever reflected it last */ creditId: number;
+  /** fighter whose character holds `def` under `defKey`: the owner, or whoever a mimic copied it from */ defFrom: number;
+  team: number; defKey: string; def: ProjectileDef;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number;
   /** owner's facing at spawn: knockback direction fallback when vx is 0 */ facing: 1 | -1;
   /** pierce budget; stationary areas are never consumed and keep 0 (JSON-safe, unlike Infinity) */ hitsLeft: number; hitTargets: { id: number; at: number }[]; damageMult: number;
@@ -23,9 +25,10 @@ export const OOB_Y_MIN = -50;
 /** Spread `i` of `count` evenly over -spread..+spread (count 1 gives 0). */
 const spread = (i: number, count: number, s: number): number => (count <= 1 ? 0 : -s + (2 * s * i) / (count - 1));
 
-/** Create `spec.count` projectiles at the owner's feet plus the def's forward-relative spawn offset. */
-export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): void {
-  const def = owner.def.projectiles?.[spec.projectile];
+/** Create `spec.count` projectiles at the owner's feet plus the def's forward-relative spawn offset. The def is looked up on
+ *  `from`'s character (the owner, unless a mimic plays back a copied projectile). */
+export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from: Fighter = owner): void {
+  const def = from.def.projectiles?.[spec.projectile];
   if (!def) return;
   const count = spec.count ?? 1;
   const off = def.spawn ?? DEFAULT_SPAWN;
@@ -38,7 +41,7 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec): voi
   const dmg = def.chargeScale && def.hit && def.hit.damage > 0 ? lerp(def.chargeScale.damage, t) / def.hit.damage : 1;
   for (let i = 0; i < count; i++) {
     const p: Projectile = {
-      id: w.nextId++, ownerId: owner.id, creditId: owner.id, team: owner.team, defKey: spec.projectile, def,
+      id: w.nextId++, ownerId: owner.id, creditId: owner.id, defFrom: from.id, team: owner.team, defKey: spec.projectile, def,
       x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
       age: 0, facing: owner.facing, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MP_MAX, TICK_HZ, type Fighter, type World } from '@bf/shared';
-import { hpFraction } from './hpbar';
+import { hpFraction, sampleLabel } from './hpbar';
 import { formatClock } from './net/lobby';
 import { teamColor } from './teams';
 
@@ -41,7 +41,8 @@ class Panel {
     const { x, y, w, left, compact } = this.lay;
     const name = f.def.name.toUpperCase();
     const respawnIn = f.state === 'ko' && f.respawnAt >= 0 ? Math.max(1, Math.ceil((f.respawnAt - world.tick) / TICK_HZ)) : 0;
-    this.name.setText(respawnIn > 0 ? `${name}  respawn ${respawnIn}` : name);
+    const sample = sampleLabel(f);
+    this.name.setText(respawnIn > 0 ? `${name}  respawn ${respawnIn}` : sample ? `${name}  [${sample}]` : name);
     const hpFrac = hpFraction(f.hp, f.def.stats.hp, confirmedKo);
     const mpFrac = Math.max(0, f.mp) / MP_MAX;
     const hpY = y + (compact ? 14 : 22), hpH = compact ? 10 : 18;

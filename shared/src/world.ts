@@ -1,9 +1,9 @@
 import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants';
-import { Button, InputBuffer, type InputFrame } from './input';
+import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
-import type { CharacterDef, StageDef, StatusKind } from './schema';
+import type { CharacterDef, HitSpec, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
-import { updateFighter } from './fighter';
+import { queueButton, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
 import { updateHelpers, type Helper } from './helpers';
 import { dropRandomItem, updateItems } from './items';
@@ -42,7 +42,14 @@ export interface Fighter {
   /** in-sim AI (NPCs, campaign enemies, summons); null = driven by a player's (or an outside bot's) inputs */ ai: AiState | null;
   /** id of the fighter whose scroll summoned this helper hero, else null (summons never count in standings) */ summonedBy: number | null;
   /** world.tick at which a summon leaves; -1 = never */ expiresAt: number;
+  /** mimic's stored copy (see CharacterDef.mimic / MoveFrame.sample, played back by MoveFrame.playback), else null */
+  sample: Sample | null;
 }
+
+/** A copied attack: a projectile (its def lives on fighter `from`'s character) or a special's strike. */
+export type Sample =
+  | { kind: 'projectile'; from: number; key: string }
+  | { kind: 'hit'; hit: HitSpec; element: string; name: string };
 
 export interface FighterStats {
   /** opponents this fighter KO'd (credited to the last opposing attacker that damaged them) */ kos: number;
@@ -54,6 +61,7 @@ export interface FighterStats {
 export interface HistoryEntry {
   x: number; y: number; z: number; facing: 1 | -1; state: StateId; moveId: string | null; frameIndex: number;
   /** the fighter's activeTicks at this snapshot (afterimages gate rehits on it) */ activeTicks: number;
+  /** hp at this snapshot (rewind heals back toward it) */ hp: number;
 }
 export const HISTORY_LEN = 90;
 
@@ -81,6 +89,10 @@ export type SimEvent =
   | { type: 'counter'; id: number }
   | { type: 'grab'; attacker: number; target: number }
   | { type: 'reflect'; id: number; team: number }
+  /** fighter `id` copied an attack (`name`: projectile key or move id); `caught` = taken out of the air in a sample window */
+  | { type: 'sample'; id: number; name: string; caught: boolean }
+  /** a clone (helper `id`, owned by fighter `owner`) was destroyed or ran out, at x/z */
+  | { type: 'cloneGone'; id: number; owner: number; x: number; z: number }
   | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number }
   | { type: 'item'; id: number; kind: ItemKind; action: 'pick' | 'drink' | 'read' | 'throw' | 'kick' }
   | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }
@@ -132,7 +144,7 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
-    ai, summonedBy: null, expiresAt: -1,
+    ai, summonedBy: null, expiresAt: -1, sample: null,
   };
   w.fighters.push(f);
   return f;
@@ -154,8 +166,8 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
 
   for (const f of w.fighters) {
     if (f.hitstop > 0) {
-      // updateFighter is skipped but pressed() is edge-only: latch an Attack press so a chain is not lost to hit-stop
-      if (f.state === 'move' && f.input.pressed(Button.Attack)) f.chainQueued = true;
+      // updateFighter is skipped but pressed() is edge-only: latch the press so a chain (or repeat) is not lost to hit-stop
+      if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
       f.hitstop--;
       continue;
     }
@@ -182,7 +194,7 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
     f.mp = Math.min(MP_MAX, f.mp + MP_REGEN_PER_TICK);
-    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks });
+    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks, hp: f.hp });
     if (f.history.length > HISTORY_LEN) f.history.shift();
   }
   w.tick++;

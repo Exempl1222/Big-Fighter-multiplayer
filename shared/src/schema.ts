@@ -46,7 +46,13 @@ export interface MoveFrame {
   selfStatus?: StatusApply; allyStatus?: { status: StatusApply; range: number };
   counter?: { move: string };
   charge?: { maxTicks: number };
-  helper?: { kind: 'turret' | 'afterimage' } | { command: 'overclock' | 'recall' };
+  helper?: { kind: 'turret' | 'afterimage' | 'clone' } | { command: 'overclock' | 'recall' };
+  /** sample window (mimic): a copyable hit landing on this frame is nullified and stored as the fighter's sample */ sample?: boolean;
+  /** play back the stored sample on frame entry: a copied projectile is fired; a copied strike becomes a hitbox of `box`
+   *  with the copied hit for this frame; with nothing stored, `fallback` (own projectile) is fired */
+  playback?: { fallback: string; box: { x: number; y: number; w: number; h: number; zRange?: number } };
+  /** jump back to where the fighter stood `ticksAgo` ticks ago and regain `heal` (0..1) of the HP lost since */
+  rewind?: { ticksAgo: number; heal: number };
   requires?: 'target' | 'turret' | 'running';
   refundMp?: number;
   /** grab: on contact the target is held and this fighter starts `grab.move` */ grab?: GrabSpec;
@@ -55,6 +61,9 @@ export interface MoveFrame {
 }
 export interface TurretDef { ttl: number; fireEvery: number; projectile: string; overclockTicks: number }
 export interface AfterimageDef { ticks: number; damageMult: number }
+/** A fighting copy: `hp` to destroy it, lives `ttl` ticks, replays the owner's input `delay` ticks late, mirrored left/right,
+ *  and deals `damageMult` of the owner's damage. It cannot use specials. */
+export interface CloneDef { hp: number; ttl: number; delay: number; damageMult: number }
 export interface MoveDef { frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number }
 export type CommandId = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ' | 'D^J';
 export interface CharacterDef {
@@ -66,7 +75,8 @@ export interface CharacterDef {
   };
   weapon?: { kind: 'blade' | 'bow' | 'staff' | 'wrench'; length: number };
   projectiles?: Record<string, ProjectileDef>;
-  turret?: TurretDef; afterimage?: AfterimageDef;
+  turret?: TurretDef; afterimage?: AfterimageDef; clone?: CloneDef;
+  /** passive mimic: the last copyable hit taken (a projectile, or a strike from a special) is stored as the sample */ mimic?: boolean;
   moves: Record<string, MoveDef>;
   commands: Partial<Record<CommandId, string>>;
 }
@@ -266,6 +276,14 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     const a = obj(j.afterimage, 'afterimage', errors);
     if (a) { num(a, 'ticks', 'afterimage', errors); num(a, 'damageMult', 'afterimage', errors); }
   }
+  if (j.clone !== undefined) {
+    const c = obj(j.clone, 'clone', errors);
+    if (c) {
+      for (const k of ['hp', 'ttl', 'damageMult']) if (!(isNum(c[k]) && (c[k] as number) > 0)) errors.push(`clone.${k}: expected positive number`);
+      if (!(Number.isInteger(c.delay) && (c.delay as number) >= 0)) errors.push('clone.delay: expected integer >= 0');
+    }
+  }
+  optBool(j, 'mimic', 'character', errors);
 
   const moves = obj(j.moves, 'moves', errors);
   if (moves) {
@@ -340,8 +358,10 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
                 if (!isObj(j.turret)) errors.push(`${fp}.helper.kind "turret" requires a turret def`);
               } else if (hl.kind === 'afterimage') {
                 if (!isObj(j.afterimage)) errors.push(`${fp}.helper.kind "afterimage" requires an afterimage def`);
+              } else if (hl.kind === 'clone') {
+                if (!isObj(j.clone)) errors.push(`${fp}.helper.kind "clone" requires a clone def`);
               } else if (hl.command !== 'overclock' && hl.command !== 'recall') {
-                errors.push(`${fp}.helper: expected {kind:'turret'|'afterimage'} or {command:'overclock'|'recall'}`);
+                errors.push(`${fp}.helper: expected {kind:'turret'|'afterimage'|'clone'} or {command:'overclock'|'recall'}`);
               }
             }
           }
@@ -367,6 +387,22 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
             }
           }
           optNum(fo, 'refundMp', fp, errors);
+          optBool(fo, 'sample', fp, errors);
+          if (fo.playback !== undefined) {
+            const pb = obj(fo.playback, `${fp}.playback`, errors);
+            if (pb) {
+              if (typeof pb.fallback !== 'string' || !projectiles || !(pb.fallback in projectiles)) errors.push(`${fp}.playback.fallback: unknown projectile "${String(pb.fallback)}"`);
+              const bx = obj(pb.box, `${fp}.playback.box`, errors);
+              if (bx) { for (const k of ['x', 'y', 'w', 'h']) num(bx, k, `${fp}.playback.box`, errors); optNum(bx, 'zRange', `${fp}.playback.box`, errors); }
+            }
+          }
+          if (fo.rewind !== undefined) {
+            const rw = obj(fo.rewind, `${fp}.rewind`, errors);
+            if (rw) {
+              if (!(Number.isInteger(rw.ticksAgo) && (rw.ticksAgo as number) > 0 && (rw.ticksAgo as number) < 90)) errors.push(`${fp}.rewind.ticksAgo: expected integer 1..89 (history length)`);
+              if (!(isNum(rw.heal) && rw.heal >= 0 && rw.heal <= 1)) errors.push(`${fp}.rewind.heal: expected number 0..1`);
+            }
+          }
         });
       }
       for (const link of ['next', 'chain'] as const) {

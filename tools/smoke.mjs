@@ -192,7 +192,8 @@ async function main() {
     await pb.keyboard.type(code);
     await pb.keyboard.press('Enter');
     await pb.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
-    await pb.waitForTimeout(800); // let the lobby scene finish wiring its keys
+    // Ready is ignored until the server has told the page which seat it owns: wait for both seats first
+    for (const p of [pa, pb]) await p.waitForFunction(() => window.__bfLobby?.seat != null, null, { timeout: 10000 });
     await pa.keyboard.press('KeyR');
     await pb.keyboard.press('KeyR');
     await pa.waitForTimeout(500);

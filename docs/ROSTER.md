@@ -65,9 +65,9 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
 | Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
-| Echo | DvA | Replay | afterimage helper | 90 | replays owner's last 90 ticks (position, pose, hitboxes) from the cast moment, hits at 60% damage, ttl 90 |
-| Echo | D>A | Feedback | short projectile + stun | 65 | speed 9, ttl 25, dmg 15, stun 30 |
-| Echo | D>J | Skip | teleport to own position 60 ticks ago | 60 | invuln 6 ticks |
+| Echo | DvA | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
+| Echo | D>A | Playback | fire the stored sample | 70 | copied projectile (the source's def) or copied strike (box x 10 w 120 h 70, the copied hit); nothing stored: Feedback bolt (speed 9, ttl 25, dmg 40, stun 30) |
+| Echo | D>J | Sample | catch window | 30 | 2-tick wind-up, 16-tick window: a projectile or a special's strike landing in it is nullified and stored. Passive (mimic): any of those that hits her is stored too |
 
 ### 3a. Expansion specials (five per fighter minimum, 2026-12-03)
 
@@ -93,7 +93,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Rook | D>J | Wrench Toss | arcing projectile | 55 | speed 9, vy 7, gravity, dmg 40, fall 60 |
 | Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
 | Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
-| Echo | DvJ | Lag Field | stationary area, rehits | 80 | 110×(z ±30) at 80 px ahead, ttl 120, rehit 20, dmg 6 + slow 40 per hit |
+| Echo | DvJ | Rewind | back to her spot 60 ticks ago | 90 | regains half the HP lost since then, invuln 8 ticks |
 
 ### 3b. New mechanics (engine, 2026-12-04)
 
@@ -205,11 +205,11 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Rook | wrenchToss | 55 | damage | 70 | 1.17 | 0.58 |
 | Rook | steamVent | 80 | damage | 70 | 1.17 | 0.58 |
 | Rook | empBurst | 110 | utility | - | - | - |
-| Echo | feedback | 65 | control | 40 | 0.80 | 0.40 |
-| Echo | skip | 60 | utility | - | - | - |
-| Echo | replay | 90 | damage | 60 | 1.20 | 0.60 |
+| Echo | playback | 70 | control (fallback bolt) | 40 | 0.80 | 0.40 |
+| Echo | sample | 30 | utility | - | - | - |
+| Echo | echoClone | 120 | damage | 60 | 1.20 | 0.60 |
 | Echo | bassDrop | 80 | control | 40 | 0.80 | 0.40 |
-| Echo | lagField | 80 | control | 42 | 0.84 | 0.42 |
+| Echo | rewind | 90 | utility | - | - | - |
 | Echo | mutePulse | 150 | utility | - | - | - |
 
 Key numbers in sections 3, 3a and 3b predate the MP and damage budgets; where they differ, 3c and this table win.
@@ -233,7 +233,7 @@ Every fighter has its own basics, built inside the damage budget (3d), enforced 
 | Rook | wrench tap 30 | **ratchet 18+18** | gear slam 54, high launch | steam ram 60 | piston drop 48 |
 | Echo | stutter jab 25 | stutter strike 15+15 | sonic burst 45, **hits both sides** | glitch rush 50 (vx 12 approach) | glitch kick 40, both sides |
 
-Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 200 px either side, 180 px high and 80 px up and down the floor lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
+Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 18 ticks of flute (Wren is open while playing), then for 30 ticks a sound ring pulses every 10 ticks: 200 px either side, 180 px high and 80 px up and down the floor lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
 
 Special reach (2026-12-04): melee specials were widened (most from punch size, 45-60 px, to 80-150 px) and area specials got depth reach with the hitbox `zRange` field (default 14 px, the normal hit lane): Ground Slam, Flare Burst and Arcane Nova 50 px; Downburst and Bass Drop 45; Steam Vent 40; Inferno Dive 30; Crescent Slash, Cyclone and Riptide Surge 24; Blade Rush 20; Wildsong 60. Damage is unchanged, so the budget above still holds. Special hits are drawn bigger on the client (larger burst, element shockwave, particle shower, screen shake) and area specials show their footprint on the floor.
 

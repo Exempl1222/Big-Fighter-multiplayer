@@ -552,11 +552,11 @@
       "mpCost": 90,
       "frames": [
         {
-          "ticks": 8,
+          "ticks": 18,
           "pose": "handsToHead"
         },
         {
-          "ticks": 5,
+          "ticks": 30,
           "pose": "handsToHead",
           "hitbox": {
             "x": -200,
@@ -570,7 +570,8 @@
             ],
             "hitstun": 14,
             "fall": 100,
-            "zRange": 80
+            "zRange": 80,
+            "rehit": 10
           }
         },
         {

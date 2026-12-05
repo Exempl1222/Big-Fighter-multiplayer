@@ -142,6 +142,16 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'particles', style: 'spark', x: p.x, y, z: p.z, count: 10, color },
       ];
     }
+    case 'sample': { // the copy snaps into Echo: glitch pixels, plus a flash when caught out of the air
+      const p = ctx.position(e.id);
+      const y = p.y + ctx.bodyHeight(e.id) / 2;
+      const color = ctx.accentOf(e.id) ?? NEUTRAL_COLOR;
+      const out: Effect[] = [{ kind: 'particles', style: 'pixel', x: p.x, y, z: p.z, count: e.caught ? 14 : 6, color }];
+      if (e.caught) out.push({ kind: 'flash', fighter: e.id, frames: FLASH_FRAMES }, { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.4 });
+      return out;
+    }
+    case 'cloneGone':
+      return [{ kind: 'particles', style: 'pixel', x: e.x, y: 40, z: e.z, count: 16, color: ctx.accentOf(e.owner) ?? NEUTRAL_COLOR }];
     case 'grab': {
       const p = ctx.position(e.target);
       return [{ kind: 'particles', style: 'puff', x: p.x, y: p.y + ctx.bodyHeight(e.target) / 2, z: p.z, count: 6, color: ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR }];

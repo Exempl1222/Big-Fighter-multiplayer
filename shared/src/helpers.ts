@@ -1,12 +1,107 @@
-import { MP_MAX } from './constants';
+import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
+import { Button, InputBuffer, type InputBufferState } from './input';
 import { DEFAULT_SPAWN, nearestEnemy, type Projectile } from './projectiles';
-import type { Fighter, HistoryEntry, World } from './world';
+import { updateFighter } from './fighter';
+import { HISTORY_LEN, type Fighter, type HistoryEntry, type World } from './world';
+
+/** A clone's fighter state as stored (JSON-safe): the def is the owner's, the input buffer is kept as its plain state. */
+export type CloneBody = Omit<Fighter, 'def' | 'input'> & { input: InputBufferState };
 
 export type Helper =
   | { id: number; kind: 'turret'; ownerId: number; team: number; x: number; z: number; age: number; ttl: number; fireEvery: number; overclockLeft: number }
-  | { id: number; kind: 'afterimage'; ownerId: number; team: number; age: number; ttl: number; tape: HistoryEntry[]; damageMult: number; hitTargets: { id: number; at: number }[] };
+  | { id: number; kind: 'afterimage'; ownerId: number; team: number; age: number; ttl: number; tape: HistoryEntry[]; damageMult: number; hitTargets: { id: number; at: number }[] }
+  /** A fighting copy of its owner: a full fighter body driven by the owner's input, `delay` ticks late and mirrored
+   *  left/right (`queue` holds the frames not yet played). It hits and can be hit; it is not in world.fighters. */
+  | { id: number; kind: 'clone'; ownerId: number; team: number; age: number; ttl: number; delay: number; damageMult: number; queue: number[]; body: CloneBody };
 
 export const TURRET_OFFSET = 50;
+/** A clone appears this far beyond the nearest enemy, on the side away from its owner (a pincer). */
+export const CLONE_OFFSET = 70;
+
+/** Clone bodies use negative ids, so they never collide with fighter ids in hit memories. */
+export const cloneBodyId = (helperId: number): number => -(helperId + 1);
+export const isClone = (f: { id: number }): boolean => f.id < 0;
+
+/** A live Fighter object for a clone (owner's def, rebuilt input buffer). Write changes back with storeClone. */
+export function cloneView(w: World, h: Extract<Helper, { kind: 'clone' }>): Fighter | null {
+  const owner = w.fighters[h.ownerId];
+  if (!owner) return null;
+  const { input, ...rest } = h.body;
+  return { ...rest, def: owner.def, input: InputBuffer.fromJSON(input) };
+}
+
+export function storeClone(h: Extract<Helper, { kind: 'clone' }>, v: Fighter): void {
+  const { def: _def, input, ...rest } = v;
+  h.body = { ...rest, input: input.toJSON() };
+}
+
+/** Remove a clone and say where it vanished. */
+export function removeClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
+  w.helpers = w.helpers.filter((x) => x !== h);
+  w.events.push({ type: 'cloneGone', id: h.id, owner: h.ownerId, x: h.body.x, z: h.body.z });
+}
+
+/** Swap Left and Right: the clone mirrors its owner, so both close in on a foe between them. */
+const mirror = (frame: number): number =>
+  (frame & ~(Button.Left | Button.Right)) | (frame & Button.Left ? Button.Right : 0) | (frame & Button.Right ? Button.Left : 0);
+
+/** One clone per owner (a new cast replaces the old one), placed beyond the nearest enemy, or ahead of the owner. */
+export function spawnClone(w: World, owner: Fighter): void {
+  const def = owner.def.clone;
+  if (!def) return;
+  for (const old of w.helpers.filter((h) => h.kind === 'clone' && h.ownerId === owner.id)) removeClone(w, old as Extract<Helper, { kind: 'clone' }>);
+  const foe = nearestEnemy(w, owner);
+  const side = foe ? Math.sign(foe.x - owner.x) || owner.facing : owner.facing;
+  const x = Math.min(Math.max((foe ? foe.x : owner.x) + side * CLONE_OFFSET, 0), w.stage.width);
+  const z = foe ? foe.z : owner.z;
+  const id = w.nextId++;
+  const body: CloneBody = {
+    id: cloneBodyId(id), team: owner.team,
+    x, y: 0, z, vx: 0, vy: 0, vz: 0, facing: foe ? (side > 0 ? -1 : 1) : owner.facing,
+    hp: def.hp, mp: owner.mp, fall: 0, stun: 0, state: 'idle', stateTick: 0,
+    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
+    hitTargets: [], heldItemId: null, input: { frames: [], used: [] },
+    statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
+    stocks: 1, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
+    sample: owner.sample, ai: null, summonedBy: null, expiresAt: -1,
+  };
+  w.helpers.push({ id, kind: 'clone', ownerId: owner.id, team: owner.team, age: 0, ttl: def.ttl, delay: def.delay, damageMult: def.damageMult, queue: [], body });
+}
+
+/** Per tick: feed the owner's (delayed, mirrored) input to the clone's body and run the normal fighter update on it.
+ *  A pure clone: it casts the owner's specials from its own MP pool (the owner's MP when cast, regenerating), plays back
+ *  the owner's sample, and keeps its own history (Rewind). It cannot make clones and never picks up crates. Its projectiles
+ *  are credited to the owner at its damageMult. Gone when its owner is KO'd or its time runs out. */
+function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
+  const owner = w.fighters[h.ownerId];
+  if (!owner || owner.state === 'ko' || h.age >= h.ttl || h.body.hp <= 0) { removeClone(w, h); return; }
+  h.queue.push(mirror(owner.input.last()));
+  const frame = h.queue.length > h.delay ? h.queue.shift()! : 0;
+  const v = cloneView(w, h)!;
+  v.sample = owner.sample; // one memory: whatever Echo holds, her clone plays back
+  v.input.push(frame);
+  const before = w.nextId;
+  if (v.hitstop > 0) {
+    if (v.state === 'move' && v.input.pressed(Button.Attack)) v.chainQueued = true;
+    v.hitstop--;
+  } else {
+    v.activeTicks++;
+    updateFighter(w, v);
+  }
+  v.x = Math.min(Math.max(v.x, 0), w.stage.width);
+  v.z = Math.min(Math.max(v.z, 0), w.stage.depth);
+  v.mp = Math.min(MP_MAX, v.mp + MP_REGEN_PER_TICK);
+  v.history.push({ x: v.x, y: v.y, z: v.z, facing: v.facing, state: v.state, moveId: v.moveId, frameIndex: v.frameIndex, activeTicks: v.activeTicks, hp: v.hp });
+  if (v.history.length > HISTORY_LEN) v.history.shift();
+  // projectiles it fired this tick belong to the owner (credit, defs and snapshots key on real fighter ids), scaled down
+  for (const p of w.projectiles) {
+    if (p.id < before || p.ownerId !== v.id) continue;
+    p.ownerId = owner.id; p.creditId = owner.id;
+    if (p.defFrom === v.id) p.defFrom = owner.id;
+    p.damageMult *= h.damageMult;
+  }
+  storeClone(h, v);
+}
 
 const ownerTurret = (w: World, ownerId: number): Helper | undefined =>
   w.helpers.find((h) => h.kind === 'turret' && h.ownerId === ownerId);
@@ -60,7 +155,7 @@ function fireTurret(w: World, t: Extract<Helper, { kind: 'turret' }>): void {
   if (!enemy) return;
   const dir: 1 | -1 = Math.sign(enemy.x - t.x) < 0 ? -1 : 1;
   const p: Projectile = {
-    id: w.nextId++, ownerId: owner.id, creditId: owner.id, team: owner.team, defKey: owner.def.turret!.projectile, def,
+    id: w.nextId++, ownerId: owner.id, creditId: owner.id, defFrom: owner.id, team: owner.team, defKey: owner.def.turret!.projectile, def,
     x: t.x, y: def.spawn?.y ?? DEFAULT_SPAWN.y, z: t.z, vx: def.speed * dir, vy: def.vy ?? 0, vz: 0,
     age: 0, facing: dir, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
     speed: def.speed, armed: true, delayLeft: 0, landed: false,
@@ -68,7 +163,7 @@ function fireTurret(w: World, t: Extract<Helper, { kind: 'turret' }>): void {
   w.projectiles.push(p);
 }
 
-/** Age helpers (ascending id): turrets shoot and expire; afterimages advance their tape (hits are collected in combat.ts). */
+/** Age helpers (ascending id): turrets shoot and expire; afterimages advance their tape; clones act (hits are collected in combat.ts). */
 export function updateHelpers(w: World): void {
   for (const h of [...w.helpers]) {
     h.age++;
@@ -77,6 +172,8 @@ export function updateHelpers(w: World): void {
       const interval = h.overclockLeft > 0 ? Math.max(1, Math.floor(h.fireEvery / 2)) : h.fireEvery;
       if (h.overclockLeft > 0) h.overclockLeft--;
       if (h.age % interval === 0) fireTurret(w, h);
+    } else if (h.kind === 'clone') {
+      updateClone(w, h);
     } else {
       const cur = h.tape[h.age - 1], prev = h.tape[h.age - 2];
       // a new move instance (different move, or the frame index rewound) forgets who it hit

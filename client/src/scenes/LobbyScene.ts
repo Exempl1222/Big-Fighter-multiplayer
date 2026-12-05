@@ -51,6 +51,10 @@ export class LobbyScene extends Phaser.Scene {
   private off: (() => void)[] = [];
   private dropTimer: ReturnType<typeof setTimeout> | null = null;
   private notice!: Phaser.GameObjects.Text;
+  private randomBotsBtn!: Phaser.GameObjects.Text;
+  private botHint!: Phaser.GameObjects.Text;
+  /** Host only: the bot seat P1's cursor is currently choosing a fighter for (Tab / click its row), or null for P1's own pick. */
+  private editBot: number | null = null;
 
   constructor() {
     super('lobby');
@@ -80,16 +84,20 @@ export class LobbyScene extends Phaser.Scene {
       view.draw(RIG.poses['idle']!, 1, x + TILE_W / 2, y + 96, 1);
       this.add.text(x + TILE_W / 2, y + 100, def.name.toUpperCase(), { fontSize: '13px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(x + TILE_W / 2, y + 114, ARCHETYPES[i]!, { fontSize: '10px', color: '#b8b8d0' }).setOrigin(0.5, 0);
-      this.add.zone(x + TILE_W / 2, y + TILE_H / 2, TILE_W, TILE_H).setInteractive().on('pointerdown', () => { this.cursor[0] = i; this.pick(0); });
+      this.add.zone(x + TILE_W / 2, y + TILE_H / 2, TILE_W, TILE_H).setInteractive().on('pointerdown', () => { this.cursor[0] = i; this.pick(0); this.refresh(); });
     });
     this.cursorGfx = this.add.graphics().setDepth(10);
     this.listGfx = this.add.graphics();
     this.rows = Array.from({ length: MAX_SEATS }, (_, i) =>
       this.add.text(LIST_X, GRID_Y + 24 + i * ROW_H, '', { fontSize: '15px', color: '#ffffff' }).setOrigin(0, 0.5));
     this.add.text(LIST_X, GRID_Y + 8, 'SEATS', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0, 1);
+    // clicking a bot's row (host) points P1's cursor at that bot; clicking it again goes back to P1's own pick
+    this.rows.forEach((_, i) => this.add.zone(LIST_X - 6 + 170, GRID_Y + 24 + i * ROW_H, 340, ROW_H - 2).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.clickRow(i)));
+    this.randomBotsBtn = textButton(this, 900, 430, 'Random (X)', () => this.hostSend((n) => n.send('randomBots', {})), 14);
 
     this.readyBtn = textButton(this, 660, 470, 'Ready (R)', () => this.toggleReady(0), 18);
-    this.botBtn = textButton(this, 820, 430, 'Add bot (B)', () => net.send('addBot', {}), 16);
+    this.botBtn = textButton(this, 775, 430, 'Add bot (B)', () => net.send('addBot', {}), 16);
     this.beginBtn = textButton(this, 850, 470, 'Begin (Enter)', () => this.begin(), 18);
     this.teamBtn = textButton(this, 610, 430, 'Team (T)', () => this.cycleTeam(0), 16).setOrigin(0, 0.5);
     this.localBtn = textButton(this, 470, 470, '', () => this.toggleLocal(), 16);
@@ -107,7 +115,8 @@ export class LobbyScene extends Phaser.Scene {
       textButton(this, 865, 100, '', () => this.cycleCoop(), 13),
     ];
     this.rulesText = this.add.text(480, 128, '', { fontSize: '14px', color: '#ffe08a' }).setOrigin(0.5);
-    this.infoText = this.add.text(16, 430, '', { fontSize: '14px', color: '#ff9a9a' });
+    this.infoText = this.add.text(16, 422, '', { fontSize: '14px', color: '#ff9a9a' });
+    this.botHint = this.add.text(16, 444, 'Bots: Tab or click a bot row, then pick its fighter. X random, Del remove', { fontSize: '12px', color: '#ffe08a' });
 
     onKeyDown(this, (e) => {
       if (e.repeat) return;
@@ -122,6 +131,9 @@ export class LobbyScene extends Phaser.Scene {
       else if (e.code === 'Digit5') this.cycleStage();
       else if (e.code === 'Digit6') this.cycleCoop();
       else if (e.code === 'KeyF') this.hostSend((n) => n.send('fill', {}));
+      else if (e.code === 'KeyX') this.hostSend((n) => n.send('randomBots', {}));
+      else if (e.code === 'Tab') { e.preventDefault(); this.cycleEditBot(); }
+      else if (e.code === 'Delete' && this.editBot !== null) { const seat = this.editBot; this.hostSend((n) => n.send('removeBot', { seat })); this.setEditBot(null); }
       else if (e.code === 'Enter') this.begin();
       else if (e.code === 'Escape') this.leave();
     });
@@ -162,7 +174,42 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   private pick(local: number): void {
-    this.net.send('pick', { defId: ROSTER[this.cursor[local]!]!.id, local });
+    const defId = ROSTER[this.cursor[local]!]!.id;
+    const bot = local === 0 ? this.editingBot() : undefined;
+    if (bot) this.hostSend((n) => n.send('botPick', { seat: bot.seat, defId }));
+    else this.net.send('pick', { defId, local });
+  }
+
+  /** The bot seat P1 is choosing for, if it still exists and P1 is still the host in the lobby. */
+  private editingBot(): LobbyMsg['seats'][number] | undefined {
+    const l = this.net.lobby;
+    if (this.editBot === null || !l || l.phase !== 'lobby' || !isHost(this.net.seat, l.host)) return undefined;
+    return l.seats.find((s) => s.seat === this.editBot && s.bot);
+  }
+
+  /** Point P1's cursor at a bot (its current fighter), or back at P1's own pick with null. */
+  private setEditBot(seat: number | null): void {
+    this.editBot = seat;
+    const target = seat === null ? this.me(0) : this.editingBot();
+    if (seat !== null && !target) this.editBot = null;
+    this.cursor[0] = Math.max(0, rosterIndex((this.editBot === null ? this.me(0) : target)?.defId ?? null));
+    this.refresh();
+  }
+
+  /** Tab: P1's own pick -> each bot in seat order -> back to P1. */
+  private cycleEditBot(): void {
+    const l = this.net.lobby;
+    if (!l || !isHost(this.net.seat, l.host) || l.phase !== 'lobby') return;
+    const bots = sortedSeats(l.seats).filter((s) => s.bot).map((s) => s.seat);
+    const i = this.editBot === null ? -1 : bots.indexOf(this.editBot);
+    this.setEditBot(bots[i + 1] ?? null);
+  }
+
+  private clickRow(i: number): void {
+    const l = this.net.lobby;
+    const s = l ? sortedSeats(l.seats)[i] : undefined;
+    if (!s?.bot || !l || !isHost(this.net.seat, l.host)) return;
+    this.setEditBot(this.editBot === s.seat ? null : s.seat);
   }
 
   private toggleReady(local: number): void {
@@ -244,8 +291,10 @@ export class LobbyScene extends Phaser.Scene {
       if (pressed & Button.Right) c = moveCursor(c, 'right');
       if (pressed & Button.Up) c = moveCursor(c, 'up');
       if (pressed & Button.Down) c = moveCursor(c, 'down');
+      const moved = c !== this.cursor[local];
       this.cursor[local] = c;
-      if (pressed & Button.Attack) this.pick(local);
+      // a bot follows the host's cursor live; a human pick waits for Attack
+      if (pressed & Button.Attack || (moved && local === 0 && this.editingBot())) this.pick(local);
       if (local === 1 && pressed & Button.Jump) this.toggleReady(1);
       if (local === 1 && pressed & Button.Defend) this.cycleTeam(1);
     }
@@ -255,11 +304,27 @@ export class LobbyScene extends Phaser.Scene {
   private drawCursor(): void {
     const g = this.cursorGfx.clear();
     const colors = [0xff5a5a, 0x5aa8ff];
+    const bot = this.editingBot();
+    if (this.editBot !== null && !bot) this.setEditBot(null); // the bot was removed (or host moved): back to P1's own pick
+    // every bot's pick: a small grey tag in the tile's corner
+    const l = this.net.lobby;
+    if (l) {
+      const perTile = new Map<number, number>();
+      for (const s of sortedSeats(l.seats)) {
+        if (!s.bot) continue;
+        const i = rosterIndex(s.defId);
+        if (i < 0) continue;
+        const k = perTile.get(i) ?? 0; perTile.set(i, k + 1);
+        const p = this.tile(i);
+        g.fillStyle(s.seat === this.editBot ? 0xffe08a : 0xb8b8d0, 1).fillRect(p.x + TILE_W - 12 - k * 10, p.y + 4, 8, 8);
+      }
+    }
     for (const local of [0, 1]) {
       if (local === 1 && !this.me(1)) continue;
       const inset = local * 5;
       const { x, y } = this.tile(this.cursor[local]!);
-      g.lineStyle(3, colors[local]!, 1).strokeRect(x + inset, y + inset, TILE_W - 2 * inset, TILE_H - 2 * inset);
+      g.lineStyle(3, local === 0 && bot ? 0xffe08a : colors[local]!, 1).strokeRect(x + inset, y + inset, TILE_W - 2 * inset, TILE_H - 2 * inset);
+      if (local === 0 && bot) continue; // P1 is choosing for a bot: its own pick highlight would mislead
       const mine = this.me(local);
       const picked = mine ? rosterIndex(mine.defId) : -1;
       if (picked >= 0) {
@@ -281,6 +346,7 @@ export class LobbyScene extends Phaser.Scene {
       const mineRow = s.seat === this.net.seat || localIdx >= 0;
       const rowY = GRID_Y + 24 + i * ROW_H - ROW_H / 2;
       if (mineRow) g.fillStyle(0xffffff, 0.08).fillRect(LIST_X - 6, rowY, 340, ROW_H - 2);
+      if (s.bot && s.seat === this.editBot) g.lineStyle(2, 0xffe08a, 1).strokeRect(LIST_X - 6, rowY, 340, ROW_H - 2);
       if (l?.rules.mode === 'teams') g.fillStyle(teamColor(s.team), 1).fillRect(LIST_X - 14, rowY + 2, 5, ROW_H - 6);
       const def = ROSTER[Math.max(0, rosterIndex(s.defId))]!;
       const tag = s.bot ? ' [bot]' : s.seat === l?.host ? ' [host]' : '';
@@ -298,6 +364,11 @@ export class LobbyScene extends Phaser.Scene {
     this.localBtn.setText(p2 ? 'Remove P2 here (P)' : 'Add P2 here (P)')
       .setVisible(l?.phase === 'lobby' && (!!p2 || (l?.seats.length ?? MAX_SEATS) < MAX_SEATS));
     this.botBtn.setVisible(host);
+    this.randomBotsBtn.setVisible(host && seats.some((s) => s.bot));
+    this.botHint.setVisible(host && seats.some((s) => s.bot));
+    if (!host && this.editBot !== null) this.editBot = null;
+    const editing = this.editingBot();
+    if (editing) this.infoText.setText('');
     this.beginBtn.setVisible(host).setAlpha(l && canBegin(l, this.net.seat) ? 1 : 0.35);
     this.teamBtn.setVisible(l?.rules.mode === 'teams');
     for (const b of this.ruleBtns) b.setVisible(host);
@@ -314,6 +385,6 @@ export class LobbyScene extends Phaser.Scene {
       for (const i of [0, 1, 2, 3]) this.ruleBtns[i]!.setAlpha(l.coop === null ? 1 : 0.35);
     }
     const blocker = l ? beginBlocker(l.seats, l.rules.mode, l.coop) : null;
-    this.infoText.setText(host ? (blocker ?? 'Ready to begin.') : 'Waiting for the host to begin.');
+    this.infoText.setText(editing ? `Choosing for ${editing.name}: Tab next bot, Del remove` : host ? (blocker ?? 'Ready to begin.') : 'Waiting for the host to begin.');
   }
 }

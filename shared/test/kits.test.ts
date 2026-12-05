@@ -382,40 +382,33 @@ const rows: Row[] = [
       expect(w.helpers).toHaveLength(0);
     } },
   // ---- Echo
-  { label: 'Echo DvA Replay', fighter: 'echo', cmd: 'DvA', moveId: 'replay', mp: 90, spots: [{ dx: 200 }], ticks: 100,
-    // Echo jabs at nothing (target is out of reach), then the target steps into the jab's spot; only the afterimage can hit it.
-    setup: (c) => { c.tick(A); for (let i = 0; i < 14; i++) c.tick(0); },
-    each: (c) => { if (c.xs.length > 15) c.dummies[0]!.x = c.a.x + 40; },
-    check: ({ w, def, dummies, hits, dealt }) => {
-      expect(def.afterimage).toEqual({ ticks: 90, damageMult: 0.6 });
-      const jab = frameWithHitbox(def.moves.attack1!)[0]!.damage;
-      expect(jab).toBe(25);
+  { label: 'Echo DvA Echo Clone (fights: mirrors her input 8 ticks late, from beyond the foe)', fighter: 'echo', cmd: 'DvA', moveId: 'echoClone', mp: 120, spots: [{ dx: 200 }], ticks: 40,
+    // Echo jabs at nothing (the foe is out of reach); her clone, standing past the foe and facing it, jabs 8 ticks later.
+    input: (i) => (i === 12 ? A : 0),
+    check: ({ w, def, dummies, hits, dealt, x0 }) => {
+      expect(def.clone).toEqual({ hp: 120, ttl: 300, delay: 8, damageMult: 0.6 });
+      const clone = w.helpers.find((h) => h.kind === 'clone');
+      expect(clone && clone.kind === 'clone' && clone.body.x).toBe(x0 + 200 + 70); // past the foe, which stood 200 ahead
       expect(hits).toBe(1);
-      expect(dealt).toBe(Math.round(jab * 0.6));
+      expect(dealt).toBe(Math.round(25 * 0.6));
       expect(hpLoss(dummies[0]!)).toBe(15);
-      expect(w.helpers).toHaveLength(0); // ttl 90 has elapsed
     } },
-  { label: 'Echo D>A Feedback', fighter: 'echo', cmd: 'D>A', moveId: 'feedback', mp: 65, spots: [{ dx: 120 }], ticks: 15,
-    check: ({ def, move, dummies, hits, dealt }) => {
-      const p = def.projectiles![move.frames.find((f) => f.spawn)!.spawn!.projectile]!;
-      expect(p).toMatchObject({ speed: 9, ttl: 25, hit: { damage: 40, status: { kind: 'stun', ticks: 30 } } });
+  { label: 'Echo D>A Playback (nothing sampled: her own Feedback bolt)', fighter: 'echo', cmd: 'D>A', moveId: 'playback', mp: 70, spots: [{ dx: 120 }], ticks: 15,
+    check: ({ def, a, dummies, hits, dealt }) => {
+      expect(a.sample).toBeNull();
+      expect(def.projectiles!.feedback).toMatchObject({ speed: 9, ttl: 25, hit: { damage: 40, status: { kind: 'stun', ticks: 30 } } });
       expect(hits).toBe(1);
       expect(dealt).toBe(40);
-      const d = dummies[0]!;
-      expect(hasStatus(d, 'stun')).toBe(true);
-      expect(d.statuses.find((x) => x.kind === 'stun')!.ticks).toBeLessThanOrEqual(30);
+      expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
     } },
-  { label: 'Echo D>J Skip', fighter: 'echo', cmd: 'D>J', moveId: 'skip', mp: 60, spots: [], ticks: 10,
-    setup: (c) => { for (let i = 0; i < 70; i++) c.tick(Button.Right); },
-    check: ({ a, xs, move }) => {
-      expect(move.frames.find((f) => f.teleport)!.teleport).toEqual({ to: 'history', ticksAgo: 60 });
-      const castStep = 70 + 2; // third command frame
-      const walkedTo = xs[castStep - 1]!;
-      expect(walkedTo).toBeGreaterThan(xs[castStep - 61]! + 100); // it really moved in those 60 ticks
-      expect(xs[castStep]).toBe(xs[castStep - 61]); // the cast tick put Echo where it stood 60 ticks earlier
-      expect(a.x).toBe(xs[castStep - 61]);
-      expect(invulnTicks(move)).toBe(6);
-    } },  // ---- Expansion: every fighter reaches five specials (2026-12-03)
+  { label: 'Echo D>J Sample (catches a Gale Shot unharmed and stores it)', fighter: 'echo', cmd: 'D>J', moveId: 'sample', mp: 30, spots: [{ dx: 100 }], ticks: 20,
+    foe: { def: () => char('kael'), input: (i) => [D, D | Button.Left, D | Button.Left | A][i] ?? 0 },
+    check: ({ a, w }) => {
+      expect(a.hp).toBe(a.def.stats.hp);
+      expect(a.sample).toEqual({ kind: 'projectile', from: 1, key: 'galeShot' });
+      expect(w.projectiles.filter((p) => p.defKey === 'galeShot')).toHaveLength(0); // absorbed
+    } },
+  // ---- Expansion: every fighter reaches five specials (2026-12-03)
   { label: 'Kael DvA Downburst', fighter: 'kael', cmd: 'DvA', moveId: 'downburst', mp: 90, spots: [{ dx: -50 }], ticks: 25,
     check: ({ move, dummies }) => {
       const h = frameWithHitbox(move)[0]!;
@@ -543,15 +536,15 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(40);
       expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
     } },
-  { label: 'Echo DvJ Lag Field', fighter: 'echo', cmd: 'DvJ', moveId: 'lagField', mp: 80, spots: [{ dx: 80, dz: 25 }], ticks: 130,
-    check: ({ def, dummies, w, hits, dealt }) => {
-      const p = def.projectiles!.lagField!;
-      expect(p).toMatchObject({ w: 200, zRange: 50, ttl: 120, rehit: 20, stationary: true, hit: { damage: 7, status: { kind: 'slow', ticks: 40 } } });
-      expect(hits).toBeGreaterThanOrEqual(4);
-      expect(dealt).toBe(hits * 7);
-      expect(hpLoss(dummies[0]!)).toBe(dealt);
-      expect(hasStatus(dummies[0]!, 'slow')).toBe(true);
-      expect(w.projectiles).toHaveLength(0);
+  { label: 'Echo DvJ Rewind (back to 60 ticks ago, half the HP lost since comes back)', fighter: 'echo', cmd: 'DvJ', moveId: 'rewind', mp: 90, spots: [], ticks: 10,
+    setup: (c) => { for (let i = 0; i < 70; i++) c.tick(Button.Right); c.a.hp -= 100; },
+    check: ({ a, xs, move }) => {
+      expect(move.frames.find((f) => f.rewind)!.rewind).toEqual({ ticksAgo: 60, heal: 0.5 });
+      const rewound = 70 + 2 + 4; // cast tick, then the 4-tick wind-up: the rewind frame starts on this step
+      expect(xs[rewound - 1]!).toBeGreaterThan(xs[rewound - 61]! + 100); // it really walked away
+      expect(xs[rewound]).toBe(xs[rewound - 61]);
+      expect(a.hp).toBe(a.def.stats.hp - 50);
+      expect(invulnTicks(move)).toBe(8);
     } },  // ---- New mechanics: running grab, force push + reflect, area disable
   { label: 'Brakka D^J Avalanche Grab (running grab + throw)', fighter: 'brakka', cmd: 'D^J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 300 }], ticks: 50,
     setup: runInto(60),
@@ -835,7 +828,7 @@ describe('kits: extra effects', () => {
     expect(walled.hp).toBe(walled.def.stats.hp);
   });
 
-  it('Blink, Shade Step and Skip invulnerability covers exactly 6 ticks in the sim', () => {
+  it('Blink and Shade Step invulnerability covers exactly 6 ticks in the sim, Rewind 8', () => {
     const count = (fighter: string, cmd: Cmd, spots: Spot[]) => {
       const { w, a } = arena(char(fighter), spots);
       let n = 0;
@@ -845,7 +838,7 @@ describe('kits: extra effects', () => {
     };
     expect(count('morrow', 'D>J', [])).toBe(6);
     expect(count('vesh', 'D>J', [{ dx: 300 }])).toBe(6);
-    expect(count('echo', 'D>J', [])).toBe(6);
+    expect(count('echo', 'DvJ', [])).toBe(8);
   });
 });
 
@@ -926,6 +919,6 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
     expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain', 'D^J': 'wildsong' });
     expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
-    expect(char('echo').commands).toEqual({ 'DvA': 'replay', 'D>A': 'feedback', 'D>J': 'skip', 'D^A': 'bassDrop', 'DvJ': 'lagField', 'D^J': 'mutePulse' });
+    expect(char('echo').commands).toEqual({ 'DvA': 'echoClone', 'D>A': 'playback', 'D>J': 'sample', 'D^A': 'bassDrop', 'DvJ': 'rewind', 'D^J': 'mutePulse' });
   });
 });

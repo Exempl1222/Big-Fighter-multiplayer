@@ -117,6 +117,8 @@ export class NetClient {
   send(type: 'rules', payload: { rules: Partial<ArenaRules> }): void;
   send(type: 'botDifficulty', payload: { difficulty: BotDifficulty }): void;
   send(type: 'removeBot', payload: { seat: number }): void;
+  send(type: 'botPick', payload: { seat: number; defId: string }): void;
+  send(type: 'randomBots', payload: Record<string, never>): void;
   send(type: 'rematch'): void;
   send(type: 'coop', payload: { difficulty: Difficulty | null }): void;
   send(type: string, payload?: unknown): void {

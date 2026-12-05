@@ -88,6 +88,8 @@ function keyOf(e: SimEvent): string {
     case 'counter': return `counter:${e.id}`;
     case 'grab': return `grab:${e.attacker}:${e.target}`;
     case 'reflect': return `reflect:${e.id}`;
+    case 'sample': return `sample:${e.id}`;
+    case 'cloneGone': return `cloneGone:${e.id}`;
     case 'ko': return `ko:${e.id}`;
     case 'timeUp': return 'timeUp';
     case 'draw': return 'draw';

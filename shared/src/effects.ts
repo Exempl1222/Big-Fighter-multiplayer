@@ -1,7 +1,7 @@
 import type { StatusApply } from './schema';
 import { dist } from './math';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
-import { deployTurret, overclockTurret, recallTurret, spawnAfterimage } from './helpers';
+import { deployTurret, overclockTurret, recallTurret, spawnAfterimage, spawnClone } from './helpers';
 import { applyStatus } from './status';
 import type { Fighter, World } from './world';
 import { currentFrame, enterStun, isInvulnerable } from './fighter';
@@ -35,9 +35,33 @@ export function applyFrameEffects(w: World, f: Fighter): void {
 
   const hp = frame.helper;
   if (hp) {
-    if ('kind' in hp) { if (hp.kind === 'turret') deployTurret(w, f); else spawnAfterimage(w, f); }
+    if ('kind' in hp) {
+      if (hp.kind === 'turret') deployTurret(w, f);
+      else if (hp.kind === 'clone') { if (f.id >= 0) spawnClone(w, f); } // a clone cannot clone itself
+      else spawnAfterimage(w, f);
+    }
     else if (hp.command === 'overclock') overclockTurret(w, f);
     else recallTurret(w, f, frame.refundMp ?? 0);
+  }
+
+  // Playback: fire the copied projectile (from the character it was copied from), or the own fallback when nothing is
+  // stored. A copied strike is not fired here: combat turns it into this frame's hitbox.
+  const pb = frame.playback;
+  if (pb) {
+    const s = f.sample;
+    const from = s?.kind === 'projectile' ? w.fighters[s.from] : undefined;
+    if (s?.kind === 'projectile' && from) spawnProjectiles(w, f, { projectile: s.key }, from);
+    else if (s?.kind !== 'hit') spawnProjectiles(w, f, { projectile: pb.fallback });
+  }
+
+  // Rewind: back to where the fighter stood `ticksAgo` ticks ago, regaining part of the HP lost since.
+  const rw = frame.rewind;
+  if (rw && f.history.length > 0) {
+    const e = f.history[Math.max(0, f.history.length - 1 - rw.ticksAgo)]!;
+    const fromX = f.x, fromZ = f.z;
+    f.x = e.x; f.z = e.z;
+    if (e.hp > f.hp) f.hp += Math.round((e.hp - f.hp) * rw.heal);
+    w.events.push({ type: 'teleport', id: f.id, fromX, fromZ });
   }
 
   const tp = frame.teleport;

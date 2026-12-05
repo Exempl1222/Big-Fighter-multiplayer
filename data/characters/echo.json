@@ -40,39 +40,15 @@
           "ticks": 30
         }
       }
-    },
-    "lagField": {
-      "w": 200,
-      "h": 20,
-      "speed": 0,
-      "ttl": 120,
-      "stationary": true,
-      "rehit": 20,
-      "zRange": 50,
-      "spawn": {
-        "x": 80,
-        "y": 0
-      },
-      "element": "glitch",
-      "hit": {
-        "damage": 7,
-        "knockback": [
-          0,
-          0
-        ],
-        "hitstun": 6,
-        "fall": 0,
-        "status": {
-          "kind": "slow",
-          "ticks": 40
-        }
-      }
     }
   },
-  "afterimage": {
-    "ticks": 90,
+  "clone": {
+    "hp": 120,
+    "ttl": 300,
+    "delay": 8,
     "damageMult": 0.6
   },
+  "mimic": true,
   "moves": {
     "idle": {
       "frames": [
@@ -389,64 +365,6 @@
         }
       ]
     },
-    "replay": {
-      "mpCost": 90,
-      "frames": [
-        {
-          "ticks": 6,
-          "pose": "glitchTwitch"
-        },
-        {
-          "ticks": 4,
-          "pose": "glitchTwitch",
-          "helper": {
-            "kind": "afterimage"
-          }
-        },
-        {
-          "ticks": 10,
-          "pose": "idle"
-        }
-      ]
-    },
-    "feedback": {
-      "mpCost": 65,
-      "frames": [
-        {
-          "ticks": 4,
-          "pose": "pushGather"
-        },
-        {
-          "ticks": 2,
-          "pose": "spreadArms",
-          "spawn": {
-            "projectile": "feedback"
-          }
-        },
-        {
-          "ticks": 8,
-          "pose": "idle"
-        }
-      ]
-    },
-    "skip": {
-      "mpCost": 60,
-      "frames": [
-        {
-          "ticks": 6,
-          "pose": "dash",
-          "teleport": {
-            "to": "history",
-            "ticksAgo": 60
-          },
-          "invuln": true
-        },
-        {
-          "ticks": 6,
-          "pose": "idle"
-        }
-      ]
-    },
     "bassDrop": {
       "mpCost": 80,
       "frames": [
@@ -482,26 +400,6 @@
         }
       ]
     },
-    "lagField": {
-      "mpCost": 80,
-      "frames": [
-        {
-          "ticks": 6,
-          "pose": "glitchTwitch"
-        },
-        {
-          "ticks": 4,
-          "pose": "palmDown",
-          "spawn": {
-            "projectile": "lagField"
-          }
-        },
-        {
-          "ticks": 10,
-          "pose": "idle"
-        }
-      ]
-    },
     "mutePulse": {
       "mpCost": 150,
       "frames": [
@@ -525,14 +423,102 @@
           "pose": "idle"
         }
       ]
+    },
+    "playback": {
+      "mpCost": 70,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "pushGather"
+        },
+        {
+          "ticks": 4,
+          "pose": "spreadArms",
+          "playback": {
+            "fallback": "feedback",
+            "box": {
+              "x": 10,
+              "y": 10,
+              "w": 120,
+              "h": 70,
+              "zRange": 30
+            }
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "sample": {
+      "mpCost": 30,
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "glitchTwitch"
+        },
+        {
+          "ticks": 16,
+          "pose": "pushPalms",
+          "sample": true
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "echoClone": {
+      "mpCost": 120,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "glitchTwitch"
+        },
+        {
+          "ticks": 4,
+          "pose": "spreadArms",
+          "helper": {
+            "kind": "clone"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "rewind": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "glitchTwitch",
+          "invuln": true
+        },
+        {
+          "ticks": 4,
+          "pose": "dash",
+          "invuln": true,
+          "rewind": {
+            "ticksAgo": 60,
+            "heal": 0.5
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
-    "D>A": "feedback",
-    "D>J": "skip",
-    "DvA": "replay",
+    "D>A": "playback",
+    "D>J": "sample",
+    "DvA": "echoClone",
     "D^A": "bassDrop",
-    "DvJ": "lagField",
+    "DvJ": "rewind",
     "D^J": "mutePulse"
   }
 }
