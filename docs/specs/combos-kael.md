@@ -85,7 +85,13 @@ only if a reused pose looks wrong. Check with `?scene=sheet&poses=...`.
 - Template to the other nine: each fighter gets 2 to 3 routes, 1 to 2 cancel windows, and one juggle route that fits
   their theme. Group by the existing group specs (1 to 5).
 - Two original bosses, not copies of any Little Fighter character: a heavy ranged/teleport boss, and a fire-and-ice
-  fusion boss that switches element by phase. Specs after the template is proven, since bosses reuse cancels and phases.
+  fusion boss with **both elements active at once** (no phase switch). Specs after the template is proven, since bosses
+  reuse cancels and phases.
+- Dual-element rule to design around: freeze and burn on one hit cancel each other's point. Use the existing
+  interaction instead: an ice hit freezes, the next fire hit shatters it (+30, knockdown), and a burning target takes
+  `ignite` bonus from ice-side hits. Fire moves and ice moves coexist in one kit and one string; the string order
+  (ice then fire) is the boss's combo. Needs an engine check that a single hit can carry two statuses only if the
+  design requires it; prefer one status per hit.
 
 ## Risks
 - Cancels multiply effective damage: the budget model must price them or Kael's EV drifts above the bands.
