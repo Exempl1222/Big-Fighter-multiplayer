@@ -106,3 +106,11 @@ describe('WorldSounds', () => {
     expect(s.update(world(5, {}, [p(1), p(2), p(3)])).map((c) => c.key)).toEqual(['cast_fire']);
   });
 });
+
+describe('Perfect Guard (parry) sound', () => {
+  it('rings: a pitched-up blade clash, then the counter sting', () => {
+    const cues = soundsFor({ type: 'parry', id: 0, x: 0, y: 0, z: 0 }, 3);
+    expect(cues.map((c) => c.key)).toEqual(['blade1', 'counter']);
+    expect(cues[0]!.rate).toBeGreaterThan(1);
+  });
+});

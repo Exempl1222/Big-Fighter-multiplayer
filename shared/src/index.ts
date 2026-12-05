@@ -23,3 +23,4 @@ export * from './lobby';
 export * from './moves';
 export * from './summon';
 export * from './campaign';
+export { chargeFraction, chargedHitbox, commandButton } from './fighter';

@@ -1,10 +1,11 @@
 // Element "bending styles": how each element's hits, specials, casts and projectile trails look (docs/CHARACTERS.md).
 // Pure data + helpers (no Phaser), so it is testable; render/elementDraw.ts draws the shapes.
-import { Z_HIT_RANGE, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
+import { Z_HIT_RANGE, chargedHitbox, moveOf, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
 import type { ParticleStyle } from '../fx';
 
 /** The shape drawn over an active hitbox: each element's motion language. */
-export type SwooshShape = 'spiral' | 'spikes' | 'flames' | 'wave' | 'glyph' | 'claws' | 'crescent' | 'rings' | 'gear' | 'blocks';
+export type SwooshShape = 'spiral' | 'spikes' | 'flames' | 'wave' | 'glyph' | 'claws' | 'crescent' | 'rings' | 'gear' | 'blocks'
+  /** a charged cut (hitbox chargeScale, Sable's Iaido): one straight flash across its full charged width */ | 'cut';
 
 export interface ElementFx {
   /** particles thrown on a hit (replace the generic spark) */ impact: ParticleStyle;
@@ -88,18 +89,19 @@ const basicAlpha = (def: CharacterDef): number => (def.weapon ? 0.55 : 0.3);
 /** The swoosh for `f` this frame, or null when it has no active hitbox. */
 export function swooshFor(f: Fighter): Swoosh | null {
   if (f.state !== 'move' || f.moveId === null) return null;
-  const frame = f.def.moves[f.moveId]?.frames[f.frameIndex];
-  const hb: Hitbox | undefined = frame?.hitbox;
-  if (!frame || !hb) return null;
+  const frame = moveOf(f, f.moveId)?.frames[f.frameIndex];
+  const raw: Hitbox | undefined = frame?.hitbox;
+  if (!frame || !raw) return null;
+  const hb = chargedHitbox(f, raw); // a charged cut is drawn at the width it actually hits
   const special = specialMoves(f.def).has(f.moveId);
   if (!special && !BASIC_MOVES.has(f.moveId)) return null;
   const fx = elementFx(f.def.theme.element);
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w;
   return {
-    shape: fx.shape, colors: fx.colors, alpha: special ? 1 : basicAlpha(f.def), special,
+    shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
-    ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE ? { zRange: hb.zRange } : {}),
+    ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
   };
 }
 

@@ -300,17 +300,18 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(80); // ...and answered
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
     } },
-  { label: 'Sable D>J Blade Rush', fighter: 'sable', cmd: 'D>J', moveId: 'bladeRush', mp: 150, spots: [{ dx: 80 }], ticks: 40, // unpinned: Sable dashes through the target's hurtbox
-    check: ({ move, dummies, hits, dealt }) => {
-      const hbs = frameWithHitbox(move);
-      expect(hbs.map((h) => h.damage)).toEqual([30, 30, 30, 30]);
-      expect(hbs.map((h) => h.rehit)).toEqual([4, 4, 4, 4]);
-      expect(hbs.map((h) => h.fall)).toEqual([10, 10, 10, 60]);
-      expect(move.frames.filter((f) => f.vx === 11).reduce((s, f) => s + f.ticks, 0)).toBe(16);
-      expect(hits).toBe(4);
-      expect(dealt).toBe(sumHits(move));
-      expect(hpLoss(dummies[0]!)).toBe(120);
+  { label: 'Sable D>J Iaido (tap: shortest cut, then through)', fighter: 'sable', cmd: 'D>J', moveId: 'iaido', mp: 150, spots: [{ dx: 120 }], ticks: 30,
+    check: ({ a, move, dummies, hits, dealt, x0 }) => {
+      expect(move.frames[0]!.charge).toEqual({ maxTicks: 30 });
+      const h = frameWithHitbox(move)[0]!;
+      expect(h).toMatchObject({ x: 0, h: 70, zRange: 20, chargeScale: { w: [180, 420], damage: [75, 135] }, knockback: [-8, 6], hitstun: 16, fall: 100 }); // knocked back the way she came: they fall behind the cut
+      expect(invulnTicks(move)).toBe(2);
+      expect(hits).toBe(1);
+      expect(dealt).toBe(75);
+      expect(hpLoss(dummies[0]!)).toBe(75);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
+      expect(a.x).toBeGreaterThan(dummies[0]!.x); // cut through
+      expect(a.x - x0).toBeGreaterThanOrEqual(180);
     } },
   // ---- Wren
   { label: 'Wren D>A Volley', fighter: 'wren', cmd: 'D>A', moveId: 'volley', mp: 75, spots: [{ dx: 70 }], ticks: 30,
@@ -922,7 +923,7 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'nightMark' });
     expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'icePillars', 'DvJ': 'iceWall', 'D>J': 'tidalWave', 'D^A': 'geyser' });
     expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'kindle', 'D^A': 'phoenixRise', 'DvJ': 'detonation' });
-    expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
+    expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'iaido', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
     expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'thornline', 'D^J': 'wildsong' });
     expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
     expect(char('echo').commands).toEqual({ 'DvA': 'echoClone', 'D>A': 'playback', 'D>J': 'sample', 'D^A': 'bassDrop', 'DvJ': 'rewind', 'D^J': 'mutePulse' });

@@ -117,6 +117,15 @@ const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: 
     g.lineStyle(6, c2, a * 0.7).beginPath().arc(b.feetX, b.cy, R * 0.96, from, to, false).strokePath();
     g.lineStyle(3, 0xffffff, a).beginPath().arc(b.feetX, b.cy, R, from, to, false).strokePath();
   },
+  /** charged cut (Iaido): a long, razor-thin flash across the whole cut, brightest at the tip, with a glint at the end */
+  cut(g, b, c1, c2, a, t) {
+    const y = b.cy, from = b.dir === 1 ? b.l : b.r, to = b.dir === 1 ? b.r : b.l;
+    const reach = from + (to - from) * Math.min(1, 0.5 + t);
+    g.lineStyle(12, c1, a * 0.3).lineBetween(from, y, reach, y);
+    g.lineStyle(5, c2, a * 0.75).lineBetween(from, y, reach, y);
+    g.lineStyle(2, 0xffffff, a).lineBetween(from, y - 1, reach, y - 1);
+    g.fillStyle(0xffffff, a).fillTriangle(reach, y - 9, reach + b.dir * 14, y, reach, y + 9);
+  },
   /** forest: green sound rings rippling out from the caster's feet (Wildsong) */
   rings(g, b, c1, c2, a, _t, time) {
     for (let k = 0; k < 3; k++) {

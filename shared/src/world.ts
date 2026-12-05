@@ -95,6 +95,8 @@ export type SimEvent =
   | { type: 'sample'; id: number; name: string; caught: boolean }
   /** a clone (helper `id`, owned by fighter `owner`) was destroyed or ran out, at x/z */
   | { type: 'cloneGone'; id: number; owner: number; x: number; z: number }
+  /** fighter `id` parried a hit (Perfect Guard) at the impact point x/y/z */
+  | { type: 'parry'; id: number; x: number; y: number; z: number }
   /** Night Mark paid off on fighter `id` at x/y/z */
   | { type: 'markPop'; id: number; x: number; y: number; z: number }
   /** a burning target was ignited by a hit (Pyra's Kindle): its burn was consumed for extra damage, at x/y/z */

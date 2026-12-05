@@ -25,6 +25,8 @@ export interface Hitbox extends HitSpec {
   rehit?: number;
   /** depth reach in px (default Z_HIT_RANGE): area attacks reach targets standing above or below on the floor */
   zRange?: number;
+  /** charged cut: width and damage lerp from [min, max] by the move's charge (chargeTicks / charge.maxTicks); `damage` is unused */
+  chargeScale?: { w: Vec2; damage: Vec2 };
 }
 export interface ProjectileDef {
   w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
@@ -49,7 +51,8 @@ export interface SpawnSpec {
 export interface MoveFrame {
   ticks: number; pose: string; hitbox?: Hitbox; vx?: number; vy?: number; invuln?: boolean;
   spawn?: SpawnSpec;
-  teleport?: { to: 'forward' | 'behindTarget' | 'history'; dist?: number; ticksAgo?: number };
+  /** `cut`: forward by the width of this move's charge-scaled hitbox, then past every fighter the move hit */
+  teleport?: { to: 'forward' | 'behindTarget' | 'history' | 'cut'; dist?: number; ticksAgo?: number };
   selfStatus?: StatusApply; allyStatus?: { status: StatusApply; range: number };
   counter?: { move: string };
   charge?: { maxTicks: number };
@@ -86,6 +89,8 @@ export interface CharacterDef {
   projectiles?: Record<string, ProjectileDef>;
   turret?: TurretDef; afterimage?: AfterimageDef; clone?: CloneDef;
   /** passive mimic: the last copyable hit taken (a projectile, or a strike from a special) is stored as the sample */ mimic?: boolean;
+  /** Perfect Guard: a hit landing within PARRY_WINDOW ticks of entering defend (blockable, from the front) is nullified;
+   *  the striking fighter or clone is stunned, a travelling projectile is destroyed */ parry?: boolean;
   moves: Record<string, MoveDef>;
   commands: Partial<Record<CommandId, string>>;
 }
@@ -120,7 +125,7 @@ export const REQUIRED_MOVES: readonly string[] = [
 
 const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
-const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history'];
+const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history', 'cut'];
 
 const COMMAND_IDS: readonly string[] = ['D>A', 'DvA', 'D^A', 'D>J', 'DvJ', 'D^J'];
 
@@ -296,6 +301,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     }
   }
   optBool(j, 'mimic', 'character', errors);
+  optBool(j, 'parry', 'character', errors);
 
   const moves = obj(j.moves, 'moves', errors);
   if (moves) {
@@ -306,7 +312,9 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       const mp = `moves.${mn}`;
       const m = obj(mv, mp, errors);
       if (!m) continue;
-      if (Array.isArray(m.frames) && m.frames.some((f: unknown) => isObj(f) && f.charge !== undefined)) anyCharge = true;
+      const moveCharges = Array.isArray(m.frames) && m.frames.some((f: unknown) => isObj(f) && f.charge !== undefined);
+      if (moveCharges) anyCharge = true;
+      const moveCuts = Array.isArray(m.frames) && m.frames.some((f: unknown) => isObj(f) && isObj(f.hitbox) && f.hitbox.chargeScale !== undefined);
       if (!Array.isArray(m.frames) || m.frames.length === 0) {
         errors.push(`${mp}.frames: expected non-empty array`);
       } else {
@@ -328,6 +336,11 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               hitSpec(h, hp, errors);
               optNum(h, 'rehit', hp, errors);
               optNum(h, 'zRange', hp, errors);
+              if (h.chargeScale !== undefined) {
+                const cs = obj(h.chargeScale, `${hp}.chargeScale`, errors);
+                if (cs) { vec2(cs.w, `${hp}.chargeScale.w`, errors); vec2(cs.damage, `${hp}.chargeScale.damage`, errors); }
+                if (!moveCharges) errors.push(`${hp}.chargeScale requires a frame with charge in the same move`);
+              }
             }
           }
           if (fo.spawn !== undefined) {
@@ -346,6 +359,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               if (typeof t.to !== 'string' || !TELEPORT_TO.includes(t.to)) errors.push(`${fp}.teleport.to: expected one of ${TELEPORT_TO.join(', ')}`);
               optNum(t, 'dist', `${fp}.teleport`, errors);
               optNum(t, 'ticksAgo', `${fp}.teleport`, errors);
+              if (t.to === 'cut' && !moveCuts) errors.push(`${fp}.teleport.to "cut" requires a hitbox with chargeScale in the same move`);
               if (t.to === 'history' && !(isNum(t.ticksAgo) && t.ticksAgo > 0)) errors.push(`${fp}.teleport.ticksAgo: expected positive number (required for to: "history")`);
             }
           }

@@ -1,8 +1,9 @@
 import { moveOf } from './moves';
 import {
-  DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL, Z_HIT_RANGE,
+  DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL,
+  PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
 } from './constants';
-import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
+import { applyFrame, chargedHitbox, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
 import type { HitSpec, Hitbox, MoveFrame, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus, hasStatus } from './status';
@@ -36,10 +37,10 @@ interface Hit {
 
 type Clone = Extract<Helper, { kind: 'clone' }>;
 
-/** The frame's hitbox; on a playback frame with a copied strike stored, the playback box carrying the copied hit. */
+/** The frame's hitbox (charge-scaled when it has chargeScale); on a playback frame with a copied strike stored, the playback box carrying the copied hit. */
 function activeHitbox(a: Fighter, frame: MoveFrame | null | undefined): Hitbox | undefined {
   if (!frame) return undefined;
-  if (frame.hitbox) return frame.hitbox;
+  if (frame.hitbox) return chargedHitbox(a, frame.hitbox);
   if (frame.playback && a.sample?.kind === 'hit') return { ...frame.playback.box, ...a.sample.hit };
   return undefined;
 }
@@ -298,6 +299,12 @@ export function resolveHits(w: World): void {
       w.events.push({ type: 'counter', id: t.id });
       continue;
     }
+    // Perfect Guard: a blocked hit landing within PARRY_WINDOW ticks of entering defend is parried (stateTick counts the
+    // defend ticks: 0 on the entry tick). No damage, no push; the striking body is stunned, a travelling projectile breaks.
+    if (defended && t.def.parry && t.state === 'defend' && t.stateTick <= PARRY_WINDOW) {
+      parry(w, h);
+      continue;
+    }
     breakHold(w, t); // any other hit knocks a held fighter loose
     // Night Mark payoff: an undefended hit from the marker on a fighter carrying their mark deals x1.5, silences, and clears it.
     // A hit that itself applies a mark just refreshes it.
@@ -395,6 +402,28 @@ export function resolveHits(w: World): void {
     if (v.hp <= 0) removeClone(w, h);
     else storeClone(h, v);
   }
+}
+
+/** Resolve a parried hit: stun the fighter or clone that struck, destroy a travelling projectile, report the parry. */
+function parry(w: World, h: Hit): void {
+  const a = h.source;
+  if (h.sourceKind === 'fighter' && a && a.state !== 'ko') {
+    if (isClone(a)) { // statuses do not tick on clones: hold it in hurt for the stun instead
+      if (a.y > 0 || a.vy > 0) { a.moveId = null; a.chainQueued = false; a.chargeTicks = 0; setState(a, 'fall'); a.vx = 0; a.vz = 0; }
+      else {
+        a.moveId = null; a.chainQueued = false; a.chargeTicks = 0; a.vx = 0; a.vz = 0;
+        setState(a, 'hurt'); a.stateTick = 0; a.stun = PARRY_STUN_TICKS;
+      }
+    } else {
+      applyStatus(a, { kind: 'stun', ticks: PARRY_STUN_TICKS });
+      w.events.push({ type: 'status', id: a.id, kind: 'stun' });
+      enterStun(w, a);
+    }
+  }
+  if (h.sourceKind === 'projectile') {
+    w.projectiles = w.projectiles.filter((p) => p.id !== h.sourceId || p.def.stationary === true); // areas only miss this hit
+  }
+  w.events.push({ type: 'parry', id: h.target.id, x: h.x, y: h.y, z: h.z });
 }
 
 const sampleName = (s: Sample): string => (s.kind === 'projectile' ? s.key : s.name);

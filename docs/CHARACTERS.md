@@ -73,7 +73,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the duelist. One clean line, one decisive cut.
 - **Verbs:** measure, cut, parry, thrust.
 - **Basics:** quick thrust, rising arc, long thrust finisher, dash thrust, downward arc.
-- **Specials:** crescent slash, riposte (counter), blade rush, rising edge, severing wave.
+- **Specials:** crescent slash, riposte (counter), iaido (hold J to sheathe: one charged instant cut, she reappears past her victims), rising edge, severing wave. Passive **Perfect Guard**: defend just as a hit lands (4 ticks) to parry it: no chip, the attacker is stunned, a projectile shatters (white steel ring).
 - **Looks:** a bright crescent arc follows the blade on every swing, basics included. Hits spray white sparks.
 - **Sound:** steel rings and shing.
 

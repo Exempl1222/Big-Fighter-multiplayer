@@ -8,7 +8,7 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * - hitboxes, throws (`release`), counters and grabs (their follow-up move) count once each;
  * - projectiles count `count` times; stationary areas hit ttl/rehit times, or once if a hit knocks down; a moving projectile
  *   with `rehit` hits min(3, ttl/rehit) times per projectile (the cap models the target being carried out of its box);
- *   charge-scaled shots count at mid charge;
+ *   charge-scaled shots and charge-scaled cuts (hitbox chargeScale) count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
  * - a hit that applies a mark (Night Mark) adds MARK_PAYOFF x the fighter's best basic hit for the x1.5 payoff, and the move
@@ -47,7 +47,8 @@ export function expectedDamage(def: CharacterDef, moveId: string, combo: number)
   for (const f of def.moves[moveId]!.frames) {
     if (f.selfDamage) dmg -= f.selfDamage;
     if (f.hitbox) {
-      dmg += f.hitbox.damage + 0.5 * (f.hitbox.ignite ?? 0); burn = Math.max(burn, burnOf(f.hitbox));
+      dmg += (f.hitbox.chargeScale ? (f.hitbox.chargeScale.damage[0] + f.hitbox.chargeScale.damage[1]) / 2 : f.hitbox.damage) + 0.5 * (f.hitbox.ignite ?? 0);
+      burn = Math.max(burn, burnOf(f.hitbox));
       if (f.hitbox.mark) dmg += MARK_PAYOFF * bestBasic(def); // Night Mark: the marker's next hit deals x1.5, counted as +50% of the best basic hit
     }
     if (f.release) { dmg += f.release.damage; burn = Math.max(burn, burnOf(f.release)); }
@@ -117,5 +118,6 @@ describe('damage budget: specials vs punches and kicks', () => {
     expect(expectedDamage(char('tide'), 'geyser', C('tide'))).toBe(55); // knockdown column: one hit
     expect(expectedDamage(char('vesh'), 'nightMark', C('vesh'))).toBe(20 + 0.5 * 50); // mark hit + payoff of half her best basic (attack3 = 50)
     expect(expectedDamage(char('morrow'), 'glyphTrap', C('morrow'))).toBe(55); // one glyph, consumed by its first hit
+    expect(expectedDamage(char('sable'), 'iaido', C('sable'))).toBe((75 + 135) / 2); // charged cut at mid charge (sable.test.ts)
   });
 });

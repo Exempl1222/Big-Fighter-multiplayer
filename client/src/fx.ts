@@ -7,6 +7,8 @@ export const SHAKE_PX = 4;
 export const SHAKE_MS = 150;
 /** Colour for hits whose attacker is not a fighter (crates). */
 export const NEUTRAL_COLOR = 0xd9c7a0;
+/** Perfect Guard ring colour: white steel. */
+export const PARRY_COLOR = 0xffffff;
 
 export type ParticleStyle = 'spark' | 'ember' | 'frost' | 'leaf' | 'puff'
   // element styles (render/elementFx.ts): wind curls, earth chunks, water drops, arcane runes, shadow smoke,
@@ -178,6 +180,14 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'burst', x: e.x, y: 40, z: e.z, color: 0xffd23a, size: Math.min(4, e.range / 60) },
         { kind: 'particles', style: 'spark', x: e.x, y: 40, z: e.z, count: 20, color: 0xffd23a },
       ];
+    case 'parry': { // Perfect Guard: a white steel ring at the point of contact, glints, and a flash on the parrier
+      return [
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES },
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: PARRY_COLOR, size: 2.4 },
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: 0xc9d2da, size: 1.4 },
+        { kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: 12, color: PARRY_COLOR },
+      ];
+    }
     case 'cloneGone':
       return [{ kind: 'particles', style: 'pixel', x: e.x, y: 40, z: e.z, count: 16, color: ctx.accentOf(e.owner) ?? NEUTRAL_COLOR }];
     case 'grab': {

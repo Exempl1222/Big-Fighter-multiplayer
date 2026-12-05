@@ -24,6 +24,7 @@
     "kind": "blade",
     "length": 44
   },
+  "parry": true,
   "moves": {
     "idle": {
       "frames": [
@@ -394,96 +395,51 @@
         }
       ]
     },
-    "bladeRush": {
+    "iaido": {
       "mpCost": 150,
       "frames": [
         {
           "ticks": 4,
-          "pose": "lunge"
-        },
-        {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 11,
-          "hitbox": {
-            "x": -50,
-            "y": 20,
-            "w": 150,
-            "h": 65,
-            "damage": 30,
-            "knockback": [
-              2,
-              2
-            ],
-            "hitstun": 10,
-            "fall": 10,
-            "rehit": 4,
-            "zRange": 20
+          "pose": "counterStance",
+          "charge": {
+            "maxTicks": 30
           }
         },
         {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 11,
+          "ticks": 2,
+          "pose": "slashWide",
+          "invuln": true,
           "hitbox": {
-            "x": -50,
+            "x": 0,
             "y": 20,
-            "w": 150,
-            "h": 65,
-            "damage": 30,
+            "w": 180,
+            "h": 70,
+            "zRange": 20,
+            "damage": 75,
+            "chargeScale": {
+              "w": [
+                180,
+                420
+              ],
+              "damage": [
+                75,
+                135
+              ]
+            },
             "knockback": [
-              2,
-              2
+              -8,
+              6
             ],
-            "hitstun": 10,
-            "fall": 10,
-            "rehit": 4,
-            "zRange": 20
+            "hitstun": 16,
+            "fall": 100
           }
         },
         {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 11,
-          "hitbox": {
-            "x": -50,
-            "y": 20,
-            "w": 150,
-            "h": 65,
-            "damage": 30,
-            "knockback": [
-              2,
-              2
-            ],
-            "hitstun": 10,
-            "fall": 10,
-            "rehit": 4,
-            "zRange": 20
+          "ticks": 16,
+          "pose": "idle",
+          "teleport": {
+            "to": "cut"
           }
-        },
-        {
-          "ticks": 4,
-          "pose": "dash",
-          "vx": 11,
-          "hitbox": {
-            "x": -50,
-            "y": 20,
-            "w": 150,
-            "h": 65,
-            "damage": 30,
-            "knockback": [
-              2,
-              2
-            ],
-            "hitstun": 10,
-            "fall": 60,
-            "rehit": 4,
-            "zRange": 20
-          }
-        },
-        {
-          "ticks": 8,
-          "pose": "idle"
         }
       ]
     },
@@ -541,7 +497,7 @@
   "commands": {
     "D>A": "crescentSlash",
     "DvA": "riposte",
-    "D>J": "bladeRush",
+    "D>J": "iaido",
     "D^A": "risingEdge",
     "DvJ": "severingWave"
   },

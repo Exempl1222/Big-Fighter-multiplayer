@@ -60,7 +60,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Pyra | DvA | Kindle | short palm push; ignites a burning target | 150 | 4-tick wind-up, 4 active, 14 recovery; x 0 w 110 zRange 30, dmg 55, fall 60; `ignite 90`: a burning, undefended target takes +90 and loses its burn (event `ignite`) |
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
-| Sable | D>J | Blade Rush | multi-hit dash | 150 | vx 11 for 16 ticks, rehit 4, 4 hits × 20, last fall 60 |
+| Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 4-tick sheathe, held on J up to 30 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 75..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
 | Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
 | Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |
@@ -105,6 +105,8 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | **Running gate** | first frame `requires: "running"` | Command works only if the fighter was running at some point in the last 12 ticks (the Defend press of the command ends the run). Fails like no-target: nothing spent. |
 | **Force push** | HitSpec `push: px`, `unblockable: true` | Shoves the target `push` px away from the source at 10 px/tick, ignoring weight and continuing through hurt/fall. Unblockable hits ignore defend entirely; a blockable push on a defender travels 30%. |
 | **Reflect** | projectile `reflects: true` | Armed, moving enemy projectiles touching it reverse direction, switch team, reset lifetime and hit memory; their hits are credited to the reflector. Stationary areas, walls, delayed strikes and other reflectors are not reflected. |
+| **Perfect Guard** | character `parry: true` | A blockable hit from the front landing within `PARRY_WINDOW` (4) ticks of entering defend is nullified (no chip, no push): the striking fighter gets stun 20 (a clone is held in hurt 20 ticks), a travelling projectile is destroyed (stationary areas only miss that hit). Event `parry`. Holding defend longer is a normal block. |
+| **Charged cut** | charge frame + hitbox `chargeScale: {w, damage}`, frame `teleport: {to: "cut"}` | A charge frame holds while the command's last button (A or J) is held (Attack for moves no command starts). The hitbox width and damage lerp from min to max by chargeTicks / maxTicks. Teleport `cut` moves forward by the charged width, then on past every body the move hit. |
 | **Area disable** | frame `areaStatus: {status, range}` | On frame entry, every living, non-invulnerable enemy within `range` (x/z) gets the status, **defending or not**. Stun enters hurt immediately. Balanced by long, readable windups. |
 
 | Fighter | Input | Special | Mechanic | mp | Key numbers |
@@ -193,7 +195,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Pyra | detonation | 120 | damage (net of 30 HP self cost) | 77 | 1.54 | 0.77 |
 | Sable | crescentSlash | 75 | damage | 55 | 1.10 | 0.55 |
 | Sable | riposte | 75 | damage | 80 | 1.60 | 0.80 |
-| Sable | bladeRush | 150 | signature | 120 | 2.40 | 1.20 |
+| Sable | iaido | 150 | signature | 105 | 2.10 | 1.05 |
 | Sable | risingEdge | 80 | damage | 55 | 1.10 | 0.55 |
 | Sable | severingWave | 70 | damage | 55 | 1.10 | 0.55 |
 | Wren | volley | 75 | damage | 75 | 1.50 | 0.75 |

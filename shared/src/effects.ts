@@ -1,10 +1,11 @@
 import type { StatusApply } from './schema';
 import { dist } from './math';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
-import { deployTurret, overclockTurret, recallTurret, removeClone, spawnAfterimage, spawnClone } from './helpers';
+import { cloneBodyId, deployTurret, overclockTurret, recallTurret, removeClone, spawnAfterimage, spawnClone } from './helpers';
 import { applyStatus } from './status';
 import type { Fighter, World } from './world';
-import { currentFrame, enterStun, isInvulnerable } from './fighter';
+import { chargedHitbox, currentFrame, enterStun, isInvulnerable } from './fighter';
+import { moveOf } from './moves';
 
 const BEHIND_TARGET_DIST = 40;
 const EMP_STUN_TICKS = 20;
@@ -23,6 +24,24 @@ function nearestAlly(w: World, f: Fighter, range: number): Fighter | null {
     if (d <= range && d < bestD) { best = o; bestD = d; }
   }
   return best;
+}
+
+/** Where a body the fighter hit (fighter or clone, by hit-memory id) stands now, or null when it is gone. */
+function bodyX(w: World, id: number): number | null {
+  if (id >= 0) return w.fighters[id]?.x ?? null;
+  const c = w.helpers.find((h) => h.kind === 'clone' && cloneBodyId(h.id) === id);
+  return c && c.kind === 'clone' ? c.body.x : null;
+}
+
+/** Iaido: forward by the width of the move's charge-scaled cut, then on past anyone the cut hit (BEHIND_TARGET_DIST beyond). */
+function cutThrough(w: World, f: Fighter): void {
+  const hb = f.moveId === null ? undefined : moveOf(f, f.moveId)?.frames.find((fr) => fr.hitbox?.chargeScale)?.hitbox;
+  if (!hb) return;
+  f.x += f.facing * chargedHitbox(f, hb).w;
+  for (const { id } of f.hitTargets) {
+    const x = bodyX(w, id);
+    if (x !== null && (x - f.x) * f.facing > -BEHIND_TARGET_DIST) f.x = x + f.facing * BEHIND_TARGET_DIST;
+  }
 }
 
 /**
@@ -95,6 +114,7 @@ export function applyFrameEffects(w: World, f: Fighter): void {
     const fromX = f.x, fromZ = f.z;
     let moved = false;
     if (tp.to === 'forward') { f.x += f.facing * (tp.dist ?? 0); moved = true; }
+    else if (tp.to === 'cut') { cutThrough(w, f); moved = true; }
     else if (tp.to === 'behindTarget') {
       const e = nearestEnemy(w, f);
       if (e) { f.x = e.x - BEHIND_TARGET_DIST * e.facing; f.z = e.z; f.facing = e.facing; moved = true; }

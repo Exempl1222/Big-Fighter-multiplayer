@@ -47,6 +47,15 @@ describe('element bending styles', () => {
     expect(swooshFor(idle)).toBeNull();
   });
 
+  it('Iaido draws a straight cut across its charged width', () => {
+    const tap = swooshFor(onHitbox(fighter('sable'), 'iaido'))!;
+    expect(tap).toMatchObject({ shape: 'cut', special: true, x0: 500, x1: 680 });
+    expect(tap.zRange).toBeUndefined();
+    const f = onHitbox(fighter('sable'), 'iaido');
+    f.chargeTicks = 30;
+    expect(swooshFor(f)!.x1).toBe(920);
+  });
+
   it('Wildsong draws sound rings around Wren on both sides', () => {
     const s = swooshFor(onHitbox(fighter('wren'), 'wildsong'))!;
     expect(s.shape).toBe('rings');

@@ -53,6 +53,8 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
     case 'cloneGone': return [{ key: 'teleport', volume: 0.8 }];
     case 'ignite': return [{ key: 'cast_fire', volume: 0.9 }];
     case 'emp': return [{ key: 'cast_clockwork', volume: 0.9 }];
+    // Perfect Guard: a bright steel ring (a blade clash pitched up) over the counter sting
+    case 'parry': return [{ key: 'blade1', rate: 1.6 }, { key: 'counter', volume: 0.7, delay: 40 }];
     case 'ko': return [{ key: 'ko' }, { key: 'thud', delay: 300 }];
     case 'item':
       if (e.action === 'drink') return [{ key: 'status', volume: 0.6, rate: 1.4 }];

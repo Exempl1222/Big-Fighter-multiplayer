@@ -1,6 +1,6 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
-import type { MoveDef, MoveFrame } from './schema';
+import type { Hitbox, MoveDef, MoveFrame } from './schema';
 import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
 import { moveOf, weaponMove } from './moves';
 import { summonHero } from './summon';
@@ -276,10 +276,30 @@ export function repeatButton(f: Fighter, moveId: string, move: MoveDef): number 
     return !!p && !p.stationary && !p.target;
   });
   if (!travels) return null;
+  return commandButton(f, moveId);
+}
+
+/** The last button (A or J) of the command that starts `moveId`, or null when no command maps to it. */
+export function commandButton(f: Fighter, moveId: string): number | null {
   for (const [cmd, target] of Object.entries(f.def.commands)) {
     if (target === moveId) return cmd.endsWith('J') ? Button.Jump : Button.Attack;
   }
   return null;
+}
+
+/** How far the current move's charge got: chargeTicks / the move's charge.maxTicks, 0..1 (0 without a charge frame). */
+export function chargeFraction(f: Fighter): number {
+  const frames = f.moveId === null ? undefined : moveOf(f, f.moveId)?.frames;
+  const max = frames?.find((fr) => fr.charge)?.charge?.maxTicks ?? 0;
+  return max > 0 ? Math.min(1, f.chargeTicks / max) : 0;
+}
+
+/** A hitbox with `chargeScale` takes its width and damage from the move's charge; others are returned as they are. */
+export function chargedHitbox(f: Fighter, hb: Hitbox): Hitbox {
+  const cs = hb.chargeScale;
+  if (!cs) return hb;
+  const t = chargeFraction(f);
+  return { ...hb, w: Math.round(cs.w[0] + (cs.w[1] - cs.w[0]) * t), damage: Math.round(cs.damage[0] + (cs.damage[1] - cs.damage[0]) * t) };
 }
 
 /** Attack queues a chain; a projectile special instead queues a repeat on its command's last button (A or J). */
@@ -293,8 +313,10 @@ function updateMove(w: World, f: Fighter): void {
   if (!move) { endMove(w, f, null); return; }
   if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
   const cur = move.frames[f.frameIndex]!;
-  if (cur.charge && f.state === 'move' && f.input.held(Button.Attack) && f.chargeTicks < cur.charge.maxTicks) {
-    f.chargeTicks++; // hold the frame while Attack stays down; frame effects already fired on entry
+  // a charge frame holds while the command's last button (A or J; Attack for moves no command starts) stays down
+  if (cur.charge && f.state === 'move' && f.chargeTicks < cur.charge.maxTicks && f.moveId !== null
+    && f.input.held(commandButton(f, f.moveId) ?? Button.Attack)) {
+    f.chargeTicks++; // frame effects already fired on entry
     applyFrame(w, f, true);
     return;
   }

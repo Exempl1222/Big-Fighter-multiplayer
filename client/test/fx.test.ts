@@ -111,3 +111,12 @@ describe('particleVelocity', () => {
     }
   });
 });
+
+describe('Perfect Guard (parry) look', () => {
+  it('a white steel ring and glints at the contact point, a flash on the parrier', () => {
+    const fx = effectsFor({ type: 'parry', id: 0, x: 300, y: 45, z: 100 }, ctx);
+    expect(fx.find((f) => f.kind === 'flash')).toMatchObject({ fighter: 0 });
+    expect(fx.find((f) => f.kind === 'burst')).toMatchObject({ x: 300, y: 45, z: 100, color: 0xffffff });
+    expect(fx.some((f) => f.kind === 'particles' && f.style === 'spark')).toBe(true);
+  });
+});
