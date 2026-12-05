@@ -57,6 +57,12 @@ export class StatusView {
       g.lineStyle(2, 0x9c7bd6, 1).strokeCircle(0, cy, 9);
       g.lineStyle(2, 0xd9b8ff, 1).lineBetween(-6, cy + 6, 6, cy - 6).lineBetween(-2, cy + 7, 8, cy - 3);
     }
+    if (v.steam) { // hasted: steam puffs rising off the gears
+      for (let i = 0; i < 4; i++) {
+        const life = (tick * 0.09 + i / 4) % 1;
+        g.fillStyle(0xf2f2e6, 0.55 * (1 - life)).fillCircle(Math.sin(i * 3.1) * w * 0.5, -h * 0.4 - life * h * 0.5, 3 + life * 4);
+      }
+    }
     if (v.muted) { // crossed-out ring above the head: specials locked
       const cy = -h - (v.stars ? 20 : 10), r = 7;
       g.lineStyle(2.5, 0xb9a6e0, 1).strokeCircle(0, cy, r);

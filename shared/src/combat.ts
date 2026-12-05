@@ -25,6 +25,7 @@ interface Hit {
   source: Fighter | null;
   status?: StatusApply; element: string;
   /** Night Mark: ticks of the mark this hit applies to an undefended target (amount = attacker id) */ mark?: number;
+  /** extra damage against a burning, undefended target; consumes the burn */ ignite?: number;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
   /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
@@ -106,7 +107,7 @@ function collectFighterHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>):
         attackerId: clone ? clone.ownerId : a.id, target: t, damage: clone ? Math.round(hb.damage * clone.damageMult) : hb.damage,
         kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb, a.facing), push: hb.push ?? 0, pushDir: a.facing, source: a,
-        ...(hb.status ? { status: hb.status } : {}), ...(hb.mark ? { mark: hb.mark } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: clone ? clone.id : -1, sourceName: a.moveId ?? '',
+        ...(hb.status ? { status: hb.status } : {}), ...(hb.mark ? { mark: hb.mark } : {}), ...(hb.ignite ? { ignite: hb.ignite } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: clone ? clone.id : -1, sourceName: a.moveId ?? '',
         ...(copy ? { copy } : {}),
       });
     }
@@ -215,7 +216,7 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
       hits.push({
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
-        ...(spec.status ? { status: spec.status } : {}), ...(spec.mark ? { mark: spec.mark } : {}), element: p.def.element, ...impact(t),
+        ...(spec.status ? { status: spec.status } : {}), ...(spec.mark ? { mark: spec.mark } : {}), ...(spec.ignite ? { ignite: spec.ignite } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
         copy: { kind: 'projectile', from: p.defFrom, key: p.defKey },
       });
@@ -311,7 +312,10 @@ export function resolveHits(w: World): void {
     // Shatter: an undefended hit on a frozen fighter (not another freeze) breaks the ice for bonus damage and a knockdown.
     const shatter = !defended && !clone && h.status?.kind !== 'freeze' && hasStatus(t, 'freeze');
     if (shatter) t.statuses = t.statuses.filter((s) => s.kind !== 'freeze');
-    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0));
+    // Ignite: a burning, undefended target takes extra damage and loses its burn (clones carry no statuses)
+    const ignited = !!h.ignite && !defended && !clone && hasStatus(t, 'burn');
+    if (ignited) t.statuses = t.statuses.filter((x) => x.kind !== 'burn');
+    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT) : baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0));
     const attacker = w.fighters[attackerId];
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
@@ -329,6 +333,7 @@ export function resolveHits(w: World): void {
       x: h.x, y: h.y, z: h.z, element: h.element, knockdown, source: h.sourceName,
     });
     if (shatter) w.events.push({ type: 'shatter', id: t.id, x: h.x, y: h.y, z: h.z });
+    if (ignited) w.events.push({ type: 'ignite', id: t.id, x: h.x, y: h.y, z: h.z });
     const stop = defended ? HITSTOP_DEFENDED : knockdown ? HITSTOP_KNOCKDOWN : HITSTOP_NORMAL;
     t.hitstop = Math.max(t.hitstop, stop);
     if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, stop);

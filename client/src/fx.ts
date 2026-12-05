@@ -167,6 +167,17 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       if (e.caught) out.push({ kind: 'flash', fighter: e.id, frames: FLASH_FRAMES }, { kind: 'burst', x: p.x, y, z: p.z, color, size: 1.4 });
       return out;
     }
+    case 'ignite': // big fire burst on the consumed burn
+      return [
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: 0xff8a2b, size: 3 },
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: 0xffe27a, size: 2 },
+        { kind: 'particles', style: 'ember', x: e.x, y: e.y, z: e.z, count: 24, color: 0xff8a2b },
+      ];
+    case 'emp': // electric ring around the caster
+      return [
+        { kind: 'burst', x: e.x, y: 40, z: e.z, color: 0xffd23a, size: Math.min(4, e.range / 60) },
+        { kind: 'particles', style: 'spark', x: e.x, y: 40, z: e.z, count: 20, color: 0xffd23a },
+      ];
     case 'cloneGone':
       return [{ kind: 'particles', style: 'pixel', x: e.x, y: 40, z: e.z, count: 16, color: ctx.accentOf(e.owner) ?? NEUTRAL_COLOR }];
     case 'grab': {

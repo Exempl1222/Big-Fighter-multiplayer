@@ -97,6 +97,10 @@ export type SimEvent =
   | { type: 'cloneGone'; id: number; owner: number; x: number; z: number }
   /** Night Mark paid off on fighter `id` at x/y/z */
   | { type: 'markPop'; id: number; x: number; y: number; z: number }
+  /** a burning target was ignited by a hit (Pyra's Kindle): its burn was consumed for extra damage, at x/y/z */
+  | { type: 'ignite'; id: number; x: number; y: number; z: number }
+  /** fighter `id` released an EMP (range px) at x/z */
+  | { type: 'emp'; id: number; x: number; z: number; range: number }
   | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number }
   | { type: 'item'; id: number; kind: ItemKind; action: 'pick' | 'drink' | 'read' | 'throw' | 'kick' }
   | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }

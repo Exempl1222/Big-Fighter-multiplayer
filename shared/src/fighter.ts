@@ -299,6 +299,7 @@ function updateMove(w: World, f: Fighter): void {
     return;
   }
   f.frameTick++;
+  if (hasStatus(f, 'haste') && f.activeTicks % 2 === 0) f.frameTick++; // haste: frames run 1.5x (an extra tick every other active tick)
   if (f.frameTick >= move.frames[f.frameIndex]!.ticks) {
     f.frameTick = 0;
     f.frameIndex++;

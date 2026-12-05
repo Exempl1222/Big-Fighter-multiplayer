@@ -8,13 +8,14 @@ export interface RigPart {
 export type Pose = Record<string, number>;
 export interface RigDef { id: string; parts: RigPart[]; poses: Record<string, Pose> }
 
-export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark';
+export type StatusKind = 'burn' | 'slow' | 'stun' | 'snare' | 'invisible' | 'shield' | 'silence' | 'freeze' | 'mark' | 'haste';
 export interface StatusApply { kind: StatusKind; ticks: number; amount?: number }
 export interface HitSpec {
   damage: number; knockback: Vec2; hitstun: number; fall: number; status?: StatusApply;
   /** forced displacement in px, away from the source; ignores weight and keeps sliding through any state */ push?: number;
   /** defending does not reduce or stop this hit */ unblockable?: boolean;
   /** ticks: an undefended hit applies status `mark` with the attacker's fighter id as `amount` (see Night Mark in combat.ts) */ mark?: number;
+  /** extra damage if the target is burning when hit (and not defending): the burn is consumed (Pyra's Kindle) */ ignite?: number;
 }
 /** Grab box: the first enemy on the ground inside it is held, and the grabber switches to `move` (the throw). */
 export interface GrabSpec { x: number; y: number; w: number; h: number; move: string }
@@ -64,6 +65,8 @@ export interface MoveFrame {
   /** grab: on contact the target is held and this fighter starts `grab.move` */ grab?: GrabSpec;
   /** throw: hits the fighter this one is holding (never defended), then lets go */ release?: HitSpec;
   /** area disable: every enemy within `range` (x/z) gets `status` on frame entry, defend or not */ areaStatus?: { status: StatusApply; range: number };
+  /** self cost on frame entry: this much hp is lost (never below 1; defend and shield do not reduce it) */ selfDamage?: number;
+  /** machine-vs-machine burst on frame entry: removes every enemy projectile and helper within `range` (x/z) and stuns enemy fighters there (no silence) */ emp?: { range: number };
 }
 export interface TurretDef { ttl: number; fireEvery: number; projectile: string; overclockTicks: number }
 export interface AfterimageDef { ticks: number; damageMult: number }
@@ -115,7 +118,7 @@ export const REQUIRED_MOVES: readonly string[] = [
   'jumpAttack', 'defend', 'hurt', 'fall', 'lying', 'getUp', 'pick', 'throw',
 ];
 
-const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark'];
+const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history'];
 
@@ -163,6 +166,7 @@ function hitSpec(h: Rec, path: string, errors: string[]): void {
   if (h.push !== undefined && !(isNum(h.push) && h.push > 0)) errors.push(`${path}.push: expected positive number`);
   optBool(h, 'unblockable', path, errors);
   if (h.mark !== undefined && !(isNum(h.mark) && h.mark > 0)) errors.push(`${path}.mark: expected positive number`);
+  if (h.ignite !== undefined && !(isNum(h.ignite) && h.ignite > 0)) errors.push(`${path}.ignite: expected positive number`);
 }
 
 export function validateRig(json: unknown): Result<RigDef> {
@@ -394,6 +398,11 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               status(a.status, `${fp}.areaStatus.status`, errors);
               if (!(isNum(a.range) && a.range > 0)) errors.push(`${fp}.areaStatus.range: expected positive number`);
             }
+          }
+          if (fo.selfDamage !== undefined && !(isNum(fo.selfDamage) && fo.selfDamage > 0)) errors.push(`${fp}.selfDamage: expected positive number`);
+          if (fo.emp !== undefined) {
+            const e = obj(fo.emp, `${fp}.emp`, errors);
+            if (e && !(isNum(e.range) && e.range > 0)) errors.push(`${fp}.emp.range: expected positive number`);
           }
           optNum(fo, 'refundMp', fp, errors);
           optBool(fo, 'sample', fp, errors);

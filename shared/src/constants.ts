@@ -27,3 +27,5 @@ export const HOLD_MAX_TICKS = 60;
 export const SHOVE_SPEED = 10;
 /** extra damage when a hit lands on a frozen fighter (the hit also shatters the ice and knocks down) */
 export const FREEZE_SHATTER_BONUS = 30;
+/** walk/run/z speed multiplier while hasted (move frames also run 1.5x, see updateMove) */
+export const HASTE_MULT = 1.4;

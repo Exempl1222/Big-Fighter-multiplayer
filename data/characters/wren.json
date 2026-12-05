@@ -88,27 +88,6 @@
         }
       }
     },
-    "arrowRain": {
-      "w": 200,
-      "h": 40,
-      "speed": 0,
-      "vy": -16,
-      "ttl": 70,
-      "target": "nearestEnemy",
-      "delay": 20,
-      "fallFrom": 250,
-      "element": "forest",
-      "hit": {
-        "damage": 100,
-        "knockback": [
-          2,
-          6
-        ],
-        "hitstun": 14,
-        "fall": 60
-      },
-      "zRange": 50
-    },
     "retreatArrow": {
       "w": 24,
       "h": 8,
@@ -171,6 +150,33 @@
         ],
         "hitstun": 14,
         "fall": 60
+      }
+    },
+    "thorn": {
+      "w": 34,
+      "h": 44,
+      "speed": 0,
+      "ttl": 150,
+      "stationary": true,
+      "rehit": 30,
+      "zRange": 40,
+      "spawn": {
+        "x": 60,
+        "y": 0
+      },
+      "element": "forest",
+      "hit": {
+        "damage": 20,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 8,
+        "fall": 0,
+        "status": {
+          "kind": "snare",
+          "ticks": 40
+        }
       }
     }
   },
@@ -531,19 +537,25 @@
         }
       ]
     },
-    "arrowRain": {
+    "thornline": {
       "mpCost": 150,
       "frames": [
         {
-          "ticks": 8,
-          "pose": "bowSkyward",
-          "requires": "target",
+          "ticks": 10,
+          "pose": "bowSkyward"
+        },
+        {
+          "ticks": 4,
+          "pose": "bowRelease",
           "spawn": {
-            "projectile": "arrowRain"
+            "projectile": "thorn",
+            "count": 5,
+            "xStep": 55,
+            "delayStep": 3
           }
         },
         {
-          "ticks": 12,
+          "ticks": 10,
           "pose": "idle"
         }
       ]
@@ -586,7 +598,7 @@
     "D^A": "chargedShot",
     "DvA": "snareArrow",
     "D>J": "retreatShot",
-    "DvJ": "arrowRain",
+    "DvJ": "thornline",
     "D^J": "wildsong"
   }
 }

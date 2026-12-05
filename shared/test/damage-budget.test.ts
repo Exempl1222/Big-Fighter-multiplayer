@@ -13,7 +13,9 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
  * - a hit that applies a mark (Night Mark) adds MARK_PAYOFF x the fighter's best basic hit for the x1.5 payoff, and the move
  *   counts as control (the payoff silences);
- * - playback counts its fallback bolt (what it fires with nothing sampled).
+ * - playback counts its fallback bolt (what it fires with nothing sampled);
+ * - `ignite` (extra damage against a burning target, consuming the burn) counts at 50%: the target is expected to burn half the time;
+ * - `selfDamage` (HP the caster pays on frame entry) is subtracted: the budget compares what a move nets over what it costs.
  * Bands, from the fighter's own basics (B = best single basic hit, C = attack1-3 combo):
  * - damage specials 1.1B..0.8C; control specials (slow/snare/stun/silence, push, reflect) 0.8B..0.8C;
  * - the 150-MP signature 1.0C..1.6C; specials that deal no damage (shields, teleports, area disables) are exempt.
@@ -43,8 +45,9 @@ const burnOf = (h?: HitSpec) => (h?.status?.kind === 'burn' ? BURN_DAMAGE * Math
 export function expectedDamage(def: CharacterDef, moveId: string, combo: number): number {
   let dmg = 0, burn = 0;
   for (const f of def.moves[moveId]!.frames) {
+    if (f.selfDamage) dmg -= f.selfDamage;
     if (f.hitbox) {
-      dmg += f.hitbox.damage; burn = Math.max(burn, burnOf(f.hitbox));
+      dmg += f.hitbox.damage + 0.5 * (f.hitbox.ignite ?? 0); burn = Math.max(burn, burnOf(f.hitbox));
       if (f.hitbox.mark) dmg += MARK_PAYOFF * bestBasic(def); // Night Mark: the marker's next hit deals x1.5, counted as +50% of the best basic hit
     }
     if (f.release) { dmg += f.release.damage; burn = Math.max(burn, burnOf(f.release)); }
@@ -108,6 +111,8 @@ describe('damage budget: specials vs punches and kicks', () => {
     expect(expectedDamage(char('tide'), 'icePillars', C('tide'))).toBe(4 * 30); // a row of 4 pillars, one freeze hit each
     expect(expectedDamage(char('tide'), 'tidalWave', C('tide'))).toBe(3 * 19); // moving rehit: min(3, 60 / 6) hits
     expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 20 + 18); // burn 60 once, not per ember
+    expect(expectedDamage(char('pyra'), 'kindle', C('pyra'))).toBe(55 + 0.5 * 90); // ignite at 50%
+    expect(expectedDamage(char('pyra'), 'detonation', C('pyra'))).toBe(80 + 27 - 30); // burn 90 ticks = 27, minus the 30 HP self-cost
     expect(expectedDamage(char('brakka'), 'avalancheGrab', C('brakka'))).toBe(90); // grab counts its throw
     expect(expectedDamage(char('tide'), 'geyser', C('tide'))).toBe(55); // knockdown column: one hit
     expect(expectedDamage(char('vesh'), 'nightMark', C('vesh'))).toBe(20 + 0.5 * 50); // mark hit + payoff of half her best basic (attack3 = 50)

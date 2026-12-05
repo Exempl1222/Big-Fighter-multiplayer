@@ -405,7 +405,10 @@
         {
           "ticks": 6,
           "pose": "powerFlex",
-          "requires": "turret",
+          "selfStatus": {
+            "kind": "haste",
+            "ticks": 120
+          },
           "helper": {
             "command": "overclock"
           }
@@ -496,23 +499,8 @@
         {
           "ticks": 2,
           "pose": "barrierRaise",
-          "areaStatus": {
-            "status": {
-              "kind": "stun",
-              "ticks": 30
-            },
-            "range": 150
-          }
-        },
-        {
-          "ticks": 2,
-          "pose": "barrierRaise",
-          "areaStatus": {
-            "status": {
-              "kind": "silence",
-              "ticks": 90
-            },
-            "range": 150
+          "emp": {
+            "range": 180
           }
         },
         {

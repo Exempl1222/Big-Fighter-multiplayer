@@ -51,6 +51,8 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
     case 'markPop': return [{ key: 'counter', volume: 0.8 }];
     case 'sample': return e.caught ? [{ key: 'counter' }, { key: 'cast_glitch', volume: 0.8, delay: 60 }] : [{ key: 'cast_glitch', volume: 0.5 }];
     case 'cloneGone': return [{ key: 'teleport', volume: 0.8 }];
+    case 'ignite': return [{ key: 'cast_fire', volume: 0.9 }];
+    case 'emp': return [{ key: 'cast_clockwork', volume: 0.9 }];
     case 'ko': return [{ key: 'ko' }, { key: 'thud', delay: 300 }];
     case 'item':
       if (e.action === 'drink') return [{ key: 'status', volume: 0.6, rate: 1.4 }];

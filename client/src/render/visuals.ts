@@ -2,7 +2,7 @@
 import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
 
 export type ProjectileShape =
-  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph';
+  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble';
 
 export interface ProjectileVisual {
   shape: ProjectileShape; color: number; trail: boolean;
@@ -31,6 +31,8 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
   if (d.stationary && d.h > d.w * 1.5) return p.armed ? { shape: 'spike', color: 0xbfe6ff, trail: false, shadow: false } : { shape: 'crack', color: 0xbfe6ff, trail: false, shadow: false };
   // an armed floor trap (speed 0, consumed by its first hit): a turning circle
   if (d.speed === 0 && !d.target && !d.vy && !d.stationary && d.hit) return { shape: 'glyph', color: el.color, trail: false, shadow: false };
+  // a row of upright brambles (Wren's Thornline), not a floor pool
+  if (d.stationary && d.element === 'forest') return { shape: 'bramble', color: el.color, trail: false, shadow: false };
   if (d.stationary) return { shape: 'pool', color: el.color, trail: false, shadow: false };
   if (d.target === 'nearestEnemy') {
     return p.armed
@@ -43,10 +45,12 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
 export const INVISIBLE_ALPHA = 0.12;
 export const SLOW_TINT = 0x6fa8ff;
 export const FREEZE_TINT = 0xbfe6ff;
+export const HASTE_TINT = 0xffd23a;
 
 export interface StatusVisual {
   alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
   /** frozen: an ice block over the fighter */ ice: boolean;
+  /** hasted: gold gear tint and steam puffs */ steam: boolean;
   /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
   /** carrying a Night Mark: dark sigil over the head */ marked: boolean;
 }
@@ -56,11 +60,12 @@ export function statusVisual(statuses: readonly Status[], tick: number): StatusV
   const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
   let tint: number | null = null;
   if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
+  if (has('haste')) tint = HASTE_TINT;
   if (has('slow')) tint = SLOW_TINT;
   if (has('freeze')) tint = FREEZE_TINT; // pale ice over everything else
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
-    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'), marked: has('mark'),
+    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'), marked: has('mark'), steam: has('haste'),
   };
 }
 

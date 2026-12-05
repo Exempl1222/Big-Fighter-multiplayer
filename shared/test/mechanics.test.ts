@@ -236,7 +236,7 @@ describe('area disable', () => {
     expect(k!.moveId).toBe('galeShot');
   });
 
-  it('EMP Burst stuns and silences everything in range, through defend; invulnerable (lying) foes are skipped', () => {
+  it('EMP Burst stuns everything in range (no silence), through defend; invulnerable (lying) foes are skipped', () => {
     const { w, others: [def, lying, far] } = arena(char('rook'), [{ dx: 100 }, { dx: -100 }, { dx: 300 }]);
     lying!.state = 'lying';
     for (const f of [...cmd(U, J), ...Array<number>(16).fill(0)]) { // burst lands 12 ticks in, silence 2 later
@@ -245,7 +245,7 @@ describe('area disable', () => {
     }
     expect(hasStatus(def!, 'stun')).toBe(true);
     expect(def!.state).toBe('hurt');
-    expect(hasStatus(def!, 'silence')).toBe(true);
+    expect(hasStatus(def!, 'silence')).toBe(false);
     expect(hasStatus(lying!, 'stun')).toBe(false);
     expect(hasStatus(far!, 'stun')).toBe(false);
   });

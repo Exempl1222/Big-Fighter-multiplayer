@@ -52,7 +52,7 @@ describe('projectile specials repeat on the last button of their command', () =>
     expect(rep('kael', 'galeShot')).toBe(A);
     expect(rep('wren', 'retreatShot')).toBe(J);
     expect(rep('sable', 'crescentSlash')).toBeNull();
-    expect(rep('pyra', 'cinderField')).toBeNull();
+    expect(rep('pyra', 'detonation')).toBeNull();
     expect(rep('tide', 'iceWall')).toBeNull();
     expect(rep('morrow', 'starfall')).toBeNull();
     expect(rep('kael', 'attack1')).toBeNull();

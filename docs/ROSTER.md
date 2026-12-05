@@ -57,7 +57,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
 | Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 25 each + burn 60 |
 | Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 55, fall 100, burn 90 |
-| Pyra | DvA | Flare Burst | radial hitbox | 150 | x -90 w 180, dmg 45, fall 60, burn 90 |
+| Pyra | DvA | Kindle | short palm push; ignites a burning target | 150 | 4-tick wind-up, 4 active, 14 recovery; x 0 w 110 zRange 30, dmg 55, fall 60; `ignite 90`: a burning, undefended target takes +90 and loses its burn (event `ignite`) |
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
 | Sable | D>J | Blade Rush | multi-hit dash | 150 | vx 11 for 16 ticks, rehit 4, 4 hits × 20, last fall 60 |
@@ -65,7 +65,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
 | Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |
 | Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
-| Rook | D>A | Overclock | buff own turret | 75 | fire interval halved for 120 ticks; fails (no mp spent) if no turret |
+| Rook | D>A | Self-Overclock | haste status (+ overclocks own turret if any) | 75 | `haste` 120 ticks: walk/run/z speed x1.4, move frames run 1.5x (extra frame tick every other active tick); turret fire interval halved as before; castable with no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
 | Echo | DvA | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
 | Echo | D>A | Playback | fire the stored sample | 70 | copied projectile (the source's def) or copied strike (box x 10 w 120 h 70, the copied hit); nothing stored: Feedback bolt (speed 9, ttl 25, dmg 40, stun 30) |
@@ -87,11 +87,11 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Tide | D>J | Tidal Wave | moving re-hit projectile (carries) | 90 | w 70 h 90, speed 6, ttl 60, pierce 8, rehit 6, zRange 40, dmg 19 per hit, kb [6,1] along travel, hitstun 8, fall 0 |
 | Tide | D^A | Geyser | stationary column | 85 | 90 px ahead, w 50 h 120, ttl 20, rehit 10, dmg 25, kb [0,10], fall 60 |
 | Pyra | D^A | Phoenix Rise | rising launcher + burn | 95 | vy 11, dmg 55, fall 60, burn 60 |
-| Pyra | DvJ | Cinder Field | stationary area, rehits | 80 | 100×(z ±30) at 70 px ahead, ttl 90, rehit 15, dmg 6 + burn 60 per hit |
+| Pyra | DvJ | Detonation | radial burst with a self cost | 120 | 6-tick crouch, 5 active, **18-tick burnout**; x -170 w 340 h 120 zRange 70, dmg 80, kb [6,10], fall 100, burn 90; `selfDamage 30` on frame entry (never below 1 HP, ignores defend and shield) |
 | Sable | D^A | Rising Edge | rising slash | 80 | vy 8, dmg 55, kb [3,10], fall 60 |
 | Sable | DvJ | Severing Wave | projectile slash | 70 | speed 10, w 24 h 60, ttl 40, dmg 35 |
 | Wren | D>J | Retreat Shot | back-hop + arrow | 75 | vx -8, vy 8, fires one Volley arrow (dmg 30) |
-| Wren | DvJ | Arrow Rain | delayed strike at nearest enemy | 150 | 20-tick delay, falls from y 250 at vy -16, w 80, dmg 50, fall 60; fails with no target |
+| Wren | DvJ | Thornline | row of stationary thorns | 150 | 10-tick draw, 4 release, 10 recovery; 5 `thorn`s (xStep 55, delayStep 3, first at 60 px), each w 34 h 44 zRange 40, ttl 150, rehit 30, dmg 20, snare 40 |
 | Rook | D>J | Wrench Toss | arcing projectile | 55 | speed 9, vy 7, gravity, dmg 40, fall 60 |
 | Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
 | Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
@@ -113,7 +113,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Kael | DvJ | Repulse Gale | force push wave, reflects | 70 | speed 9, ttl 35, pierce 3, dmg 10, push 140, unblockable |
 | Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
 | Echo | D^J | Mute Pulse | area silence | 150 | 10-tick windup, range 180, silence 120 |
-| Rook | D^J | EMP Burst | area stun + silence | 110 | 12-tick windup, range 150, stun 30 then silence 90 |
+| Rook | D^J | EMP Burst | machine-vs-machine burst | 110 | 12-tick windup, `emp` range 180: removes every enemy projectile and helper (turret, afterimage, clone via `cloneGone`) in range, stuns enemy fighters 20 ticks, **no silence** (event `emp`) |
 
 ### 3c. MP budget (2026-12-04)
 
@@ -131,7 +131,7 @@ Signatures were buffed to justify the price; cheap kits were repriced up.
 | Morrow | Starfall (already 150) | none | none | 3.6 |
 | Vesh | Smoke Veil (was 80; Night Mark 90 is his mark, Shadow Clutch retired) | none | Umbral Claw 70, Shade Step 80, Night Mark 90, Nightfall Rise 80, Shadow Bind 65 | 3.9 |
 | Tide | Frost Pool (was 80), replaced 2026-12-05 by Ice Pillars | 4 pillars × 30 = 120 | none | 3.7 |
-| Pyra | Flare Burst (was 120) | dmg 45 → 65 | none | 3.6 |
+| Pyra | Flare Burst, now Kindle (was 120) | dmg 45 → 65 | none | 3.6 |
 | Sable | Blade Rush (was 100) | hits 20 → 30 (80 → 120 total) | Crescent Slash 75, Severing Wave 70 | 4.0 |
 | Wren | Arrow Rain (was 110) | dmg 50 → 75, width 80 → 110 | Volley 75, Snare Arrow 70, Retreat Shot 75 | 3.9 |
 | Rook | Deploy Turret (was 125) | turret ttl 240 → 300 | none | 3.75 |
@@ -150,6 +150,8 @@ Rule, enforced by `shared/test/damage-budget.test.ts`: every special must out-re
 | utility (no damage: shields, teleports, area disables, turret commands) | exempt | - |
 
 Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); moving projectiles with `rehit` min(3, ttl/rehit) hits per projectile (the wave carries the target out of its box; anchor: Tidal Wave 3 × 19 = 57); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
+
+Signature rework (2026-12): the EV model counts `ignite` at 50% (the target burns half the time) and subtracts `selfDamage` (a move is judged by what it nets over what it costs). Kindle 55 + 0.5 x 90 = 100; Detonation 80 + 27 burn - 30 = 77; Thornline 5 hits x 20 = 100 (the model counts one thorn). Rook's Self-Overclock and EMP Burst deal no damage (exempt).
 
 Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volley ember 25 → 20, Volley arrow 30 → 25, Inferno Dive 55 → 50). Wren's Retreat Shot now fires its own `retreatArrow` (55) so Volley's arrow could come down. Signatures raised to at least one combo: Ground Slam 120, Starfall 100, Flare Burst 75 (+ burn), Arrow Rain 100, turret bolt 16.
 
@@ -186,9 +188,9 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Tide | geyser | 85 | damage | 55 | 1.10 | 0.55 |
 | Pyra | emberVolley | 60 | damage | 78 | 1.56 | 0.78 |
 | Pyra | infernoDive | 100 | damage | 77 | 1.54 | 0.77 |
-| Pyra | flareBurst | 150 | signature | 102 | 2.04 | 1.02 |
+| Pyra | kindle | 150 | signature | 100 | 2.00 | 1.00 |
 | Pyra | phoenixRise | 95 | damage | 73 | 1.46 | 0.73 |
-| Pyra | cinderField | 80 | damage | 60 | 1.20 | 0.60 |
+| Pyra | detonation | 120 | damage (net of 30 HP self cost) | 77 | 1.54 | 0.77 |
 | Sable | crescentSlash | 75 | damage | 55 | 1.10 | 0.55 |
 | Sable | riposte | 75 | damage | 80 | 1.60 | 0.80 |
 | Sable | bladeRush | 150 | signature | 120 | 2.40 | 1.20 |
@@ -198,7 +200,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Wren | chargedShot | 90 | damage | 60 | 1.20 | 0.60 |
 | Wren | snareArrow | 70 | control | 40 | 0.80 | 0.40 |
 | Wren | retreatShot | 75 | damage | 55 | 1.10 | 0.55 |
-| Wren | arrowRain | 150 | signature | 100 | 2.00 | 1.00 |
+| Wren | thornline | 150 | signature | 100 | 2.00 | 1.00 |
 | Wren | wildsong | 90 | damage (launcher) | 50 | 1.11 | 0.50 |
 | Rook | deployTurret | 150 | signature | 120 | 2.00 | 1.00 |
 | Rook | overclock | 75 | utility | - | - | - |
@@ -244,12 +246,13 @@ Special review (2026-12-04, scale: Little Fighter, so some moves reach far, not 
 
 | Area | Width | Depth (zRange) |
 |---|---|---|
-| Ground Slam, Flare Burst | 360 (180 each side) | 60 |
+| Ground Slam | 360 (180 each side) | 60 |
 | Arcane Nova | 320 | 60 |
 | Downburst, Bass Drop | 300 | 55 |
 | Steam Vent | 300 (+220 px push) | 50 |
 | Wildsong | 400, 180 high | 80 |
-| Cinder Field, Lag Field, Arrow Rain | 200 | 50 |
+| Detonation | 340 (170 each side) | 70 |
+| Thornline | 254 row of 5 thorns | 40 |
 | Starfall | 130 | 45 |
 | Crescent Slash | 180 forward | 40 |
 

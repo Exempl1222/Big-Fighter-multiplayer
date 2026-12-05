@@ -1,12 +1,13 @@
 import type { StatusApply } from './schema';
 import { dist } from './math';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
-import { deployTurret, overclockTurret, recallTurret, spawnAfterimage, spawnClone } from './helpers';
+import { deployTurret, overclockTurret, recallTurret, removeClone, spawnAfterimage, spawnClone } from './helpers';
 import { applyStatus } from './status';
 import type { Fighter, World } from './world';
 import { currentFrame, enterStun, isInvulnerable } from './fighter';
 
 const BEHIND_TARGET_DIST = 40;
+const EMP_STUN_TICKS = 20;
 
 function giveStatus(w: World, target: Fighter, s: StatusApply): void {
   applyStatus(target, s);
@@ -22,6 +23,31 @@ function nearestAlly(w: World, f: Fighter, range: number): Fighter | null {
     if (d <= range && d < bestD) { best = o; bestD = d; }
   }
   return best;
+}
+
+/**
+ * Machine-vs-machine burst: every enemy projectile (armed or not) and enemy helper (turret, afterimage, clone) within
+ * `range` (x/z distance) is removed, and enemy fighters there are stunned. No silence. One `emp` event.
+ */
+function empBurst(w: World, f: Fighter, range: number): void {
+  w.projectiles = w.projectiles.filter((p) => p.team === f.team || dist(p.x - f.x, p.z - f.z) > range);
+  for (const h of [...w.helpers]) {
+    if (h.team === f.team) continue;
+    if (h.kind === 'clone') {
+      if (dist(h.body.x - f.x, h.body.z - f.z) <= range) removeClone(w, h);
+    } else if (h.kind === 'turret') {
+      if (dist(h.x - f.x, h.z - f.z) <= range) w.helpers = w.helpers.filter((x) => x !== h);
+    } else {
+      const e = h.tape[Math.min(h.age, h.tape.length) - 1];
+      if (e && dist(e.x - f.x, e.z - f.z) <= range) w.helpers = w.helpers.filter((x) => x !== h);
+    }
+  }
+  for (const t of w.fighters) {
+    if (t.team === f.team || t.state === 'ko' || isInvulnerable(t) || dist(t.x - f.x, t.z - f.z) > range) continue;
+    giveStatus(w, t, { kind: 'stun', ticks: EMP_STUN_TICKS });
+    enterStun(w, t);
+  }
+  w.events.push({ type: 'emp', id: f.id, x: f.x, z: f.z, range });
 }
 
 /**
@@ -83,6 +109,12 @@ export function applyFrameEffects(w: World, f: Fighter): void {
       w.events.push({ type: 'teleport', id: f.id, fromX, fromZ });
     }
   }
+
+  // Self cost (Pyra's Detonation): never kills, ignores defend and shield.
+  if (frame.selfDamage) f.hp = Math.min(f.hp, Math.max(1, f.hp - frame.selfDamage));
+
+  const emp = frame.emp;
+  if (emp) empBurst(w, f, emp.range);
 
   if (frame.selfStatus) giveStatus(w, f, frame.selfStatus);
   if (frame.allyStatus) giveStatus(w, nearestAlly(w, f, frame.allyStatus.range) ?? f, frame.allyStatus.status);

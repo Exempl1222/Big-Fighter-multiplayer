@@ -1,4 +1,4 @@
-import { BURN_DAMAGE, BURN_EVERY, SLOW_MULT } from './constants';
+import { BURN_DAMAGE, BURN_EVERY, HASTE_MULT, SLOW_MULT } from './constants';
 import type { StatusApply, StatusKind } from './schema';
 import type { Fighter, World } from './world';
 
@@ -16,7 +16,7 @@ export function applyStatus(f: Fighter, s: StatusApply): void {
 export const hasStatus = (f: Fighter, k: StatusKind): boolean => f.statuses.some((s) => s.kind === k);
 
 /** Walk/run/z speed multiplier. */
-export const speedMult = (f: Fighter): number => (hasStatus(f, 'slow') ? SLOW_MULT : 1);
+export const speedMult = (f: Fighter): number => (hasStatus(f, 'slow') ? SLOW_MULT : 1) * (hasStatus(f, 'haste') ? HASTE_MULT : 1);
 
 /** Burn damage and expiry. Runs once per tick after combat. Burn never kills (floor 1 hp). */
 export function tickStatuses(w: World): void {

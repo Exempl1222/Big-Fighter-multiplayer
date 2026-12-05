@@ -167,6 +167,17 @@ function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<t
       g.fillStyle(0xffffff, 0.5 + 0.3 * Math.sin(p.age * 0.2)).fillCircle(0, groundDy, 3);
       break;
     }
+    case 'bramble': { // upright thorny bush: crossed green stems with thorn tips, sways a little
+      const fade = Math.min(1, (p.def.ttl - p.age) / 15), sway = Math.sin(p.age * 0.2 + p.x) * 2;
+      const bh = Math.max(p.def.h, 30) * Math.min(1, 0.4 + p.age / 8);
+      g.lineStyle(3, 0x3f7a2a, fade);
+      for (const dx of [-w * 0.3, 0, w * 0.3]) {
+        g.beginPath().moveTo(dx, groundDy).lineTo(dx * 1.3 + sway, groundDy - bh * 0.55).lineTo(dx * 0.6 + sway * 1.5, groundDy - bh).strokePath();
+        g.fillStyle(0xcfe89a, fade).fillTriangle(dx * 0.6 + sway * 1.5 - 3, groundDy - bh, dx * 0.6 + sway * 1.5 + 3, groundDy - bh, dx * 0.6 + sway * 1.5, groundDy - bh - 8);
+      }
+      g.fillStyle(color, 0.8 * fade).fillCircle(-w * 0.25 + sway, groundDy - bh * 0.4, 3).fillCircle(w * 0.25 + sway, groundDy - bh * 0.7, 3);
+      break;
+    }
     case 'marker': {
       const pulse = 1 + 0.25 * Math.sin(p.age * 0.5);
       const rw = p.def.w * 0.5 * pulse;

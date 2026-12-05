@@ -267,14 +267,14 @@ const rows: Row[] = [
       expect(a.y).toBe(0); // landed normally
       expect(a.moveId).toBeNull();
     } },
-  { label: 'Pyra DvA Flare Burst', fighter: 'pyra', cmd: 'DvA', moveId: 'flareBurst', mp: 150, spots: [{ dx: -50 }], ticks: 30,
+  { label: 'Pyra DvA Kindle', fighter: 'pyra', cmd: 'DvA', moveId: 'kindle', mp: 150, spots: [{ dx: 50 }], ticks: 30,
     check: ({ move, dummies, hits, dealt }) => {
       const h = frameWithHitbox(move)[0]!;
-      expect(h).toMatchObject({ x: -180, w: 360, zRange: 60, damage: 75, fall: 60, status: { kind: 'burn', ticks: 90 } });
+      expect(h).toMatchObject({ x: 0, w: 110, zRange: 30, damage: 55, ignite: 90, fall: 60 });
+      expect(h.status).toBeUndefined(); // Kindle lights nothing itself
       expect(hits).toBe(1);
-      expect(dealt).toBe(75);
-      expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
-      expect(['fall', 'lying']).toContain(dummies[0]!.state);
+      expect(dealt).toBe(55); // the target was not burning: no ignite bonus
+      expect(hasStatus(dummies[0]!, 'burn')).toBe(false);
     } },
   // ---- Sable
   { label: 'Sable D>A Crescent Slash', fighter: 'sable', cmd: 'D>A', moveId: 'crescentSlash', mp: 75, spots: [{ dx: 70 }], ticks: 30,
@@ -369,8 +369,9 @@ const rows: Row[] = [
   { label: 'Rook D>A Overclock', fighter: 'rook', cmd: 'D>A', moveId: 'overclock', mp: 75, spots: [], ticks: 10,
     setup: (c) => deployFirst(c),
     check: ({ w, move }) => {
-      expect(move.frames[0]!.requires).toBe('turret');
+      expect(move.frames[0]!.requires).toBeUndefined(); // castable without a turret now
       expect(move.frames.find((f) => f.helper)!.helper).toEqual({ command: 'overclock' });
+      expect(move.frames[0]!.selfStatus).toEqual({ kind: 'haste', ticks: 120 });
       const t = w.helpers[0]!;
       if (t.kind !== 'turret') throw new Error('expected a turret');
       expect(t.overclockLeft).toBe(120 - 11); // set on the cast tick, then one per tick for the 10 ticks after (and the cast tick itself)
@@ -486,14 +487,14 @@ const rows: Row[] = [
       expect(dealt).toBe(55);
       expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
     } },
-  { label: 'Pyra DvJ Cinder Field', fighter: 'pyra', cmd: 'DvJ', moveId: 'cinderField', mp: 80, spots: [{ dx: 70, dz: 25 }], ticks: 100,
-    check: ({ def, dummies, w, hits, dealt }) => {
-      const p = def.projectiles!.cinderField!;
-      expect(p).toMatchObject({ w: 200, ttl: 90, rehit: 15, zRange: 50, stationary: true, hit: { damage: 7, status: { kind: 'burn', ticks: 60 } } });
-      expect(hits).toBeGreaterThanOrEqual(4);
-      expect(dealt).toBe(hits * 7);
-      expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
-      expect(w.projectiles).toHaveLength(0);
+  { label: 'Pyra DvJ Detonation', fighter: 'pyra', cmd: 'DvJ', moveId: 'detonation', mp: 120, spots: [{ dx: 100, dz: 40 }, { dx: -120 }], ticks: 40,
+    check: ({ a, move, dummies, hits, dealt }) => {
+      expect(move.frames.map((f) => f.ticks)).toEqual([6, 5, 18]); // quick start, long burnout
+      expect(frameWithHitbox(move)[0]).toMatchObject({ x: -170, w: 340, h: 120, zRange: 70, damage: 80, fall: 100, status: { kind: 'burn', ticks: 90 } });
+      expect(hits).toBe(2); // both sides, across lanes
+      expect(dealt).toBe(160);
+      expect(dummies.every((d) => hasStatus(d, 'burn'))).toBe(true);
+      expect(a.hp).toBe(a.def.stats.hp - 30);
     } },
   { label: 'Sable D^A Rising Edge', fighter: 'sable', cmd: 'D^A', moveId: 'risingEdge', mp: 80, spots: [{ dx: 40 }], ticks: 20,
     check: ({ move, dummies }) => {
@@ -514,13 +515,14 @@ const rows: Row[] = [
       expect(hits).toBe(1);
       expect(hpLoss(dummies[0]!)).toBe(55);
     } },
-  { label: 'Wren DvJ Arrow Rain', fighter: 'wren', cmd: 'DvJ', moveId: 'arrowRain', mp: 150, spots: [{ dx: 300 }], ticks: 80,
-    check: ({ def, dummies, move }) => {
-      const p = def.projectiles!.arrowRain!;
-      expect(move.frames[0]!.requires).toBe('target');
-      expect(p).toMatchObject({ target: 'nearestEnemy', delay: 20, fallFrom: 250, w: 200, zRange: 50, hit: { damage: 100, fall: 60 } });
-      expect(p.ttl).toBeGreaterThan(p.delay! + Math.ceil(p.fallFrom! / -p.vy!));
-      expect(hpLoss(dummies[0]!)).toBe(100);
+  { label: 'Wren DvJ Thornline', fighter: 'wren', cmd: 'DvJ', moveId: 'thornline', mp: 150, spots: [{ dx: 200 }], ticks: 45,
+    check: ({ def, dummies, move, hits }) => {
+      const p = def.projectiles!.thorn!;
+      expect(move.frames.map((f) => f.ticks)).toEqual([10, 4, 10]);
+      expect(move.frames.find((f) => f.spawn)!.spawn).toEqual({ projectile: 'thorn', count: 5, xStep: 55, delayStep: 3 });
+      expect(p).toMatchObject({ w: 34, h: 44, speed: 0, stationary: true, ttl: 150, rehit: 30, hit: { damage: 20, fall: 0, status: { kind: 'snare', ticks: 40 } } });
+      expect(hits).toBeGreaterThanOrEqual(1);
+      expect(hasStatus(dummies[0]!, 'snare')).toBe(true);
     } },
   { label: 'Rook D>J Wrench Toss', fighter: 'rook', cmd: 'D>J', moveId: 'wrenchToss', mp: 55, spots: [{ dx: 110 }], ticks: 40,
     check: ({ def, dummies, hits }) => {
@@ -581,10 +583,12 @@ const rows: Row[] = [
       expect(move.frames.find((f) => f.areaStatus)!.areaStatus).toEqual({ status: { kind: 'silence', ticks: 150 }, range: 220 });
       expect(dummies.map((d) => hasStatus(d, 'silence'))).toEqual([true, true, false]);
     } },
-  { label: 'Rook D^J EMP Burst (area stun + silence)', fighter: 'rook', cmd: 'D^J', moveId: 'empBurst', mp: 110, spots: [{ dx: 100 }, { dx: 200 }], ticks: 16,
-    check: ({ dummies }) => {
+  { label: 'Rook D^J EMP Burst (machine-vs-machine stun)', fighter: 'rook', cmd: 'D^J', moveId: 'empBurst', mp: 110, spots: [{ dx: 100 }, { dx: 250 }], ticks: 16,
+    check: ({ move, dummies }) => {
+      expect(move.frames.find((f) => f.emp)!.emp).toEqual({ range: 180 });
+      expect(move.frames.some((f) => f.areaStatus)).toBe(false);
       expect(hasStatus(dummies[0]!, 'stun')).toBe(true);
-      expect(hasStatus(dummies[0]!, 'silence')).toBe(true);
+      expect(hasStatus(dummies[0]!, 'silence')).toBe(false); // no silence: Echo's Mute Pulse owns that
       expect(hasStatus(dummies[1]!, 'stun')).toBe(false);
     } },
 ];
@@ -650,7 +654,7 @@ describe('kits: MP budget', () => {
 });
 
 describe('kits: failures cost nothing', () => {
-  for (const [fighter, cmd, moveId] of [['morrow', 'D^A', 'starfall'], ['vesh', 'D>J', 'shadeStep'], ['wren', 'DvJ', 'arrowRain']] as const) {
+  for (const [fighter, cmd, moveId] of [['morrow', 'D^A', 'starfall'], ['vesh', 'D>J', 'shadeStep']] as const) {
     it(`${fighter} ${moveId} with no enemy spends no MP and does nothing`, () => {
       const { w, a } = arena(char(fighter), []);
       const x0 = a.x;
@@ -662,7 +666,7 @@ describe('kits: failures cost nothing', () => {
     });
   }
 
-  for (const [fighter, cmd, moveId] of [['rook', 'D>A', 'overclock'], ['rook', 'D^A', 'recall']] as const) {
+  for (const [fighter, cmd, moveId] of [['rook', 'D^A', 'recall']] as const) {
     it(`${fighter} ${moveId} with no turret spends no MP and does nothing`, () => {
       const run = (press: boolean) => {
         const { w, a } = arena(char(fighter), [{ dx: 100 }]);
@@ -917,9 +921,9 @@ describe('kits: stats, basics and data validation', () => {
     expect(char('morrow').commands).toEqual({ 'D>A': 'seekerOrbs', 'D^A': 'starfall', 'D>J': 'glyphTrap', 'DvJ': 'ward', 'DvA': 'arcaneNova', 'D^J': 'forceWave' });
     expect(char('vesh').commands).toEqual({ 'D>A': 'umbralClaw', 'D>J': 'shadeStep', 'DvJ': 'smokeVeil', 'D^A': 'nightfallRise', 'DvA': 'shadowBind', 'D^J': 'nightMark' });
     expect(char('tide').commands).toEqual({ 'D>A': 'undertow', 'DvA': 'icePillars', 'DvJ': 'iceWall', 'D>J': 'tidalWave', 'D^A': 'geyser' });
-    expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'flareBurst', 'D^A': 'phoenixRise', 'DvJ': 'cinderField' });
+    expect(char('pyra').commands).toEqual({ 'D>A': 'emberVolley', 'D>J': 'infernoDive', 'DvA': 'kindle', 'D^A': 'phoenixRise', 'DvJ': 'detonation' });
     expect(char('sable').commands).toEqual({ 'D>A': 'crescentSlash', 'DvA': 'riposte', 'D>J': 'bladeRush', 'D^A': 'risingEdge', 'DvJ': 'severingWave' });
-    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'arrowRain', 'D^J': 'wildsong' });
+    expect(char('wren').commands).toEqual({ 'D>A': 'volley', 'D^A': 'chargedShot', 'DvA': 'snareArrow', 'D>J': 'retreatShot', 'DvJ': 'thornline', 'D^J': 'wildsong' });
     expect(char('rook').commands).toEqual({ 'DvA': 'deployTurret', 'D>A': 'overclock', 'D^A': 'recall', 'D>J': 'wrenchToss', 'DvJ': 'steamVent', 'D^J': 'empBurst' });
     expect(char('echo').commands).toEqual({ 'DvA': 'echoClone', 'D>A': 'playback', 'D>J': 'sample', 'D^A': 'bassDrop', 'DvJ': 'rewind', 'D^J': 'mutePulse' });
   });

@@ -2,7 +2,7 @@
   "id": "pyra",
   "name": "Pyra",
   "rig": "humanoid",
-  "rigScale": 1.0,
+  "rigScale": 1,
   "theme": {
     "element": "fire",
     "tint": 14242859,
@@ -14,7 +14,7 @@
     "walkZ": 2.6,
     "runX": 9.5,
     "jumpVy": 13,
-    "weight": 1.0,
+    "weight": 1,
     "hurtbox": {
       "w": 36,
       "h": 88
@@ -35,33 +35,6 @@
         ],
         "hitstun": 10,
         "fall": 5,
-        "status": {
-          "kind": "burn",
-          "ticks": 60
-        }
-      }
-    },
-    "cinderField": {
-      "w": 200,
-      "h": 20,
-      "speed": 0,
-      "ttl": 90,
-      "stationary": true,
-      "rehit": 15,
-      "zRange": 50,
-      "spawn": {
-        "x": 70,
-        "y": 0
-      },
-      "element": "fire",
-      "hit": {
-        "damage": 7,
-        "knockback": [
-          0,
-          0
-        ],
-        "hitstun": 6,
-        "fall": 0,
         "status": {
           "kind": "burn",
           "ticks": 60
@@ -445,37 +418,34 @@
         }
       ]
     },
-    "flareBurst": {
+    "kindle": {
       "mpCost": 150,
       "frames": [
         {
-          "ticks": 6,
-          "pose": "crouch"
+          "ticks": 4,
+          "pose": "windPalm"
         },
         {
-          "ticks": 5,
-          "pose": "castUp",
+          "ticks": 4,
+          "pose": "pushPalms",
           "hitbox": {
-            "x": -180,
+            "x": 0,
             "y": 0,
-            "w": 360,
-            "h": 90,
-            "damage": 75,
+            "w": 110,
+            "h": 80,
+            "damage": 55,
             "knockback": [
-              3,
+              5,
               6
             ],
             "hitstun": 14,
             "fall": 60,
-            "status": {
-              "kind": "burn",
-              "ticks": 90
-            },
-            "zRange": 60
+            "zRange": 30,
+            "ignite": 90
           }
         },
         {
-          "ticks": 12,
+          "ticks": 14,
           "pose": "idle"
         }
       ]
@@ -514,23 +484,39 @@
         }
       ]
     },
-    "cinderField": {
-      "mpCost": 80,
+    "detonation": {
+      "mpCost": 120,
       "frames": [
         {
           "ticks": 6,
           "pose": "crouch"
         },
         {
-          "ticks": 4,
-          "pose": "groundPunch",
-          "spawn": {
-            "projectile": "cinderField"
+          "ticks": 5,
+          "pose": "castUp",
+          "selfDamage": 30,
+          "hitbox": {
+            "x": -170,
+            "y": 0,
+            "w": 340,
+            "h": 120,
+            "damage": 80,
+            "knockback": [
+              6,
+              10
+            ],
+            "hitstun": 16,
+            "fall": 100,
+            "status": {
+              "kind": "burn",
+              "ticks": 90
+            },
+            "zRange": 70
           }
         },
         {
-          "ticks": 10,
-          "pose": "idle"
+          "ticks": 18,
+          "pose": "crouch"
         }
       ]
     }
@@ -538,8 +524,8 @@
   "commands": {
     "D>A": "emberVolley",
     "D>J": "infernoDive",
-    "DvA": "flareBurst",
+    "DvA": "kindle",
     "D^A": "phoenixRise",
-    "DvJ": "cinderField"
+    "DvJ": "detonation"
   }
 }
