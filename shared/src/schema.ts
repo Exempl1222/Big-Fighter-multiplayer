@@ -1,3 +1,5 @@
+import { standardizeBasics } from './moves';
+
 export type Vec2 = [number, number];
 
 export interface RigPart {
@@ -428,7 +430,8 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       }
     }
   }
-  return finish(errors, json);
+  if (errors.length) return finish(errors, json);
+  return { ok: true, value: standardizeBasics(json as CharacterDef) };
 }
 
 export function validateStage(json: unknown): Result<StageDef> {
