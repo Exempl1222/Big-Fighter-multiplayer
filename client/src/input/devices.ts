@@ -1,8 +1,12 @@
 import { Button, type InputFrame } from '@bf/shared';
-import { KeyLatch, padToFrame, P1_KEYS, P2_KEYS } from './mapping';
+import { KeyLatch, padToFrame } from './mapping';
+import { ACTIONS, getBindings } from './bindings';
 import { PadMenuLatch, type MenuEvent } from './padMenu';
 
 const PAD_START = 9;
+
+/** A key some player has bound: its browser default (scrolling, quick find) must not fire mid-match. */
+const isBound = (code: string): boolean => getBindings().some((m) => ACTIONS.some((a) => m[a] === code));
 const PAD_BUTTONS = Button.Up | Button.Down | Button.Left | Button.Right | Button.Attack | Button.Jump | Button.Defend;
 
 /** Tracks held KeyboardEvent.codes and gamepads. Taps between ticks are latched; held keys are cleared when the window loses focus. */
@@ -13,7 +17,7 @@ export class Devices {
   private readonly padHeld: InputFrame[] = [];
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     this.keys.keyDown(e.code, e.repeat);
-    if (e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Space') e.preventDefault();
+    if (e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Space' || isBound(e.code)) e.preventDefault();
   };
   private readonly onKeyUp = (e: KeyboardEvent): void => {
     this.keys.keyUp(e.code);
@@ -56,9 +60,9 @@ export class Devices {
     return this.keys.isDown(code);
   }
 
-  /** Current input for player 0 or 1: keyboard OR'd with the matching gamepad. */
+  /** Current input for player 0 or 1: keyboard (the player's Controls bindings) OR'd with the matching gamepad. */
   read(player: 0 | 1): InputFrame {
-    return this.keys.read(player === 0 ? P1_KEYS : P2_KEYS) | this.pad(player);
+    return this.keys.read(getBindings()[player]) | this.pad(player);
   }
 
   private pad(index: number): InputFrame {

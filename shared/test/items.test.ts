@@ -83,7 +83,7 @@ describe('crates', () => {
     expect(b.vx).toBeGreaterThan(0);
     expect(w.events).toContainEqual({
       type: 'hit', attacker: a.id, target: b.id, damage: 60, defended: false,
-      x: expect.any(Number), y: 44, z: b.z, element: 'crate', knockdown: true,
+      x: expect.any(Number), y: 44, z: b.z, element: 'crate', knockdown: true, source: 'crate',
     });
     const crate = w.items[0]!;
     expect(crate.thrownBy).toBeNull();

@@ -43,7 +43,7 @@
       }
     },
     "starfall": {
-      "w": 60,
+      "w": 130,
       "h": 40,
       "speed": 0,
       "vy": -18,
@@ -60,16 +60,17 @@
         ],
         "hitstun": 16,
         "fall": 100
-      }
+      },
+      "zRange": 45
     },
     "forceWave": {
       "w": 50,
       "h": 100,
       "speed": 7,
-      "ttl": 45,
-      "pierce": 4,
+      "ttl": 80,
+      "pierce": 8,
       "reflects": true,
-      "zRange": 30,
+      "zRange": 45,
       "spawn": {
         "x": 30,
         "y": 0
@@ -83,7 +84,7 @@
         ],
         "hitstun": 12,
         "fall": 0,
-        "push": 180,
+        "push": 320,
         "unblockable": true
       }
     }
@@ -480,10 +481,10 @@
           "ticks": 5,
           "pose": "spreadArms",
           "hitbox": {
-            "x": -80,
+            "x": -160,
             "y": 0,
-            "w": 160,
-            "h": 80,
+            "w": 320,
+            "h": 100,
             "damage": 40,
             "knockback": [
               5,
@@ -494,7 +495,8 @@
             "status": {
               "kind": "stun",
               "ticks": 20
-            }
+            },
+            "zRange": 60
           }
         },
         {

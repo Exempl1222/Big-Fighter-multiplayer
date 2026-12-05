@@ -25,7 +25,7 @@
       "w": 30,
       "h": 24,
       "speed": 9,
-      "ttl": 50,
+      "ttl": 70,
       "element": "water",
       "hit": {
         "damage": 40,
@@ -42,13 +42,13 @@
       }
     },
     "frostPool": {
-      "w": 160,
+      "w": 200,
       "h": 20,
       "speed": 0,
       "ttl": 120,
       "stationary": true,
       "rehit": 15,
-      "zRange": 30,
+      "zRange": 50,
       "spawn": {
         "x": 80,
         "y": 0
@@ -82,7 +82,7 @@
       "element": "water"
     },
     "geyser": {
-      "w": 50,
+      "w": 90,
       "h": 120,
       "speed": 0,
       "ttl": 20,
@@ -101,7 +101,8 @@
         ],
         "hitstun": 14,
         "fall": 60
-      }
+      },
+      "zRange": 30
     }
   },
   "moves": {
@@ -479,9 +480,9 @@
           "vx": 9,
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "y": 15,
+            "w": 95,
+            "h": 70,
             "damage": 20,
             "knockback": [
               2,
@@ -489,7 +490,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 24
           }
         },
         {
@@ -498,9 +500,9 @@
           "vx": 9,
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "y": 15,
+            "w": 95,
+            "h": 70,
             "damage": 20,
             "knockback": [
               2,
@@ -508,7 +510,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 24
           }
         },
         {
@@ -517,9 +520,9 @@
           "vx": 9,
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "y": 15,
+            "w": 95,
+            "h": 70,
             "damage": 20,
             "knockback": [
               3,
@@ -531,7 +534,8 @@
             "status": {
               "kind": "slow",
               "ticks": 30
-            }
+            },
+            "zRange": 24
           }
         },
         {

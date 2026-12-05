@@ -42,13 +42,13 @@
       }
     },
     "lagField": {
-      "w": 110,
+      "w": 200,
       "h": 20,
       "speed": 0,
       "ttl": 120,
       "stationary": true,
       "rehit": 20,
-      "zRange": 30,
+      "zRange": 50,
       "spawn": {
         "x": 80,
         "y": 0
@@ -458,10 +458,10 @@
           "ticks": 5,
           "pose": "slam",
           "hitbox": {
-            "x": -70,
+            "x": -150,
             "y": 0,
-            "w": 140,
-            "h": 60,
+            "w": 300,
+            "h": 70,
             "damage": 40,
             "knockback": [
               4,
@@ -472,7 +472,8 @@
             "status": {
               "kind": "stun",
               "ticks": 20
-            }
+            },
+            "zRange": 55
           }
         },
         {

@@ -217,7 +217,7 @@ describe('hit-stop', () => {
     tick(w, A); tick(w);
     expect(w.events).toContainEqual({
       type: 'hit', attacker: 0, target: 1, damage: 30, defended: false,
-      x: 440, y: 44, z: 110, element: 'fire', knockdown: false,
+      x: 440, y: 44, z: 110, element: 'fire', knockdown: false, source: expect.any(String),
     });
     ({ w } = duel({ ...HB, fall: 100 }, 'ice'));
     tick(w, A); tick(w);

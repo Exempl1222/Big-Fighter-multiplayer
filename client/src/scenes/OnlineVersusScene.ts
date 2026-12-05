@@ -44,7 +44,7 @@ export function seatTints(start: MatchStart): number[] {
 }
 
 /**
- * One local player per browser, server-authoritative with rollback prediction. Every fighter is predicted by a
+ * One or two local players per browser (couch co-op online), server-authoritative with rollback prediction. Every fighter is predicted by a
  * RollbackClient; this scene only paces it, feeds it messages and draws its world.
  *
  * Side-effect rule: cosmetic fx (spark, flash, shake) may come from predicted events, de-duplicated across rollbacks.
@@ -58,7 +58,8 @@ export class OnlineVersusScene extends Phaser.Scene {
   private devices!: Devices;
   private stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
   private clock = new ServerClock();
-  private taps = new TapAccumulator();
+  /** One per local player (two when a second player shares this machine). */
+  private taps: TapAccumulator[] = [];
   private status!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private toastUntil = 0;
@@ -95,16 +96,17 @@ export class OnlineVersusScene extends Phaser.Scene {
     if (!start || net.seat === null) { this.scene.start('title', { message: 'Match data missing' }); return; }
     if (start.seats.some((s) => !REGISTRY[s.defId]) || !STAGE_IDS.includes(start.stageId)) { this.net.leave(); this.scene.start('title', { message: DATA_MISMATCH_MESSAGE }); return; }
     this.stage = loadStage(start.stageId);
-    const seat = net.seat;
-    this.tags = seatTags(seat, start.seats.length);
+    // seats this machine plays, in local order (P1 keys / pad 1 drive the first, P2 keys / pad 2 the second)
+    const locals = (net.seats.length > 0 ? net.seats : [net.seat]).filter((s) => s < start.seats.length).slice(0, 2);
+    this.tags = seatTags(locals, start.seats.length);
     const registry = matchRegistry(start, REGISTRY, Object.fromEntries(NPCS.map((c) => [c.id, c])), CAMPAIGN);
-    this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, seat, this.stage, registry, { campaign: CAMPAIGN }));
+    this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, locals, this.stage, registry, { campaign: CAMPAIGN }));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     this.clock = new ServerClock();
     this.clock.anchor(performance.now());
-    this.taps = new TapAccumulator();
+    this.taps = locals.map(() => new TapAccumulator());
     this.lost = false; this.resyncStart = null; this.toastUntil = 0; this.endedAt = 0;
     this.statsAt = performance.now(); this.statsRollbacks = 0; this.rbPerSec = 0; this.stalls = 0;
 
@@ -295,11 +297,12 @@ export class OnlineVersusScene extends Phaser.Scene {
     const n = this.rb.stepsFor(this.clock.estimate(now, this.net.rtt), this.net.rtt);
     for (let k = 0; k < n; k++) {
       const before = this.rb.world.tick;
-      const msg = this.rb.tickLocal(this.taps.frame(this.menu.open ? 0 : this.devices.read(0)));
+      const frames = this.taps.map((tap, i) => tap.frame(this.menu.open ? 0 : this.devices.read(i as 0 | 1)));
+      const msgs = this.rb.tickLocals(frames);
       const advanced = this.rb.world.tick > before;
-      this.taps.commit(advanced);
+      for (const tap of this.taps) tap.commit(advanced);
       if (!advanced) this.stalls++;
-      this.net.sendInput(msg);
+      msgs.forEach((m, i) => this.net.sendInput(m, i));
       if (advanced) for (const f of this.session.predicted()) this.fx(f.event, f.world);
     }
   }

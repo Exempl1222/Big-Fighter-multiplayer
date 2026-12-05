@@ -40,7 +40,7 @@ describe('combat', () => {
     expect(b.vx).toBe(3);
     expect(w.events).toContainEqual({
       type: 'hit', attacker: 0, target: 1, damage: 30, defended: false,
-      x: 440, y: 44, z: 110, element: 'none', knockdown: false,
+      x: 440, y: 44, z: 110, element: 'none', knockdown: false, source: 'attack1',
     });
   });
 
@@ -124,7 +124,7 @@ describe('combat', () => {
     expect(b.x).toBeCloseTo(440.9, 5);
     expect(w.events).toContainEqual({
       type: 'hit', attacker: 0, target: 1, damage: 3, defended: true,
-      x: 440, y: 44, z: 110, element: 'none', knockdown: false,
+      x: 440, y: 44, z: 110, element: 'none', knockdown: false, source: 'attack1',
     });
   });
 

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { addFighter, createWorld, type Fighter } from '@bf/shared';
 import { REGISTRY, loadStage } from '../src/gameData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
-import { DEFAULT_FX, ELEMENT_FX, elementFx, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
+import { DEFAULT_FX, ELEMENT_FX, elementFx, isSpecialSource, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
+import { SPECIAL_HIT } from '../src/fx';
 
 const fighter = (id: string): Fighter => {
   const w = createWorld(loadStage(), 1);
@@ -35,7 +36,7 @@ describe('element bending styles', () => {
   it('a special hitbox gets its full swoosh; basics a faint one, weapon swings stronger', () => {
     const spin = swooshFor(onHitbox(fighter('kael'), 'spinKick'))!;
     expect(spin).toMatchObject({ shape: 'spiral', special: true, alpha: 1 });
-    expect(spin.x0).toBeGreaterThan(490);
+    expect(spin.x0).toBeGreaterThanOrEqual(490);
     const jab = swooshFor(onHitbox(fighter('kael'), 'attack1'))!;
     const cut = swooshFor(onHitbox(fighter('sable'), 'attack2'))!;
     expect(jab.special).toBe(false);
@@ -75,5 +76,29 @@ describe('element bending styles', () => {
     for (const st of ['rock', 'drop', 'rune', 'note', 'steam'] as const) expect(particleVelocity(st, 0.3, 0.5).vy).toBeGreaterThan(0);
     expect(PARTICLE_LIFE.smoke).toBeGreaterThan(PARTICLE_LIFE.spark);
     expect(PARTICLE_LIFE.pixel).toBeLessThan(PARTICLE_LIFE.spark);
+  });
+
+  it('special hits land big: shake, two bursts (one element shockwave) and a particle shower; punches and blocks do not', () => {
+    const ctx: FxContext = {
+      accentOf: () => 0x123456, position: () => ({ x: 0, y: 0, z: 0 }), bodyHeight: () => 80,
+      isSpecialHit: (_id, src) => isSpecialSource(REGISTRY.brakka!, src),
+    };
+    const hit = (source: string, defended = false) => effectsFor({
+      type: 'hit', attacker: 0, target: 1, damage: 120, defended, x: 0, y: 0, z: 0, element: 'earth', knockdown: true, source,
+    }, ctx);
+    const slam = hit('groundSlam');
+    expect(slam.filter((e) => e.kind === 'burst')).toHaveLength(2);
+    expect(slam).toContainEqual({ kind: 'shake', px: SPECIAL_HIT.shakeKnockdown[0], ms: SPECIAL_HIT.shakeKnockdown[1] });
+    expect(slam).toContainEqual(expect.objectContaining({ kind: 'particles', style: 'rock', count: SPECIAL_HIT.particles }));
+    expect(hit('attack3').filter((e) => e.kind === 'burst')).toHaveLength(1);
+    expect(hit('groundSlam', true).filter((e) => e.kind === 'burst')).toHaveLength(1);
+  });
+
+  it('special sources: special moves and their projectiles, never basics or basic arrows', () => {
+    expect(isSpecialSource(REGISTRY.wren!, 'volley')).toBe(true);
+    expect(isSpecialSource(REGISTRY.wren!, 'arrow')).toBe(true); // volley's projectile
+    expect(isSpecialSource(REGISTRY.wren!, 'snapShot')).toBe(false); // basic arrow
+    expect(isSpecialSource(REGISTRY.wren!, 'attack1')).toBe(false);
+    expect(isSpecialSource(REGISTRY.wren!, undefined)).toBe(false);
   });
 });

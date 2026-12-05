@@ -42,13 +42,13 @@
       }
     },
     "cinderField": {
-      "w": 100,
+      "w": 200,
       "h": 20,
       "speed": 0,
       "ttl": 90,
       "stationary": true,
       "rehit": 15,
-      "zRange": 30,
+      "zRange": 50,
       "spawn": {
         "x": 70,
         "y": 0
@@ -425,10 +425,10 @@
           "pose": "dive",
           "vx": 8,
           "hitbox": {
-            "x": 0,
+            "x": -45,
             "y": 0,
-            "w": 60,
-            "h": 70,
+            "w": 150,
+            "h": 80,
             "damage": 50,
             "knockback": [
               4,
@@ -439,7 +439,8 @@
             "status": {
               "kind": "burn",
               "ticks": 90
-            }
+            },
+            "zRange": 45
           }
         }
       ]
@@ -455,10 +456,10 @@
           "ticks": 5,
           "pose": "castUp",
           "hitbox": {
-            "x": -90,
+            "x": -180,
             "y": 0,
-            "w": 180,
-            "h": 70,
+            "w": 360,
+            "h": 90,
             "damage": 75,
             "knockback": [
               3,
@@ -469,7 +470,8 @@
             "status": {
               "kind": "burn",
               "ticks": 90
-            }
+            },
+            "zRange": 60
           }
         },
         {
@@ -488,12 +490,11 @@
         {
           "ticks": 8,
           "pose": "castUp",
-          "vy": 11,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 80,
+            "x": -5,
+            "y": 0,
+            "w": 85,
+            "h": 150,
             "damage": 55,
             "knockback": [
               3,
@@ -509,7 +510,7 @@
         },
         {
           "ticks": 6,
-          "pose": "jump"
+          "pose": "idle"
         }
       ]
     },

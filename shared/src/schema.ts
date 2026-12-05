@@ -21,6 +21,8 @@ export interface Hitbox extends HitSpec {
   x: number; y: number; w: number; h: number;
   /** ticks between re-hits of the same target within one move */
   rehit?: number;
+  /** depth reach in px (default Z_HIT_RANGE): area attacks reach targets standing above or below on the floor */
+  zRange?: number;
 }
 export interface ProjectileDef {
   w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
@@ -295,6 +297,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               for (const k of ['x', 'y', 'w', 'h']) num(h, k, hp, errors);
               hitSpec(h, hp, errors);
               optNum(h, 'rehit', hp, errors);
+              optNum(h, 'zRange', hp, errors);
             }
           }
           if (fo.spawn !== undefined) {

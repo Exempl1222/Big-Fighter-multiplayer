@@ -7,6 +7,7 @@ import { TitleScene } from './scenes/TitleScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { OnlineVersusScene } from './scenes/OnlineVersusScene';
+import { ControlsScene } from './scenes/ControlsScene';
 import { PoseSheetScene, sheetSize } from './scenes/PoseSheetScene';
 import { CampaignSelectScene } from './scenes/CampaignSelectScene';
 import { CampaignScene } from './scenes/CampaignScene';
@@ -20,5 +21,5 @@ new Phaser.Game({
   height: size.height,
   parent: 'game',
   backgroundColor: '#222233',
-  scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new SelectScene(), new StageSelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene(), new CampaignSelectScene(), new CampaignScene()],
+  scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new SelectScene(), new StageSelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene(), new ControlsScene(), new CampaignSelectScene(), new CampaignScene()],
 });

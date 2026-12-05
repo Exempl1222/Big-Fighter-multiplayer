@@ -181,7 +181,7 @@ async function main() {
       await p.goto(ou.toString());
       await p.waitForTimeout(1500);
     }
-    // title menu: Campaign, Local match, Host online, Join
+    // title menu: Campaign, Local match, Host online, Join, Controls
     for (let i = 0; i < 2; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
     await pa.keyboard.press('Enter');
     await pa.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
@@ -192,11 +192,15 @@ async function main() {
     await pb.keyboard.type(code);
     await pb.keyboard.press('Enter');
     await pb.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
+    await pb.waitForTimeout(800); // let the lobby scene finish wiring its keys
     await pa.keyboard.press('KeyR');
     await pb.keyboard.press('KeyR');
     await pa.waitForTimeout(500);
     await pa.keyboard.press('Enter');
-    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
+    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(async (e) => {
+      if (process.env.SMOKE_DEBUG) { await pa.screenshot({ path: path.join(root, 'smoke-online-fail.png') }); console.log(errors.join('\n')); }
+      throw e;
+    });
     await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
     await pa.keyboard.down('KeyD');
     await pa.waitForTimeout(1500);

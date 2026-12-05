@@ -70,6 +70,8 @@ describe('lobby view-model', () => {
     expect(seatTags(0, 2)).toEqual(['YOU', '']);
     expect(seatTags(1, 2)).toEqual(['', 'YOU']);
     expect(seatTags(2, 4)).toEqual(['P1', 'P2', 'YOU', 'P4']);
+    expect(seatTags([3, 1], 4)).toEqual(['P1', 'YOU 2', 'P3', 'YOU 1']);
+    expect(seatTags([1], 2)).toEqual(['', 'YOU']);
   });
 
   it('code input accepts only valid letters (uppercased), max 4', () => {

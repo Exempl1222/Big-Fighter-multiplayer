@@ -3,7 +3,7 @@ import { ITEM_SPECS, lerpPose, type Fighter, type Pose, type RigDef, type StageD
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, startsSpecial, swooshFor } from './elementFx';
+import { elementFx, isSpecialSource, startsSpecial, swooshFor } from './elementFx';
 import { drawSwoosh } from './elementDraw';
 import { RigView } from './RigView';
 import { fxKey, skinFor, type FxSprite } from './skins';
@@ -217,7 +217,10 @@ export class MatchView {
   /** Spawns fx for one sim event. Cosmetic only: it must be safe to call for predicted events. */
   applyEventFx(e: Parameters<typeof effectsFor>[0], world: World): void {
     const fs = world.fighters;
-    const ctx: FxContext = { accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]!, bodyHeight: (id) => fs[id]!.def.stats.hurtbox.h };
+    const ctx: FxContext = {
+      accentOf: (id) => fs[id]?.def.theme.accent, position: (id) => fs[id]!, bodyHeight: (id) => fs[id]!.def.stats.hurtbox.h,
+      isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
+    };
     for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
     AUDIO.playAll(soundsFor(e, world.tick));
   }

@@ -23,6 +23,7 @@ interface Hit {
   status?: StatusApply; element: string;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
   sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage';
+  /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
   /** tie-breaker after attacker and target ids: projectile or helper id; -1 for other hits */ sourceId: number;
 }
 
@@ -36,7 +37,7 @@ function hitboxHits(a: { x: number; y: number; z: number; facing: 1 | -1 }, hb: 
   const hurt = t.def.stats.hurtbox;
   return overlaps(ax0, ax0 + hb.w, t.x - hurt.w / 2, t.x + hurt.w / 2)
     && overlaps(a.y + hb.y, a.y + hb.y + hb.h, t.y, t.y + hurt.h)
-    && Math.abs(a.z - t.z) <= Z_HIT_RANGE;
+    && Math.abs(a.z - t.z) <= (hb.zRange ?? Z_HIT_RANGE);
 }
 
 function crateHits(c: Item, t: Fighter): boolean {
@@ -72,7 +73,7 @@ function collectFighterHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: a.id, target: t, damage: hb.damage, kbx: hb.knockback[0] * a.facing, kby: hb.knockback[1],
         fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, a.x, hb, a.facing), push: hb.push ?? 0, pushDir: a.facing, source: a,
-        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
+        ...(hb.status ? { status: hb.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1, sourceName: a.moveId ?? '',
       });
     }
   }
@@ -89,7 +90,7 @@ function collectReleaseHits(w: World, hits: Hit[]): void {
     hits.push({
       attackerId: a.id, target: t, damage: r.damage, kbx: r.knockback[0] * a.facing, kby: r.knockback[1],
       fall: r.fall, hitstun: r.hitstun, defended: false, push: r.push ?? 0, pushDir: a.facing, source: a,
-      ...(r.status ? { status: r.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1,
+      ...(r.status ? { status: r.status } : {}), element: a.def.theme.element, ...impact(t), sourceKind: 'fighter', sourceId: -1, sourceName: a.moveId ?? '',
     });
   }
 }
@@ -111,7 +112,7 @@ function collectCrateHits(w: World, hits: Hit[]): void {
       hits.push({
         attackerId: c.thrownBy, target: t, damage: h.damage, kbx: h.knockback[0] * dir,
         kby: h.knockback[1], fall: h.fall, hitstun: h.hitstun, defended: isDefending(t, c.x, h), push: 0, pushDir: 0, source: null,
-        ...(h.status ? { status: h.status } : {}), element: c.kind, ...impact(t), sourceKind: 'crate', sourceId: -1,
+        ...(h.status ? { status: h.status } : {}), element: c.kind, ...impact(t), sourceKind: 'crate', sourceId: -1, sourceName: c.kind,
       });
       c.hit.push(t.id);
       if (wearItem(w, c, spec.use === 'weapon' ? THROW_WEAR : 1)) continue;
@@ -180,7 +181,7 @@ function collectProjectileHits(w: World, hits: Hit[]): void {
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
         ...(spec.status ? { status: spec.status } : {}), element: p.def.element, ...impact(t),
-        sourceKind: 'projectile', sourceId: p.id,
+        sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
       });
     }
   }
@@ -208,7 +209,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
         attackerId: im.ownerId, target: t, damage: Math.round(hb.damage * im.damageMult), kbx: hb.knockback[0] * e.facing,
         kby: hb.knockback[1], fall: hb.fall, hitstun: hb.hitstun, defended: isDefending(t, e.x, hb, e.facing), push: hb.push ?? 0, pushDir: e.facing, source: null,
         ...(hb.status ? { status: hb.status } : {}), element: owner.def.theme.element, ...impact(t),
-        sourceKind: 'afterimage', sourceId: im.id,
+        sourceKind: 'afterimage', sourceId: im.id, sourceName: e.moveId ?? '',
       });
     }
   }
@@ -260,7 +261,7 @@ export function resolveHits(w: World): void {
     const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
-      x: h.x, y: h.y, z: h.z, element: h.element, knockdown,
+      x: h.x, y: h.y, z: h.z, element: h.element, knockdown, source: h.sourceName,
     });
     const stop = defended ? HITSTOP_DEFENDED : knockdown ? HITSTOP_KNOCKDOWN : HITSTOP_NORMAL;
     t.hitstop = Math.max(t.hitstop, stop);

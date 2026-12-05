@@ -233,7 +233,37 @@ Every fighter has its own basics, built inside the damage budget (3d), enforced 
 | Rook | wrench tap 30 | **ratchet 18+18** | gear slam 54, high launch | steam ram 60 | piston drop 48 |
 | Echo | stutter jab 25 | stutter strike 15+15 | sonic burst 45, **hits both sides** | glitch rush 50 (vx 12 approach) | glitch kick 40, both sides |
 
-Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 100 px either side lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
+Wren's basics are short-range arrows (projectiles with a 9-10 tick life), so the budget counts the arrow's hit as the basic's damage. **Wildsong** (D^J, 90 MP): 8 ticks of flute, then a sound ring 200 px either side, 180 px high and 80 px up and down the floor lifts everyone in it (damage 50, kb [0, 13], fall 100). Identity and looks: `docs/CHARACTERS.md`.
+
+Special reach (2026-12-04): melee specials were widened (most from punch size, 45-60 px, to 80-150 px) and area specials got depth reach with the hitbox `zRange` field (default 14 px, the normal hit lane): Ground Slam, Flare Burst and Arcane Nova 50 px; Downburst and Bass Drop 45; Steam Vent 40; Inferno Dive 30; Crescent Slash, Cyclone and Riptide Surge 24; Blade Rush 20; Wildsong 60. Damage is unchanged, so the budget above still holds. Special hits are drawn bigger on the client (larger burst, element shockwave, particle shower, screen shake) and area specials show their footprint on the floor.
+
+Special review (2026-12-04, scale: Little Fighter, so some moves reach far, not only the immediate vicinity). One **character space** = 60 px. Rules, enforced in `exploits.test.ts` ("special design rules"):
+- **Specials stay on the ground unless the jump is the move.** Spin Kick, Phoenix Rise, Rising Edge and Nightfall Rise launch the target while the caster stays planted. Only Tempest Leap, Inferno Dive and Retreat Shot leave the ground.
+- **Area attacks cover at least 2 spaces each side and real floor depth** (zRange ≥ 40). Single-target strikes (claws, thrusts, Geyser's column) keep tight boxes.
+
+| Area | Width | Depth (zRange) |
+|---|---|---|
+| Ground Slam, Flare Burst | 360 (180 each side) | 60 |
+| Arcane Nova | 320 | 60 |
+| Downburst, Bass Drop | 300 | 55 |
+| Steam Vent | 300 (+220 px push) | 50 |
+| Wildsong | 400, 180 high | 80 |
+| Cinder Field, Frost Pool, Lag Field, Arrow Rain | 200 | 50 |
+| Starfall | 130 | 45 |
+| Crescent Slash | 180 forward | 40 |
+
+**Long-reach tier** (signature moves that cover the screen, 960 px):
+
+| Move | Reach | Through |
+|---|---|---|
+| Severing Wave (Sable) | 960 px | 4 fighters |
+| Charged Shot (Wren) | 960 to 1440 px by charge | 5 |
+| Fault Line (Brakka) | 960 px along the floor | 6 |
+| Repulse Gale (Kael) | 540 px, pushes 300 px | 6 |
+| Force Wave (Morrow) | 560 px, pushes 320 px | 8 |
+| Undertow (Tide) | 630 px pull | 1 |
+
+Damage is unchanged, so the budget holds. On the client, earth spikes and fire tongues erupt across the whole footprint (three depth rows), and ground pools take their element's colour.
 
 Blocking: fighters have no body collision, so an attacker can slide a few px past a defender's centre. While the two overlap (within half the defender's hurtbox) and face each other the hit is frontal and blockable; a real attack from behind is not.
 

@@ -2,6 +2,8 @@
 
 The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md` holds the numbers; this file holds the *feel*. When a new move or effect is proposed, check it against the fighter's page: if it does not fit the verbs and the visual language, it belongs to someone else.
 
+**Scale.** Little Fighter is the reference: area moves hit crowds, and each fighter's signature reach can cross the screen. Specials keep you on the ground unless leaving it *is* the move. Numbers and the rules tests: `ROSTER.md`.
+
 **Guiding idea (bending styles).** Each element has its own *motion language*, not just its own colour. You should be able to tell who threw a special with the colours turned off: wind moves in circles, earth in straight heavy blocks, fire in sharp bursts, water in flowing waves. Every fighter's specials, hit sparks and projectile trails follow their element's shape rules below.
 
 | Element | Motion language | Shapes | Particles | Never |
@@ -106,5 +108,6 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 All of this is client-side cosmetics, so none of it changes the simulation. The per-element rules live in `client/src/render/elementFx.ts`:
 - **Hit impact:** the element's particles replace the generic spark.
 - **Special-move effects:** while a special's hitbox is active, the element's shape is drawn over it (wind arcs, earth spikes, flame tongues, wave ribbon, glyph circle, claw streaks, crescent, sound rings, gear, glitch blocks), with particles. Basic attacks get a faint version.
+- **Area footprint:** area specials draw a glowing ellipse over their full reach. Earth spikes and fire tongues erupt in three rows across it, so the area you see is the area that hits.
 - **Cast flare:** the first frame of a special puffs element particles at the caster.
 - **Projectile trails:** projectiles in flight shed their element's particles.

@@ -324,12 +324,11 @@
         {
           "ticks": 8,
           "pose": "spin",
-          "vy": 10,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 70,
+            "x": -10,
+            "y": 0,
+            "w": 90,
+            "h": 110,
             "damage": 60,
             "knockback": [
               4,
@@ -341,7 +340,7 @@
         },
         {
           "ticks": 6,
-          "pose": "jump"
+          "pose": "idle"
         }
       ]
     },
@@ -377,10 +376,10 @@
           "pose": "spin",
           "vx": 10,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "x": -10,
+            "y": 15,
+            "w": 95,
+            "h": 75,
             "damage": 36,
             "knockback": [
               2,
@@ -388,7 +387,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 24
           }
         },
         {
@@ -396,10 +396,10 @@
           "pose": "spin",
           "vx": 10,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "x": -10,
+            "y": 15,
+            "w": 95,
+            "h": 75,
             "damage": 36,
             "knockback": [
               2,
@@ -407,7 +407,8 @@
             ],
             "hitstun": 10,
             "fall": 10,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 24
           }
         },
         {
@@ -415,10 +416,10 @@
           "pose": "spin",
           "vx": 10,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 60,
+            "x": -10,
+            "y": 15,
+            "w": 95,
+            "h": 75,
             "damage": 36,
             "knockback": [
               2,
@@ -426,7 +427,8 @@
             ],
             "hitstun": 10,
             "fall": 60,
-            "rehit": 4
+            "rehit": 4,
+            "zRange": 24
           }
         },
         {
@@ -446,17 +448,18 @@
           "ticks": 5,
           "pose": "castUp",
           "hitbox": {
-            "x": -70,
+            "x": -150,
             "y": 0,
-            "w": 140,
-            "h": 60,
+            "w": 300,
+            "h": 70,
             "damage": 55,
             "knockback": [
               6,
               4
             ],
             "hitstun": 14,
-            "fall": 60
+            "fall": 60,
+            "zRange": 55
           }
         },
         {
@@ -478,10 +481,10 @@
           "vy": 12,
           "vx": 4,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 70,
+            "x": -5,
+            "y": 15,
+            "w": 85,
+            "h": 85,
             "damage": 28,
             "knockback": [
               2,
@@ -497,10 +500,10 @@
           "pose": "spin",
           "vx": 4,
           "hitbox": {
-            "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 70,
+            "x": -5,
+            "y": 15,
+            "w": 85,
+            "h": 85,
             "damage": 28,
             "knockback": [
               3,
@@ -564,11 +567,11 @@
       }
     },
     "repulse": {
-      "w": 40,
+      "w": 60,
       "h": 90,
       "speed": 9,
-      "ttl": 35,
-      "pierce": 3,
+      "ttl": 60,
+      "pierce": 6,
       "reflects": true,
       "spawn": {
         "x": 30,
@@ -583,9 +586,10 @@
         ],
         "hitstun": 10,
         "fall": 0,
-        "push": 140,
+        "push": 300,
         "unblockable": true
-      }
+      },
+      "zRange": 40
     }
   }
 }

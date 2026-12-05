@@ -25,7 +25,14 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** client -> server. frames[k] is this seat's input for tick `fromTick + k` (last REDUNDANT_INPUTS frames,
  *  ending at fromTick + frames.length - 1). Bits are Button flags, masked to 0..127 by the server. */
-export interface ClientInput { fromTick: number; frames: number[] }
+export interface ClientInput { fromTick: number; frames: number[]; /** which of the sender's local seats (default 0) */ local?: number }
+
+/** Most human seats one connection may own (two players on one keyboard / two pads). The wire field `local`
+ *  (0 = the connection's first seat, 1 = its second) picks which seat a pick / ready / team / input message is for. */
+export const MAX_LOCAL_SEATS = 2;
+
+/** server -> client: `seat` is the connection's first seat; `seats[local]` lists every seat it owns, in local order. */
+export interface SeatMsg { seat: number; seats: number[] }
 
 /** server -> all. `inputs[i]` is the input used for tick `tick` by seat i (seat index = fighter id).
  *  `lateSeats` lists seats whose input for `tick` had not arrived (their previous input was repeated). */

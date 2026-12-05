@@ -326,17 +326,18 @@
           "ticks": 5,
           "pose": "slam",
           "hitbox": {
-            "x": -80,
+            "x": -180,
             "y": 0,
-            "w": 160,
-            "h": 30,
+            "w": 360,
+            "h": 40,
             "damage": 120,
             "knockback": [
               3,
               9
             ],
             "hitstun": 14,
-            "fall": 100
+            "fall": 100,
+            "zRange": 60
           }
         },
         {
@@ -397,9 +398,9 @@
           "pose": "uppercutHit",
           "hitbox": {
             "x": 0,
-            "y": 20,
-            "w": 60,
-            "h": 90,
+            "y": 10,
+            "w": 90,
+            "h": 110,
             "damage": 75,
             "knockback": [
               3,
@@ -517,8 +518,8 @@
       "w": 40,
       "h": 20,
       "speed": 8,
-      "ttl": 70,
-      "pierce": 3,
+      "ttl": 120,
+      "pierce": 6,
       "spawn": {
         "x": 30,
         "y": 0
@@ -532,7 +533,8 @@
         ],
         "hitstun": 14,
         "fall": 60
-      }
+      },
+      "zRange": 30
     }
   }
 }

@@ -36,7 +36,12 @@ export interface FxContext {
   position(id: number): { x: number; y: number; z: number };
   /** Hurtbox height of a fighter, for torso-height status particles. */
   bodyHeight(id: number): number;
+  /** True when the hit came from a special (by attacker id and hit `source`); omitted = plain hits only. */
+  isSpecialHit?(attacker: number, source: string | undefined): boolean;
 }
+
+/** Special hits land big: a larger burst, an element-coloured shockwave, a shower of element particles, a shake. */
+export const SPECIAL_HIT = { burstMult: 1.5, minBurst: 1.8, maxBurst: 3, wave: 2.6, particles: 16, sparks: 8, shake: [3, 120], shakeKnockdown: [7, 240] } as const;
 
 const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>> = {
   burn: { style: 'ember', color: 0xff8a2b },
@@ -63,8 +68,23 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
     case 'hit': {
       const out: Effect[] = [];
       if (!e.defended) out.push({ kind: 'flash', fighter: e.target, frames: FLASH_FRAMES });
-      if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
       const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
+      if (!e.defended && ctx.isSpecialHit?.(e.attacker, e.source)) {
+        const el = elementFx(e.element);
+        const [px, ms] = e.knockdown ? SPECIAL_HIT.shakeKnockdown : SPECIAL_HIT.shake;
+        const size = Math.min(SPECIAL_HIT.maxBurst, Math.max(SPECIAL_HIT.minBurst, burstSize(e.damage, false) * SPECIAL_HIT.burstMult));
+        out.push({ kind: 'shake', px, ms });
+        out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size });
+        out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color: el.colors[0], size: SPECIAL_HIT.wave });
+        out.push({ kind: 'particles', style: el.impact, x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.particles, color: el.colors[0] });
+        out.push({ kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: SPECIAL_HIT.sparks, color: el.colors[1] });
+        if (e.knockdown) {
+          const t = ctx.position(e.target);
+          out.push({ kind: 'particles', style: 'puff', x: t.x, y: 0, z: t.z, count: 10, color: DUST_COLOR });
+        }
+        return out;
+      }
+      if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
       out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size: burstSize(e.damage, e.defended) });
       // the attacker's element decides what flies off the hit (wisps, rock chunks, drops, runes...); crates spark
       const el = elementFx(e.element);
