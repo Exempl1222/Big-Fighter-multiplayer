@@ -7,6 +7,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 - Run `npm test` before every commit (and `npm run build` when touching config or client).
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
 - End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
+- Model routing: the lead model writes designs and specs (`docs/specs/`); builds go to the model that fits: Sonnet for data and small engine hooks, Opus for new sim rules (movement, hit resolution, rollback state).
 
 ## Shipping to main (checklist)
 
