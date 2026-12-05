@@ -214,3 +214,45 @@ describe('Brakka Mountain Drop: the Avalanche Throw lands with a shockwave', () 
     expect(play('shock')).toEqual(base);
   });
 });
+
+describe('Brakka Avalanche Rush: Attack out of a run grabs for less MP', () => {
+  const runAt = (gap: number, mp: number) => {
+    const { w, b, f } = duel(dummy(), 400);
+    b.mp = mp;
+    for (const x of [R, 0, R, R, R, R, R]) step(w, { 0: x });
+    expect(b.state).toBe('run');
+    f.x = b.x + gap;
+    const mp0 = b.mp;
+    step(w, { 0: R | A });
+    return { w, b, f, spent: mp0 - b.mp };
+  };
+
+  it('with 50 MP the run attack becomes the grab, costs 50 and throws for the Avalanche damage', () => {
+    const { w, b, f, spent } = runAt(80, 120);
+    expect(b.moveId).toBe('avalancheRush');
+    expect(spent).toBeGreaterThan(49); // 50, less this tick's regen
+    expect(spent).toBeLessThanOrEqual(50);
+    const hp = f.hp;
+    for (let i = 0; i < 60; i++) step(w, {});
+    expect(hp - f.hp).toBe(90);
+    expect(['fall', 'lying', 'getUp']).toContain(f.state);
+  });
+
+  it('without the MP it is the normal run attack, and MP is untouched', () => {
+    const { b, spent } = runAt(80, 40);
+    expect(b.moveId).toBe('runAttack');
+    expect(spent).toBeLessThanOrEqual(0);
+  });
+
+  it('silenced: the normal run attack', () => {
+    const { w, b, f } = duel(dummy(), 400);
+    b.mp = 200;
+    for (const x of [R, 0, R, R, R, R, R]) step(w, { 0: x });
+    b.statuses.push({ kind: 'silence', ticks: 60, amount: 0 });
+    f.x = b.x + 80;
+    const mp0 = b.mp;
+    step(w, { 0: R | A });
+    expect(b.moveId).toBe('runAttack');
+    expect(b.mp).toBeGreaterThanOrEqual(mp0);
+  });
+});

@@ -68,12 +68,12 @@ describe('grab (running grab + throw)', () => {
     expect(a.grabbedId).toBeNull();
   });
 
-  it('the grab needs a run: from a standstill it fails, costs nothing and does nothing', () => {
+  it('the grab works from a standstill: a short lunge catches a foe in front', () => {
     const { w, a, others: [t] } = arena(char('brakka'), [{ dx: 40 }]);
     for (const f of cmd(U, J)) tick(w, { 0: f });
-    expect(a.moveId).toBeNull();
-    expect(a.mp).toBe(MP_MAX);
-    expect(t!.state).not.toBe('held');
+    expect(a.moveId).toBe('avalancheGrab');
+    for (let i = 0; i < 6 && t!.state !== 'held'; i++) tick(w);
+    expect(t!.state).toBe('held');
   });
 
   it('a whiffed grab plays out without holding anyone', () => {

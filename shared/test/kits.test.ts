@@ -554,10 +554,9 @@ const rows: Row[] = [
       expect(a.hp).toBe(a.def.stats.hp - 50);
       expect(invulnTicks(move)).toBe(8);
     } },  // ---- New mechanics: running grab, force push + reflect, area disable
-  { label: 'Brakka D^J Avalanche Grab (running grab + throw)', fighter: 'brakka', cmd: 'D^J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 300 }], ticks: 50,
-    setup: runInto(60),
+  { label: 'Brakka D^J Avalanche Grab (grab + throw from standing)', fighter: 'brakka', cmd: 'D^J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 70 }], ticks: 50,
     check: ({ def, dummies, a }) => {
-      expect(def.moves.avalancheGrab!.frames[0]!.requires).toBe('running');
+      expect(def.moves.avalancheGrab!.frames[0]!.requires).toBeUndefined();
       expect(def.moves.avalancheThrow!.frames.find((f) => f.release)!.release).toMatchObject({ damage: 90, fall: 100 });
       expect(hpLoss(dummies[0]!)).toBe(90);
       expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);

@@ -51,6 +51,7 @@ export function specialMoves(def: CharacterDef): ReadonlySet<string> {
     for (const f of m.frames) { visit(f.grab?.move); visit(f.counter?.move); }
   };
   for (const id of Object.values(def.commands)) visit(id);
+  visit(def.runSpecial); // Brakka's Avalanche Rush: a special played from a run's Attack
   specialCache.set(def, out);
   return out;
 }

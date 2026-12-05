@@ -106,6 +106,8 @@ export interface CharacterDef {
    *  the striking fighter or clone is stunned, a travelling projectile is destroyed */ parry?: boolean;
   moves: Record<string, MoveDef>;
   commands: Partial<Record<CommandId, string>>;
+  /** Attack out of a run plays this move (it must cost MP) in place of runAttack, while MP lasts and not silenced;
+   *  with too little MP the normal runAttack fires (Brakka's Avalanche Rush) */ runSpecial?: string;
 }
 export interface StageDef {
   id: string; name: string; width: number; depth: number; horizonY: number;
@@ -488,6 +490,11 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         errors.push(`commands.${cid}: unknown move "${String(target)}"`);
       }
     }
+  }
+  if (j.runSpecial !== undefined) {
+    const rs = j.runSpecial;
+    if (typeof rs !== 'string' || !moves || !(rs in moves)) errors.push(`runSpecial: unknown move "${String(rs)}"`);
+    else if (!((moves[rs] as { mpCost?: unknown }).mpCost as number > 0)) errors.push(`runSpecial: move "${rs}" must cost MP`);
   }
   if (errors.length) return finish(errors, json);
   return { ok: true, value: standardizeBasics(json as CharacterDef) };

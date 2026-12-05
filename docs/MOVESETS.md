@@ -40,9 +40,10 @@ Travelling projectile specials repeat when you tap their last button again while
 | L → K | Fault Line | 100 | Crack the ground ahead: a low wave hits up to six foes. Tap to repeat. |
 | L ↑ J | Seismic Uppercut | 90 | Slow, heavy uppercut that launches foes high. |
 | L ↓ K | Stone Skin | 90 | Armor stance for 5 seconds: hits do not stagger you. |
-| L ↑ K | Avalanche Grab | 90 | Only from a run: grab and slam a foe; the landing quakes nearby foes. |
+| L ↑ K | Avalanche Grab | 90 | Lunge, grab and slam a foe; the landing quakes nearby foes. |
 
 - **Super Armor** (passive): Heavy specials cannot be interrupted while winding up (hits do less).
+- **Avalanche Rush** (passive): Attack while running grabs instead (50 MP); without the MP, a run attack.
 
 ## Morrow
 

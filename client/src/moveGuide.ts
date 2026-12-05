@@ -55,10 +55,11 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
       faultLine: { name: 'Fault Line', desc: 'Crack the ground ahead: a low wave hits up to six foes. Tap to repeat.' },
       seismicUppercut: { name: 'Seismic Uppercut', desc: 'Slow, heavy uppercut that launches foes high.' },
       stoneSkin: { name: 'Stone Skin', desc: 'Armor stance for 5 seconds: hits do not stagger you.' },
-      avalancheGrab: { name: 'Avalanche Grab', desc: 'Only from a run: grab and slam a foe; the landing quakes nearby foes.' },
+      avalancheGrab: { name: 'Avalanche Grab', desc: 'Lunge, grab and slam a foe; the landing quakes nearby foes.' },
     },
     passives: [
       { name: 'Super Armor', desc: 'Heavy specials cannot be interrupted while winding up (hits do less).' },
+      { name: 'Avalanche Rush', desc: 'Attack while running grabs instead (50 MP); without the MP, a run attack.', when: (def) => def.runSpecial !== undefined },
     ],
   },
   morrow: {

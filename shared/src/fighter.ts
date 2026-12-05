@@ -176,7 +176,9 @@ function groundLocomotion(w: World, f: Fighter): void {
     if (held) moveId = weaponMove(held.kind, f.state === 'run' ? 'runAttack' : 'attack1') ?? 'throw';
     else {
       const item = f.id < 0 ? null : nearbyPickable(w, f); // clones (negative ids) never pick up items
-      if (item) {
+      const rush = f.state === 'run' && !item ? runSpecialCost(f) : null;
+      if (rush !== null) { f.mp -= rush; moveId = def.runSpecial!; } // e.g. Avalanche Rush: the run's Attack becomes a cheaper grab
+      else if (item) {
         const use = ITEM_SPECS[item.kind].use;
         if (use === 'drink') { drink(f, item); moveId = 'item:drink'; }
         else if (use === 'read') { item.gone = true; moveId = 'item:read'; summonHero(w, f); }
@@ -216,6 +218,15 @@ function groundLocomotion(w: World, f: Fighter): void {
   f.vz = dz * s.walkZ;
   moveXZ(f);
   setState(f, dx !== 0 || dz !== 0 ? 'walk' : 'idle');
+}
+
+/** MP cost of the fighter's run special when it can fire now (has one, enough MP, not silenced), else null. */
+function runSpecialCost(f: Fighter): number | null {
+  const id = f.def.runSpecial;
+  const move = id === undefined ? undefined : f.def.moves[id];
+  if (!move || hasStatus(f, 'silence')) return null;
+  const cost = move.mpCost ?? 0;
+  return f.mp >= cost ? cost : null;
 }
 
 function jumping(w: World, f: Fighter): void {

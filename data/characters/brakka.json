@@ -443,17 +443,42 @@
         {
           "ticks": 2,
           "pose": "grabReach",
-          "requires": "running",
-          "vx": 10
+          "vx": 8
         },
         {
           "ticks": 8,
           "pose": "grabReach",
-          "vx": 10,
+          "vx": 8,
           "grab": {
             "x": 0,
             "y": 10,
-            "w": 50,
+            "w": 90,
+            "h": 80,
+            "move": "avalancheThrow"
+          }
+        },
+        {
+          "ticks": 12,
+          "pose": "idle"
+        }
+      ]
+    },
+    "avalancheRush": {
+      "mpCost": 50,
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "grabReach",
+          "vx": 7.5
+        },
+        {
+          "ticks": 8,
+          "pose": "grabReach",
+          "vx": 7.5,
+          "grab": {
+            "x": 0,
+            "y": 10,
+            "w": 90,
             "h": 80,
             "move": "avalancheThrow"
           }
@@ -509,6 +534,7 @@
     "DvJ": "stoneSkin",
     "D^J": "avalancheGrab"
   },
+  "runSpecial": "avalancheRush",
   "projectiles": {
     "boulder": {
       "w": 36,
