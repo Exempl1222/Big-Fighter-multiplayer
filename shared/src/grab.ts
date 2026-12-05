@@ -42,7 +42,7 @@ export function resolveGrabs(w: World, zRange: number): void {
     if (!best) continue;
     const t = best;
     dropItem(w, t);
-    t.moveId = null; t.chainQueued = false; t.chargeTicks = 0; t.stun = 0;
+    t.moveId = null; t.chainQueued = false; t.chainBranch = null; t.chargeTicks = 0; t.stun = 0;
     t.vx = 0; t.vy = 0; t.vz = 0; t.shove = 0;
     setState(t, 'held');
     t.heldBy = a.id;

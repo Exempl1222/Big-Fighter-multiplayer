@@ -1,7 +1,7 @@
 import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
 import { Button, InputBuffer, type InputBufferState } from './input';
 import { DEFAULT_SPAWN, nearestEnemy, type Projectile } from './projectiles';
-import { updateFighter } from './fighter';
+import { queueChain, tryCancel, updateFighter } from './fighter';
 import { HISTORY_LEN, type Fighter, type HistoryEntry, type World } from './world';
 
 /** A clone's fighter state as stored (JSON-safe): the def is the owner's, the input buffer is kept as its plain state. */
@@ -64,6 +64,7 @@ export function spawnClone(w: World, owner: Fighter): void {
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks: 1, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
     sample: owner.sample, ai: null, summonedBy: null, expiresAt: -1, airJumpsLeft: owner.def.stats.airJumps ?? 0, landingShock: null,
+    chainBranch: null, juggle: 0,
   };
   w.helpers.push({ id, kind: 'clone', ownerId: owner.id, team: owner.team, age: 0, ttl: def.ttl, delay: def.delay, damageMult: def.damageMult, queue: [], body });
 }
@@ -82,7 +83,7 @@ function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
   v.input.push(frame);
   const before = w.nextId;
   if (v.hitstop > 0) {
-    if (v.state === 'move' && v.input.pressed(Button.Attack)) v.chainQueued = true;
+    if (!tryCancel(w, v)) queueChain(v, Button.Attack);
     v.hitstop--;
   } else {
     v.activeTicks++;

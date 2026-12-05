@@ -3,7 +3,7 @@ import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
 import type { CharacterDef, HitSpec, LandingShock, StageDef, StatusKind } from './schema';
 import { resolveHits } from './combat';
-import { queueButton, updateFighter } from './fighter';
+import { queueChain, tryCancel, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
 import { updateHelpers, type Helper } from './helpers';
 import { dropRandomItem, updateItems } from './items';
@@ -47,6 +47,9 @@ export interface Fighter {
   /** air jumps left this airtime (CharacterDef stats.airJumps, refilled on landing) */ airJumpsLeft: number;
   /** a throw's landing shock riding on the thrown fighter: fires (once) where it next lands; cleared on landing, KO, respawn */
   landingShock: PendingShock | null;
+  /** directional branch (move id) picked by the Attack press that queued the chain, else null; reset with chainQueued */
+  chainBranch: string | null;
+  /** hits taken while airborne since the last landing (juggle cap); 0 on landing (lying), KO and respawn */ juggle: number;
 }
 
 /** A landing shock waiting on its thrown fighter; `by` is the thrower (credited), `landed` is set on the landing tick. */
@@ -168,6 +171,7 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
     ai, summonedBy: null, expiresAt: -1, sample: null, airJumpsLeft: def.stats.airJumps ?? 0, landingShock: null,
+    chainBranch: null, juggle: 0,
   };
   w.fighters.push(f);
   return f;
@@ -189,8 +193,9 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
 
   for (const f of w.fighters) {
     if (f.hitstop > 0) {
-      // updateFighter is skipped but pressed() is edge-only: latch the press so a chain (or repeat) is not lost to hit-stop
-      if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
+      // updateFighter is skipped but pressed() is edge-only: latch the press so a chain (or repeat), its branch or a
+      // cancel is not lost to hit-stop (a cancel starts the special now; the fighter stays frozen for the rest of the stop)
+      if (!tryCancel(w, f)) queueChain(f);
       f.hitstop--;
       continue;
     }

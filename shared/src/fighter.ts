@@ -1,6 +1,6 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
-import type { Hitbox, MoveDef, MoveFrame } from './schema';
+import type { Hitbox, MoveBranch, MoveDef, MoveFrame } from './schema';
 import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
 import { moveOf, weaponMove } from './moves';
 import { summonHero } from './summon';
@@ -61,6 +61,7 @@ export function updateFighter(w: World, f: Fighter): void {
     case 'fall':
       if (airStep(f)) {
         setState(f, 'lying');
+        f.juggle = 0; // landed: the juggle count starts over
         if (f.landingShock) f.landingShock.landed = true; // combat fires it this tick, then clears it
       }
       break;
@@ -84,7 +85,7 @@ export function updateFighter(w: World, f: Fighter): void {
 export function enterStun(w: World, f: Fighter): boolean {
   if (f.state === 'fall' || f.state === 'ko') return false;
   if (f.state === 'lying') return true;
-  f.moveId = null; f.chainQueued = false; f.chargeTicks = 0;
+  f.moveId = null; f.chainQueued = false; f.chainBranch = null; f.chargeTicks = 0;
   // only falling loses the held item; a stun on the ground keeps it in hand
   if (f.y > 0 || f.vy > 0) { knockLoose(w, f, -f.facing); setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
   if (f.state !== 'hurt') { setState(f, 'hurt'); f.vx = 0; f.vz = 0; }
@@ -276,6 +277,7 @@ export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): 
   f.frameIndex = 0;
   f.frameTick = 0;
   f.chainQueued = false;
+  f.chainBranch = null;
   f.chargeTicks = 0; // a new move never inherits an interrupted charge
   f.hitTargets = [];
   f.vx = 0; f.vz = 0;
@@ -339,10 +341,53 @@ export function queueButton(f: Fighter): number {
   return (move && f.moveId !== null && repeatButton(f, f.moveId, move)) || Button.Attack;
 }
 
+/**
+ * The chain press: Attack (or a projectile special's repeat button, see queueButton) during a move queues its chain. An
+ * Attack press also records the directional branch held at this tick (H2), or null when none of the move's branches is
+ * held; the last press wins. With several branch directions held, the first in the move's `branches` list wins.
+ */
+export function queueChain(f: Fighter, button: number = queueButton(f)): void {
+  if (f.state !== 'move' || !f.input.pressed(button)) return;
+  f.chainQueued = true;
+  const branches = button === Button.Attack && f.moveId !== null ? moveOf(f, f.moveId)?.branches : undefined;
+  if (branches) f.chainBranch = heldBranch(f, branches);
+}
+
+function heldBranch(f: Fighter, branches: MoveBranch[]): string | null {
+  const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
+  for (const b of branches) {
+    if (b.dir === 'up' ? f.input.held(Button.Up) : b.dir === 'down' ? f.input.held(Button.Down) : dx === f.facing) return b.to;
+  }
+  return null;
+}
+
+/**
+ * Cancel window (H1): from the move's `cancel.from` frame on, a matched special command cancels the move into its special
+ * once the move has connected (hitTargets not empty; blocked hits count), paying MP as usual. Inside the window the command
+ * is always matched, so its presses are consumed even when the cancel fails (whiff, a target outside `into`, silence, low
+ * MP, an unmet requirement) and the move carries on, like an unmapped command. Returns true when the move was cancelled.
+ */
+export function tryCancel(w: World, f: Fighter): boolean {
+  if (f.state !== 'move' || f.moveId === null) return false;
+  const c = moveOf(f, f.moveId)?.cancel;
+  if (!c || f.frameIndex < c.from) return false;
+  const cmd = f.input.matchCommand(f.facing);
+  if (cmd === null) return false;
+  const target = f.def.commands[cmd];
+  const special = target === undefined ? undefined : f.def.moves[target];
+  if (target === undefined || !special || f.hitTargets.length === 0 || (c.into && !c.into.includes(target))
+    || hasStatus(f, 'silence') || f.mp < (special.mpCost ?? 0) || !requirementMet(w, f, special)) return false;
+  f.mp -= special.mpCost ?? 0;
+  startMove(f, target);
+  applyFrame(w, f);
+  return true;
+}
+
 function updateMove(w: World, f: Fighter): void {
   const move = f.moveId === null ? undefined : moveOf(f, f.moveId);
   if (!move) { endMove(w, f, null); return; }
-  if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
+  if (tryCancel(w, f)) return; // before the frame advances: the basic's remaining frames never play
+  queueChain(f);
   const cur = move.frames[f.frameIndex]!;
   // a charge frame holds while the command's last button (A or J; Attack for moves no command starts) stays down
   if (cur.charge && f.state === 'move' && f.chargeTicks < cur.charge.maxTicks && f.moveId !== null
@@ -390,7 +435,8 @@ function endMove(w: World, f: Fighter, move: MoveDef | null): void {
     applyFrame(w, f);
     return;
   }
-  const target = (f.chainQueued && move?.chain) || move?.next;
+  // a queued directional branch wins over the chain, and works on a move without one
+  const target = (f.chainQueued && (f.chainBranch ?? move?.chain)) || move?.next;
   f.moveId = null;
   if (!target) f.chargeTicks = 0;
   if (target) {

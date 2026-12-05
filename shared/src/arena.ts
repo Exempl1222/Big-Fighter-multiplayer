@@ -118,7 +118,7 @@ export function safestSpawn(w: World, f: Fighter): number {
 function vanish(w: World, f: Fighter): void {
   dropItem(w, f);
   f.state = 'ko'; f.stateTick = 0; f.moveId = null; f.hp = 0; f.stocks = 0; f.respawnAt = -1; f.outAt = w.tick;
-  f.vx = 0; f.vy = 0; f.vz = 0; f.y = 0; f.shove = 0;
+  f.vx = 0; f.vy = 0; f.vz = 0; f.y = 0; f.shove = 0; f.juggle = 0;
   w.events.push({ type: 'vanish', id: f.id });
 }
 
@@ -129,7 +129,7 @@ function respawn(w: World, f: Fighter): void {
   f.facing = s.x < w.stage.width / 2 ? 1 : -1;
   f.hp = f.def.stats.hp; f.mp = MP_MAX;
   f.fall = 0; f.stun = 0; f.hitstop = 0; f.chargeTicks = 0;
-  f.moveId = null; f.frameIndex = 0; f.frameTick = 0; f.chainQueued = false;
+  f.moveId = null; f.frameIndex = 0; f.frameTick = 0; f.chainQueued = false; f.chainBranch = null; f.juggle = 0;
   f.hitTargets = []; f.heldItemId = null; f.statuses = [];
   f.heldBy = null; f.grabbedId = null; f.shove = 0; // holds were already broken by the KO (updateHolds); be explicit
   // drops in as an ordinary jump that has already spent its air attack, so it cannot attack on the way down

@@ -90,7 +90,16 @@ export interface AfterimageDef { ticks: number; damageMult: number }
 /** A fighting copy: `hp` to destroy it, lives `ttl` ticks, replays the owner's input `delay` ticks late, mirrored left/right,
  *  and deals `damageMult` of the owner's damage. It cannot use specials. */
 export interface CloneDef { hp: number; ttl: number; delay: number; damageMult: number }
-export interface MoveDef { frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number }
+/** A directional branch of a string: Attack pressed during the move with `dir` held plays `to` next (wins over `chain`). */
+export type BranchDir = 'up' | 'down' | 'forward';
+export interface MoveBranch { dir: BranchDir; to: string }
+/** Cancel window: from frame `from` on, once the move connected (a blocked hit counts), a special command cancels into
+ *  its special (MP paid as usual). `into` limits the targets (move ids); omitted = any special. Specials never cancel. */
+export interface MoveCancel { from: number; into?: string[] }
+export interface MoveDef {
+  frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number;
+  cancel?: MoveCancel; branches?: MoveBranch[];
+}
 export type CommandId = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ' | 'D^J';
 export interface CharacterDef {
   id: string; name: string; rig: string; rigScale: number;
@@ -146,6 +155,7 @@ const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history', 'cut'];
 
 const COMMAND_IDS: readonly string[] = ['D>A', 'DvA', 'D^A', 'D>J', 'DvJ', 'D^J'];
+const BRANCH_DIRS: readonly string[] = ['up', 'down', 'forward'];
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -475,6 +485,29 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         if (t === undefined) continue;
         if (typeof t !== 'string' || !(t in moves)) errors.push(`${mp}.${link}: unknown move "${String(t)}"`);
       }
+      if (m.branches !== undefined) {
+        if (!Array.isArray(m.branches)) errors.push(`${mp}.branches: expected array`);
+        else {
+          const seen = new Set<unknown>();
+          m.branches.forEach((b: unknown, i: number) => {
+            const bp = `${mp}.branches[${i}]`;
+            const o = obj(b, bp, errors);
+            if (!o) return;
+            if (!BRANCH_DIRS.includes(o.dir as string)) errors.push(`${bp}.dir: expected one of ${BRANCH_DIRS.join(', ')}`);
+            else if (seen.has(o.dir)) errors.push(`${bp}.dir: duplicate "${String(o.dir)}"`);
+            seen.add(o.dir);
+            if (typeof o.to !== 'string' || !(o.to in moves)) errors.push(`${bp}.to: unknown move "${String(o.to)}"`);
+          });
+        }
+      }
+      if (m.cancel !== undefined) {
+        const c = obj(m.cancel, `${mp}.cancel`, errors);
+        const frames = Array.isArray(m.frames) ? m.frames.length : 0;
+        if (c && !(Number.isInteger(c.from) && (c.from as number) >= 0 && (c.from as number) < frames)) {
+          errors.push(`${mp}.cancel.from: expected a frame index 0..${frames - 1}`);
+        }
+        if (c && c.into !== undefined && !Array.isArray(c.into)) errors.push(`${mp}.cancel.into: expected array`);
+      }
       if (m.loop !== undefined && typeof m.loop !== 'boolean') errors.push(`${mp}.loop: expected boolean`);
       if (m.mpCost !== undefined && !isNum(m.mpCost)) errors.push(`${mp}.mpCost: expected number`);
     }
@@ -491,6 +524,21 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       if (typeof target !== 'string' || !moves || !(target in moves)) {
         errors.push(`commands.${cid}: unknown move "${String(target)}"`);
       }
+    }
+  }
+  // cancel targets: each `into` id is a move that one command starts; a special (a command target) never cancels
+  if (moves) {
+    const targets = commands ? Object.values(commands) : [];
+    for (const [mn, mv] of Object.entries(moves)) {
+      const c = isObj(mv) && isObj(mv.cancel) ? mv.cancel : undefined;
+      if (!c) continue;
+      if (targets.includes(mn)) errors.push(`moves.${mn}.cancel: a special (command target) cannot cancel`);
+      if (!Array.isArray(c.into)) continue;
+      c.into.forEach((id: unknown, i: number) => {
+        const ip = `moves.${mn}.cancel.into[${i}]`;
+        if (typeof id !== 'string' || !(id in moves)) errors.push(`${ip}: unknown move "${String(id)}"`);
+        else if (!targets.includes(id)) errors.push(`${ip}: "${id}" is not the target of a command`);
+      });
     }
   }
   if (j.runSpecial !== undefined) {

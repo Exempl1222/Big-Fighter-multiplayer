@@ -91,6 +91,17 @@ describe('snapshot', () => {
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });
 
+  it('carries the combo state (chainBranch, juggle) on fighters and clone bodies, through restore', () => {
+    const w = midMatch();
+    w.fighters[0]!.chainBranch = 'attack3'; w.fighters[1]!.juggle = 3;
+    const s = snapshotWorld(w);
+    expect(s.fighters.map((f) => [f.chainBranch, f.juggle]).slice(0, 2)).toEqual([['attack3', 0], [null, 3]]);
+    for (const h of s.helpers) if (h.kind === 'clone') expect([h.body.chainBranch, h.body.juggle]).toEqual([null, 0]);
+    const r = restoreWorld(JSON.parse(JSON.stringify(s)) as WorldSnapshot, stage, registry);
+    expect([r.fighters[0]!.chainBranch, r.fighters[1]!.juggle]).toEqual(['attack3', 3]);
+    expect(snapshotWorld(r)).toEqual(s);
+  });
+
   it('snapshot is a deep copy', () => {
     const w = midMatch();
     const s = snapshotWorld(w);

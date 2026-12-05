@@ -1,7 +1,7 @@
 import { moveOf } from './moves';
 import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL,
-  PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
+  JUGGLE_MAX, JUGGLE_MIN_VY, JUGGLE_VY_DECAY, PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, chargedHitbox, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
 import type { HitSpec, Hitbox, LandingShock, MoveFrame, StatusApply } from './schema';
@@ -25,6 +25,15 @@ export const QUAKE_HEIGHT = 40;
 /** A launcher: the hit throws mostly upward (at least twice as much lift as push, and a real lift). Cosmetic: the client aims its particles up. */
 export const isLaunch = (kbx: number, kby: number): boolean => kby >= LAUNCH_MIN_LIFT && kby >= 2 * Math.abs(kbx);
 const LAUNCH_MIN_LIFT = 8;
+
+/** share of a hit's damage that lands once the target's juggle is at JUGGLE_MAX */
+export const JUGGLE_CAPPED_DAMAGE = 0.5;
+/** A knockdown's launch vy after `juggle` earlier air hits: decayed by JUGGLE_VY_DECAY per hit, floored at JUGGLE_MIN_VY. */
+export function juggleLaunch(vy: number, juggle: number): number {
+  let v = vy;
+  for (let i = 0; i < juggle; i++) v *= JUGGLE_VY_DECAY; // a loop, not a power function (see the snapshot.test.ts float rule)
+  return Math.max(v, JUGGLE_MIN_VY);
+}
 
 const isArmored = (t: Fighter): boolean => (t.state === 'move' && currentFrame(t)?.armor === true) || hasStatus(t, 'armor');
 
@@ -257,9 +266,12 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
       if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });
       if (!p.def.stationary && !prior) p.hitsLeft--;
       const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx) || p.facing;
+      // a travelling shot is blocked from the side it flies in from, even once it has passed the target's centre (it can
+      // overlap a lying or getting-up body and land on the first vulnerable tick)
+      const fromX = !p.def.stationary && p.vx !== 0 ? t.x - Math.sign(p.vx) : p.x;
       hits.push({
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
-        kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, p.x, spec), push: spec.push ?? 0, pushDir: dir, source: null,
+        kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, fromX, spec), push: spec.push ?? 0, pushDir: dir, source: null,
         ...(spec.status ? { status: spec.status } : {}), ...(spec.mark ? { mark: spec.mark } : {}), ...(spec.ignite ? { ignite: spec.ignite } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
         copy: { kind: 'projectile', from: p.defFrom, key: p.defKey },
@@ -371,9 +383,13 @@ export function resolveHits(w: World): void {
     if (ignited) t.statuses = t.statuses.filter((x) => x.kind !== 'burn');
     // Super armor: reduced damage and hit-stop only; no hurt, knockback, fall, push or status, and the move goes on.
     const armored = !defended && !h.isThrow && isArmored(t);
+    // Juggle (H3): an undefended, unarmored hit on an airborne body counts toward its juggle; past the cap it deals half
+    // damage and no longer lifts
+    const airHit = !defended && !armored && (t.y > 0 || t.state === 'fall');
+    const capped = airHit && t.juggle >= JUGGLE_MAX;
     const full = baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0);
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
-      : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : full);
+      : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : capped ? Math.round(full * JUGGLE_CAPPED_DAMAGE) : full);
     const attacker = w.fighters[attackerId];
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
@@ -406,13 +422,13 @@ export function resolveHits(w: World): void {
     } else {
       // only a knockdown knocks the held item loose; a flinch keeps it in hand
       t.fall += fall;
-      t.moveId = null; t.chainQueued = false;
+      t.moveId = null; t.chainQueued = false; t.chainBranch = null;
       t.vx = kbx;
       t.vz = 0;
       if (knockdown) {
         knockLoose(w, t, kbx === 0 ? -t.facing : kbx);
         t.fall = 0;
-        t.vy = Math.max(kby / t.def.stats.weight, 4);
+        if (!capped) t.vy = juggleLaunch(Math.max(kby / t.def.stats.weight, 4), t.juggle);
         setState(t, 'fall');
         if (h.shock && !clone) t.landingShock = { ...h.shock, knockback: [h.shock.knockback[0], h.shock.knockback[1]], by: attackerId, landed: false };
       } else {
@@ -420,6 +436,7 @@ export function resolveHits(w: World): void {
         setState(t, 'hurt');
       }
       t.stateTick = 0;
+      if (airHit) t.juggle++;
       if (marked) { // the pop's silence lands with the hit
         applyStatus(t, { kind: 'silence', ticks: MARK_SILENCE_TICKS });
         w.events.push({ type: 'status', id: t.id, kind: 'silence' });
@@ -448,7 +465,7 @@ export function resolveHits(w: World): void {
 
     if (t.hp <= 0) {
       dropItem(w, t);
-      t.state = 'ko'; t.stateTick = 0; t.moveId = null; t.shove = 0; t.landingShock = null;
+      t.state = 'ko'; t.stateTick = 0; t.moveId = null; t.shove = 0; t.landingShock = null; t.juggle = 0;
       t.vx = 0; t.vy = 0; t.vz = 0; t.y = 0;
       w.events.push({ type: 'ko', id: t.id });
       onKo(w, t);
@@ -465,9 +482,9 @@ function parry(w: World, h: Hit): void {
   const a = h.source;
   if (h.sourceKind === 'fighter' && a && a.state !== 'ko') {
     if (isClone(a)) { // statuses do not tick on clones: hold it in hurt for the stun instead
-      if (a.y > 0 || a.vy > 0) { a.moveId = null; a.chainQueued = false; a.chargeTicks = 0; setState(a, 'fall'); a.vx = 0; a.vz = 0; }
+      if (a.y > 0 || a.vy > 0) { a.moveId = null; a.chainQueued = false; a.chainBranch = null; a.chargeTicks = 0; setState(a, 'fall'); a.vx = 0; a.vz = 0; }
       else {
-        a.moveId = null; a.chainQueued = false; a.chargeTicks = 0; a.vx = 0; a.vz = 0;
+        a.moveId = null; a.chainQueued = false; a.chainBranch = null; a.chargeTicks = 0; a.vx = 0; a.vz = 0;
         setState(a, 'hurt'); a.stateTick = 0; a.stun = PARRY_STUN_TICKS;
       }
     } else {
