@@ -20,9 +20,9 @@ import { backdropFill, createBackdrop } from './backdrop';
 import { soundsFor, WorldSounds } from '../audio/sounds';
 import { teamColor } from '../teams';
 
-export const SCREEN_W = 960;
-export const SCREEN_H = 540;
-const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
+import { SCREEN_H, SCREEN_W, cameraTarget } from './camera';
+
+export { SCREEN_H, SCREEN_W };
 const FLOOR_MARGIN = 60; // world px of ground kept visible below the floor's front edge
 const BURST_LIFE_MS = 220;
 /** Camera easing time constants (seconds to cover ~63% of the gap): pans and zooms glide instead of snapping when a
@@ -78,6 +78,11 @@ function goneFade(w: World, f: Fighter, tick: number): number {
 }
 
 /** Who the camera keeps in view: everyone still in the match; in a campaign, the players plus enemies close to them. */
+/** Locally played fighters, P1 first: not AI, not a summon, not a campaign bot friend. */
+function humans(w: World): Fighter[] {
+  return w.fighters.filter((f) => f.ai === null && f.summonedBy === null && !isBotSeat(w, f));
+}
+
 function framed(w: World): Fighter[] {
   const live = w.fighters.filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
   if (!w.campaign) return live.length > 0 ? live : w.fighters;
@@ -129,6 +134,8 @@ export class MatchView {
   /** eased camera zoom and centre x (NaN until the first frame) */
   private camZoom = NaN;
   private camMid = NaN;
+  /** Fighter ids the camera favours, P1 first (online: this machine's seats). Null = the world's human players. */
+  focusIds: readonly number[] | null = null;
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
@@ -363,13 +370,11 @@ export class MatchView {
   }
 
   /**
-   * Keep every fighter in view: centre on their midpoint, zoom out when they are far apart, stay inside the stage.
-   * The midpoint and zoom ease toward their targets (frame-rate independent) rather than jumping there each frame.
+   * Keep every fighter in view down to MIN_ZOOM; past that, centre on the players (leaning to P1) and let distant
+   * fighters leave the screen. The midpoint and zoom ease toward their targets (frame-rate independent).
    */
-  private frameCamera(xs: number[]): void {
-    const spread = Math.max(...xs) - Math.min(...xs);
-    const wantZoom = Math.min(1, (SCREEN_W - CAMERA_MARGIN) / Math.max(spread, 1));
-    const wantMid = (Math.max(...xs) + Math.min(...xs)) / 2;
+  private frameCamera(xs: number[], focus: number[]): void {
+    const { zoom: wantZoom, mid: wantMid } = cameraTarget(xs, focus);
     if (Number.isNaN(this.camZoom)) { this.camZoom = wantZoom; this.camMid = wantMid; } // first frame: no glide in
     else {
       const dt = Math.min(this.scene.game.loop.delta, 100) / 1000;
@@ -406,7 +411,8 @@ export class MatchView {
   render(w: World, offsetOf?: (id: number) => Offset, confirmed?: World, tags?: readonly string[]): void {
     const off = (f: Fighter): Offset => offsetOf?.(f.id) ?? { dx: 0, dy: 0, dz: 0 };
     this.ensureViews(w);
-    this.frameCamera(framed(w).map((f) => f.x + off(f).dx));
+    const focus = (this.focusIds?.map((id) => w.fighters.find((f) => f.id === id)).filter((f): f is Fighter => !!f) ?? humans(w)).filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
+    this.frameCamera(framed(w).map((f) => f.x + off(f).dx), focus.map((f) => f.x + off(f).dx));
 
     this.shadows.clear().fillStyle(0x000000, 0.35);
     for (const f of w.fighters) {
