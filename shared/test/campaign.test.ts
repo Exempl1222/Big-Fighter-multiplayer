@@ -95,6 +95,36 @@ function playerInput(w: World): number {
   return botInput(w, 0, m);
 }
 
+describe('campaign AI does not twitch', () => {
+  /** 30-tick windows in which an AI fighter turned round 8+ times (it was ~3000 over these runs before the fixes). */
+  function twitches(stage: number, difficulty: Difficulty, seed: number): number {
+    const w = world(stage, difficulty, ['kael', 'rook'], seed, 99);
+    const minds = [createBotMind(createRng(seed * 99), 'easy'), createBotMind(createRng(seed * 7), 'normal')];
+    const turns = new Map<number, number[]>();
+    let n = 0;
+    for (let t = 0; t < 4000 && !w.over; t++) {
+      step(w, { 0: botInput(w, 0, minds[0]!), 1: botInput(w, 1, minds[1]!) });
+      for (const f of w.fighters) {
+        if (!f.ai || f.state === 'ko') continue;
+        const h = turns.get(f.id) ?? [];
+        h.push(f.facing);
+        turns.set(f.id, h);
+        if (h.length < 30) continue;
+        let flips = 0;
+        for (let i = h.length - 29; i < h.length; i++) if (h[i] !== h[i - 1]) flips++;
+        if (flips >= 8) { n++; h.length = 0; }
+      }
+    }
+    return n;
+  }
+
+  it('enemies waiting for an attack token, between two players, or at a wall hold still', () => {
+    let n = 0;
+    for (let stage = 0; stage < 3; stage++) for (const d of ['easy', 'normal'] as Difficulty[]) n += twitches(stage, d, stage + 1);
+    expect(n).toBeLessThanOrEqual(5);
+  }, 60000);
+});
+
 describe('online co-op campaign', () => {
   const rosterReg: CharacterRegistry = Object.fromEntries(roster.map((c) => [c.id, c]));
   const npcReg: CharacterRegistry = Object.fromEntries(npcs.map((c) => [c.id, c]));

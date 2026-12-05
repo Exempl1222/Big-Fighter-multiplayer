@@ -63,6 +63,37 @@ describe('bot', () => {
     expect(botTarget(w, me)).toBeNull();
   });
 
+  it('turns round to face a foe that is in range behind it (it used to swing at the air forever)', () => {
+    const w = createWorld(stage, 1, DEFAULT_RULES);
+    const me = addFighter(w, roster[0]!, 0, 0), foe = addFighter(w, roster[1]!, 1, 1);
+    me.x = 400; foe.x = 440; me.z = foe.z = 110; me.facing = -1;
+    const mind = createBotMind(createRng(3), 'normal');
+    let swingsAway = 0;
+    for (let i = 0; i < 20; i++) {
+      const out = botInput(w, 0, mind);
+      if (me.facing === -1 && out & Button.Attack) swingsAway++;
+      step(w, { 0: out });
+      foe.x = 440; foe.state = 'idle';
+    }
+    expect(me.facing).toBe(1);
+    expect(swingsAway).toBe(0);
+  });
+
+  it('keeps its target between two foes unless the other is much nearer (no flip-flopping)', () => {
+    const w = createWorld(stage, 1, DEFAULT_RULES);
+    const me = addFighter(w, roster[0]!, 0, 0), a = addFighter(w, roster[1]!, 1, 1), b = addFighter(w, roster[2]!, 1, 2);
+    me.x = 500; a.x = 380; b.x = 630; me.z = a.z = b.z = 110;
+    const mind = createBotMind(createRng(3), 'easy');
+    botInput(w, 0, mind);
+    expect(mind.targetId).toBe(a.id); // 120 vs 130 px
+    b.x = 610; // now b is a little nearer (110 px): stays on a
+    botInput(w, 0, mind);
+    expect(mind.targetId).toBe(a.id);
+    b.x = 520; // much nearer: switches
+    botInput(w, 0, mind);
+    expect(mind.targetId).toBe(b.id);
+  });
+
   it('8 normal bots, 3 stocks, 3 minutes: the match produces a result after at least a minute, the same for the same seed', () => {
     const a = botMatch(11, Array(8).fill('normal'), DEFAULT_RULES);
     expect(a.result).not.toBeNull();
