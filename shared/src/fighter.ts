@@ -1,7 +1,9 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { MoveDef, MoveFrame } from './schema';
-import { dropItem, nearbyPickable, pickUp } from './items';
+import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
+import { moveOf, weaponMove } from './moves';
+import { summonHero } from './summon';
 import { applyFrameEffects } from './effects';
 import { hasTurret } from './helpers';
 import { nearestEnemy } from './projectiles';
@@ -17,7 +19,7 @@ export function setState(f: Fighter, s: StateId): void {
 /** Frame being played by a move/getUp state, else null. */
 export function currentFrame(f: Fighter): MoveFrame | null {
   if ((f.state !== 'move' && f.state !== 'getUp') || f.moveId === null) return null;
-  return f.def.moves[f.moveId]?.frames[f.frameIndex] ?? null;
+  return moveOf(f, f.moveId)?.frames[f.frameIndex] ?? null;
 }
 
 /** Lying, getting-up and KO'd fighters, freshly respawned fighters and moves on an `invuln` frame cannot be hit. */
@@ -33,7 +35,7 @@ function wakeUpMove(f: Fighter): string {
   const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
   if (dx === 0) return 'getUp';
   const roll = dx === f.facing ? 'getUpRoll' : 'getUpRollBack';
-  return f.def.moves[roll] ? roll : 'getUp';
+  return moveOf(f, roll) ? roll : 'getUp';
 }
 
 /** Per-tick update for one fighter. The input buffer already holds this tick's frame. */
@@ -78,9 +80,9 @@ export function updateFighter(w: World, f: Fighter): void {
 export function enterStun(w: World, f: Fighter): boolean {
   if (f.state === 'fall' || f.state === 'ko') return false;
   if (f.state === 'lying') return true;
-  dropItem(w, f);
   f.moveId = null; f.chainQueued = false; f.chargeTicks = 0;
-  if (f.y > 0 || f.vy > 0) { setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
+  // only falling loses the held item; a stun on the ground keeps it in hand
+  if (f.y > 0 || f.vy > 0) { knockLoose(w, f, -f.facing); setState(f, 'fall'); f.vx = 0; f.vz = 0; return false; }
   if (f.state !== 'hurt') { setState(f, 'hurt'); f.vx = 0; f.vz = 0; }
   f.stun = Math.max(f.stun, 1); // held in hurt until the status expires
   return true;
@@ -138,6 +140,13 @@ function groundLocomotion(w: World, f: Fighter): void {
     }
   }
 
+  // Defend+Attack with a weapon in hand throws it flat across the field
+  if (input.held(Button.Defend) && input.pressed(Button.Attack) && isWeapon(heldItem(w, f))) {
+    startMove(f, 'item:toss');
+    applyFrame(w, f);
+    return;
+  }
+
   if (input.held(Button.Defend)) {
     setState(f, 'defend');
     f.vx = 0; f.vz = 0;
@@ -155,12 +164,20 @@ function groundLocomotion(w: World, f: Fighter): void {
   }
 
   if (input.pressed(Button.Attack)) {
-    // Holding a crate: attack throws it. Otherwise a crate in reach is picked up in place of attack1.
+    // Holding a throwable: attack throws it. Holding a weapon: the generic weapon attacks. Otherwise an item in reach is
+    // picked up (drinks are drunk and scrolls read on the spot) in place of attack1.
     let moveId = f.state === 'run' ? 'runAttack' : 'attack1';
-    if (f.heldItemId !== null) moveId = 'throw';
+    const held = heldItem(w, f);
+    if (held) moveId = weaponMove(held.kind, f.state === 'run' ? 'runAttack' : 'attack1') ?? 'throw';
     else {
-      const crate = f.id < 0 ? null : nearbyPickable(w, f); // clones (negative ids) never pick up crates
-      if (crate) { pickUp(f, crate); moveId = 'pick'; }
+      const item = f.id < 0 ? null : nearbyPickable(w, f); // clones (negative ids) never pick up items
+      if (item) {
+        const use = ITEM_SPECS[item.kind].use;
+        if (use === 'drink') { drink(f, item); moveId = 'item:drink'; }
+        else if (use === 'read') { item.gone = true; moveId = 'item:read'; summonHero(w, f); }
+        else { pickUp(f, item); moveId = 'pick'; }
+        w.events.push({ type: 'item', id: f.id, kind: item.kind, action: use === 'drink' ? 'drink' : use === 'read' ? 'read' : 'pick' });
+      }
     }
     startMove(f, moveId);
     applyFrame(w, f);
@@ -200,7 +217,8 @@ function jumping(w: World, f: Fighter): void {
   if (!f.airAttackUsed && f.input.pressed(Button.Attack)) {
     const { vx, vz } = f; // airborne moves keep their momentum
     f.airAttackUsed = true; // one air attack per jump
-    startMove(f, 'jumpAttack');
+    const held = heldItem(w, f);
+    startMove(f, (held && weaponMove(held.kind, 'jumpAttack')) || 'jumpAttack');
     f.vx = vx; f.vz = vz;
     applyFrame(w, f);
     return;
@@ -271,7 +289,7 @@ export function queueButton(f: Fighter): number {
 }
 
 function updateMove(w: World, f: Fighter): void {
-  const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
+  const move = f.moveId === null ? undefined : moveOf(f, f.moveId);
   if (!move) { endMove(w, f, null); return; }
   if (f.state === 'move' && f.input.pressed(queueButton(f))) f.chainQueued = true;
   const cur = move.frames[f.frameIndex]!;

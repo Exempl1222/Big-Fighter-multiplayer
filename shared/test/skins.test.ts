@@ -8,6 +8,7 @@ const rigRes = validateRig(load('../../data/rigs/humanoid.json'));
 if (!rigRes.ok) throw new Error('invalid rig');
 const RIG: RigDef = rigRes.value;
 const fighters = readdirSync(new URL('../../data/characters/', import.meta.url)).map((f) => f.replace(/\.json$/, ''));
+const npcs = readdirSync(new URL('../../data/npcs/', import.meta.url)).map((f) => `npc-${f.replace(/\.json$/, '')}`);
 
 /** Lowest point of any limb end (feet), in rig px above the ground. */
 function lowestFoot(rig: RigDef, pose: string): number {
@@ -23,12 +24,12 @@ function lowestFoot(rig: RigDef, pose: string): number {
 }
 
 describe('fighter skins', () => {
-  it('every fighter has a skin', () => {
+  it('every fighter and campaign NPC has a skin', () => {
     const skins = readdirSync(new URL('../../data/skins/', import.meta.url)).map((f) => f.replace(/\.json$/, ''));
-    expect(skins.sort()).toEqual([...fighters].sort());
+    expect(skins.sort()).toEqual([...fighters, ...npcs].sort());
   });
 
-  for (const id of fighters) {
+  for (const id of [...fighters, ...npcs]) {
     describe(id, () => {
       const json = load(`../../data/skins/${id}.json`);
       const res = validateSkin(json, RIG);
@@ -39,7 +40,7 @@ describe('fighter skins', () => {
           expect(existsSync(new URL(`../../assets/characters/${id}/${p.image}.png`, import.meta.url)), p.image).toBe(true);
         }
       });
-      it('has gear whose images exist', () => {
+      it.skipIf(id.startsWith('npc-'))('has gear whose images exist', () => {
         expect(skin.gear?.length).toBeGreaterThanOrEqual(1);
         for (const g of skin.gear ?? []) expect(existsSync(new URL(`../../assets/characters/${id}/${g.image}.png`, import.meta.url)), g.image).toBe(true);
       });

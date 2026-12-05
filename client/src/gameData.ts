@@ -1,5 +1,6 @@
 import { RANDOM_STAGE, dataVersion, validateStage, type CharacterRegistry, type StageDef } from '@bf/shared';
-import { ROSTER } from './roster';
+import campaignJson from '../../data/campaign/campaign.json';
+import { NPCS, ROSTER } from './roster';
 
 /** Every playable character by id (the client's copy of the server's registry). */
 export const REGISTRY: CharacterRegistry = Object.fromEntries(ROSTER.map((c) => [c.id, c]));
@@ -47,4 +48,5 @@ export const HOME_STAGE: Readonly<Record<string, string>> = {
 export const homeFighters = (stageId: string): string[] => ROSTER.filter((c) => HOME_STAGE[c.id] === stageId).map((c) => c.name);
 
 /** Hash of this build's character + stage data. Sent when creating/joining a room; the server refuses a different one. */
-export const clientDataVersion = (): number => dataVersion(REGISTRY, STAGES);
+export const clientDataVersion = (): number =>
+  dataVersion(REGISTRY, STAGES, { npcs: Object.fromEntries(NPCS.map((c) => [c.id, c])), campaign: campaignJson });

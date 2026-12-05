@@ -3,7 +3,7 @@ import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
 import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
-import { loadGameData, stageById } from '../src/data';
+import { gameDataVersion, loadGameData, stageById } from '../src/data';
 import { marks } from '../src/tickstats';
 
 const freePort = () => new Promise<number>((resolve, reject) => {
@@ -34,7 +34,7 @@ const connect = async (fn: (c: Client) => Promise<Room>) => {
   clients.push(p.room);
   return p;
 };
-const DATA_VERSION = (() => { const d = loadGameData(); return dataVersion(d.registry, d.stages); })();
+const DATA_VERSION = gameDataVersion(loadGameData());
 /** The default stage (the single stage before multi-stage support; these tests were written against it). */
 const yard = () => { const d = loadGameData(); return { registry: d.registry, stage: stageById(d, 'training-yard') }; };
 const host = () => connect((c) => c.create('match', { dataVersion: DATA_VERSION }));
@@ -382,6 +382,42 @@ describe('arena lobby', () => {
     a.room.send('rules', { rules: { stocks: 4 } });
     await until(() => lobbyOf(a).rules.stocks === 4, 2000, 'rules');
     expect(lobbyOf(a).seats[0]!.ready).toBe(false);
+  });
+});
+
+describe('co-op campaign lobby', () => {
+  it('the host switches to co-op; a solo player can begin; MatchStart carries the campaign stage and team 0', async () => {
+    const a = await host();
+    const b = await guest(a.room.roomId);
+    await until(() => a.last('lobby')?.seats.length === 2, 2000, 'two seats');
+    b.room.send('coop', { difficulty: 'easy' }); // not host: ignored
+    a.room.send('coop', { difficulty: 'bogus' }); // invalid: ignored
+    await sleep(100);
+    expect(a.last('lobby').coop).toBeNull();
+    a.room.send('coop', { difficulty: 'easy' });
+    await until(() => a.last('lobby')?.coop === 'easy', 2000, 'coop on');
+    await b.room.leave();
+    await until(() => a.last('lobby')?.seats.length === 1, 2000, 'solo');
+    a.room.send('ready', { ready: true });
+    await until(() => a.last('lobby')?.seats[0].ready, 2000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('start'), 3000, 'start');
+    const start: MatchStart = a.last('start');
+    const data = loadGameData();
+    expect(start.campaign).toEqual({ stage: 0, difficulty: 'easy' });
+    expect(start.stageId).toBe(data.campaign.stages[0]!.stage);
+    expect(start.seats.map((s) => s.team)).toEqual([0]);
+  });
+
+  it('co-op allows at most 4 seats', async () => {
+    const a = await host();
+    a.room.send('coop', { difficulty: 'normal' });
+    for (let i = 0; i < 4; i++) a.room.send('addBot', {});
+    a.room.send('ready', { ready: true });
+    await until(() => a.last('lobby')?.seats.length === 5 && a.last('lobby').seats[0].ready, 2000, '5 seats');
+    a.room.send('begin', {});
+    await sleep(200);
+    expect(a.last('start')).toBeUndefined();
   });
 });
 

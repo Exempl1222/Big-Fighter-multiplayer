@@ -48,10 +48,13 @@ export class ResultsScene extends Phaser.Scene {
 
     const mode = net.started?.rules?.mode ?? net.lobby?.rules.mode ?? CLASSIC_RULES.mode;
     const defName = (defId: string) => REGISTRY[defId]?.name ?? defId;
-    const title = resultText(result, mode, (team) => {
-      const f = result.fighters.find((x) => x.team === team);
-      return f && defName(f.defId);
-    });
+    const coop = net.results?.campaign;
+    const title = coop
+      ? (coop.cleared ? 'CAMPAIGN CLEAR!' : `GAME OVER (stage ${coop.stage + 1} / ${coop.of})`)
+      : resultText(result, mode, (team) => {
+        const f = result.fighters.find((x) => x.team === team);
+        return f && defName(f.defId);
+      });
     this.add.text(480, 40, title, { fontSize: '48px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     const secs = Math.round(result.endTick / 30);
     this.add.text(480, 84, `Match time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5);

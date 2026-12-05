@@ -1,5 +1,6 @@
+import { drawCracks } from './itemDraw';
 import Phaser from 'phaser';
-import { skinnedRig, skinPose, solveRig, type CharacterDef, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
+import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
@@ -27,6 +28,11 @@ export class RigView {
   private readonly restTint = new Map<string, number | null>();
   private readonly weapon: WeaponShape | null;
   private weaponGfx: Phaser.GameObjects.Graphics | null = null;
+  /** a picked-up weapon item, drawn in the front hand in place of the character's own weapon */
+  private readonly heldGfx: Phaser.GameObjects.Graphics;
+  private heldKind: ItemKind | null = null;
+  private heldCrack: 0 | 1 | 2 = 0;
+  private readonly lowerArm: number;
   private curTint: number;
   private alpha = 1;
   private readonly gear: { def: GearDef; img: Phaser.GameObjects.Image }[] = [];
@@ -56,6 +62,8 @@ export class RigView {
     for (const part of this.rig.parts) {
       this.objs.set(part.name, this.make(scene, part, baseTint, spriteTint));
     }
+    this.lowerArm = (this.rig.parts.find((p) => p.name === 'armFrontLower')?.length ?? 16) * scale;
+    this.heldGfx = scene.add.graphics().setVisible(false);
     this.weapon = weaponShape(weapon, scale);
     if (this.weapon && this.rig.parts.some((p) => p.name === 'armFrontLower')) {
       this.weaponGfx = scene.add.graphics();
@@ -95,6 +103,7 @@ export class RigView {
     }
     for (const o of this.objs.values()) o.setAlpha(alpha);
     this.weaponGfx?.setAlpha(alpha);
+    this.heldGfx.setAlpha(alpha);
     this.alpha = alpha;
     for (const g of this.gear) {
       if (tint === null) g.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
@@ -148,7 +157,26 @@ export class RigView {
   objects(): Phaser.GameObjects.GameObject[] {
     const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
     if (this.weaponGfx) out.push(this.weaponGfx);
+    out.push(this.heldGfx);
     return out;
+  }
+
+  /** Show a held weapon item (sword, spear, boomerang) in the front hand; null hides it. Redraws only on change. */
+  /** `crack`: wear shown on the held weapon (crackLevel). */
+  setHeld(kind: ItemKind | null, crack: 0 | 1 | 2 = 0): void {
+    const k = kind === 'sword' || kind === 'spear' || kind === 'boomerang' ? kind : null;
+    if (k === this.heldKind && crack === this.heldCrack) return;
+    this.heldKind = k;
+    this.heldCrack = crack;
+    this.heldGfx.clear().setVisible(k !== null);
+    this.weaponGfx?.setVisible(k === null);
+    if (k) {
+      drawHeldWeapon(this.heldGfx, k, this.lowerArm, this.scale);
+      // on the blade / shaft / bend, a little past the grip
+      const grip = this.lowerArm * 0.85;
+      const at = k === 'sword' ? grip + 5 + 21 * this.scale : k === 'spear' ? grip + 20 * this.scale : grip + 11 * this.scale;
+      drawCracks(this.heldGfx, k === 'boomerang' ? 9 * this.scale : 0, at, (k === 'boomerang' ? 7 : 10) * this.scale, crack, true);
+    }
   }
 
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {
@@ -162,6 +190,9 @@ export class RigView {
       o.setDepth(depth + t.layer * 0.01 + this.depthBias);
       if (t.name === 'armFrontLower' && this.weaponGfx) {
         this.weaponGfx.setPosition(screenX + t.x, screenY - t.y).setAngle(-t.angle).setDepth(depth + t.layer * 0.01 + this.depthBias + 0.005);
+      }
+      if (t.name === 'armFrontLower' && this.heldKind) {
+        this.heldGfx.setPosition(screenX + t.x, screenY - t.y).setAngle(-t.angle).setDepth(depth + t.layer * 0.01 + this.depthBias + 0.006);
       }
       if (o instanceof Phaser.GameObjects.Image) {
         // sprites: mirror and flip the pivot x so the limb hangs from the same joint
@@ -257,6 +288,7 @@ export class RigView {
 
   destroy(): void {
     this.weaponGfx?.destroy();
+    this.heldGfx.destroy();
     for (const g of this.gear) g.img.destroy();
     for (const o of [...this.glows, ...this.pool]) o.destroy();
     for (const o of this.objs.values()) o.destroy();
@@ -271,6 +303,25 @@ function applyTint(o: Phaser.GameObjects.Image, tint: number | null): void {
 }
 
 /** Weapon in forearm-local coordinates: +y runs along the forearm from the elbow; `l` is the forearm length. */
+/** Picked-up weapons, in the forearm's frame like drawWeapon (y runs down the forearm, past the fist). */
+function drawHeldWeapon(g: Phaser.GameObjects.Graphics, kind: 'sword' | 'spear' | 'boomerang', l: number, scale: number): void {
+  const grip = l * 0.85;
+  if (kind === 'sword') { drawWeapon(g, { kind: 'blade', length: 42 * scale }, l); return; }
+  if (kind === 'spear') {
+    const len = 74 * scale;
+    g.fillStyle(0x8a6a3e, 1).fillRect(-2, grip - len * 0.4, 4, len);
+    g.lineStyle(1, 0x4a3218, 1).strokeRect(-2, grip - len * 0.4, 4, len);
+    const tip = grip + len * 0.6;
+    g.fillStyle(0xdfe6ec, 1).fillTriangle(-5, tip, 5, tip, 0, tip + 14 * scale);
+    g.lineStyle(1, 0x6a7580, 1).strokeTriangle(-5, tip, 5, tip, 0, tip + 14 * scale);
+    return;
+  }
+  // boomerang: a bent wooden V held by one arm
+  const a = 18 * scale;
+  g.lineStyle(6 * scale, 0x3a2410, 1).beginPath().moveTo(0, grip).lineTo(a, grip + a * 0.6).lineTo(0, grip + a * 1.3).strokePath();
+  g.lineStyle(4 * scale, 0xc98a3a, 1).beginPath().moveTo(0, grip).lineTo(a, grip + a * 0.6).lineTo(0, grip + a * 1.3).strokePath();
+}
+
 function drawWeapon(g: Phaser.GameObjects.Graphics, w: WeaponShape, l: number): void {
   const grip = l * 0.85;
   switch (w.kind) {

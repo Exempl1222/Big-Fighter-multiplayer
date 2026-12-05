@@ -147,6 +147,24 @@ async function main() {
   const picked = await page.evaluate(() => `${window.__bf.world.fighters.map((f) => f.def.id).join(',')}@${window.__bf.world.stage.id}`);
   const selectOk = picked === 'brakka,morrow@old-market';
 
+  // Campaign: boots stage 1 directly and the first wave of NPC enemies arrives.
+  const cu = new URL(base);
+  cu.searchParams.set('test', '1');
+  cu.searchParams.set('campaign', 'easy');
+  cu.searchParams.set('p1', 'kael');
+  const pc = await browser.newPage();
+  pc.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  pc.on('pageerror', (e) => errors.push(String(e)));
+  await pc.goto(cu.toString());
+  await pc.waitForFunction(() => window.__bfCampaign?.world?.campaign?.phase === 'fight', null, { timeout: 15000 }).catch(() => {});
+  await pc.waitForTimeout(2500);
+  const camp = await pc.evaluate(() => {
+    const w = window.__bfCampaign.world;
+    return { wave: w.campaign.wave, enemies: w.fighters.filter((f) => f.team === 1 && f.ai).length, npc: w.fighters[1]?.def.id ?? '' };
+  });
+  const campaignOk = camp.wave === 0 && camp.enemies >= 1 && camp.npc === 'npc-scrapper';
+  await pc.close();
+
   // Online step (opt-in): needs `npm run dev:server` already running at SMOKE_SERVER (default ws://localhost:2567).
   let onlineOk = true;
   let onlineNote = 'skipped';
@@ -163,15 +181,12 @@ async function main() {
       await p.goto(ou.toString());
       await p.waitForTimeout(1500);
     }
-    await pa.keyboard.press('ArrowDown');
-    await pa.waitForTimeout(200);
+    // title menu: Campaign, Local match, Host online, Join, Controls
+    for (let i = 0; i < 2; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
     await pa.keyboard.press('Enter');
     await pa.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
     const code = await pa.evaluate(() => window.__bfLobby.code);
-    await pb.keyboard.press('ArrowDown');
-    await pb.waitForTimeout(200);
-    await pb.keyboard.press('ArrowDown');
-    await pb.waitForTimeout(200);
+    for (let i = 0; i < 3; i++) { await pb.keyboard.press('ArrowDown'); await pb.waitForTimeout(200); }
     await pb.keyboard.press('Enter');
     await pb.waitForTimeout(200);
     await pb.keyboard.type(code);
@@ -183,8 +198,11 @@ async function main() {
     await pb.keyboard.press('KeyR');
     await pa.waitForTimeout(500);
     await pa.keyboard.press('Enter');
-    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(() => { throw new Error('online: host match did not start'); });
-    await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(() => { throw new Error('online: guest match did not start'); });
+    await pa.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 }).catch(async (e) => {
+      if (process.env.SMOKE_DEBUG) { await pa.screenshot({ path: path.join(root, 'smoke-online-fail.png') }); console.log(errors.join('\n')); }
+      throw e;
+    });
+    await pb.waitForFunction(() => window.__bfOnline, null, { timeout: 10000 });
     await pa.keyboard.down('KeyD');
     await pa.waitForTimeout(1500);
     await pa.keyboard.up('KeyD');
@@ -192,10 +210,36 @@ async function main() {
     const [va, vb] = [await view(pa), await view(pb)];
     onlineOk = va.tick > 20 && vb.tick > 20 && va.conf > 10 && vb.conf > 10 && va.n === 2 && vb.n === 2;
     onlineNote = `${onlineOk ? 'ok' : 'bad'} a=${JSON.stringify(va)} b=${JSON.stringify(vb)}`;
+    // co-op campaign: a solo host switches the room to Campaign easy (key 6) and begins; NPC waves must arrive
+    await pa.close(); await pb.close();
+    const pc2 = await browser.newPage();
+    pc2.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    pc2.on('pageerror', (e) => errors.push(String(e)));
+    await pc2.goto(ou.toString());
+    await pc2.waitForTimeout(3000);
+    for (let i = 0; i < 2; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
+    await pc2.keyboard.press('Enter');
+    await pc2.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 }).catch(async (e) => {
+      await pc2.screenshot({ path: path.join(root, 'smoke-coop-fail.png') });
+      throw e;
+    });
+    await pc2.waitForTimeout(300);
+    await pc2.keyboard.press('Digit6');
+    await pc2.keyboard.press('KeyR');
+    await pc2.waitForTimeout(500);
+    await pc2.keyboard.press('Enter');
+    await pc2.waitForFunction(() => window.__bfOnline && window.__bfOnline.world.fighters.length > 1, null, { timeout: 15000 });
+    const vc = await pc2.evaluate(() => {
+      const w = window.__bfOnline.world;
+      return { stage: w.campaign?.stageId, wave: w.campaign?.wave, n: w.fighters.length, npc: w.fighters[1]?.def.id };
+    });
+    const coopOk = vc.stage === 'c1' && vc.n > 1 && String(vc.npc).startsWith('npc-');
+    onlineOk = onlineOk && coopOk;
+    onlineNote += ` coop=${coopOk ? 'ok' : 'bad'} ${JSON.stringify(vc)}`;
   }
 
-  const ok = onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} online=${onlineNote} errors=${errors.length}`);
+  const ok = campaignOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} campaign=${JSON.stringify(camp)} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }
@@ -205,6 +249,7 @@ try {
   ok = await main();
 } catch (e) {
   console.log(`smoke: FAIL ${e.message}`);
+  if (process.env.SMOKE_DEBUG) console.log(e.stack);
 }
 await cleanup();
 process.exit(ok ? 0 : 1);

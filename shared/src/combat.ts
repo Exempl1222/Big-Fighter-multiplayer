@@ -1,3 +1,4 @@
+import { moveOf } from './moves';
 import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, HITSTOP_NORMAL, Z_HIT_RANGE,
 } from './constants';
@@ -5,7 +6,7 @@ import { applyFrame, currentFrame, enterStun, isInvulnerable, setState, startMov
 import type { HitSpec, Hitbox, MoveFrame, StatusApply } from './schema';
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus } from './status';
-import { CRATE_DAMAGE, CRATE_FALL, CRATE_KNOCKBACK, CRATE_SIZE, dropItem, settleCrate } from './items';
+import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, THROW_WEAR, bounceBall, dropItem, heldItem, knockLoose, settleCrate, wearItem } from './items';
 import { type Projectile } from './projectiles';
 import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
 import { onKo } from './arena';
@@ -64,9 +65,10 @@ function hitboxHits(a: { x: number; y: number; z: number; facing: 1 | -1 }, hb: 
 }
 
 function crateHits(c: Item, t: Fighter): boolean {
+  const size = ITEM_SPECS[c.kind].size;
   const hurt = t.def.stats.hurtbox;
-  return overlaps(c.x - CRATE_SIZE / 2, c.x + CRATE_SIZE / 2, t.x - hurt.w / 2, t.x + hurt.w / 2)
-    && overlaps(c.y, c.y + CRATE_SIZE, t.y, t.y + hurt.h)
+  return overlaps(c.x - size / 2, c.x + size / 2, t.x - hurt.w / 2, t.x + hurt.w / 2)
+    && overlaps(c.y, c.y + size, t.y, t.y + hurt.h)
     && Math.abs(c.z - t.z) <= Z_HIT_RANGE;
 }
 
@@ -124,20 +126,56 @@ function collectReleaseHits(w: World, hits: Hit[]): void {
   }
 }
 
-/** A thrown crate hits the first (lowest id) opposing fighter it overlaps, then settles; it also settles on landing. */
+/**
+ * A thrown item hits the first (lowest id) opposing fighter it overlaps that it has not hit this throw. Afterwards, by
+ * kind: settle (crates, rocks, thrown blades), vanish (shuriken, net), fly on (boomerang) or bounce back (ball).
+ * Landing settles it too (a ball bounces a few times first).
+ */
 function collectCrateHits(w: World, hits: Hit[]): void {
   for (const c of w.items) {
-    if (c.thrownBy === null) continue;
+    if (c.thrownBy === null || c.gone) continue;
+    const spec = ITEM_SPECS[c.kind];
     const thrower = w.fighters[c.thrownBy];
-    const t = w.fighters.find((f) => f.team !== thrower?.team && !isInvulnerable(f) && crateHits(c, f));
-    if (t) {
+    const t = w.fighters.find((f) => f.team !== thrower?.team && !isInvulnerable(f) && !c.hit.includes(f.id) && crateHits(c, f));
+    if (t && spec.hit) {
+      const h = spec.hit;
+      const dir = Math.sign(c.vx) || Math.sign(t.x - c.x) || 1;
       hits.push({
-        attackerId: c.thrownBy, target: t, damage: CRATE_DAMAGE, kbx: CRATE_KNOCKBACK[0] * Math.sign(c.vx),
-        kby: CRATE_KNOCKBACK[1], fall: CRATE_FALL, hitstun: 0, defended: isDefending(t, c.x), push: 0, pushDir: 0, source: null,
-        element: 'crate', ...impact(t), sourceKind: 'crate', sourceId: -1, sourceName: 'crate',
+        attackerId: c.thrownBy, target: t, damage: h.damage, kbx: h.knockback[0] * dir,
+        kby: h.knockback[1], fall: h.fall, hitstun: h.hitstun, defended: isDefending(t, c.x, h), push: 0, pushDir: 0, source: null,
+        ...(h.status ? { status: h.status } : {}), element: c.kind, ...impact(t), sourceKind: 'crate', sourceId: -1, sourceName: c.kind,
       });
+      c.hit.push(t.id);
+      if (wearItem(w, c, spec.use === 'weapon' ? THROW_WEAR : 1)) continue;
+      if (spec.afterHit === 'gone') { c.gone = true; c.thrownBy = null; continue; }
+      if (spec.afterHit === 'bounce') { c.vx = -c.vx * 0.4; c.vy = 5; continue; }
+      if (spec.afterHit === 'settle') { settleCrate(c); continue; }
     }
-    if (t || c.y <= 0) settleCrate(c);
+    if (c.y <= 0 && c.vy <= 0) {
+      if (spec.flight === 'bounce' && bounceBall(c)) continue;
+      if (spec.flight === 'return' && c.age <= BOOMERANG_MAX_AGE) continue; // a boomerang flies level until it gives up
+      if (spec.flight === 'flat' && c.age <= FLAT_TICKS) continue;
+      settleCrate(c);
+    }
+  }
+}
+
+/** Any active fighter hitbox that touches a loose ball kicks it away (the kicker's team is then safe from it). */
+function kickBalls(w: World): void {
+  for (const c of w.items) {
+    if (c.kind !== 'ball' || c.gone || c.heldBy !== null) continue;
+    for (const a of w.fighters) {
+      const hb = a.state === 'move' ? currentFrame(a)?.hitbox : undefined;
+      if (!hb || (c.thrownBy === a.id && c.age < 8)) continue;
+      const x0 = a.facing === 1 ? a.x + hb.x : a.x - hb.x - hb.w;
+      const size = ITEM_SPECS.ball.size;
+      if (!overlaps(x0, x0 + hb.w, c.x - size / 2, c.x + size / 2) || !overlaps(a.y + hb.y, a.y + hb.y + hb.h, c.y, c.y + size)
+        || Math.abs(a.z - c.z) > Z_HIT_RANGE) continue;
+      c.thrownBy = a.id; c.age = 0; c.hit = [];
+      c.vx = 13 * a.facing; c.vy = 7; c.vz = 0;
+      w.events.push({ type: 'item', id: a.id, kind: 'ball', action: 'kick' });
+      break;
+    }
   }
 }
 
@@ -192,7 +230,7 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
     if (im.kind !== 'afterimage') continue;
     const e = im.tape[im.age - 1];
     const owner = w.fighters[im.ownerId];
-    const hb = e && owner && e.state === 'move' && e.moveId !== null ? owner.def.moves[e.moveId]?.frames[e.frameIndex]?.hitbox : undefined;
+    const hb = e && owner && e.state === 'move' && e.moveId !== null ? moveOf(owner, e.moveId)?.frames[e.frameIndex]?.hitbox : undefined;
     if (!e || !owner || !hb) continue;
     for (const t of w.fighters) {
       if (t.team === im.team || isInvulnerable(t)) continue;
@@ -223,6 +261,7 @@ export function resolveHits(w: World): void {
   }
   collectReleaseHits(w, hits);
   collectFighterHits(w, hits, clones);
+  kickBalls(w);
   collectCrateHits(w, hits);
   collectProjectileHits(w, hits, clones);
   collectAfterimageHits(w, hits);
@@ -246,7 +285,7 @@ export function resolveHits(w: World): void {
       continue;
     }
     // Counter: an undefended hit on a counter frame is nullified and answered with the counter move.
-    const counter = t.moveId === null ? undefined : t.def.moves[t.moveId]?.frames[t.frameIndex]?.counter;
+    const counter = t.moveId === null ? undefined : moveOf(t, t.moveId)?.frames[t.frameIndex]?.counter;
     if (counter && !defended && t.def.moves[counter.move]) {
       if (h.sourceKind === 'fighter' && source) source.hitstop = Math.max(source.hitstop, COUNTER_HITSTOP);
       dropItem(w, t);
@@ -264,6 +303,11 @@ export function resolveHits(w: World): void {
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
     }
     t.hp -= damage;
+    // a melee swing with a held weapon wears it (blocked hits too)
+    if (h.sourceKind === 'fighter' && attacker?.moveId?.startsWith('item:')) {
+      const wpn = heldItem(w, attacker);
+      if (wpn && ITEM_SPECS[wpn.kind].use === 'weapon') wearItem(w, wpn, 1);
+    }
     const knockdown = !defended && (t.fall + fall >= FALL_KNOCKDOWN || t.y > 0);
     w.events.push({
       type: 'hit', attacker: attackerId, target: t.id, damage, defended,
@@ -277,12 +321,13 @@ export function resolveHits(w: World): void {
     if (defended) {
       t.x += kbx * DEFEND_KNOCKBACK_MULT; // instant shove; defenders have no hitstun or slide
     } else {
-      dropItem(w, t);
+      // only a knockdown knocks the held item loose; a flinch keeps it in hand
       t.fall += fall;
       t.moveId = null; t.chainQueued = false;
       t.vx = kbx;
       t.vz = 0;
       if (knockdown) {
+        knockLoose(w, t, kbx === 0 ? -t.facing : kbx);
         t.fall = 0;
         t.vy = Math.max(kby / t.def.stats.weight, 4);
         setState(t, 'fall');

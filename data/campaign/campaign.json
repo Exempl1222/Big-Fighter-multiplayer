@@ -1,0 +1,46 @@
+{
+  "difficulty": {
+    "easy": { "reaction": 18, "tokens": 1, "guardChance": 0.1, "runGuardChance": 0.1, "specialScale": 2.5, "bossHp": 0.8, "lives": 5 },
+    "normal": { "reaction": 12, "tokens": 2, "guardChance": 0.25, "runGuardChance": 0.35, "specialScale": 1, "bossHp": 1, "lives": 3 },
+    "hard": { "reaction": 6, "tokens": 3, "guardChance": 0.45, "runGuardChance": 0.8, "specialScale": 0.6, "bossHp": 1.2, "lives": 1, "perPlayer": true }
+  },
+  "npcs": {
+    "npc-scrapper": { "tier": 1, "attackPeriod": 10, "specialMin": 9999, "specialSpread": 1, "slower": 6, "noSpecials": true },
+    "npc-bruiser": { "tier": 2, "attackPeriod": 9, "specialMin": 9999, "specialSpread": 1, "noSpecials": true, "useItems": true },
+    "npc-duelist": { "tier": 3, "attackPeriod": 7, "specialMin": 90, "specialSpread": 90 },
+    "npc-marksman": { "tier": 3, "attackPeriod": 8, "specialMin": 50, "specialSpread": 40, "keepAway": 260 },
+    "npc-lancer": { "tier": 3, "attackPeriod": 8, "specialMin": 90, "specialSpread": 90 }
+  },
+  "boss": { "tier": 5, "attackPeriod": 5, "specialMin": 50, "specialSpread": 50 },
+  "hollowHp": 1.5,
+  "groupHp": 0.7,
+  "stages": [
+    {
+      "id": "c1", "stage": "old-market", "name": "Stage 1: Old Market",
+      "waves": [
+        { "enemies": [["npc-scrapper", 3]] },
+        { "enemies": [["npc-scrapper", 5]], "items": [{ "kind": "potion", "x": 900, "z": 100 }] },
+        { "enemies": [["npc-scrapper", 7]], "items": [{ "kind": "sword", "x": 700, "z": 60 }] },
+        { "bosses": ["brakka"] }
+      ]
+    },
+    {
+      "id": "c2", "stage": "harbour-docks", "name": "Stage 2: Harbour Docks",
+      "waves": [
+        { "enemies": [["npc-bruiser", 2], ["npc-scrapper", 2]], "items": [{ "kind": "barrel", "x": 500, "z": 60 }, { "kind": "barrel", "x": 1300, "z": 150 }] },
+        { "enemies": [["npc-scrapper", 3], ["npc-bruiser", 3]], "items": [{ "kind": "rock", "x": 800, "z": 120 }, { "kind": "barrel", "x": 1000, "z": 40 }] },
+        { "enemies": [["npc-bruiser", 3], ["npc-scrapper", 4]], "items": [{ "kind": "beer", "x": 900, "z": 100 }, { "kind": "net", "x": 600, "z": 150 }] },
+        { "bosses": ["tide"], "items": [{ "kind": "potion", "x": 900, "z": 60 }] }
+      ]
+    },
+    {
+      "id": "c3", "stage": "watchtower-road", "name": "Stage 3: Watchtower Road",
+      "waves": [
+        { "enemies": [["npc-duelist", 2], ["npc-scrapper", 2]], "items": [{ "kind": "spear", "x": 800, "z": 100 }] },
+        { "enemies": [["npc-marksman", 2], ["npc-scrapper", 3]], "items": [{ "kind": "shuriken", "x": 700, "z": 60 }, { "kind": "milk", "x": 1100, "z": 140 }] },
+        { "enemies": [["npc-lancer", 2], ["npc-duelist", 1], ["npc-marksman", 1], ["npc-bruiser", 1]], "items": [{ "kind": "boomerang", "x": 900, "z": 100 }] },
+        { "bosses": ["sable", "wren"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] }
+      ]
+    }
+  ]
+}

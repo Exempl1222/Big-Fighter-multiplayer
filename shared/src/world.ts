@@ -6,7 +6,10 @@ import { resolveHits } from './combat';
 import { queueButton, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
 import { updateHelpers, type Helper } from './helpers';
-import { updateItems } from './items';
+import { dropRandomItem, updateItems } from './items';
+import { aiInput, type AiState } from './bot';
+import { updateCampaign, type CampaignState } from './campaign';
+import type { CharacterRegistry } from './snapshot';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
 import { CLASSIC_RULES, type ArenaRules } from './rules';
@@ -36,6 +39,9 @@ export interface Fighter {
   /** ticks of post-respawn invulnerability left */ respawnInvuln: number;
   /** world.tick at which this fighter went out for good (last stock lost); -1 while still in */ outAt: number;
   stats: FighterStats;
+  /** in-sim AI (NPCs, campaign enemies, summons); null = driven by a player's (or an outside bot's) inputs */ ai: AiState | null;
+  /** id of the fighter whose scroll summoned this helper hero, else null (summons never count in standings) */ summonedBy: number | null;
+  /** world.tick at which a summon leaves; -1 = never */ expiresAt: number;
   /** mimic's stored copy (see CharacterDef.mimic / MoveFrame.sample, played back by MoveFrame.playback), else null */
   sample: Sample | null;
 }
@@ -59,9 +65,18 @@ export interface HistoryEntry {
 }
 export const HISTORY_LEN = 90;
 
+export type ItemKind =
+  | 'crate' | 'barrel' | 'rock' | 'ball' | 'shuriken' | 'net'
+  | 'sword' | 'spear' | 'boomerang'
+  | 'potion' | 'beer' | 'milk' | 'scroll';
+
 export interface Item {
-  id: number; kind: 'crate'; x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  id: number; kind: ItemKind; x: number; y: number; z: number; vx: number; vy: number; vz: number;
   heldBy: number | null; thrownBy: number | null;
+  /** used up (drunk, read, a spent shuriken or net): never drawn, picked up or hit again */ gone: boolean;
+  /** ticks since this throw began (0 while resting or held) */ age: number;
+  /** fighter ids this throw already hit (boomerangs and balls keep flying) */ hit: number[];
+  /** durability used so far (see ItemSpec.durability); the item breaks when it reaches the spec's durability */ wear: number;
 }
 
 export type SimEvent =
@@ -78,7 +93,12 @@ export type SimEvent =
   | { type: 'sample'; id: number; name: string; caught: boolean }
   /** a clone (helper `id`, owned by fighter `owner`) was destroyed or ran out, at x/z */
   | { type: 'cloneGone'; id: number; owner: number; x: number; z: number }
-  | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number };
+  | { type: 'ko'; id: number } | { type: 'timeUp' } | { type: 'draw' } | { type: 'win'; team: number }
+  | { type: 'item'; id: number; kind: ItemKind; action: 'pick' | 'drink' | 'read' | 'throw' | 'kick' }
+  | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }
+  | { type: 'summon'; id: number; by: number } | { type: 'vanish'; id: number }
+  | { type: 'wave'; wave: number; of: number } | { type: 'boss'; ids: number[] }
+  | { type: 'stageClear' } | { type: 'campaignFailed' };
 
 export interface World {
   tick: number; stage: StageDef;
@@ -89,28 +109,42 @@ export interface World {
   rng: Rng; events: SimEvent[]; over: boolean;
   rules: ArenaRules;
   /** set once, on the tick the match ends; never changes afterwards */ result: MatchResult | null;
+  /** campaign director state (null in versus); part of every snapshot */ campaign: CampaignState | null;
+  /** every character a fighter may be spawned as mid-match (scroll summons, campaign waves). Not snapshotted: like the
+   *  stage it is supplied again on restore. Empty = nothing can be spawned. */ defs: CharacterRegistry;
 }
 
-export function createWorld(stage: StageDef, seed: number, rules: Readonly<ArenaRules> = CLASSIC_RULES): World {
+export function createWorld(stage: StageDef, seed: number, rules: Readonly<ArenaRules> = CLASSIC_RULES, defs: CharacterRegistry = {}): World {
   const items: Item[] = stage.crates.map((c, i) => ({
-    id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null,
+    id: i, kind: 'crate', x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, heldBy: null, thrownBy: null, gone: false, age: 0, hit: [], wear: 0,
   }));
-  return { tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false, rules: { ...rules }, result: null };
+  return {
+    tick: 0, stage, fighters: [], items, projectiles: [], helpers: [], nextId: 0, rng: createRng(seed), events: [], over: false,
+    rules: { ...rules }, result: null, campaign: null, defs,
+  };
 }
+
+/** Ticks between random item drops when the `items` rule is on (12 s). */
+export const ITEM_DROP_EVERY = 360;
 
 export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex: number): Fighter {
   const spawn = w.stage.spawns[spawnIndex];
   if (!spawn) throw new Error(`no spawn ${spawnIndex}`);
+  return spawnFighter(w, def, team, spawn.x, spawn.z, w.rules.stocks);
+}
+
+/** Add a fighter anywhere (campaign waves, summons). It faces the stage centre. */
+export function spawnFighter(w: World, def: CharacterDef, team: number, x: number, z: number, stocks: number, ai: AiState | null = null): Fighter {
   const f: Fighter = {
     id: w.fighters.length, def, team,
-    x: spawn.x, y: 0, z: spawn.z, vx: 0, vy: 0, vz: 0,
-    facing: spawn.x < w.stage.width / 2 ? 1 : -1,
+    x, y: 0, z, vx: 0, vy: 0, vz: 0,
+    facing: x < w.stage.width / 2 ? 1 : -1,
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
     moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
-    stocks: w.rules.stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
-    sample: null,
+    stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
+    ai, summonedBy: null, expiresAt: -1, sample: null,
   };
   w.fighters.push(f);
   return f;
@@ -119,12 +153,16 @@ export function addFighter(w: World, def: CharacterDef, team: number, spawnIndex
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
  * (hitstop > 0: decrement and skip; else stun gate + updateFighter, then push), resolveGrabs (+ pin holds), updateHelpers,
- * updateProjectiles, updateItems, resolveHits, tickStatuses, updateArena (respawns, match end), clamp (+ MP regen), record history, tick++.
+ * updateProjectiles, updateItems, resolveHits, tickStatuses, updateArena (respawns, summons leaving, match end), updateCampaign
+ * (or item drops), clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
   w.events = [];
 
-  for (const f of w.fighters) f.input.push(inputs[f.id] ?? 0);
+  // in-sim AI reads the world as it stood at the end of the last tick, before anyone moves
+  const ai: Record<number, InputFrame> = {};
+  for (const f of w.fighters) if (f.ai) ai[f.id] = aiInput(w, f);
+  for (const f of w.fighters) f.input.push(f.ai ? ai[f.id]! : inputs[f.id] ?? 0);
 
   for (const f of w.fighters) {
     if (f.hitstop > 0) {
@@ -149,6 +187,8 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   resolveHits(w);
   tickStatuses(w);
   updateArena(w);
+  if (w.campaign) updateCampaign(w);
+  else if (w.rules.items && !w.over && w.tick > 0 && w.tick % ITEM_DROP_EVERY === 0) dropRandomItem(w);
 
   for (const f of w.fighters) {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);

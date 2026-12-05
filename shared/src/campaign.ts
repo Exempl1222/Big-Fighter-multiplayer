@@ -1,0 +1,262 @@
+import { isOut, type MatchResult } from './arena';
+import { BOT_PROFILES, createAiState, type BotProfile } from './bot';
+import { ITEM_KINDS, ITEM_SPECS, dropRandomItem, newItem } from './items';
+import type { CharacterDef, StageDef } from './schema';
+import type { CharacterRegistry } from './snapshot';
+import { addFighter, createWorld, spawnFighter, type ItemKind, type World } from './world';
+
+/**
+ * Campaign mode (docs/superpowers/specs/2026-12-03-campaign-design.md): co-op stages of enemy waves ending in Hollowed
+ * roster mini-bosses. The director runs inside the deterministic sim (step calls updateCampaign) and keeps all of its
+ * state in `World.campaign`, so online co-op rolls back like any other match.
+ */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
+
+/** Difficulty mostly changes how the AI behaves (spec §6), then boss HP and lives. */
+export interface DifficultyDef {
+  /** ticks every NPC sees its foe late */ reaction: number;
+  /** attack tokens per player */ tokens: number;
+  guardChance: number; runGuardChance: number;
+  /** multiplies NPC special-move intervals (smaller = more specials) */ specialScale: number;
+  /** multiplies Hollowed boss HP */ bossHp: number;
+  /** shared lives for the whole team; `perPlayer` multiplies by the player count */ lives: number; perPlayer?: boolean;
+}
+
+/** An NPC type's own AI knobs (difficulty fills in the rest). */
+export interface NpcAi {
+  tier: number; attackPeriod: number; specialMin: number; specialSpread: number;
+  /** extra reaction ticks (grunts are slower than the difficulty row) */ slower?: number;
+  keepAway?: number; useItems?: boolean; noSpecials?: boolean;
+}
+
+export interface WaveDef {
+  /** [npc def id, base count] in spawn order; counts scale with players */ enemies?: [string, number][];
+  /** roster ids fought as Hollowed mini-bosses this wave */ bosses?: string[];
+  /** items placed when the wave starts (dropped in from above) */ items?: { kind: ItemKind; x: number; z: number }[];
+}
+export interface CampaignStageDef { id: string; stage: string; name: string; waves: WaveDef[] }
+export interface CampaignDef {
+  difficulty: Record<Difficulty, DifficultyDef>;
+  npcs: Record<string, NpcAi>;
+  /** Hollowed boss AI knobs */ boss: NpcAi;
+  /** Hollowed HP multiplier over the roster fighter */ hollowHp: number;
+  /** extra HP multiplier for each boss of a pair (or larger group) */ groupHp: number;
+  stages: CampaignStageDef[];
+}
+
+/** One wave, resolved for the player count. */
+export interface WaveRun { spawn: string[]; bosses: string[]; items: { kind: ItemKind; x: number; z: number }[] }
+
+export interface CampaignState {
+  stage: number; stageId: string; name: string; difficulty: Difficulty; players: number;
+  waves: WaveRun[]; wave: number;
+  /** intro: before wave 1; fight: a wave is on; break: between waves; done: outcome set */
+  phase: 'intro' | 'fight' | 'break' | 'done';
+  timer: number; queue: string[]; spawnIn: number; dropIn: number; seq: number;
+  /** shared lives left (a KO'd player respawns while this is above 0) */ lives: number;
+  bossIds: number[];
+  outcome: 'clear' | 'failed' | null;
+  /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
+}
+
+/** Enemies on the field at once (spec §6); the rest wait in the queue. */
+export const MAX_ALIVE_ENEMIES = 12;
+export const ENEMY_TEAM = 1;
+export const PLAYER_TEAM = 0;
+const INTRO_TICKS = 60;
+const BREAK_TICKS = 75;
+const SPAWN_GAP_TICKS = 15;
+/** a random item drops this often during waves (15 s) */
+const DROP_EVERY_TICKS = 450;
+/** wave-clear reward pool: drinks only */
+const REWARD_POOL: readonly ItemKind[] = ['potion', 'beer', 'milk'];
+
+export const hollowId = (rosterId: string): string => `hollow-${rosterId}`;
+export const coopEnemyCount = (base: number, players: number): number => Math.ceil(base * (1 + 0.5 * (players - 1)));
+export const coopBossHp = (players: number): number => 1 + 0.6 * (players - 1);
+export const campaignLives = (d: DifficultyDef, players: number): number => d.lives * (d.perPlayer ? players : 1);
+
+/** Roster + NPCs + this run's Hollowed defs (HP scaled for difficulty and players). Client and server build the same one. */
+export function campaignRegistry(base: CharacterRegistry, def: CampaignDef, difficulty: Difficulty, players: number): CharacterRegistry {
+  const reg: CharacterRegistry = { ...base };
+  const d = def.difficulty[difficulty];
+  for (const st of def.stages) for (const wv of st.waves) for (const id of wv.bosses ?? []) {
+    const src = base[id];
+    if (!src || reg[hollowId(id)]) continue;
+    // a boss fought in a pair or more has less HP each, so a pair is a harder fight but not twice as long
+    const group = (wv.bosses ?? []).length > 1 ? def.groupHp : 1;
+    const hp = Math.round(src.stats.hp * def.hollowHp * group * d.bossHp * coopBossHp(players));
+    reg[hollowId(id)] = { ...src, id: hollowId(id), name: `Hollowed ${src.name}`, stats: { ...src.stats, hp } } as CharacterDef;
+  }
+  return reg;
+}
+
+/** Bosses play one difficulty row up (spec §6: on Normal they use the Hard row's reaction and guard). */
+const HARDER: Record<Difficulty, Difficulty> = { easy: 'normal', normal: 'hard', hard: 'hard' };
+
+function profileFor(ai: NpcAi, d: DifficultyDef, boss: boolean): BotProfile {
+  const scale = ai.noSpecials ? 1 : d.specialScale;
+  const p: BotProfile = {
+    attackPeriod: ai.attackPeriod,
+    specialMin: Math.round(ai.specialMin * scale), specialSpread: Math.max(1, Math.round(ai.specialSpread * scale)),
+    guardChance: ai.tier <= 1 ? 0 : d.guardChance,
+    guardTicks: 10,
+    runGuardChance: ai.tier <= 1 ? 0 : d.runGuardChance,
+    aimSpecials: true,
+    reaction: d.reaction + (ai.slower ?? 0),
+  };
+  if (!boss) p.tokens = d.tokens;
+  if (ai.keepAway !== undefined) p.keepAway = ai.keepAway;
+  if (ai.useItems) p.useItems = true;
+  if (ai.noSpecials) p.noSpecials = true;
+  return p;
+}
+
+export interface CampaignStart {
+  def: CampaignDef; stage: number; difficulty: Difficulty;
+  /** one character id per player (1 to 4); players are fighters 0..n-1 */ players: string[];
+  /** the registry from campaignRegistry */ registry: CharacterRegistry;
+  stageDef: StageDef; seed: number;
+  /** shared lives carried in from the previous stage; omitted = the difficulty's starting lives */ lives?: number;
+}
+
+export function createCampaignWorld(o: CampaignStart): World {
+  const st = o.def.stages[o.stage];
+  if (!st) throw new Error(`no campaign stage ${o.stage}`);
+  if (st.stage !== o.stageDef.id) throw new Error(`campaign stage ${st.id} wants stage ${st.stage}, got ${o.stageDef.id}`);
+  const n = o.players.length;
+  const d = o.def.difficulty[o.difficulty];
+  const w = createWorld(o.stageDef, o.seed, { mode: 'teams', stocks: 1, timeLimitTicks: 0, stageId: o.stageDef.id, items: false }, o.registry);
+  for (let i = 0; i < n; i++) {
+    const def = o.registry[o.players[i]!];
+    if (!def) throw new Error(`unknown character ${o.players[i]}`);
+    addFighter(w, def, PLAYER_TEAM, i);
+  }
+  const profiles: Record<string, BotProfile> = {};
+  for (const [id, ai] of Object.entries(o.def.npcs)) profiles[id] = profileFor(ai, d, false);
+  profiles.boss = profileFor(o.def.boss, o.def.difficulty[HARDER[o.difficulty]], true);
+  const waves: WaveRun[] = st.waves.map((wv) => ({
+    spawn: (wv.enemies ?? []).flatMap(([id, count]) => Array<string>(coopEnemyCount(count, n)).fill(id)),
+    bosses: (wv.bosses ?? []).map(hollowId),
+    items: wv.items ?? [],
+  }));
+  w.campaign = {
+    stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
+    waves, wave: -1, phase: 'intro', timer: INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
+    lives: o.lives ?? campaignLives(d, n), bossIds: [], outcome: null, profiles,
+  };
+  return w;
+}
+
+function spawnEnemy(w: World, defId: string, boss: boolean): number {
+  const c = w.campaign!;
+  const def = w.defs[defId];
+  if (!def) throw new Error(`campaign: unknown character ${defId}`);
+  const left = c.seq % 2 === 0;
+  const x = left ? 30 : w.stage.width - 30;
+  const z = Math.round(w.rng.next() * w.stage.depth);
+  const profile = boss ? c.profiles.boss! : c.profiles[defId] ?? BOT_PROFILES.normal;
+  const seed = (Math.imul(c.seq + 1, 0x9e3779b1) ^ (c.stage * 7919)) >>> 0;
+  c.seq++;
+  return spawnFighter(w, def, ENEMY_TEAM, x, z, 1, createAiState(seed, profile)).id;
+}
+
+function startWave(w: World): void {
+  const c = w.campaign!;
+  c.wave++;
+  const wave = c.waves[c.wave]!;
+  c.phase = 'fight';
+  c.queue = [...wave.spawn];
+  c.spawnIn = 0;
+  for (const it of wave.items) newItem(w, it.kind, it.x, it.z, 320);
+  if (wave.bosses.length > 0) {
+    c.bossIds = wave.bosses.map((id) => spawnEnemy(w, id, true));
+    w.events.push({ type: 'boss', ids: [...c.bossIds] });
+  }
+  w.events.push({ type: 'wave', wave: c.wave + 1, of: c.waves.length });
+}
+
+const enemiesAlive = (w: World): number =>
+  w.fighters.filter((f) => f.team !== PLAYER_TEAM && f.summonedBy === null && f.state !== 'ko').length;
+
+/** Per tick, after updateArena: fail when every player is out, run the wave script, drop items, clear the stage. */
+export function updateCampaign(w: World): void {
+  const c = w.campaign!;
+  if (c.outcome !== null) return;
+  const players = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null);
+  if (players.length > 0 && players.every(isOut)) {
+    c.outcome = 'failed'; c.phase = 'done'; w.over = true;
+    w.result = campaignResult(w, false);
+    w.events.push({ type: 'campaignFailed' });
+    return;
+  }
+  if (c.phase === 'intro' || c.phase === 'break') {
+    if (--c.timer <= 0) startWave(w);
+    return;
+  }
+  if (c.phase !== 'fight') return;
+  if (--c.dropIn <= 0) { c.dropIn = DROP_EVERY_TICKS; dropRandomItem(w, ITEM_KINDS.filter((k) => ITEM_SPECS[k].dropWeight > 0)); }
+  if (c.spawnIn > 0) c.spawnIn--;
+  const alive = enemiesAlive(w);
+  if (c.queue.length > 0 && alive < MAX_ALIVE_ENEMIES && c.spawnIn <= 0) {
+    spawnEnemy(w, c.queue.shift()!, false);
+    c.spawnIn = SPAWN_GAP_TICKS;
+    return;
+  }
+  if (c.queue.length === 0 && alive === 0) {
+    c.bossIds = [];
+    if (c.wave + 1 >= c.waves.length) {
+      c.outcome = 'clear'; c.phase = 'done'; w.over = true;
+      w.result = campaignResult(w, true);
+      w.events.push({ type: 'stageClear' });
+      return;
+    }
+    c.phase = 'break'; c.timer = BREAK_TICKS;
+    dropRandomItem(w, REWARD_POOL);
+  }
+}
+
+/** The players' line of a finished stage (enemies left out): one shared place, team 0 wins on a clear. */
+function campaignResult(w: World, clear: boolean): MatchResult {
+  const ps = w.fighters.filter((f) => f.team === PLAYER_TEAM && f.ai === null && f.summonedBy === null);
+  return {
+    endTick: w.tick + 1, reason: 'last-team', winnerTeam: clear ? PLAYER_TEAM : null,
+    standings: [{ team: PLAYER_TEAM, seats: ps.map((f) => f.id), place: 1, stocks: w.campaign!.lives, hpFrac: 0, outAt: clear ? -1 : w.tick }],
+    fighters: ps.map((f) => ({ id: f.id, team: f.team, defId: f.def.id, kos: f.stats.kos, falls: f.stats.falls, damageDealt: f.stats.damageDealt, stocks: f.stocks })),
+  };
+}
+
+/** Structural check for data/campaign/campaign.json against the known character ids. */
+export function validateCampaign(v: unknown, characterIds: readonly string[], stageIds: readonly string[]): string[] {
+  const errors: string[] = [];
+  const o = v as Partial<CampaignDef> | null;
+  if (!o || typeof o !== 'object') return ['campaign: expected object'];
+  for (const d of DIFFICULTIES) {
+    const r = o.difficulty?.[d];
+    if (!r) { errors.push(`difficulty.${d}: missing`); continue; }
+    for (const k of ['reaction', 'tokens', 'guardChance', 'runGuardChance', 'specialScale', 'bossHp', 'lives'] as const) {
+      if (typeof r[k] !== 'number' || !Number.isFinite(r[k])) errors.push(`difficulty.${d}.${k}: expected number`);
+    }
+  }
+  const npcIds = Object.keys(o.npcs ?? {});
+  for (const id of npcIds) if (!characterIds.includes(id)) errors.push(`npcs.${id}: no such character`);
+  if (!o.boss) errors.push('boss: missing');
+  if (typeof o.hollowHp !== 'number') errors.push('hollowHp: expected number');
+  if (typeof o.groupHp !== 'number') errors.push('groupHp: expected number');
+  if (!Array.isArray(o.stages) || o.stages.length === 0) errors.push('stages: expected a non-empty array');
+  for (const [i, st] of (o.stages ?? []).entries()) {
+    if (!stageIds.includes(st.stage)) errors.push(`stages[${i}].stage: unknown stage ${st.stage}`);
+    if (!Array.isArray(st.waves) || st.waves.length === 0) errors.push(`stages[${i}].waves: expected a non-empty array`);
+    for (const [j, wv] of (st.waves ?? []).entries()) {
+      for (const [id, n] of wv.enemies ?? []) {
+        if (!npcIds.includes(id)) errors.push(`stages[${i}].waves[${j}]: enemy ${id} has no npcs entry`);
+        if (!(n >= 1)) errors.push(`stages[${i}].waves[${j}]: bad count for ${id}`);
+      }
+      for (const id of wv.bosses ?? []) if (!characterIds.includes(id)) errors.push(`stages[${i}].waves[${j}]: unknown boss ${id}`);
+      for (const it of wv.items ?? []) if (!(it.kind in ITEM_SPECS)) errors.push(`stages[${i}].waves[${j}]: unknown item ${it.kind}`);
+      if ((wv.enemies ?? []).length === 0 && (wv.bosses ?? []).length === 0) errors.push(`stages[${i}].waves[${j}]: empty wave`);
+    }
+  }
+  return errors;
+}
