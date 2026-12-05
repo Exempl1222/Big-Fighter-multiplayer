@@ -20,7 +20,7 @@ const stage = stageR.value;
 const D = Button.Defend, J = Button.Jump, R = Button.Right;
 const idle = (n: number) => Array.from({ length: n }, () => ({}));
 const run = (w: World, frames: Record<number, number>[]) => { for (const fr of frames) step(w, fr); };
-const castFrames = [D, D | R, D | R | J].map((c) => ({ 0: c })); // D>J Glyph Trap
+const castFrames = [D, D | Button.Down, D | Button.Down | J].map((c) => ({ 0: c })); // DvJ Glyph Trap
 
 /** Morrow (id 0, facing right) and a foe (id 1) `dx` px ahead; the foe never acts. */
 function duel(dx: number): { w: World; m: Fighter; f: Fighter } {

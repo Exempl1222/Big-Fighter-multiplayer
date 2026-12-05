@@ -46,11 +46,11 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Kael | D>J | Cyclone Dash | multi-hit dash | 150 | vx 10 for 12 ticks, rehit every 4 ticks, 3 hits × 24, last hit fall 60 |
 | Brakka | D>A | Boulder Toss | arcing projectile | 75 | **12-tick armored wind-up**; vx 8, vy 9, gravity on, dmg 70, kb [7,6], fall 100 |
 | Brakka | DvA | Ground Slam | radial hitbox (existing) | 150 | **16-tick armored wind-up**; x -180 w 360 zRange 60, dmg 120, kb [3,9], fall 100 |
-| Brakka | D>J | Fault Line | ground projectile, pierce | 100 | **14-tick armored wind-up**; speed 8, y 0, h 20, pierce 6, dmg 70, kb [2,8], fall 60, ttl 120 |
+| Brakka | DvJ | Fault Line | ground projectile, pierce | 100 | **14-tick armored wind-up**; speed 8, y 0, h 20, pierce 6, dmg 70, kb [2,8], fall 60, ttl 120 |
 | Morrow | D>A | Seeker Orbs | 2 homing projectiles | 80 | speed 7, turn 0.25 px/tick², dmg 25 each, hitstun 12, ttl 90, spawn z ±10 |
 | Morrow | D^A | Starfall | delayed projectile at nearest enemy | 150 | marker 30 ticks, then falls from y 300 at vy -18, w 60, dmg 90, fall 100 |
-| Morrow | D>J | Glyph Trap | floor trap, consumed by the first enemy | 60 | 12-tick cast; glyph 60×30 at 90 px, speed 0, ttl 450, pierce 1, `maxActive` 2 (a third removes the oldest), dmg 55, kb [2,9], fall 100 (launch) |
-| Morrow | DvJ | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
+| Morrow | DvJ | Glyph Trap | floor trap, consumed by the first enemy | 60 | 12-tick cast; glyph 60×30 at 90 px, speed 0, ttl 450, pierce 1, `maxActive` 2 (a third removes the oldest), dmg 55, kb [2,9], fall 100 (launch) |
+| Morrow | D^J | Ward | shield on self or nearest ally within 200 px | 100 | absorb 80, lasts 150 ticks |
 | Vesh | D>A | Umbral Claw | multi-hit lunge | 70 | vx 7 for 9 ticks, rehit 3, 3 hits × 18, last fall 60 |
 | Vesh | D>J | Shade Step | teleport behind nearest enemy | 80 | lands 40 px behind, faces them, invuln 6 ticks |
 | Vesh | DvJ | Smoke Veil | invisible | 150 | 90 ticks |
@@ -70,7 +70,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
 | Rook | D>A | Self-Overclock | haste status (+ overclocks own turret if any) | 75 | `haste` 120 ticks: walk/run/z speed x1.4, move frames run 1.5x (extra frame tick every other active tick); turret fire interval halved as before; castable with no turret |
 | Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
-| Echo | DvA | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
+| Echo | D^A | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
 | Echo | D>A | Playback | fire the stored sample | 70 | copied projectile (the source's def) or copied strike (box x 10 w 120 h 70, the copied hit); nothing stored: Feedback bolt (speed 9, ttl 25, dmg 40, stun 30) |
 | Echo | D>J | Sample | catch window | 30 | 2-tick wind-up, 16-tick window: a projectile or a special's strike landing in it is nullified and stored. Passive (mimic): any of those that hits her is stored too |
 
@@ -83,7 +83,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Kael | DvA | Downburst | radial hitbox | 90 | x -70 w 140, dmg 40, kb [6,4], fall 60 |
 | Kael | D^J | Tempest Leap | rising multi-hit | 85 | vy 12, vx 4, 2 hits × 22 (rehit 4), last kb [3,8] fall 60 |
 | Brakka | D^A | Seismic Uppercut | heavy launcher | 90 | **12-tick armored wind-up**, dmg 75, kb [3,12], fall 100 |
-| Brakka | DvJ | Stone Skin | armor stance (self status) | 90 | `armor` status 150 ticks: every hit on him is taken like an armored frame; no shield |
+| Brakka | D^J | Stone Skin | armor stance (self status) | 90 | `armor` status 150 ticks: every hit on him is taken like an armored frame; no shield |
 | Morrow | DvA | Arcane Nova | radial hitbox + stun | 100 | x -80 w 160, dmg 35, fall 60, stun 20 |
 | Vesh | D^A | Nightfall Rise | rising launcher | 80 | vy 9, dmg 50, kb [3,10], fall 60 |
 | Vesh | DvA | Shadow Bind | short strike + snare | 65 | dmg 30, snare 45 |
@@ -97,7 +97,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Wren | DvJ | Thornline | row of stationary thorns | 150 | 10-tick draw, 4 release, 10 recovery; 5 `thorn`s (xStep 55, delayStep 3, first at 60 px), each w 34 h 44 zRange 40, ttl 150, rehit 30, dmg 20, snare 40 |
 | Rook | D>J | Wrench Toss | arcing projectile | 55 | speed 9, vy 7, gravity, dmg 40, fall 60 |
 | Rook | DvJ | Steam Vent | radial hitbox | 80 | x -80 w 160, dmg 35, kb [8,4], fall 60 |
-| Echo | D^A | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
+| Echo | DvA | Bass Drop | radial hitbox + stun | 80 | x -70 w 140, dmg 25, fall 30, stun 20 |
 | Echo | DvJ | Rewind | back to her spot 60 ticks ago | 90 | regains half the HP lost since then, invuln 8 ticks |
 
 ### 3b. New mechanics (engine, 2026-12-04)
@@ -121,7 +121,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Brakka | D^J (from a run) | Avalanche Grab + **Mountain Drop** | running grab → slam throw, landing shockwave | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100; landing shock w 240, zRange 60, dmg 45, kb [3,8], hitstun 14, fall 100 |
 | Kael | DvJ | Tornado (replaced Repulse Gale) | slow pulling vortex, lifts and juggles | 80 | 5-tick crouch, cast, 10 recovery; w 70 h 120 at 40 px, speed 3, ttl 75, pierce 99, rehit 12, zRange 40, pull 3 within 160; dmg 12, kb [0,6], hitstun 10, fall 30 (the third hit lifts, then it juggles: 6 hits on a caught target) |
 | Kael | (passive) | Tempest Step | air jump | 0 | 1 air jump per airtime, vy 0.85 x 13, steered at walkX; the air attack comes back |
-| Morrow | D^J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
+| Morrow | D>J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
 | Echo | D^J | Mute Pulse | area silence | 150 | 10-tick windup, range 180, silence 120 |
 | Rook | D^J | EMP Burst | machine-vs-machine burst | 110 | 12-tick windup, `emp` range 180: removes every enemy projectile and helper (turret, afterimage, clone via `cloneGone`) in range, stuns enemy fighters 20 ticks, **no silence** (event `emp`) |
 

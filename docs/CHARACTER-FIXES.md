@@ -27,7 +27,6 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 
 | Done | Fighter | Move / area | Issue | Size | Noted |
 |---|---|---|---|---|---|
-| [ ] | All | Direction rule remap | Proposed, needs sign-off (see Design rules). Brakka: Avalanche Grab ^J -> >J, Fault Line >J -> vJ, Stone Skin vJ -> ^J. Morrow: Force Wave ^J -> >J, Glyph Trap >J -> vJ, Ward vJ -> ^J. Echo: Bass Drop ^A -> vA, Echo Clone vA -> ^A. The other 7 fighters already fit. | M | 2026-12-05 |
 
 ## Done
 
@@ -41,3 +40,4 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 | All | Launcher hit effects | Hit events carry `launch`; launcher particles fly up, launcher swooshes get rising streaks | 2026-12-05 |
 | Pyra | Special hitboxes | Embers 26 x 22, Kindle active 8 ticks, Phoenix Rise 120 wide | 2026-12-05 |
 | All | Debug hitbox overlay | `?boxes=1`: hurt (blue), hit (red), grab (yellow), projectile (orange) boxes | 2026-12-05 |
+| All | Direction rule remap | Brakka: Avalanche Grab D>J, Fault Line DvJ, Stone Skin D^J. Morrow: Force Wave D>J, Glyph Trap DvJ, Ward D^J. Echo: Bass Drop DvA, Echo Clone D^A | 2026-12-05 |

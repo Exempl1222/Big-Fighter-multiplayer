@@ -545,9 +545,9 @@
   "commands": {
     "D>A": "seekerOrbs",
     "D^A": "starfall",
-    "D>J": "glyphTrap",
-    "DvJ": "ward",
+    "D>J": "forceWave",
+    "DvJ": "glyphTrap",
     "DvA": "arcaneNova",
-    "D^J": "forceWave"
+    "D^J": "ward"
   }
 }

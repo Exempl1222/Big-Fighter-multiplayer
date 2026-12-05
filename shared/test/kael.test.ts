@@ -89,7 +89,7 @@ describe('Kael Tornado: a slow pulling vortex', () => {
 
   it('pulls clone bodies too', () => {
     const { w, k, foes: [echo] } = setup([{ dx: 300, def: char('echo') }]);
-    for (const f of [D, D | DN, D | DN | A]) step(w, { 1: f }); // Echo casts her clone, which appears beyond Kael
+    for (const f of [D, D | Button.Up, D | Button.Up | A]) step(w, { 1: f }); // Echo casts her clone, which appears beyond Kael
     for (let i = 0; i < 20 && !w.helpers.some((h) => h.kind === 'clone'); i++) step(w, {});
     const clone = w.helpers.find((h) => h.kind === 'clone');
     if (!clone || clone.kind !== 'clone') throw new Error('no clone');

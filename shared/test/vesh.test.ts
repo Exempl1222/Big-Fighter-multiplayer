@@ -91,7 +91,7 @@ describe('Vesh: Night Mark', () => {
     const m = addFighter(w, char('morrow'), 1, 1);
     m.x = 900; m.z = 110; m.facing = -1; m.mp = 200;
     run(w, as(0, mark));
-    run(w, as(2, [D, D | Button.Left, D | Button.Left | J])); // Morrow lays a glyph while Vesh's mark ticks
+    run(w, as(2, [D, D | Button.Down, D | Button.Down | J])); // Morrow lays a glyph while Vesh's mark ticks
     run(w, idle(30));
     expect(markOf(t)).toBeDefined();
     expect(w.projectiles.some((p) => p.defKey === 'glyph')).toBe(true);

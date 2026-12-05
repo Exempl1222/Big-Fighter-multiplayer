@@ -49,7 +49,7 @@ describe('grab (running grab + throw)', () => {
   it('Brakka running grab catches a defending foe and throws it: defend does not help', () => {
     const { w, a, others: [t] } = arena(char('brakka'), [{ dx: 300 }]);
     runAt(w, a, t!, 60);
-    for (const f of cmd(U, J)) tick(w, { 0: f, 1: D }); // foe holds defend throughout
+    for (const f of cmd(R, J)) tick(w, { 0: f, 1: D }); // foe holds defend throughout
     expect(a.moveId).toBe('avalancheGrab');
     let caught = false;
     for (let i = 0; i < 60; i++) {
@@ -70,7 +70,7 @@ describe('grab (running grab + throw)', () => {
 
   it('the grab works from a standstill: a short lunge catches a foe in front', () => {
     const { w, a, others: [t] } = arena(char('brakka'), [{ dx: 40 }]);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (const f of cmd(R, J)) tick(w, { 0: f });
     expect(a.moveId).toBe('avalancheGrab');
     for (let i = 0; i < 6 && t!.state !== 'held'; i++) tick(w);
     expect(t!.state).toBe('held');
@@ -79,7 +79,7 @@ describe('grab (running grab + throw)', () => {
   it('a whiffed grab plays out without holding anyone', () => {
     const { w, a, others: [t] } = arena(char('brakka'), [{ dx: 300 }]);
     runAt(w, a, t!, 400);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (const f of cmd(R, J)) tick(w, { 0: f });
     for (let i = 0; i < 30; i++) tick(w);
     expect(t!.hp).toBe(t!.def.stats.hp);
     expect(a.grabbedId).toBeNull();
@@ -89,7 +89,7 @@ describe('grab (running grab + throw)', () => {
   it('hitting the grabber breaks the hold and frees the target', () => {
     const { w, a, others: [t, ally] } = arena(char('brakka'), [{ dx: 300 }, { def: char('kael'), dx: -200 }]);
     runAt(w, a, t!, 60);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (const f of cmd(R, J)) tick(w, { 0: f });
     for (let i = 0; i < 4 && t!.state !== 'held'; i++) tick(w);
     expect(t!.state).toBe('held');
     ally!.x = a.x - 40; ally!.z = a.z; ally!.facing = 1; // Kael (team 1) jabs Brakka from behind
@@ -105,7 +105,7 @@ describe('grab (running grab + throw)', () => {
   it('a grabber KO\'d mid-hold lets go on the next tick', () => {
     const { w, a, others: [t, ally] } = arena(char('brakka'), [{ dx: 300 }, { def: char('kael'), dx: -200 }]);
     runAt(w, a, t!, 60);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (const f of cmd(R, J)) tick(w, { 0: f });
     for (let i = 0; i < 4 && t!.state !== 'held'; i++) tick(w);
     expect(t!.state).toBe('held');
     a.hp = 1;
@@ -140,7 +140,7 @@ describe('grab (running grab + throw)', () => {
     const play = (restoreAt: number | null) => {
       let { w, a, others: [t] } = arena(char('brakka'), [{ dx: 300 }]);
       runAt(w, a, t!, 60);
-      const inputs = [...cmd(U, J), ...Array<number>(40).fill(0)];
+      const inputs = [...cmd(R, J), ...Array<number>(40).fill(0)];
       const registry = { brakka: char('brakka'), test: dummy() };
       inputs.forEach((f, i) => {
         if (i === restoreAt) {
@@ -161,7 +161,7 @@ describe('force push and reflect', () => {
       const heavy = testChar({ stats: { hp: 5000, weight } });
       const { w, others: [t] } = arena(char('morrow'), [{ def: heavy, dx: 90 }]);
       const x0 = t!.x;
-      for (const f of cmd(U, J)) tick(w, { 0: f, 1: D });
+      for (const f of cmd(R, J)) tick(w, { 0: f, 1: D });
       for (let i = 0; i < 50; i++) tick(w, { 1: D });
       expect(t!.def.stats.hp - t!.hp).toBe(40);
       expect(t!.x - x0).toBe(320);
@@ -171,7 +171,7 @@ describe('force push and reflect', () => {
   it('Force Wave pushes several foes (pierce) 320 px each', () => {
     const { w, others } = arena(char('morrow'), [{ dx: 90 }, { dx: 130, dz: 10 }]);
     const x0 = others.map((o) => o.x);
-    for (const f of cmd(U, J)) tick(w, { 0: f });
+    for (const f of cmd(R, J)) tick(w, { 0: f });
     for (let i = 0; i < 70; i++) tick(w);
     others.forEach((o, i) => expect(o.x - x0[i]!).toBe(320));
   });
@@ -182,7 +182,7 @@ describe('force push and reflect', () => {
     for (let i = 0; i < 12; i++) tick(w);
     let reflected = false;
     const hits: { attacker: number; target: number }[] = [];
-    for (const f of [...cmd(U, J), ...Array<number>(60).fill(0)]) {
+    for (const f of [...cmd(R, J), ...Array<number>(60).fill(0)]) {
       tick(w, { 0: f });
       if (w.events.some((e) => e.type === 'reflect')) reflected = true;
       for (const e of w.events) if (e.type === 'hit') hits.push({ attacker: e.attacker, target: e.target });

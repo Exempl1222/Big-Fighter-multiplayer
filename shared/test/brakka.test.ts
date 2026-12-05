@@ -80,7 +80,7 @@ describe('Brakka super armor', () => {
       moves: { ...testChar().moves, attack1: { frames: [{ ticks: 2, pose: 'punchHit', hitbox: { x: 0, y: 0, w: 60, h: 100, damage: 40, knockback: [8, 8], hitstun: 10, fall: 100, push: 100, status: { kind: 'slow', ticks: 60 } } }, { ticks: 30, pose: 'idle' }] } },
     });
     const { w, b, f } = duel(pusher, 40);
-    for (const x of cmd(DN, J)) step(w, { 0: x });
+    for (const x of cmd(U, J)) step(w, { 0: x });
     expect(hasStatus(b, 'armor')).toBe(true);
     expect(hasStatus(b, 'shield')).toBe(false); // the old shield is gone
     for (let i = 0; i < 20; i++) step(w, {}); // the stance move ends; the status stays
@@ -106,7 +106,7 @@ describe('Brakka super armor', () => {
     // armor status
     {
       const { w, b, f } = duel(grabber(), 50);
-      for (const x of cmd(DN, J)) step(w, { 0: x });
+      for (const x of cmd(U, J)) step(w, { 0: x });
       for (let i = 0; i < 20; i++) step(w, {});
       expect(hasStatus(b, 'armor')).toBe(true);
       f.x = b.x + 50;
@@ -143,7 +143,7 @@ describe('Brakka Mountain Drop: the Avalanche Throw lands with a shockwave', () 
     expect(b.state).toBe('run');
     t.x = b.x + 60;
     const log: SimEvent[] = [];
-    for (const x of cmd(U, J)) { step(w, { 0: x }); log.push(...w.events); }
+    for (const x of cmd(R, J)) { step(w, { 0: x }); log.push(...w.events); }
     return { w, b, t, e, far, ally, log };
   }
   const until = (w: World, log: SimEvent[], done: () => boolean, max = 80) => {

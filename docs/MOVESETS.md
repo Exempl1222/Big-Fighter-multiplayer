@@ -37,10 +37,10 @@ Travelling projectile specials repeat when you tap their last button again while
 |---|---|---|---|
 | L → J | Boulder Toss | 75 | Lob an arcing boulder that knocks foes down. Tap again to repeat. |
 | L ↓ J | Ground Slam **SIGNATURE** | 150 | Slam the ground: a wide shockwave that knocks everyone down. |
-| L → K | Fault Line | 100 | Crack the ground ahead: a low wave hits up to six foes. Tap to repeat. |
+| L → K | Avalanche Grab | 90 | Lunge, grab and slam a foe; the landing quakes nearby foes. |
 | L ↑ J | Seismic Uppercut | 90 | Slow, heavy uppercut that launches foes high. |
-| L ↓ K | Stone Skin | 90 | Armor stance for 5 seconds: hits do not stagger you. |
-| L ↑ K | Avalanche Grab | 90 | Lunge, grab and slam a foe; the landing quakes nearby foes. |
+| L ↓ K | Fault Line | 100 | Crack the ground ahead: a low wave hits up to six foes. Tap to repeat. |
+| L ↑ K | Stone Skin | 90 | Armor stance for 5 seconds: hits do not stagger you. |
 
 - **Super Armor** (passive): Heavy specials cannot be interrupted while winding up (hits do less).
 - **Avalanche Rush** (passive): Attack while running grabs instead (50 MP); without the MP, a run attack.
@@ -51,10 +51,10 @@ Travelling projectile specials repeat when you tap their last button again while
 |---|---|---|---|
 | L → J | Seeker Orbs | 80 | Two homing orbs chase the nearest foe. Tap again to repeat. |
 | L ↑ J | Starfall **SIGNATURE** | 150 | Marks the nearest foe, then a star crashes down on them. |
-| L → K | Glyph Trap | 60 | Plant a rune: a foe stepping on it is launched. Up to 2 at once. |
-| L ↓ K | Ward | 100 | Shield on you or a near ally: absorbs 80 damage for 5 seconds. |
+| L → K | Force Wave | 90 | Unblockable wave: shoves foes away, reflects shots. Tap to repeat. |
+| L ↓ K | Glyph Trap | 60 | Plant a rune: a foe stepping on it is launched. Up to 2 at once. |
 | L ↓ J | Arcane Nova | 100 | Blast around you that knocks foes down and stuns them. |
-| L ↑ K | Force Wave | 90 | Unblockable wave: shoves foes away, reflects shots. Tap to repeat. |
+| L ↑ K | Ward | 100 | Shield on you or a near ally: absorbs 80 damage for 5 seconds. |
 
 ## Vesh
 
@@ -127,8 +127,8 @@ Travelling projectile specials repeat when you tap their last button again while
 |---|---|---|---|
 | L → J | Playback | 70 | Fire back the stored special. Nothing stored: a stunning bolt. |
 | L → K | Sample | 30 | Arm a 5 s ward: the next special that hits you is caught unharmed for Playback. |
-| L ↓ J | Echo Clone | 120 | A clone appears past the foe and copies your inputs, mirrored. |
-| L ↑ J | Bass Drop | 80 | Shockwave around you that stuns nearby foes. |
+| L ↓ J | Bass Drop | 80 | Shockwave around you that stuns nearby foes. |
+| L ↑ J | Echo Clone | 120 | A clone appears past the foe and copies your inputs, mirrored. |
 | L ↓ K | Rewind | 90 | Warp back to where you stood 2 seconds ago, regaining half the HP lost. |
 | L ↑ K | Mute Pulse **SIGNATURE** | 150 | Silences every foe in range: no specials for a few seconds. |
 

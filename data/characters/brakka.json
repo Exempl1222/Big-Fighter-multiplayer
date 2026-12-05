@@ -529,10 +529,10 @@
   "commands": {
     "D>A": "boulderToss",
     "DvA": "groundSlam",
-    "D>J": "faultLine",
+    "D>J": "avalancheGrab",
     "D^A": "seismicUppercut",
-    "DvJ": "stoneSkin",
-    "D^J": "avalancheGrab"
+    "DvJ": "faultLine",
+    "D^J": "stoneSkin"
   },
   "runSpecial": "avalancheRush",
   "projectiles": {

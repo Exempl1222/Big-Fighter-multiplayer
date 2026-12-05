@@ -31,7 +31,7 @@ const SCEN = {
   kindle: { p1: 'pyra', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyJ'], at: [[300, 120], [380, 120]], shots: [150, 250, 400] },
   embers: { p1: 'pyra', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyJ'], at: [[300, 120], [600, 120]], shots: [250, 450, 700] },
   wildsong: { p1: 'wren', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyK'], at: [[300, 120], [400, 120]], shots: [700, 1000, 1400] },
-  avalanche: { p1: 'brakka', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyK'], at: [[300, 120], [370, 120]], shots: [200, 400, 800] },
+  avalanche: { p1: 'brakka', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyK'], at: [[300, 120], [370, 120]], shots: [200, 400, 800] },
   ward: { p1: 'echo', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyK'], at: [[300, 120], [600, 120]], shots: [300, 700] },
 };
 

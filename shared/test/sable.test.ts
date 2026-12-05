@@ -125,7 +125,7 @@ describe('Sable: Perfect Guard', () => {
       s.facing = -1; // face the side the clone appears on
       return { w, s, f };
     };
-    const castThenJab = (i: number) => (i < 3 ? cmd(DN, A)[i]! : i === 20 ? A : 0);
+    const castThenJab = (i: number) => (i < 3 ? cmd(Button.Up, A)[i]! : i === 20 ? A : 0);
     const T = landTick(make, 60, castThenJab);
     const { w, s } = make();
     const { events } = play(w, T + 1, castThenJab, T - 2);

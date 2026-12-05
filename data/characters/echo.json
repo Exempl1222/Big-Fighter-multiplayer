@@ -519,8 +519,8 @@
   "commands": {
     "D>A": "playback",
     "D>J": "sample",
-    "DvA": "echoClone",
-    "D^A": "bassDrop",
+    "DvA": "bassDrop",
+    "D^A": "echoClone",
     "DvJ": "rewind",
     "D^J": "mutePulse"
   }

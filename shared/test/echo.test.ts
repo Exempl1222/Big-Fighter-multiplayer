@@ -17,7 +17,7 @@ const stageR = validateStage(load('../../data/stages/training-yard.json'));
 if (!stageR.ok) throw new Error('stage invalid');
 const stage = stageR.value;
 
-const D = Button.Defend, A = Button.Attack, J = Button.Jump, L = Button.Left, R = Button.Right, DN = Button.Down;
+const D = Button.Defend, A = Button.Attack, J = Button.Jump, L = Button.Left, R = Button.Right, U = Button.Up;
 const cmd = (dir: number, end: number) => [D, D | dir, D | dir | end];
 
 /** Echo (id 0, facing right) and `foe` (id 1, facing left) `dx` px ahead on the same depth. */
@@ -97,7 +97,7 @@ describe('Echo: Echo Clone', () => {
 
   it('mirrors Echo\'s movement 8 ticks late: she walks right, it walks left', () => {
     const { w } = duel('brakka', 300);
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(20));
     const c = clone(w)!;
     const x0 = c.body.x;
@@ -109,7 +109,7 @@ describe('Echo: Echo Clone', () => {
 
   it('can be hit by anyone on the other team and is destroyed without a KO or stock loss', () => {
     const { w, e, f } = duel('kael', 200);
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(12));
     // Kael turns to the clone (it stands behind him) and jabs until it breaks
     const events: string[] = [];
@@ -127,11 +127,11 @@ describe('Echo: Echo Clone', () => {
 
   it('one clone per Echo: casting again replaces it; it vanishes when Echo is KO\'d', () => {
     const { w, e } = duel('brakka', 200);
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(25));
     const first = clone(w)!.id;
     e.mp = 300;
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(12));
     expect(w.helpers.filter((h) => h.kind === 'clone')).toHaveLength(1);
     expect(clone(w)!.id).not.toBe(first);
@@ -142,7 +142,7 @@ describe('Echo: Echo Clone', () => {
 
   it('is a pure clone: it casts her specials 8 ticks after her, from its own MP, credited to Echo at 60%', () => {
     const { w, e } = duel('brakka', 300);
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(20));
     const c0 = clone(w)!;
     expect(c0.body.mp).toBeGreaterThan(100); // starts with Echo's MP (after paying for the clone)
@@ -164,11 +164,11 @@ describe('Echo: Echo Clone', () => {
   it('plays back what Echo holds, cannot clone itself, and survives a snapshot round trip', () => {
     const { w, e } = duel('brakka', 300);
     e.sample = { kind: 'projectile', from: 1, key: 'boulder' };
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(20));
     expect(clone(w)!.body.sample).toEqual(e.sample);
     e.mp = 300;
-    run(w, as(0, cmd(DN, A)));
+    run(w, as(0, cmd(U, A)));
     run(w, idle(30)); // Echo recasts (replacing the clone); the new clone's mirrored DvA must not spawn a third
     expect(w.helpers.filter((h) => h.kind === 'clone')).toHaveLength(1);
     run(w, as(0, cmd(R, A)));

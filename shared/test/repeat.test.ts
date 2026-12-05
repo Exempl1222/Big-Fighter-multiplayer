@@ -19,13 +19,13 @@ const D = Button.Defend, A = Button.Attack, J = Button.Jump, R = Button.Right;
 
 /** Fighter 0 alone (facing right) with `mp`, casts D > `last`, then taps `tap` every other tick for `ticks` ticks.
  *  Returns the projectiles of `key` it spawned and its MP at the end. */
-function cast(name: string, last: number, tap: number, mp: number, key: string, ticks = 60): { shots: number; mp: number; w: World } {
+function cast(name: string, last: number, tap: number, mp: number, key: string, ticks = 60, dir: number = R): { shots: number; mp: number; w: World } {
   const w = createWorld(stage, 1);
   const f = addFighter(w, char(name), 0, 0);
   f.mp = mp;
   const seen = new Set<number>();
   const note = () => { for (const p of w.projectiles) if (p.defKey === key && p.ownerId === 0) seen.add(p.id); };
-  for (const input of [D, D | R, D | R | last]) { step(w, { 0: input }); note(); }
+  for (const input of [D, D | dir, D | dir | last]) { step(w, { 0: input }); note(); }
   for (let i = 0; i < ticks; i++) {
     // keep tapping only while a move is playing, so an idle Attack press does not start a plain punch
     step(w, { 0: f.state === 'move' && i % 2 === 0 ? tap : 0 });
@@ -42,9 +42,9 @@ describe('projectile specials repeat on the last button of their command', () =>
     expect(cast('kael', A, A, 300, 'galeShot', 120).shots).toBeGreaterThanOrEqual(6);
   });
 
-  it('Brakka D>J Fault Line repeats on Jump, not on Attack', () => {
-    expect(cast('brakka', J, J, 300, 'faultLine', 90).shots).toBe(3) // 300 MP, 100 each (28-tick move, armored wind-up);
-    expect(cast('brakka', J, A, 300, 'faultLine').shots).toBe(1);
+  it('Brakka DvJ Fault Line repeats on Jump, not on Attack', () => {
+    expect(cast('brakka', J, J, 300, 'faultLine', 90, Button.Down).shots).toBe(3) // 300 MP, 100 each (28-tick move, armored wind-up);
+    expect(cast('brakka', J, A, 300, 'faultLine', 60, Button.Down).shots).toBe(1);
   });
 
   it('only travelling projectile specials repeat: no melee, fields, walls or sky strikes', () => {
