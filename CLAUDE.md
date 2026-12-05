@@ -24,6 +24,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 - Screen projection: `screenX = x - cameraX`, `screenY = stage.horizonY + z - y`.
 - Every asset under `assets/` is CC0 or self-made and listed in `assets/LICENSES.md`. No Little Fighter names, sprites, sounds, music or data files.
 - Character, rig and stage data live in `data/` as JSON and must pass the validator (Task 2) in a Vitest test.
+- Basic attacks (`attack1`-`attack3`, `runAttack`, `jumpAttack`) share one hitbox box for every fighter: `validateCharacter` overwrites their x/y/w/h from `BASIC_HITBOXES` (plus `SIGNATURE_REACH` for a signature weapon) in `shared/src/moves.ts`. Tune reach there, not in character JSON; damage, knockback and the rest stay per character.
 - Commits end with the attribution lines given by the committing session (see Rules above).
 
 ## File Structure
@@ -57,7 +58,7 @@ shared/src/fighter.ts        per-fighter state machine (locomotion, moves, speci
 shared/src/combat.ts         hit detection + damage/knockback/defend/fall/push resolution, throw (release) hits
 shared/src/grab.ts           grabs, holds (held state), breaking holds
 shared/src/items.ts          item kinds/specs, pickup, drink, throw, flight (arc/flat/return/bounce), landing, random drops
-shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); moveOf(fighter, id)
+shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); moveOf(fighter, id); shared basic-attack hitboxes
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
 shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items)
 shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
@@ -69,12 +70,13 @@ client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses (?scene=sheet&poses=a,b)
 client/src/scenes/StageSelectScene.ts       local stage pick after character select (thumbnails, Random)
 client/src/scenes/VersusScene.ts            local 2-player match (?test=1&p1=&p2=&stage= skips the menus)
-client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players)
-client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=)
+client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
+client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
 client/src/render/itemDraw.ts               every item kind drawn in code
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
+client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch

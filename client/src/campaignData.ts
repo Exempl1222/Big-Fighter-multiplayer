@@ -20,9 +20,13 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', norm
 export { DIFFICULTIES };
 
 /** What a campaign run carries from stage to stage. */
+/** A campaign stage takes 1 to 4 fighters on the players' side (local players plus bot friends). */
+export const CAMPAIGN_MAX_SEATS = 4;
+
 export interface CampaignRun {
   difficulty: Difficulty;
-  /** character id per local player (1 or 2) */ picks: string[];
+  /** character id per seat: the local players (1 or 2) first, then any bot friends */ picks: string[];
+  /** how many of the last picks are bot friends (AI allies on the players' side); undefined = none */ bots?: number;
   stage: number;
   /** shared lives carried into this stage (undefined = the difficulty's starting lives) */ lives?: number;
   /** enemies KO'd per player so far */ kos: number[];

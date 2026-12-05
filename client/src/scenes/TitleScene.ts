@@ -4,6 +4,7 @@ import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
 import { preloadArt } from '../render/skins';
 import { AUDIO, preloadAudio } from '../audio/audio';
+import { CAMPAIGN_MAX_SEATS } from '../campaignData';
 
 /** long enough for a free-tier server to wake from sleep (about a minute) */
 const CONNECT_TIMEOUT_MS = 90_000;
@@ -42,11 +43,12 @@ export class TitleScene extends Phaser.Scene {
     AUDIO.music('menu');
     const q0 = new URLSearchParams(location.search);
     if (q0.get('test') === '1') {
-      // ?test=1&campaign=<easy|normal|hard>&p1=<id>[&p2=<id>][&cstage=<n>] boots straight into a campaign stage
+      // ?test=1&campaign=<easy|normal|hard>&p1=<id>[&p2=<id>][&cstage=<n>][&friends=<id,id>] boots straight into a campaign stage
       const diff = q0.get('campaign');
       if (diff === 'easy' || diff === 'normal' || diff === 'hard') {
-        const picks = [q0.get('p1') ?? 'kael', ...(q0.get('p2') ? [q0.get('p2')!] : [])];
-        this.scene.start('campaign', { difficulty: diff, picks, stage: Number(q0.get('cstage') ?? 0), kos: [] });
+        const friends = (q0.get('friends') ?? '').split(',').filter((s) => s !== '');
+        const picks = [q0.get('p1') ?? 'kael', ...(q0.get('p2') ? [q0.get('p2')!] : []), ...friends].slice(0, CAMPAIGN_MAX_SEATS);
+        this.scene.start('campaign', { difficulty: diff, picks, bots: picks.length - Math.min(picks.length, q0.get('p2') ? 2 : 1), stage: Number(q0.get('cstage') ?? 0), kos: [] });
         return;
       }
       this.scene.start('select');
