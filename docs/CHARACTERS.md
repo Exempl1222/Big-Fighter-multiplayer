@@ -55,9 +55,9 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 
 ## Tide, Water (control)
 - **Fantasy:** the healer who learned that water also drowns. Turns your force back on you.
-- **Verbs:** pull, slow, push, wall off, flow.
+- **Verbs:** pull, slow, freeze, shatter, push, carry, wall off, flow.
 - **Basics:** palm, slowing tidal kick, wave push that sends you far, surf slide, slowing splash.
-- **Specials:** undertow (pulls), frost pool, ice wall, riptide surge, geyser.
+- **Specials:** undertow (pulls), ice pillars (a row of freezing spikes), ice wall, tidal wave (carries foes along), geyser. Frozen foes take +30 and a knockdown from the next hit.
 - **Looks:** a wave ribbon rolls through every strike. Hits splash droplets that arc and fall. Smooth curves, never sharp.
 - **Sound:** splashes and rushing water.
 

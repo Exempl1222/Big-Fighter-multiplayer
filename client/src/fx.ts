@@ -46,6 +46,7 @@ export const SPECIAL_HIT = { burstMult: 1.5, minBurst: 1.8, maxBurst: 3, wave: 2
 const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>> = {
   burn: { style: 'ember', color: 0xff8a2b },
   slow: { style: 'frost', color: 0x6fa8ff },
+  freeze: { style: 'frost', color: 0xbfe6ff },
   snare: { style: 'leaf', color: 0x5fbf4a },
   silence: { style: 'puff', color: 0xb9a6e0 },
 };
@@ -103,6 +104,12 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const y = e.kind === 'snare' ? p.y : p.y + ctx.bodyHeight(e.id) / 2; // vines at the feet, the rest at the torso
       return [{ kind: 'particles', style: s.style, x: p.x, y, z: p.z, count: 8, color: s.color }];
     }
+    case 'shatter': // white/blue shard burst at the broken ice
+      return [
+        { kind: 'burst', x: e.x, y: e.y, z: e.z, color: 0xeaf8ff, size: 1.6 },
+        { kind: 'particles', style: 'frost', x: e.x, y: e.y, z: e.z, count: 16, color: 0xbfe6ff },
+        { kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: 10, color: 0xffffff },
+      ];
     case 'teleport': {
       const p = ctx.position(e.id);
       return [

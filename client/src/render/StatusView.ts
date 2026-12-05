@@ -18,6 +18,12 @@ export class StatusView {
     const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5).setAlpha(alpha);
     const h = BODY_H * f.def.rigScale;
     const w = 44 * f.def.rigScale;
+    if (v.ice) { // ice block: pale translucent slab with bright edges and a glint
+      const bw = w * 1.5, bh = h * 1.1;
+      g.fillStyle(0xbfe6ff, 0.35).fillRect(-bw / 2, -bh, bw, bh);
+      g.lineStyle(2, 0xeaf8ff, 0.9).strokeRect(-bw / 2, -bh, bw, bh);
+      g.lineStyle(2, 0xffffff, 0.6).lineBetween(-bw * 0.3, -bh * 0.85, -bw * 0.1, -bh * 0.55).lineBetween(bw * 0.15, -bh * 0.4, bw * 0.3, -bh * 0.2);
+    }
     if (v.bubble) {
       const a = f.def.theme.accent;
       g.fillStyle(a, 0.18).fillEllipse(0, -h / 2, w * 1.6, h * 1.15);

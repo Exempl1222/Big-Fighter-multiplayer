@@ -6,7 +6,7 @@ import { fxKey } from './skins';
 type Project = (x: number, y: number, z: number) => [number, number];
 
 /** Ground effects and walls get no halo; everything in flight glows in its element colour. */
-const NO_GLOW = new Set(['pool', 'marker', 'slab']);
+const NO_GLOW = new Set(['pool', 'marker', 'slab', 'spike', 'crack']);
 
 /** One Graphics (plus a glow sprite when loaded) per live projectile, keyed by id; destroyed when the id disappears. */
 export class ProjectileViews {
@@ -29,7 +29,7 @@ export class ProjectileViews {
       const [sx, sy] = project(p.x, p.y, p.z);
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
-      g.clear().setPosition(sx, sy).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' ? -0.5 : 0.3));
+      g.clear().setPosition(sx, sy).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
         let glow = this.glows.get(p.id);
         if (!glow) {
@@ -131,6 +131,22 @@ function draw(g: Phaser.GameObjects.Graphics, p: Projectile, shape: ReturnType<t
       const fade = Math.min(1, (p.def.ttl - p.age) / 20);
       g.fillStyle(color, 0.4 * fade).fillEllipse(0, groundDy, w, Math.max(zr, 20));
       g.lineStyle(2, 0xdff4ff, 0.8 * fade).strokeEllipse(0, groundDy, w, Math.max(zr, 20));
+      break;
+    }
+    case 'spike': { // tall ice spikes: a main shard with two smaller ones, shrinking away at the end of the ttl
+      const fade = Math.min(1, (p.def.ttl - p.age) / 6), rise = Math.min(1, p.age / 3);
+      const sh = h * fade * rise;
+      const shard = (cx: number, sw: number, hh: number) => {
+        g.fillStyle(color, 0.75).fillTriangle(cx - sw / 2, groundDy, cx + sw / 2, groundDy, cx, groundDy - hh);
+        g.lineStyle(2, 0xffffff, 0.8).strokeTriangle(cx - sw / 2, groundDy, cx + sw / 2, groundDy, cx, groundDy - hh);
+      };
+      shard(-w * 0.3, w * 0.4, sh * 0.7); shard(w * 0.3, w * 0.4, sh * 0.6); shard(0, w * 0.6, sh);
+      break;
+    }
+    case 'crack': { // unarmed pillar: a jagged crack in the floor
+      const hw = p.def.w / 2;
+      g.lineStyle(3, 0xeaf8ff, 0.9).beginPath().moveTo(-hw, groundDy).lineTo(-hw * 0.4, groundDy - 3).lineTo(0, groundDy + 2).lineTo(hw * 0.5, groundDy - 3).lineTo(hw, groundDy).strokePath();
+      g.lineStyle(1, color, 0.7).lineBetween(0, groundDy + 2, hw * 0.2, groundDy + 7);
       break;
     }
     case 'marker': {

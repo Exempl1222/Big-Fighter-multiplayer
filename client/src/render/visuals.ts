@@ -2,7 +2,7 @@
 import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
 
 export type ProjectileShape =
-  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker';
+  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack';
 
 export interface ProjectileVisual {
   shape: ProjectileShape; color: number; trail: boolean;
@@ -27,6 +27,8 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
   const el = ELEMENT[d.element] ?? { shape: 'ball' as const, color: 0xffffff };
   if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
   // ground areas and dropped strikes take their element's colour (cinder field burns orange, lag field glitches pink)
+  // tall narrow ground strikes (ice pillars): a crack in the floor while unarmed, an ice spike once up
+  if (d.stationary && d.h > d.w * 1.5) return p.armed ? { shape: 'spike', color: 0xbfe6ff, trail: false, shadow: false } : { shape: 'crack', color: 0xbfe6ff, trail: false, shadow: false };
   if (d.stationary) return { shape: 'pool', color: el.color, trail: false, shadow: false };
   if (d.target === 'nearestEnemy') {
     return p.armed
@@ -38,9 +40,11 @@ export function projectileVisual(p: Projectile): ProjectileVisual {
 
 export const INVISIBLE_ALPHA = 0.12;
 export const SLOW_TINT = 0x6fa8ff;
+export const FREEZE_TINT = 0xbfe6ff;
 
 export interface StatusVisual {
   alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
+  /** frozen: an ice block over the fighter */ ice: boolean;
   /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
 }
 
@@ -50,9 +54,10 @@ export function statusVisual(statuses: readonly Status[], tick: number): StatusV
   let tint: number | null = null;
   if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
   if (has('slow')) tint = SLOW_TINT;
+  if (has('freeze')) tint = FREEZE_TINT; // pale ice over everything else
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
-    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'),
+    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'),
   };
 }
 

@@ -84,6 +84,7 @@ function keyOf(e: SimEvent): string {
   switch (e.type) {
     case 'hit': return `hit:${e.attacker}:${e.target}`;
     case 'status': return `status:${e.id}:${e.kind}`;
+    case 'shatter': return `shatter:${e.id}`;
     case 'teleport': return `teleport:${e.id}`;
     case 'counter': return `counter:${e.id}`;
     case 'grab': return `grab:${e.attacker}:${e.target}`;

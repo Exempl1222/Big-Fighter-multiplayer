@@ -29,6 +29,7 @@ Basic attacks (attack1-3, runAttack, jumpAttack) are per fighter: see section 3e
 | snare | no x/z self-movement (can still attack/defend) | green vines at feet |
 | invisible | rendered at alpha 0.12 to everyone (HP bar stays) | fade |
 | shield | absorbs the next N damage, then breaks | translucent bubble in theme accent |
+| freeze | held in place like stun (no slide, no input); the next undefended hit adds +30 damage, breaks the ice and always knocks down (`shatter` event). A hit that knocks down never applies freeze, and a freeze hit never shatters another | pale blue ice block, shard burst on shatter |
 | silence | specials (commands) fail: presses consumed, no MP spent; basics, jump and defend still work | crossed-out ring over the head |
 
 Re-applying a status refreshes its duration (no stacking). Shield amounts do not stack; the larger wins.
@@ -51,7 +52,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Vesh | D>J | Shade Step | teleport behind nearest enemy | 80 | lands 40 px behind, faces them, invuln 6 ticks |
 | Vesh | DvJ | Smoke Veil | invisible | 80 | 90 ticks |
 | Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
-| Tide | DvA | Frost Pool | stationary area, rehits | 150 | 120×(z ±30) at 80 px ahead, ttl 120, rehit 15, dmg 8 + slow 30 per hit |
+| Tide | DvA | Ice Pillars | row of 4 stationary pillars, freeze | 150 | 8-tick wind-up; pillars w 44 h 110 at 70, 130, 190, 250 px ahead (xStep 60), erupting 4 ticks apart (delayStep 4), ttl 26, zRange 34, dmg 30 + freeze 50, no knockback |
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
 | Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 25 each + burn 60 |
 | Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 55, fall 100, burn 90 |
@@ -82,7 +83,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 | Morrow | DvA | Arcane Nova | radial hitbox + stun | 100 | x -80 w 160, dmg 35, fall 60, stun 20 |
 | Vesh | D^A | Nightfall Rise | rising launcher | 80 | vy 9, dmg 50, kb [3,10], fall 60 |
 | Vesh | DvA | Shadow Bind | short strike + snare | 65 | dmg 30, snare 45 |
-| Tide | D>J | Riptide Surge | multi-hit dash | 90 | vx 9 for 12 ticks, 3 hits × 20, last hit slow 30 + fall 60 |
+| Tide | D>J | Tidal Wave | moving re-hit projectile (carries) | 90 | w 70 h 90, speed 6, ttl 60, pierce 8, rehit 6, zRange 40, dmg 19 per hit, kb [6,1] along travel, hitstun 8, fall 0 |
 | Tide | D^A | Geyser | stationary column | 85 | 90 px ahead, w 50 h 120, ttl 20, rehit 10, dmg 25, kb [0,10], fall 60 |
 | Pyra | D^A | Phoenix Rise | rising launcher + burn | 95 | vy 11, dmg 55, fall 60, burn 60 |
 | Pyra | DvJ | Cinder Field | stationary area, rehits | 80 | 100×(z ±30) at 70 px ahead, ttl 90, rehit 15, dmg 6 + burn 60 per hit |
@@ -129,7 +130,7 @@ Signatures were buffed to justify the price; cheap kits were repriced up.
 | Brakka | Ground Slam (was 120) | dmg 60 → 85 | none | 3.4 |
 | Morrow | Starfall (already 150) | none | none | 3.6 |
 | Vesh | Shadow Clutch (was 80) | throw dmg 70 → 110 | Umbral Claw 70, Shade Step 80, Smoke Veil 80, Nightfall Rise 80, Shadow Bind 65 | 4.0 |
-| Tide | Frost Pool (was 80) | per-hit dmg 8 → 14, width 120 → 160 | none | 3.7 |
+| Tide | Frost Pool (was 80), replaced 2026-12-05 by Ice Pillars | 4 pillars × 30 = 120 | none | 3.7 |
 | Pyra | Flare Burst (was 120) | dmg 45 → 65 | none | 3.6 |
 | Sable | Blade Rush (was 100) | hits 20 → 30 (80 → 120 total) | Crescent Slash 75, Severing Wave 70 | 4.0 |
 | Wren | Arrow Rain (was 110) | dmg 50 → 75, width 80 → 110 | Volley 75, Snare Arrow 70, Retreat Shot 75 | 3.9 |
@@ -144,11 +145,11 @@ Rule, enforced by `shared/test/damage-budget.test.ts`: every special must out-re
 | Type | Band (expected damage on one target) | Kael example (B 50, C 100) |
 |---|---|---|
 | damage | 1.1 B to 0.8 C | 55-80 |
-| control (slow, snare, stun, silence, push, reflect) | 0.8 B to 0.8 C | 40-80 |
+| control (slow, snare, stun, silence, freeze, push, reflect) | 0.8 B to 0.8 C | 40-80 |
 | signature (150 MP) | 1.0 C to 1.6 C | 100-160 |
 | utility (no damage: shields, teleports, area disables, turret commands) | exempt | - |
 
-Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
+Expected damage counts hitboxes, throws, counters and grab follow-ups once; projectiles × count; stationary areas ttl/rehit hits (one if they knock down); moving projectiles with `rehit` min(3, ttl/rehit) hits per projectile (the wave carries the target out of its box; anchor: Tidal Wave 3 × 19 = 57); charge shots at mid charge; the longest burn once (burn refreshes); turrets land half their bolts; afterimages replay one combo at their multiplier. One target only, so AoE and pierce are upside the model ignores.
 
 Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volley ember 25 → 20, Volley arrow 30 → 25, Inferno Dive 55 → 50). Wren's Retreat Shot now fires its own `retreatArrow` (55) so Volley's arrow could come down. Signatures raised to at least one combo: Ground Slam 120, Starfall 100, Flare Burst 75 (+ burn), Arrow Rain 100, turret bolt 16.
 
@@ -179,9 +180,9 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Vesh | shadowBind | 65 | control | 40 | 0.80 | 0.40 |
 | Vesh | shadowClutch | 150 | signature | 110 | 2.20 | 1.10 |
 | Tide | undertow | 75 | control | 40 | 0.80 | 0.40 |
-| Tide | frostPool | 150 | signature | 112 | 2.24 | 1.12 |
+| Tide | icePillars | 150 | signature | 120 | 2.40 | 1.20 |
 | Tide | iceWall | 75 | utility | - | - | - |
-| Tide | riptideSurge | 90 | control | 60 | 1.20 | 0.60 |
+| Tide | tidalWave | 90 | damage | 57 | 1.14 | 0.57 |
 | Tide | geyser | 85 | damage | 55 | 1.10 | 0.55 |
 | Pyra | emberVolley | 60 | damage | 78 | 1.56 | 0.78 |
 | Pyra | infernoDive | 100 | damage | 77 | 1.54 | 0.77 |
@@ -248,7 +249,7 @@ Special review (2026-12-04, scale: Little Fighter, so some moves reach far, not 
 | Downburst, Bass Drop | 300 | 55 |
 | Steam Vent | 300 (+220 px push) | 50 |
 | Wildsong | 400, 180 high | 80 |
-| Cinder Field, Frost Pool, Lag Field, Arrow Rain | 200 | 50 |
+| Cinder Field, Lag Field, Arrow Rain | 200 | 50 |
 | Starfall | 130 | 45 |
 | Crescent Slash | 180 forward | 40 |
 
