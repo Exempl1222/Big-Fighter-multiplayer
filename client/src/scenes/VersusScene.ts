@@ -10,6 +10,7 @@ import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
+import { getBindings } from '../input/bindings';
 import { PauseOverlay } from '../render/PauseOverlay';
 import { LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
 import { onKeyDown } from '../ui';
@@ -54,7 +55,7 @@ export class VersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
     AUDIO.attach(this);
 
-    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS);
+    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS, 2);
     this.leaving = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.pauseView?.destroy(); this.pauseView = null; });
     onKeyDown(this, (e) => this.onKey(e));
@@ -86,7 +87,8 @@ export class VersusScene extends Phaser.Scene {
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     // created after the view so it draws over the HUD
     this.pauseView?.destroy();
-    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); });
+    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
+      (i) => ({ def: this.chars[i]!, keys: getBindings()[i]!, label: `Player ${i + 1}` }));
     matchIntro();
   }
 

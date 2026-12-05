@@ -1,0 +1,43 @@
+import Phaser from 'phaser';
+import { AUDIO } from '../audio/audio';
+import { getBindings } from '../input/bindings';
+import { ARCHETYPES, ROSTER } from '../roster';
+import { buildGuide } from '../render/guideView';
+import { onKeyDown, textButton } from '../ui';
+
+/** Moves guide from the title menu: left/right (or A/D) cycles through the fighters, Esc goes back. */
+export class MovesScene extends Phaser.Scene {
+  private index = 0;
+  private objs: Phaser.GameObjects.GameObject[] = [];
+
+  constructor() {
+    super('moves');
+  }
+
+  create(): void {
+    AUDIO.attach(this);
+    this.objs = [];
+    textButton(this, 70, 36, '<', () => this.cycle(-1), 22);
+    textButton(this, 890, 36, '>', () => this.cycle(1), 22);
+    this.add.text(480, 515, 'Left / Right or A / D: next fighter    Esc: back', { fontSize: '13px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    onKeyDown(this, (e) => {
+      if (e.repeat) return;
+      if (e.code === 'Escape') { AUDIO.play({ key: 'ui_back' }); this.scene.start('title'); }
+      else if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.cycle(-1);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') this.cycle(1);
+    });
+    this.draw();
+  }
+
+  private cycle(d: 1 | -1): void {
+    this.index = (this.index + ROSTER.length + d) % ROSTER.length;
+    AUDIO.play({ key: 'ui_move' });
+    this.draw();
+  }
+
+  private draw(): void {
+    for (const o of this.objs) o.destroy();
+    const def = ROSTER[this.index]!;
+    this.objs = buildGuide(this, def, getBindings()[0], `${ARCHETYPES[this.index] ?? ''}   ${this.index + 1} / ${ROSTER.length}`);
+  }
+}

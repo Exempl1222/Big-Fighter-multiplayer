@@ -9,6 +9,8 @@ import { loadStage } from '../gameData';
 import { Devices } from '../input/devices';
 import { LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
 import { MatchView } from '../render/MatchView';
+import { getBindings } from '../input/bindings';
+import { ROSTER } from '../roster';
 import { PauseOverlay } from '../render/PauseOverlay';
 import { RIG } from '../roster';
 import { onKeyDown } from '../ui';
@@ -69,9 +71,13 @@ export class CampaignScene extends Phaser.Scene {
     this.hud.flash(st.name, 2000);
     this.ended = null;
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
-    this.pause = new PauseMenu(PAUSE_ITEMS);
+    this.pause = new PauseMenu(PAUSE_ITEMS, this.run.picks.length);
     this.pauseView?.destroy();
-    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', st.name, (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); });
+    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', st.name, (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
+      (i) => {
+        const def = ROSTER.find((c) => c.id === this.run.picks[i]);
+        return def ? { def, keys: getBindings()[i]!, label: `Player ${i + 1}` } : null;
+      });
     matchIntro();
   }
 

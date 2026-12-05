@@ -16,6 +16,7 @@ import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { seatTags } from '../net/lobby';
 import { onKeyDown } from '../ui';
 import { ONLINE_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
+import { getBindings } from '../input/bindings';
 import { PauseOverlay } from '../render/PauseOverlay';
 
 const HUD_DEPTH = 100001;
@@ -119,8 +120,12 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
     AUDIO.attach(this);
     matchIntro();
-    this.menu = new PauseMenu(ONLINE_PAUSE_ITEMS);
-    this.menuView = new PauseOverlay(this, this.menu, 'MENU', 'The match keeps running for everyone else', (i) => { const a = this.menu.choose(i); if (a) this.onMenu(a); });
+    this.menu = new PauseMenu(ONLINE_PAUSE_ITEMS, locals.length);
+    this.menuView = new PauseOverlay(this, this.menu, 'MENU', 'The match keeps running for everyone else', (i) => { const a = this.menu.choose(i); if (a) this.onMenu(a); },
+      (i) => {
+        const f = this.rb.world.fighters[locals[i]!];
+        return f ? { def: f.def, keys: getBindings()[i as 0 | 1]!, label: locals.length > 1 ? `Player ${i + 1}` : '' } : null;
+      });
     onKeyDown(this, (e) => {
       if (e.repeat) return;
       if (this.session.isEnded || this.lost) { if (e.code === 'Escape') this.leave(); return; }
@@ -229,7 +234,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       this.toastUntil = now + TOAST_MS;
     }
     if (out.outcome) {
-      if (this.menu.open) { this.menu.toggle(); this.menuView?.draw(); }
+      if (this.menu.open) { this.menu.guide = false; this.menu.toggle(); this.menuView?.draw(); }
       const c = this.rb.confirmedWorld.campaign;
       if (c) {
         const last = c.stage + 1 >= CAMPAIGN.stages.length;

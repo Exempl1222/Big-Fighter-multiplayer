@@ -1,0 +1,228 @@
+import type { CharacterDef } from '@bf/shared';
+import type { KeyMap } from './input/mapping';
+import { keyLabel } from './input/bindings';
+
+/**
+ * Player-facing moveset guide: one entry per special command of every fighter, plus passives and the shared basics.
+ * Pure (no Phaser) so the coverage test can hold it to the data in data/characters and docs/MOVESETS.md can be generated.
+ * Descriptions are short (about 70 characters): what the move does and how to use it. Travelling projectile specials
+ * repeat when you tap their last button again while MP lasts (`repeatButton` in shared/src/fighter.ts); charge frames
+ * hold on the command's last button, so those descriptions name the button to hold.
+ */
+
+export interface MoveEntry { name: string; desc: string }
+export interface PassiveEntry {
+  name: string;
+  desc: string;
+  /** shown only when the def has the trait; absent = always shown */
+  when?: (def: CharacterDef) => boolean;
+}
+export interface FighterGuide {
+  /** move id (the value in `def.commands`) -> entry */
+  moves: Record<string, MoveEntry>;
+  passives?: PassiveEntry[];
+}
+
+/** Moves of a parallel branch that are not in the data yet. Entries are otherwise only allowed for real commands. */
+export const PENDING: readonly string[] = [];
+
+/** The one 150-MP special per fighter (docs/ROSTER.md section 3c). */
+export const SIGNATURE_MP = 150;
+
+const hasAirJumps = (def: CharacterDef): boolean => {
+  const d = def as unknown as { airJumps?: number; stats: { airJumps?: number } };
+  return (d.stats.airJumps ?? d.airJumps ?? 0) > 0;
+};
+
+export const MOVE_GUIDE: Record<string, FighterGuide> = {
+  kael: {
+    moves: {
+      galeShot: { name: 'Gale Shot', desc: 'Fast wind bolt that knocks foes back. Tap again to repeat.' },
+      spinKick: { name: 'Updraft', desc: 'Spinning kick that launches foes into the air.' },
+      cyclone: { name: 'Cyclone Dash', desc: 'Spin through foes in a dash: three hits, the last knocks down.' },
+      downburst: { name: 'Downburst', desc: 'Burst of wind on both sides of you that knocks foes down.' },
+      tempestLeap: { name: 'Tempest Leap', desc: 'Rising two-hit leap that ends in a launch.' },
+      tornado: { name: 'Tornado', desc: 'Slow vortex that drags foes in and lifts them. Tap to repeat.' },
+    },
+    passives: [
+      { name: 'Tempest Step', desc: 'Press Jump again in the air for a second jump and a fresh air attack.', when: hasAirJumps },
+    ],
+  },
+  brakka: {
+    moves: {
+      boulderToss: { name: 'Boulder Toss', desc: 'Lob an arcing boulder that knocks foes down. Tap again to repeat.' },
+      groundSlam: { name: 'Ground Slam', desc: 'Slam the ground: a wide shockwave that knocks everyone down.' },
+      faultLine: { name: 'Fault Line', desc: 'Crack the ground ahead: a low wave hits up to six foes. Tap to repeat.' },
+      seismicUppercut: { name: 'Seismic Uppercut', desc: 'Slow, heavy uppercut that launches foes high.' },
+      stoneSkin: { name: 'Stone Skin', desc: 'Armor stance for 5 seconds: hits do not stagger you.' },
+      avalancheGrab: { name: 'Avalanche Grab', desc: 'Only from a run: grab and slam a foe; the landing quakes nearby foes.' },
+    },
+    passives: [
+      { name: 'Super Armor', desc: 'Heavy specials cannot be interrupted while winding up (hits do less).' },
+    ],
+  },
+  morrow: {
+    moves: {
+      seekerOrbs: { name: 'Seeker Orbs', desc: 'Two homing orbs chase the nearest foe. Tap again to repeat.' },
+      starfall: { name: 'Starfall', desc: 'Marks the nearest foe, then a star crashes down on them.' },
+      glyphTrap: { name: 'Glyph Trap', desc: 'Plant a rune: a foe stepping on it is launched. Up to 2 at once.' },
+      ward: { name: 'Ward', desc: 'Shield on you or a near ally: absorbs 80 damage for 5 seconds.' },
+      arcaneNova: { name: 'Arcane Nova', desc: 'Blast around you that knocks foes down and stuns them.' },
+      forceWave: { name: 'Force Wave', desc: 'Unblockable wave: shoves foes away, reflects shots. Tap to repeat.' },
+    },
+  },
+  vesh: {
+    moves: {
+      umbralClaw: { name: 'Umbral Claw', desc: 'Lunging claw: three quick hits, the last knocks down.' },
+      shadeStep: { name: 'Shade Step', desc: 'Teleport behind the nearest foe, briefly untouchable.' },
+      smokeVeil: { name: 'Smoke Veil', desc: 'Turn almost invisible for 3 seconds.' },
+      nightfallRise: { name: 'Nightfall Rise', desc: 'Rising strike that launches foes.' },
+      shadowBind: { name: 'Shadow Bind', desc: 'Short strike that snares the foe: no walking for 1.5 seconds.' },
+      nightMark: { name: 'Night Mark', desc: 'Mark a foe: your next hit on them deals 1.5x and silences them.' },
+    },
+  },
+  tide: {
+    moves: {
+      undertow: { name: 'Undertow', desc: 'Water bolt that pulls the foe toward you and slows. Tap to repeat.' },
+      icePillars: { name: 'Ice Pillars', desc: 'A row of four ice pillars erupts ahead and freezes foes in place.' },
+      iceWall: { name: 'Ice Wall', desc: 'Raise a wall that blocks enemy projectiles.' },
+      tidalWave: { name: 'Tidal Wave', desc: 'Wave that carries foes along, hitting repeatedly. Tap to repeat.' },
+      geyser: { name: 'Geyser', desc: 'A geyser erupts ahead and launches foes.' },
+    },
+  },
+  pyra: {
+    moves: {
+      emberVolley: { name: 'Ember Volley', desc: 'Three embers that set foes burning. Tap again to repeat.' },
+      infernoDive: { name: 'Inferno Dive', desc: 'Leap, then dive down in flames: knocks down and burns.' },
+      kindle: { name: 'Kindle', desc: 'Palm push: a burning foe ignites for +90 damage.' },
+      phoenixRise: { name: 'Phoenix Rise', desc: 'Rising fire strike that launches and burns.' },
+      detonation: { name: 'Detonation', desc: 'Huge blast around you. Costs you 30 HP, long recovery.' },
+    },
+  },
+  sable: {
+    moves: {
+      crescentSlash: { name: 'Crescent Slash', desc: 'Wide sword arc that knocks foes down.' },
+      riposte: { name: 'Riposte', desc: 'Counter stance: the first hit you take is nullified, then you strike back.' },
+      iaido: { name: 'Iaido', desc: 'Hold Jump to sheathe longer: a wider, harder cut, then you land past them.' },
+      risingEdge: { name: 'Rising Edge', desc: 'Rising slash that launches foes.' },
+      severingWave: { name: 'Severing Wave', desc: 'Slash wave that cuts through up to four foes. Tap again to repeat.' },
+    },
+    passives: [
+      { name: 'Perfect Guard', desc: 'Defend just before a hit lands to parry: no damage, the attacker is stunned.', when: (d) => d.parry === true },
+    ],
+  },
+  wren: {
+    moves: {
+      volley: { name: 'Volley', desc: 'Fan of three arrows. Tap again to repeat.' },
+      chargedShot: { name: 'Charged Shot', desc: 'Hold Attack to charge, release to fire a faster, harder piercing arrow.' },
+      snareArrow: { name: 'Snare Arrow', desc: 'Arrow that roots the foe in place. Tap again to repeat.' },
+      retreatShot: { name: 'Retreat Shot', desc: 'Hop backwards and fire an arrow. Tap again to repeat.' },
+      thornline: { name: 'Thornline', desc: 'Plant a row of thorns that snare anyone who crosses them.' },
+      wildsong: { name: 'Wildsong', desc: 'Play a song: pulses that lift foes standing close. You are open while playing.' },
+    },
+  },
+  rook: {
+    moves: {
+      deployTurret: { name: 'Deploy Turret', desc: 'Place a turret that shoots the nearest foe. One at a time.' },
+      overclock: { name: 'Overclock', desc: 'Haste for 4 seconds: faster moves and attacks, and a faster turret.' },
+      recall: { name: 'Recall', desc: 'Pick your turret back up and get 40 MP back. Needs a turret.' },
+      wrenchToss: { name: 'Wrench Toss', desc: 'Throw a wrench in an arc. Tap again to repeat.' },
+      steamVent: { name: 'Steam Vent', desc: 'Steam burst around you that knocks foes back.' },
+      empBurst: { name: 'EMP Burst', desc: 'Wipes nearby enemy shots and helpers and briefly stuns foes.' },
+    },
+  },
+  echo: {
+    moves: {
+      playback: { name: 'Playback', desc: 'Fire back the stored special. Nothing stored: a stunning bolt.' },
+      sample: { name: 'Sample', desc: 'Brief catch window: a special that lands in it is stored for Playback.' },
+      echoClone: { name: 'Echo Clone', desc: 'A clone appears past the foe and copies your inputs, mirrored.' },
+      bassDrop: { name: 'Bass Drop', desc: 'Shockwave around you that stuns nearby foes.' },
+      rewind: { name: 'Rewind', desc: 'Warp back to where you stood 2 seconds ago, regaining half the HP lost.' },
+      mutePulse: { name: 'Mute Pulse', desc: 'Silences every foe in range: no specials for a few seconds.' },
+    },
+    passives: [
+      { name: 'Mimic', desc: 'A special that hits you is stored; Playback fires the last one back.', when: (d) => d.mimic === true },
+    ],
+  },
+};
+
+export interface GuideRow { input: string; name: string; mp: number; desc: string; signature: boolean }
+
+const DIR: Record<string, string> = { '>': '→', 'v': '↓', '^': '↑' };
+
+/** "D>J" -> "L → K" with the player's key labels: Defend, a direction arrow (forward is relative to facing), Attack or Jump. */
+export function commandLabel(cmd: string, keys: KeyMap): string {
+  const dir = DIR[cmd[1]!] ?? cmd[1]!;
+  const end = cmd[2] === 'J' ? keys.jump : keys.attack;
+  return `${keyLabel(keys.defend)} ${dir} ${keyLabel(end)}`;
+}
+
+/** Specials of `def` in command order (the order of `def.commands`), skipping any move the guide does not know. */
+export function guideRows(def: CharacterDef, keys: KeyMap): GuideRow[] {
+  const entries = MOVE_GUIDE[def.id]?.moves ?? {};
+  const rows: GuideRow[] = [];
+  for (const [cmd, moveId] of Object.entries(def.commands)) {
+    const e = entries[moveId];
+    if (!e) continue;
+    const mp = def.moves[moveId]?.mpCost ?? 0;
+    rows.push({ input: commandLabel(cmd, keys), name: e.name, mp, desc: e.desc, signature: mp === SIGNATURE_MP });
+  }
+  return rows;
+}
+
+export function guidePassives(def: CharacterDef): { name: string; desc: string }[] {
+  return (MOVE_GUIDE[def.id]?.passives ?? []).filter((p) => !p.when || p.when(def)).map(({ name, desc }) => ({ name, desc }));
+}
+
+export interface BasicRow { input: string; name: string; desc: string }
+
+/** Moves everyone has. Inputs use the player's key labels. */
+export function basicsRows(keys: KeyMap): BasicRow[] {
+  const a = keyLabel(keys.attack), j = keyLabel(keys.jump), d = keyLabel(keys.defend);
+  const l = keyLabel(keys.left), r = keyLabel(keys.right);
+  return [
+    { input: `${a} ${a} ${a}`, name: 'Attack combo', desc: 'Tap Attack three times; the third hit knocks down.' },
+    { input: `${l}${l} / ${r}${r}`, name: 'Run', desc: 'Double-tap a direction and hold it.' },
+    { input: `Run + ${a}`, name: 'Run attack', desc: 'Attack while running for a heavier hit.' },
+    { input: `${j}, then ${a}`, name: 'Jump attack', desc: 'Attack in the air.' },
+    { input: `Hold ${d}`, name: 'Defend', desc: 'Blocks hits from the front; grabs and unblockables get through.' },
+    { input: a, name: 'Items', desc: 'Attack next to an item picks it up; Attack again throws it.' },
+    { input: `${d} → ${a} / ${j}`, name: 'Specials', desc: 'Defend, a direction, then Attack or Jump (see the table). Costs MP.' },
+  ];
+}
+
+/** CSS colour for a fighter's name: the theme tint, lightened until it reads on the dark menu background. */
+export function elementColor(def: CharacterDef): string {
+  let r = (def.theme.tint >> 16) & 255, g = (def.theme.tint >> 8) & 255, b = def.theme.tint & 255;
+  const lum = (): number => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  while (lum() < 0.6) { r += (255 - r) * 0.15; g += (255 - g) * 0.15; b += (255 - b) * 0.15; }
+  return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The guide as markdown (docs/MOVESETS.md), with the given keys (the tests pass the default P1 keys). */
+export function renderMovesets(roster: readonly CharacterDef[], keys: KeyMap): string {
+  const out: string[] = [
+    '# Movesets',
+    '',
+    '<!-- Generated from client/src/moveGuide.ts by client/test/moveGuide.test.ts. Edit moveGuide.ts, then run `UPDATE_MOVESETS=1 npm test`. -->',
+    '',
+    `In-game: title menu, Moves; or Moves in the pause menu. Inputs below use the default Player 1 keys (Attack ${keyLabel(keys.attack)}, Jump ${keyLabel(keys.jump)}, Defend ${keyLabel(keys.defend)}); arrows are directions (forward is the way you face).`,
+    '',
+    '## Basics',
+    '',
+    '| Input | Move | What it does |',
+    '|---|---|---|',
+    ...basicsRows(keys).map((b) => `| ${b.input} | ${b.name} | ${b.desc} |`),
+    '',
+    'Travelling projectile specials repeat when you tap their last button again while you have MP. Charge moves hold on their last button.',
+    '',
+  ];
+  for (const def of roster) {
+    out.push(`## ${def.name}`, '', '| Input | Special | MP | What it does |', '|---|---|---|---|');
+    for (const r of guideRows(def, keys)) out.push(`| ${r.input} | ${r.name}${r.signature ? ' **SIGNATURE**' : ''} | ${r.mp} | ${r.desc} |`);
+    const ps = guidePassives(def);
+    if (ps.length > 0) out.push('', ...ps.map((p) => `- **${p.name}** (passive): ${p.desc}`));
+    out.push('');
+  }
+  return out.join('\n');
+}

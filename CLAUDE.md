@@ -84,6 +84,9 @@ client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleSce
 client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
 client/src/input/bindings.ts                editable P1/P2 key bindings (localStorage), rebind with swap, key labels
 client/src/scenes/ControlsScene.ts          Controls screen (title menu): rebind keys per player
+client/src/moveGuide.ts                     moveset guide data (MOVE_GUIDE), pure; guideRows/basicsRows, renders docs/MOVESETS.md
+client/src/scenes/MovesScene.ts             Moves screen (title menu): per-fighter specials, passives, basics; the pause menu shows the same guide
+docs/MOVESETS.md                            generated from moveGuide.ts by client/test/moveGuide.test.ts (UPDATE_MOVESETS=1 npm test rewrites it)
 client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
 client/src/hud.ts                           HP/MP bars, KO banner
 client/test/mapping.test.ts

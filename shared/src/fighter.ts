@@ -293,7 +293,7 @@ export function repeatButton(f: Fighter, moveId: string, move: MoveDef): number 
   if (move.chain || !(move.mpCost ?? 0)) return null;
   const travels = move.frames.some((fr) => {
     const p = fr.spawn ? f.def.projectiles?.[fr.spawn.projectile] : undefined;
-    return !!p && !p.stationary && !p.target;
+    return !!p && !p.stationary && !p.target && p.speed > 0; // a floor trap (speed 0) does not repeat
   });
   if (!travels) return null;
   return commandButton(f, moveId);

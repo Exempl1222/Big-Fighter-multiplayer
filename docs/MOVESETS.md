@@ -1,0 +1,134 @@
+# Movesets
+
+<!-- Generated from client/src/moveGuide.ts by client/test/moveGuide.test.ts. Edit moveGuide.ts, then run `UPDATE_MOVESETS=1 npm test`. -->
+
+In-game: title menu, Moves; or Moves in the pause menu. Inputs below use the default Player 1 keys (Attack J, Jump K, Defend L); arrows are directions (forward is the way you face).
+
+## Basics
+
+| Input | Move | What it does |
+|---|---|---|
+| J J J | Attack combo | Tap Attack three times; the third hit knocks down. |
+| AA / DD | Run | Double-tap a direction and hold it. |
+| Run + J | Run attack | Attack while running for a heavier hit. |
+| K, then J | Jump attack | Attack in the air. |
+| Hold L | Defend | Blocks hits from the front; grabs and unblockables get through. |
+| J | Items | Attack next to an item picks it up; Attack again throws it. |
+| L → J / K | Specials | Defend, a direction, then Attack or Jump (see the table). Costs MP. |
+
+Travelling projectile specials repeat when you tap their last button again while you have MP. Charge moves hold on their last button.
+
+## Kael
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Gale Shot | 50 | Fast wind bolt that knocks foes back. Tap again to repeat. |
+| L ↑ J | Updraft | 80 | Spinning kick that launches foes into the air. |
+| L → K | Cyclone Dash **SIGNATURE** | 150 | Spin through foes in a dash: three hits, the last knocks down. |
+| L ↓ J | Downburst | 90 | Burst of wind on both sides of you that knocks foes down. |
+| L ↑ K | Tempest Leap | 85 | Rising two-hit leap that ends in a launch. |
+| L ↓ K | Tornado | 80 | Slow vortex that drags foes in and lifts them. Tap to repeat. |
+
+- **Tempest Step** (passive): Press Jump again in the air for a second jump and a fresh air attack.
+
+## Brakka
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Boulder Toss | 75 | Lob an arcing boulder that knocks foes down. Tap again to repeat. |
+| L ↓ J | Ground Slam **SIGNATURE** | 150 | Slam the ground: a wide shockwave that knocks everyone down. |
+| L → K | Fault Line | 100 | Crack the ground ahead: a low wave hits up to six foes. Tap to repeat. |
+| L ↑ J | Seismic Uppercut | 90 | Slow, heavy uppercut that launches foes high. |
+| L ↓ K | Stone Skin | 90 | Armor stance for 5 seconds: hits do not stagger you. |
+| L ↑ K | Avalanche Grab | 90 | Only from a run: grab and slam a foe; the landing quakes nearby foes. |
+
+- **Super Armor** (passive): Heavy specials cannot be interrupted while winding up (hits do less).
+
+## Morrow
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Seeker Orbs | 80 | Two homing orbs chase the nearest foe. Tap again to repeat. |
+| L ↑ J | Starfall **SIGNATURE** | 150 | Marks the nearest foe, then a star crashes down on them. |
+| L → K | Glyph Trap | 60 | Plant a rune: a foe stepping on it is launched. Up to 2 at once. |
+| L ↓ K | Ward | 100 | Shield on you or a near ally: absorbs 80 damage for 5 seconds. |
+| L ↓ J | Arcane Nova | 100 | Blast around you that knocks foes down and stuns them. |
+| L ↑ K | Force Wave | 90 | Unblockable wave: shoves foes away, reflects shots. Tap to repeat. |
+
+## Vesh
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Umbral Claw | 70 | Lunging claw: three quick hits, the last knocks down. |
+| L → K | Shade Step | 80 | Teleport behind the nearest foe, briefly untouchable. |
+| L ↓ K | Smoke Veil **SIGNATURE** | 150 | Turn almost invisible for 3 seconds. |
+| L ↑ J | Nightfall Rise | 80 | Rising strike that launches foes. |
+| L ↓ J | Shadow Bind | 65 | Short strike that snares the foe: no walking for 1.5 seconds. |
+| L ↑ K | Night Mark | 90 | Mark a foe: your next hit on them deals 1.5x and silences them. |
+
+## Tide
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Undertow | 75 | Water bolt that pulls the foe toward you and slows. Tap to repeat. |
+| L ↓ J | Ice Pillars **SIGNATURE** | 150 | A row of four ice pillars erupts ahead and freezes foes in place. |
+| L ↓ K | Ice Wall | 75 | Raise a wall that blocks enemy projectiles. |
+| L → K | Tidal Wave | 90 | Wave that carries foes along, hitting repeatedly. Tap to repeat. |
+| L ↑ J | Geyser | 85 | A geyser erupts ahead and launches foes. |
+
+## Pyra
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Ember Volley | 60 | Three embers that set foes burning. Tap again to repeat. |
+| L → K | Inferno Dive | 100 | Leap, then dive down in flames: knocks down and burns. |
+| L ↓ J | Kindle **SIGNATURE** | 150 | Palm push: a burning foe ignites for +90 damage. |
+| L ↑ J | Phoenix Rise | 95 | Rising fire strike that launches and burns. |
+| L ↓ K | Detonation | 120 | Huge blast around you. Costs you 30 HP, long recovery. |
+
+## Sable
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Crescent Slash | 75 | Wide sword arc that knocks foes down. |
+| L ↓ J | Riposte | 75 | Counter stance: the first hit you take is nullified, then you strike back. |
+| L → K | Iaido **SIGNATURE** | 150 | Hold Jump to sheathe longer: a wider, harder cut, then you land past them. |
+| L ↑ J | Rising Edge | 80 | Rising slash that launches foes. |
+| L ↓ K | Severing Wave | 70 | Slash wave that cuts through up to four foes. Tap again to repeat. |
+
+- **Perfect Guard** (passive): Defend just before a hit lands to parry: no damage, the attacker is stunned.
+
+## Wren
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Volley | 75 | Fan of three arrows. Tap again to repeat. |
+| L ↑ J | Charged Shot | 90 | Hold Attack to charge, release to fire a faster, harder piercing arrow. |
+| L ↓ J | Snare Arrow | 70 | Arrow that roots the foe in place. Tap again to repeat. |
+| L → K | Retreat Shot | 75 | Hop backwards and fire an arrow. Tap again to repeat. |
+| L ↓ K | Thornline **SIGNATURE** | 150 | Plant a row of thorns that snare anyone who crosses them. |
+| L ↑ K | Wildsong | 90 | Play a song: pulses that lift foes standing close. You are open while playing. |
+
+## Rook
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L ↓ J | Deploy Turret **SIGNATURE** | 150 | Place a turret that shoots the nearest foe. One at a time. |
+| L → J | Overclock | 75 | Haste for 4 seconds: faster moves and attacks, and a faster turret. |
+| L ↑ J | Recall | 0 | Pick your turret back up and get 40 MP back. Needs a turret. |
+| L → K | Wrench Toss | 55 | Throw a wrench in an arc. Tap again to repeat. |
+| L ↓ K | Steam Vent | 80 | Steam burst around you that knocks foes back. |
+| L ↑ K | EMP Burst | 110 | Wipes nearby enemy shots and helpers and briefly stuns foes. |
+
+## Echo
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Playback | 70 | Fire back the stored special. Nothing stored: a stunning bolt. |
+| L → K | Sample | 30 | Brief catch window: a special that lands in it is stored for Playback. |
+| L ↓ J | Echo Clone | 120 | A clone appears past the foe and copies your inputs, mirrored. |
+| L ↑ J | Bass Drop | 80 | Shockwave around you that stuns nearby foes. |
+| L ↓ K | Rewind | 90 | Warp back to where you stood 2 seconds ago, regaining half the HP lost. |
+| L ↑ K | Mute Pulse **SIGNATURE** | 150 | Silences every foe in range: no specials for a few seconds. |
+
+- **Mimic** (passive): A special that hits you is stored; Playback fires the last one back.

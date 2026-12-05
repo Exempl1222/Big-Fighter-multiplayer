@@ -55,6 +55,7 @@ describe('projectile specials repeat on the last button of their command', () =>
     expect(rep('pyra', 'detonation')).toBeNull();
     expect(rep('tide', 'iceWall')).toBeNull();
     expect(rep('morrow', 'starfall')).toBeNull();
+    expect(rep('morrow', 'glyphTrap')).toBeNull(); // a floor trap (speed 0) is placed, not fired
     expect(rep('kael', 'attack1')).toBeNull();
   });
 });
