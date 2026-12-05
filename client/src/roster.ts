@@ -32,3 +32,11 @@ export const ARCHETYPES: readonly string[] = [
 export function rosterIndex(id: string | null): number {
   return ROSTER.findIndex((c) => c.id === id);
 }
+
+// Campaign enemies (data/npcs): never in character select, only spawned by the campaign director.
+const npcJson = import.meta.glob<unknown>('../../data/npcs/*.json', { eager: true, import: 'default' });
+
+/** Campaign NPC characters, by id order. */
+export const NPCS: CharacterDef[] = Object.values(npcJson)
+  .map((j) => load(validateCharacter(j, RIG), `npc ${(j as { id: string }).id}`))
+  .sort((a, b) => a.id.localeCompare(b.id));

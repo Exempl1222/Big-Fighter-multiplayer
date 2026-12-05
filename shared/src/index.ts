@@ -20,3 +20,6 @@ export * from './match';
 export * from './rollback';
 export * from './bot';
 export * from './lobby';
+export * from './moves';
+export * from './summon';
+export * from './campaign';

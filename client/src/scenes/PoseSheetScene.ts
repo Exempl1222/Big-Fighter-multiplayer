@@ -3,7 +3,7 @@ import rigJson from '../../../data/rigs/humanoid.json';
 import { RigView } from '../render/RigView';
 import { preloadArt, skinFor } from '../render/skins';
 import { viewExtras } from '../render/aura';
-import { RIG, ROSTER } from '../roster';
+import { NPCS, RIG, ROSTER } from '../roster';
 
 const CELL_W = 110;
 const CELL_H = 120;
@@ -24,9 +24,12 @@ export function sheetPoses(): string[] {
   return want.filter((n) => all.includes(n));
 }
 
+/** Rows: the roster, or the campaign NPCs with ?npcs=1. */
+const sheetRows = () => (new URLSearchParams(location.search).has('npcs') ? NPCS : ROSTER);
+
 /** Canvas size needed for the grid. */
 export function sheetSize(): { width: number; height: number } {
-  return { width: HEAD_W + sheetPoses().length * CELL_W, height: HEAD_H + ROSTER.length * CELL_H };
+  return { width: HEAD_W + sheetPoses().length * CELL_W, height: HEAD_H + sheetRows().length * CELL_H };
 }
 
 /** Pose contact sheet (?scene=sheet): one row per fighter, one column per pose. */
@@ -50,7 +53,7 @@ export class PoseSheetScene extends Phaser.Scene {
       this.add.text(HEAD_W + c * CELL_W + CELL_W / 2, HEAD_H / 2, name, txt).setOrigin(0.5);
       g.lineBetween(HEAD_W + c * CELL_W, 0, HEAD_W + c * CELL_W, height);
     });
-    ROSTER.forEach((def, r) => {
+    sheetRows().forEach((def, r) => {
       const top = HEAD_H + r * CELL_H;
       this.add.text(6, top + CELL_H / 2, def.name ?? def.id, txt).setOrigin(0, 0.5);
       g.lineBetween(0, top, width, top);

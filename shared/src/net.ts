@@ -1,3 +1,4 @@
+import type { Difficulty } from './campaign';
 import type { LobbyRulesState } from './lobby';
 import type { ArenaRules } from './rules';
 import type { Rng } from './rng';
@@ -46,7 +47,12 @@ export interface MatchStart {
   seed: number; stageId: string; seats: { seat: number; defId: string; team: number }[]; startTick: 0;
   /** Omitted = CLASSIC_RULES (one life, no timer). */
   rules?: ArenaRules;
+  /** Online co-op: this match is campaign stage `stage` (stageId is that stage's arena); every seat is a player (team 0). */
+  campaign?: CampaignMatch;
 }
+
+/** A co-op campaign stage played online. `lives` = shared lives carried in (omitted = the difficulty's starting lives). */
+export interface CampaignMatch { stage: number; difficulty: Difficulty; lives?: number }
 
 /** 4 letters from ROOM_CODE_ALPHABET (no I, no O), drawn from the supplied seeded RNG. */
 export function makeRoomCode(rng: Rng): string {

@@ -1,0 +1,320 @@
+{
+  "id": "npc-bruiser",
+  "name": "Bruiser",
+  "rig": "humanoid",
+  "rigScale": 1.1,
+  "theme": {
+    "element": "earth",
+    "tint": 11026478,
+    "accent": 15764061
+  },
+  "stats": {
+    "hp": 250,
+    "walkX": 3.0,
+    "walkZ": 2.2,
+    "runX": 7,
+    "jumpVy": 11.5,
+    "weight": 1.4,
+    "hurtbox": {
+      "w": 44,
+      "h": 100
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "pushPalms",
+          "hitbox": {
+            "x": 10,
+            "y": 40,
+            "w": 50,
+            "h": 30,
+            "damage": 26,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2"
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 40,
+            "w": 55,
+            "h": 30,
+            "damage": 31,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 14,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3"
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "slam"
+        },
+        {
+          "ticks": 4,
+          "pose": "groundPunch",
+          "hitbox": {
+            "x": -10,
+            "y": 0,
+            "w": 85,
+            "h": 60,
+            "damage": 46,
+            "knockback": [
+              6,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 9,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "dash",
+          "vx": 4
+        },
+        {
+          "ticks": 5,
+          "pose": "lunge",
+          "vx": 6,
+          "hitbox": {
+            "x": 5,
+            "y": 15,
+            "w": 55,
+            "h": 70,
+            "damage": 51,
+            "knockback": [
+              10,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "stomp",
+          "vy": -8,
+          "hitbox": {
+            "x": -15,
+            "y": -5,
+            "w": 80,
+            "h": 45,
+            "damage": 41,
+            "knockback": [
+              3,
+              6
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    }
+  },
+  "commands": {}
+}

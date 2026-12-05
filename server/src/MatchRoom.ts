@@ -2,11 +2,11 @@ import { randomInt } from 'node:crypto';
 import { Room, type Client } from 'colyseus';
 import {
   BOT_DIFFICULTIES, DATA_MISMATCH_MESSAGE, DEFAULT_RULES, MAX_LOCAL_SEATS, MAX_SEATS, ServerMatch, TEAM_PRESETS, beginBlocker, botInput,
-  createBotMind, createRng, dataVersion, makeRoomCode, nextBotTeam, presetMode, presetTeam, resolveStage, validateRules,
-  type ArenaRules, type BotDifficulty, type BotMind, type CharacterRegistry, type ClientInput, type LobbyMsg,
-  type LobbyPhase, type LobbySeat, type MatchStart, type ResultsMsg, type TeamPreset,
+  DIFFICULTIES, createBotMind, createRng, makeRoomCode, matchRegistry, nextBotTeam, presetMode, presetTeam, resolveStage, validateRules,
+  type ArenaRules, type BotDifficulty, type Difficulty, type BotMind, type CharacterRegistry, type ClientInput, type LobbyMsg,
+  type CampaignMatch, type LobbyPhase, type LobbySeat, type MatchStart, type ResultsMsg, type TeamPreset,
 } from '@bf/shared';
-import { stageById, type GameData } from './data';
+import { gameDataVersion, stageById, type GameData } from './data';
 import { marks, tickStats } from './tickstats';
 
 export const RECONNECT_SECONDS = 30;
@@ -14,6 +14,8 @@ const TICK_MS = 1000 / 30;
 const MAX_CATCHUP_TICKS = 4;
 /** After the match is decided, keep ticking this long so every client sees the final ticks. */
 const GRACE_TICKS_AFTER_OVER = 30;
+/** A cleared co-op stage: time for the STAGE CLEAR banner before the next stage starts. */
+const STAGE_CLEAR_GRACE_TICKS = 105;
 const DEFAULT_DEF = 'kael';
 
 export interface MatchRoomData extends GameData {
@@ -54,6 +56,8 @@ export class MatchRoom extends Room {
   private botDifficulty: BotDifficulty = 'normal';
   private phase: LobbyPhase = 'lobby';
   private results: ResultsMsg | null = null;
+  /** Co-op campaign difficulty, or null for arena matches. */
+  private coop: Difficulty | null = null;
 
   onCreate(): void {
     const rng = createRng(randomInt(2 ** 32));
@@ -63,7 +67,7 @@ export class MatchRoom extends Room {
     }
     if (!this.code) throw new Error('no free room code');
     liveCodes.add(this.code);
-    this.version = dataVersion(this.data.registry, this.data.stages);
+    this.version = gameDataVersion(this.data);
     this.roomId = this.code;
     this.rules = validateRules(DEFAULT_RULES, this.stageIds());
 
@@ -150,6 +154,14 @@ export class MatchRoom extends Room {
       this.clearReady();
       this.sendLobby();
     });
+    this.onMessage('coop', (client, m) => {
+      if (!this.hostInLobby(client) || !isObj(m)) return;
+      const d = m.difficulty;
+      if (d !== null && !DIFFICULTIES.includes(d as Difficulty)) return;
+      this.coop = d as Difficulty | null;
+      this.clearReady();
+      this.sendLobby();
+    });
     this.onMessage('preset', (client, m) => {
       if (!this.hostInLobby(client) || !isObj(m) || !TEAM_PRESETS.includes(m.preset as TeamPreset)) return;
       this.applyPreset(m.preset as TeamPreset);
@@ -163,8 +175,8 @@ export class MatchRoom extends Room {
     this.onMessage('begin', (client) => {
       const s = this.humanSeat(client);
       if (!s || !this.isHost(s) || this.match) return;
-      if (beginBlocker(this.seats, this.rules.mode) !== null) return;
-      this.beginMatch();
+      if (beginBlocker(this.seats, this.rules.mode, this.coop) !== null) return;
+      this.beginMatch(this.coop === null ? null : { stage: 0, difficulty: this.coop });
     });
     this.onMessage('input', (client, m) => {
       const s = this.humanSeat(client, localOf(m));
@@ -308,7 +320,7 @@ export class MatchRoom extends Room {
 
   private lobby(): LobbyMsg {
     return {
-      code: this.code, rules: { ...this.rules }, botDifficulty: this.botDifficulty, phase: this.phase,
+      code: this.code, rules: { ...this.rules }, botDifficulty: this.botDifficulty, phase: this.phase, coop: this.coop,
       host: this.seats.find((s) => this.isHost(s))?.seat ?? 0,
       seats: this.seats.map(({ seat, name, defId, team, ready, connected, bot }) => ({ seat, name, defId, team, ready, connected, bot })),
     };
@@ -325,17 +337,23 @@ export class MatchRoom extends Room {
     if (this.phase === 'lobby') for (const c of this.clients) this.sendSeat(c);
   }
 
-  private beginMatch(): void {
+  /** `campaign`: a co-op campaign stage (every seat plays on team 0), else an arena match under the lobby rules. */
+  private beginMatch(campaign: CampaignMatch | null = null): void {
     const seed = randomInt(2 ** 32);
     if (this.rules.mode === 'ffa') for (const s of this.seats) s.team = s.seat;
     // the lobby keeps its choice (Random stays Random for the rematch); the match gets a concrete stage
-    const stage = stageById(this.data, resolveStage(this.rules.stageId, this.stageIds(), randomInt(2 ** 32) / 2 ** 32));
+    const stage = campaign
+      ? stageById(this.data, this.data.campaign.stages[campaign.stage]!.stage)
+      : stageById(this.data, resolveStage(this.rules.stageId, this.stageIds(), randomInt(2 ** 32) / 2 ** 32));
     this.start = {
       seed, stageId: stage.id, startTick: 0,
-      seats: this.seats.map((s) => ({ seat: s.seat, defId: s.defId, team: s.team })),
+      seats: this.seats.map((s) => ({ seat: s.seat, defId: s.defId, team: campaign ? 0 : s.team })),
       rules: { ...this.rules, ...this.data.forceRules, stageId: stage.id },
+      ...(campaign ? { campaign } : {}),
     };
-    this.match = new ServerMatch(this.start, stage, this.data.registry);
+    this.overAt = -1;
+    const registry = matchRegistry(this.start, this.data.registry, this.data.npcs, this.data.campaign);
+    this.match = new ServerMatch(this.start, stage, registry, this.data.campaign);
     for (const s of this.seats) {
       if (s.bot) s.mind = createBotMind(createRng(this.botSeed(s.seat)), this.botDifficulty);
     }
@@ -368,9 +386,14 @@ export class MatchRoom extends Room {
       if (out.snapshot) this.broadcast('snapshot', out.snapshot);
       tickStats.record(performance.now() - t0);
       if (m.world.over && this.overAt < 0) this.overAt = m.world.tick;
-      if (this.overAt >= 0 && m.world.tick >= this.overAt + GRACE_TICKS_AFTER_OVER) {
+      const grace = m.world.campaign?.outcome === 'clear' ? STAGE_CLEAR_GRACE_TICKS : GRACE_TICKS_AFTER_OVER;
+      if (this.overAt >= 0 && m.world.tick >= this.overAt + grace) {
         this.setSimulationInterval(undefined);
-        this.results = { result: m.world.result! };
+        const c = m.world.campaign;
+        const of = this.data.campaign.stages.length;
+        // a cleared co-op stage goes straight on to the next one, with the shared lives left
+        if (c && c.outcome === 'clear' && c.stage + 1 < of) { this.beginMatch({ stage: c.stage + 1, difficulty: c.difficulty, lives: c.lives }); return; }
+        this.results = { result: m.world.result!, ...(c ? { campaign: { cleared: c.outcome === 'clear', stage: c.stage, of } } : {}) };
         this.phase = 'results';
         this.broadcast('results', this.results);
         this.sendLobby();

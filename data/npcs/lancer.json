@@ -1,0 +1,356 @@
+{
+  "id": "npc-lancer",
+  "name": "Lancer",
+  "rig": "humanoid",
+  "rigScale": 1.02,
+  "theme": {
+    "element": "steel",
+    "tint": 8015759,
+    "accent": 14268671
+  },
+  "stats": {
+    "hp": 300,
+    "walkX": 3.6,
+    "walkZ": 2.5,
+    "runX": 9,
+    "jumpVy": 12.5,
+    "weight": 1.1,
+    "hurtbox": {
+      "w": 38,
+      "h": 90
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "lunge",
+          "hitbox": {
+            "x": 20,
+            "y": 45,
+            "w": 85,
+            "h": 16,
+            "damage": 21,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 10,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2"
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 10,
+            "y": 15,
+            "w": 105,
+            "h": 55,
+            "damage": 26,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3"
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "lunge",
+          "hitbox": {
+            "x": 20,
+            "y": 35,
+            "w": 120,
+            "h": 24,
+            "damage": 38,
+            "knockback": [
+              9,
+              3
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 9,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "dash",
+          "vx": 6
+        },
+        {
+          "ticks": 5,
+          "pose": "lunge",
+          "vx": 8,
+          "hitbox": {
+            "x": 20,
+            "y": 30,
+            "w": 110,
+            "h": 30,
+            "damage": 42,
+            "knockback": [
+              7,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 10,
+            "y": -10,
+            "w": 105,
+            "h": 70,
+            "damage": 34,
+            "knockback": [
+              4,
+              4
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    },
+    "lanceThrust": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "lunge",
+          "vx": 9,
+          "hitbox": {
+            "x": 20,
+            "y": 35,
+            "w": 110,
+            "h": 24,
+            "damage": 50,
+            "knockback": [
+              9,
+              3
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "D>A": "lanceThrust"
+  },
+  "weapon": {
+    "kind": "staff",
+    "length": 66
+  }
+}

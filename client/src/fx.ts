@@ -110,6 +110,28 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'particles', style: 'frost', x: e.x, y: e.y, z: e.z, count: 16, color: 0xbfe6ff },
         { kind: 'particles', style: 'spark', x: e.x, y: e.y, z: e.z, count: 10, color: 0xffffff },
       ];
+    case 'item': {
+      if (e.action !== 'drink' && e.action !== 'read') return [];
+      const p = ctx.position(e.id);
+      const color = e.action === 'read' ? 0xd9b8ff : e.kind === 'beer' ? 0x6fb0ff : e.kind === 'milk' ? 0xffffff : 0xff6b7a;
+      return [{ kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 12, color }];
+    }
+    case 'itemBreak': {
+      // splinters (wood) or shards (metal) fall out where it broke; deliberately silent
+      const color = e.kind === 'sword' ? 0xdfe6ec : e.kind === 'barrel' ? 0x7a4a22 : e.kind === 'boomerang' ? 0xc98a3a : 0x8b5a2b;
+      return [
+        { kind: 'particles', style: 'rock', x: e.x, y: e.y + 10, z: e.z, count: 10, color },
+        { kind: 'particles', style: 'puff', x: e.x, y: e.y + 10, z: e.z, count: 5, color: 0xffffff },
+      ];
+    }
+    case 'summon': {
+      const p = ctx.position(e.id);
+      return [{ kind: 'burst', x: p.x, y: p.y + 40, z: p.z, color: 0xd9b8ff, size: 1.4 }, { kind: 'particles', style: 'puff', x: p.x, y: 0, z: p.z, count: 10, color: 0xffffff }];
+    }
+    case 'vanish': {
+      const p = ctx.position(e.id);
+      return [{ kind: 'particles', style: 'puff', x: p.x, y: p.y + 20, z: p.z, count: 10, color: 0xd9b8ff }];
+    }
     case 'teleport': {
       const p = ctx.position(e.id);
       return [

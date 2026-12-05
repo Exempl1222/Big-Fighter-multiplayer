@@ -170,7 +170,7 @@ describe('arena: rules', () => {
   const stages = ['training-yard', 'dock'];
 
   it('defaults: ffa, 3 stocks, 3 minutes', () => {
-    expect(DEFAULT_RULES).toEqual({ mode: 'ffa', stocks: 3, timeLimitTicks: 5400, stageId: 'training-yard' });
+    expect(DEFAULT_RULES).toEqual({ mode: 'ffa', stocks: 3, timeLimitTicks: 5400, stageId: 'training-yard', items: true });
     expect(validateRules(undefined, stages)).toEqual(DEFAULT_RULES);
   });
 

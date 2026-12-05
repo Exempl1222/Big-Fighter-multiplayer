@@ -1,3 +1,4 @@
+import { moveOf } from './moves';
 import { GRAVITY, Z_HIT_RANGE } from './constants';
 import { dist } from './math';
 import type { ProjectileDef, SpawnSpec } from './schema';
@@ -93,7 +94,7 @@ const lerp = (r: [number, number], t: number): number => r[0] + (r[1] - r[0]) * 
 
 /** maxTicks of the first charge frame in the owner's current move, or 0. */
 function chargeMax(owner: Fighter): number {
-  const frames = owner.moveId === null ? undefined : owner.def.moves[owner.moveId]?.frames;
+  const frames = owner.moveId === null ? undefined : moveOf(owner, owner.moveId)?.frames;
   return frames?.find((fr) => fr.charge)?.charge?.maxTicks ?? 0;
 }
 

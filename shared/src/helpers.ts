@@ -63,7 +63,7 @@ export function spawnClone(w: World, owner: Fighter): void {
     hitTargets: [], heldItemId: null, input: { frames: [], used: [] },
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks: 1, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
-    sample: owner.sample,
+    sample: owner.sample, ai: null, summonedBy: null, expiresAt: -1,
   };
   w.helpers.push({ id, kind: 'clone', ownerId: owner.id, team: owner.team, age: 0, ttl: def.ttl, delay: def.delay, damageMult: def.damageMult, queue: [], body });
 }

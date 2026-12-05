@@ -1,0 +1,60 @@
+import Phaser from 'phaser';
+import type { World } from '@bf/shared';
+
+const DEPTH = 100001;
+
+/** Campaign overlay: stage and wave, shared lives, and a bar per living Hollowed boss along the bottom. */
+export class CampaignHud {
+  private readonly info: Phaser.GameObjects.Text;
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly bossNames: Phaser.GameObjects.Text[] = [];
+  private readonly toast: Phaser.GameObjects.Text;
+  private toastUntil = 0;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.info = scene.add.text(480, 66, '', { fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(DEPTH);
+    this.g = scene.add.graphics().setDepth(DEPTH);
+    for (let i = 0; i < 2; i++) {
+      this.bossNames.push(scene.add.text(0, 0, '', { fontSize: '14px', color: '#e8d8ff', stroke: '#000000', strokeThickness: 4 }).setDepth(DEPTH));
+    }
+    this.toast = scene.add.text(480, 150, '', { fontSize: '40px', color: '#ffe08a', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5).setDepth(DEPTH).setVisible(false);
+    scene.cameras.main.ignore(this.objects());
+  }
+
+  objects(): Phaser.GameObjects.GameObject[] {
+    return [this.info, this.g, ...this.bossNames, this.toast];
+  }
+
+  /** A short centred message (wave start, boss entrance). */
+  flash(text: string, ms = 1600): void {
+    this.toast.setText(text).setVisible(true);
+    this.toastUntil = this.scene.time.now + ms;
+  }
+
+  update(w: World): void {
+    const c = w.campaign;
+    if (!c) return;
+    const wave = c.wave < 0 ? 'Get ready' : `Wave ${c.wave + 1} / ${c.waves.length}`;
+    this.info.setText(`${c.name}    ${wave}    Lives ${c.lives}`);
+    if (this.toast.visible && this.scene.time.now > this.toastUntil) this.toast.setVisible(false);
+    const g = this.g.clear();
+    const bosses = c.bossIds.map((id) => w.fighters[id]!).filter((f) => f.state !== 'ko');
+    const w0 = bosses.length > 1 ? 400 : 640, gap = 20;
+    const x0 = 480 - (bosses.length * w0 + (bosses.length - 1) * gap) / 2;
+    this.bossNames.forEach((t, i) => {
+      const f = bosses[i];
+      t.setVisible(!!f);
+      if (!f) return;
+      const x = x0 + i * (w0 + gap), y = 508;
+      const frac = Math.max(0, f.hp) / f.def.stats.hp;
+      g.fillStyle(0x000000, 0.65).fillRect(x - 2, y - 2, w0 + 4, 16);
+      g.fillStyle(0x7a4fd0, 1).fillRect(x, y, w0 * frac, 12);
+      g.lineStyle(1, 0xd9b8ff, 0.8).strokeRect(x - 2, y - 2, w0 + 4, 16);
+      t.setText(f.def.name.toUpperCase()).setPosition(x, y - 20);
+    });
+  }
+
+  destroy(): void {
+    for (const o of this.objects()) o.destroy();
+  }
+}

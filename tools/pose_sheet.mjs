@@ -15,7 +15,7 @@ if (!base || !out) {
   console.error('usage: node tools/pose_sheet.mjs <url-base> <out.png> [poses]');
   process.exit(2);
 }
-const url = `${base.replace(/\/$/, '')}/?scene=sheet${poses ? `&poses=${encodeURIComponent(poses)}` : ''}`;
+const url = `${base.replace(/\/$/, '')}/?scene=sheet${process.env.NPCS ? '&npcs=1' : ''}${poses ? `&poses=${encodeURIComponent(poses)}` : ''}`;
 const browser = await chromium.launch();
 let failed = false;
 try {

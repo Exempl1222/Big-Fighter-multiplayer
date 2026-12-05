@@ -1,6 +1,7 @@
 import {
   CHECKSUM_EVERY, SNAPSHOT_EVERY, type ChecksumMsg, type ClientInput, type MatchStart, type SnapshotMsg, type TickInputs,
 } from './net';
+import { campaignRegistry, createCampaignWorld, type CampaignDef } from './campaign';
 import type { StageDef } from './schema';
 import { checksumWorld, snapshotWorld, type CharacterRegistry } from './snapshot';
 import { addFighter, createWorld, step, type World } from './world';
@@ -15,11 +16,29 @@ export const SILENT_NEUTRAL_TICKS = 30;
 
 /** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
  *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
-export function createMatchWorld(start: MatchStart, stage: StageDef, registry: CharacterRegistry): World {
-  const world = createWorld(stage, start.seed, start.rules);
+/** The character registry a match runs on: the roster for an arena match; for a co-op campaign match, roster + NPCs + the
+ *  run's Hollowed defs. Pass the result to createMatchWorld, ServerMatch and RollbackClient. */
+export function matchRegistry(start: MatchStart, roster: CharacterRegistry, npcs: CharacterRegistry, campaign?: CampaignDef): CharacterRegistry {
+  if (!start.campaign) return roster;
+  if (!campaign) throw new Error('campaign match without campaign data');
+  return campaignRegistry({ ...roster, ...npcs }, campaign, start.campaign.difficulty, start.seats.length);
+}
+
+/** `registry` comes from matchRegistry; `campaign` is required when start.campaign is set. */
+export function createMatchWorld(start: MatchStart, stage: StageDef, registry: CharacterRegistry, campaign?: CampaignDef): World {
   const seats = [...start.seats].sort((a, b) => a.seat - b.seat);
+  seats.forEach((s, i) => { if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`); });
+  if (start.campaign) {
+    if (!campaign) throw new Error('campaign match without campaign data');
+    const c = start.campaign;
+    return createCampaignWorld({
+      def: campaign, stage: c.stage, difficulty: c.difficulty, players: seats.map((s) => s.defId), registry, stageDef: stage,
+      seed: start.seed, ...(c.lives === undefined ? {} : { lives: c.lives }),
+    });
+  }
+  // the registry also lets a scroll summon a helper hero
+  const world = createWorld(stage, start.seed, start.rules, registry);
   seats.forEach((s, i) => {
-    if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`);
     const def = registry[s.defId];
     if (!def) throw new Error(`unknown character ${s.defId}`);
     addFighter(world, def, s.team, i % stage.spawns.length);
@@ -36,8 +55,8 @@ export class ServerMatch {
   private readonly lateRun: number[];
 
   /** See createMatchWorld for seat/spawn rules. */
-  constructor(start: MatchStart, stage: StageDef, registry: CharacterRegistry) {
-    this.world = createMatchWorld(start, stage, registry);
+  constructor(start: MatchStart, stage: StageDef, registry: CharacterRegistry, campaign?: CampaignDef) {
+    this.world = createMatchWorld(start, stage, registry, campaign);
     this.seats = this.world.fighters.length;
     this.pending = this.world.fighters.map(() => new Map());
     this.last = this.world.fighters.map(() => 0);
