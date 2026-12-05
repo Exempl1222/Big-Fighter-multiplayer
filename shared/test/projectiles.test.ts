@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Button, GRAVITY, MP_MAX, addFighter, applyStatus, createWorld, spawnProjectiles, step, type CharacterDef, type Fighter, type ProjectileDef, type World,
+  Button, GRAVITY, MP_MAX, addFighter, applyStatus, createWorld, spawnProjectiles, step, updateProjectiles, type CharacterDef, type Fighter, type ProjectileDef, type World,
 } from '../src';
 import { testChar, testStage } from './fixtures';
 
@@ -88,6 +88,19 @@ describe('projectiles', () => {
     expect(w.projectiles).toHaveLength(1);
     for (let i = 0; i < 70; i++) tick(w);
     expect(w.projectiles).toHaveLength(0); // ttl 100
+  });
+
+  it('a moving projectile with rehit re-hits a target without spending pierce', () => {
+    const wave: ProjectileDef = {
+      w: 300, h: 100, speed: 1, ttl: 35, pierce: 2, rehit: 10, element: 'water', spawn: { x: 0, y: 0 },
+      hit: { damage: 5, knockback: [0, 0], hitstun: 0, fall: 0 },
+    };
+    const { w, a, b } = setup({ wave }, 0);
+    b.x = a.x + 60; b.z = a.z;
+    fire(w, a, { projectile: 'wave' });
+    for (let i = 0; i < 34; i++) tick(w);
+    expect(b.hp).toBe(500 - 4 * 5); // ages 0, 10, 20, 30
+    expect(w.projectiles[0]!.hitsLeft).toBe(1); // one target spent one pierce; its re-hits spent none
   });
 
   it('a gravity projectile still hits on its landing tick, then is removed', () => {
@@ -435,5 +448,26 @@ describe('projectiles', () => {
       expect(hitAtDz({ ...bolt, zRange: 30 }, 30)).toBe(40);
       expect(hitAtDz({ ...bolt, zRange: 30 }, 31)).toBe(0);
     });
+  });
+});
+
+describe('spawn rows and ripples (xStep, delayStep)', () => {
+  it('projectile i spawns i * xStep further forward and arms after i * delayStep ticks', () => {
+    const def = testChar({
+      projectiles: { post: { w: 20, h: 40, speed: 0, ttl: 60, stationary: true, element: 'none', hit: { damage: 5, knockback: [0, 0], hitstun: 4, fall: 0 } } },
+      moves: { ...testChar().moves, row: { frames: [{ ticks: 1, pose: 'idle', spawn: { projectile: 'post', count: 3, xStep: 50, delayStep: 4 } }] } },
+      commands: { 'D>A': 'row' },
+    });
+    const w = createWorld(testStage(), 1);
+    const f = addFighter(w, def, 0, 0);
+    f.facing = -1;
+    spawnProjectiles(w, f, { projectile: 'post', count: 3, xStep: 50, delayStep: 4 });
+    const off = def.projectiles!.post!.spawn?.x ?? 30;
+    expect(w.projectiles.map((p) => f.x - p.x)).toEqual([off, off + 50, off + 100]);
+    expect(w.projectiles.map((p) => p.armed)).toEqual([true, false, false]);
+    for (let i = 0; i < 4; i++) updateProjectiles(w);
+    expect(w.projectiles.map((p) => p.armed)).toEqual([true, true, false]);
+    for (let i = 0; i < 4; i++) updateProjectiles(w);
+    expect(w.projectiles.map((p) => [p.armed, p.y])).toEqual([[true, 40], [true, 40], [true, 40]]); // armed where spawned (default height), not dropped like a sky strike
   });
 });

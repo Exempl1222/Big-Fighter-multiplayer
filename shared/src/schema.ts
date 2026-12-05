@@ -38,7 +38,11 @@ export interface ProjectileDef {
   /** turns armed enemy projectiles it touches around and makes them ours */ reflects?: boolean;
   element: string;
 }
-export interface SpawnSpec { projectile: string; count?: number; vzSpread?: number; zSpread?: number }
+export interface SpawnSpec {
+  projectile: string; count?: number; vzSpread?: number; zSpread?: number;
+  /** a row: projectile i spawns i * xStep px further forward */ xStep?: number;
+  /** a ripple: projectile i stays an inert marker for i * delayStep ticks before it arms (ttl counts from the spawn) */ delayStep?: number;
+}
 export interface MoveFrame {
   ticks: number; pose: string; hitbox?: Hitbox; vx?: number; vy?: number; invuln?: boolean;
   spawn?: SpawnSpec;
@@ -324,7 +328,8 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               if (typeof sp.projectile !== 'string' || !projectiles || !(sp.projectile in projectiles)) {
                 errors.push(`${fp}.spawn.projectile: unknown projectile "${String(sp.projectile)}"`);
               }
-              for (const k of ['count', 'vzSpread', 'zSpread']) optNum(sp, k, `${fp}.spawn`, errors);
+              for (const k of ['count', 'vzSpread', 'zSpread', 'xStep']) optNum(sp, k, `${fp}.spawn`, errors);
+              if (sp.delayStep !== undefined && !(Number.isInteger(sp.delayStep) && (sp.delayStep as number) >= 0)) errors.push(`${fp}.spawn.delayStep: expected integer >= 0`);
             }
           }
           if (fo.teleport !== undefined) {

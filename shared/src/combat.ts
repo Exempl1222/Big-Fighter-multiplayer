@@ -150,8 +150,8 @@ function projectileHits(p: Projectile, t: Fighter): boolean {
 
 /**
  * Projectiles hit opposing fighters in ascending projectile id order, each against its nearest candidates first (R5). Non-stationary ones spend one
- * `hitsLeft` per distinct target and are removed at 0; stationary ones (ruling R1) are never consumed and re-hit a
- * target once `rehit` ticks have passed since its last hit.
+ * `hitsLeft` per distinct target and are removed at 0; stationary ones (ruling R1) are never consumed. Any projectile with
+ * `rehit` re-hits a target once `rehit` ticks have passed since its last hit; a re-hit never spends `hitsLeft`.
  */
 function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone>): void {
   const bodies = [...w.fighters, ...clones.keys()];
@@ -169,7 +169,7 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
       const prior = p.hitTargets.find((h) => h.id === t.id);
       if (prior && (p.def.rehit === undefined || p.age - prior.at < p.def.rehit)) continue;
       if (prior) prior.at = p.age; else p.hitTargets.push({ id: t.id, at: p.age });
-      if (!p.def.stationary) p.hitsLeft--;
+      if (!p.def.stationary && !prior) p.hitsLeft--;
       const dir = p.def.stationary ? Math.sign(t.x - p.x) || 1 : Math.sign(p.vx) || p.facing;
       hits.push({
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,

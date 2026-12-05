@@ -41,11 +41,13 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from
   for (let i = 0; i < count; i++) {
     const p: Projectile = {
       id: w.nextId++, ownerId: owner.id, creditId: owner.id, defFrom: from.id, team: owner.team, defKey: spec.projectile, def,
-      x: owner.x + off.x * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
+      x: owner.x + (off.x + i * (spec.xStep ?? 0)) * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
       age: 0, facing: owner.facing, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
       speed, armed: true, delayLeft: 0, landed: false,
     };
+    const stagger = i * (spec.delayStep ?? 0);
+    if (!victim && stagger > 0) { p.armed = false; p.delayLeft = stagger; } // ripple: inert marker until its turn
     if (victim) { // delayed: inert marker on the victim's spot (fixed at cast) until `delay` ticks pass
       p.x = victim.x; p.z = victim.z; p.y = 0; p.vx = 0; p.vy = 0; p.vz = 0;
       p.armed = (def.delay ?? 0) <= 0; p.delayLeft = def.delay ?? 0;
@@ -56,10 +58,10 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from
   owner.chargeTicks = 0; // a charge is spent by the next spawn
 }
 
-/** Marker becomes a falling projectile (no gravity: constant vy from def). */
+/** Marker arms: a sky strike becomes a falling projectile (no gravity: constant vy from def); a ripple starts as spawned. */
 function arm(p: Projectile): void {
   p.armed = true; p.delayLeft = 0;
-  p.y = p.def.fallFrom ?? 0; p.vy = p.def.vy ?? 0;
+  if (p.def.target) { p.y = p.def.fallFrom ?? 0; p.vy = p.def.vy ?? 0; } // a sky strike drops in; a ripple arms where it stands
 }
 
 /** Steer (vx, vz) toward the nearest enemy by at most def.homing per tick, then clamp to speed. */
