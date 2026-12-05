@@ -83,6 +83,9 @@ export interface Swoosh {
   /** depth reach when wider than a normal hit (area attacks), else undefined */ zRange?: number;
 }
 
+/** Picked-up weapons swing a steel crescent whatever the wielder's element. */
+const WEAPON_FX: ElementFx = ELEMENT_FX.steel!;
+
 /** Basics: weapon fighters show their swing arc clearly (sword arcs), others only a hint of their element. */
 const basicAlpha = (def: CharacterDef): number => (def.weapon ? 0.55 : 0.3);
 
@@ -94,11 +97,12 @@ export function swooshFor(f: Fighter): Swoosh | null {
   if (!frame || !raw) return null;
   const hb = chargedHitbox(f, raw); // a charged cut is drawn at the width it actually hits
   const special = specialMoves(f.def).has(f.moveId);
-  if (!special && !BASIC_MOVES.has(f.moveId)) return null;
-  const fx = elementFx(f.def.theme.element);
+  const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
+  if (!special && !weapon && !BASIC_MOVES.has(f.moveId)) return null;
+  const fx = weapon ? WEAPON_FX : elementFx(f.def.theme.element);
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w;
   return {
-    shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : basicAlpha(f.def), special,
+    shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : weapon ? 0.7 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),

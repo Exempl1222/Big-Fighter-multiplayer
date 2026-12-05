@@ -1,10 +1,11 @@
-import type { Hitbox, MoveDef } from './schema';
+import type { CharacterDef, Hitbox, MoveDef } from './schema';
 import type { Fighter, ItemKind } from './world';
 
 /**
  * Generic moves every character gets from items, looked up after the character's own moves. Ids use the `item:` prefix,
  * which no character file uses. Weapon kits are generic on purpose: reach over damage, so a picked-up sword is a tool
- * and never outclasses a character's own kit.
+ * and never outclasses a character's own kit. Reach (x + w) is a step up from bare hands (BASIC_HITBOXES, 55 to 65 px):
+ * boomerang ~65, sword ~70 to 90, spear ~90 to 100.
  */
 const hb = (x: number, y: number, w: number, h: number, damage: number, kb: [number, number], hitstun: number, fall: number): Hitbox =>
   ({ x, y, w, h, damage, knockback: kb, hitstun, fall });
@@ -21,10 +22,10 @@ export const ITEM_MOVES: Readonly<Record<string, MoveDef>> = {
   'item:swordRun': { frames: [{ ticks: 2, pose: 'dash', vx: 6 }, { ticks: 5, pose: 'lunge', vx: 8, hitbox: hb(10, 30, 82, 30, 48, [7, 4], 14, 60) }, { ticks: 8, pose: 'idle' }] },
   'item:swordJump': { frames: [{ ticks: 2, pose: 'punchWind' }, { ticks: 6, pose: 'slashWide', hitbox: hb(0, -10, 78, 70, 38, [4, 4], 12, 60) }, { ticks: 4, pose: 'jump' }] },
 
-  'item:spear1': { frames: [{ ticks: 4, pose: 'punchWind' }, { ticks: 3, pose: 'lunge', hitbox: hb(20, 40, 92, 16, 24, [3, 0], 10, 20) }, { ticks: 6, pose: 'idle' }], chain: 'item:spear2' },
-  'item:spear2': { frames: [{ ticks: 4, pose: 'punchWind' }, { ticks: 4, pose: 'lunge', hitbox: hb(20, 35, 104, 20, 40, [8, 3], 14, 60) }, { ticks: 9, pose: 'idle' }] },
-  'item:spearRun': { frames: [{ ticks: 3, pose: 'dash', vx: 6 }, { ticks: 5, pose: 'lunge', vx: 7, hitbox: hb(20, 30, 104, 26, 46, [8, 4], 14, 60) }, { ticks: 9, pose: 'idle' }] },
-  'item:spearJump': { frames: [{ ticks: 3, pose: 'punchWind' }, { ticks: 6, pose: 'dive', hitbox: hb(10, -15, 80, 40, 34, [4, 5], 12, 60) }, { ticks: 4, pose: 'jump' }] },
+  'item:spear1': { frames: [{ ticks: 4, pose: 'punchWind' }, { ticks: 3, pose: 'lunge', hitbox: hb(20, 40, 70, 16, 24, [3, 0], 10, 20) }, { ticks: 6, pose: 'idle' }], chain: 'item:spear2' },
+  'item:spear2': { frames: [{ ticks: 4, pose: 'punchWind' }, { ticks: 4, pose: 'lunge', hitbox: hb(20, 35, 78, 20, 40, [8, 3], 14, 60) }, { ticks: 9, pose: 'idle' }] },
+  'item:spearRun': { frames: [{ ticks: 3, pose: 'dash', vx: 6 }, { ticks: 5, pose: 'lunge', vx: 7, hitbox: hb(20, 30, 78, 26, 46, [8, 4], 14, 60) }, { ticks: 9, pose: 'idle' }] },
+  'item:spearJump': { frames: [{ ticks: 3, pose: 'punchWind' }, { ticks: 6, pose: 'dive', hitbox: hb(10, -15, 70, 40, 34, [4, 5], 12, 60) }, { ticks: 4, pose: 'jump' }] },
 
   'item:boomerang1': { frames: [{ ticks: 3, pose: 'punchWind' }, { ticks: 3, pose: 'punchHit', hitbox: hb(10, 40, 52, 24, 26, [3, 0], 11, 25) }, { ticks: 6, pose: 'idle' }] },
   'item:boomerangRun': { frames: [{ ticks: 2, pose: 'dash', vx: 6 }, { ticks: 5, pose: 'slashWide', vx: 7, hitbox: hb(0, 20, 70, 50, 40, [7, 4], 14, 60) }, { ticks: 8, pose: 'idle' }] },
@@ -40,4 +41,34 @@ export function moveOf(f: Fighter, id: string): MoveDef | undefined {
 export function weaponMove(kind: ItemKind, base: 'attack1' | 'runAttack' | 'jumpAttack'): string | null {
   if (kind !== 'sword' && kind !== 'spear' && kind !== 'boomerang') return null;
   return `item:${kind}${base === 'attack1' ? '1' : base === 'runAttack' ? 'Run' : 'Jump'}`;
+}
+
+/** Basic attacks every fighter shares: same box for everyone, whatever its data says (only damage and the rest differ). */
+export const BASIC_HITBOXES: Readonly<Record<string, Readonly<Pick<Hitbox, 'x' | 'y' | 'w' | 'h'>>>> = {
+  attack1: { x: 10, y: 40, w: 45, h: 25 },
+  attack2: { x: 10, y: 20, w: 50, h: 35 },
+  attack3: { x: 5, y: 20, w: 60, h: 50 },
+  runAttack: { x: 10, y: 15, w: 55, h: 45 },
+  jumpAttack: { x: 0, y: -5, w: 60, h: 55 },
+};
+
+/** Extra px of basic-attack reach a signature weapon gives (a picked-up weapon replaces the basics with item:* moves). */
+export const SIGNATURE_REACH: Readonly<Record<NonNullable<CharacterDef['weapon']>['kind'], number>> = {
+  wrench: 5, blade: 12, staff: 15, bow: 0,
+};
+
+/**
+ * `def` with every basic-attack hitbox set to the shared BASIC_HITBOXES box (plus its signature weapon's reach), so no
+ * fighter out-ranges another with bare hands. Damage, knockback, hitstun, status and the rest stay per character, as do
+ * hitbox-less basics (bow shots). Applied by validateCharacter, so every loaded character (and NPC) gets it.
+ */
+export function standardizeBasics(def: CharacterDef): CharacterDef {
+  const bonus = def.weapon ? SIGNATURE_REACH[def.weapon.kind] : 0;
+  const moves = { ...def.moves };
+  for (const [id, box] of Object.entries(BASIC_HITBOXES)) {
+    const m = moves[id];
+    if (!m || !m.frames.some((f) => f.hitbox)) continue;
+    moves[id] = { ...m, frames: m.frames.map((f) => (f.hitbox ? { ...f, hitbox: { ...f.hitbox, ...box, w: box.w + bonus } } : f)) };
+  }
+  return { ...def, moves };
 }

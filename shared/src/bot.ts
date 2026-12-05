@@ -37,7 +37,7 @@ export interface AiState extends Omit<BotMind, 'rng'> { rngState: number }
 
 export function createAiState(seed: number, profile: BotProfile): AiState {
   const rng = createRng(seed);
-  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null } as BotMind;
+  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null } as BotMind;
   mind.specialIn = nextSpecialIn(rng, profile);
   const { rng: _r, ...rest } = mind;
   return { ...rest, rngState: rng.state() };
@@ -51,12 +51,14 @@ export function aiInput(w: World, f: Fighter): number {
   const mind: BotMind = { ...rest, rng };
   const out = botInput(w, f.id, mind);
   ai.specialIn = mind.specialIn; ai.script = mind.script; ai.guardFor = mind.guardFor;
-  ai.foeState = mind.foeState; ai.runGuard = mind.runGuard; ai.rngState = rng.state();
+  ai.foeState = mind.foeState; ai.runGuard = mind.runGuard; ai.targetId = mind.targetId; ai.rngState = rng.state();
   return out;
 }
 
 /** px from its foe at which an AI without an attack token waits */
 export const TOKEN_RING = 190;
+/** half-width (px) of the band around TOKEN_RING a waiting AI is content to stand in */
+const TOKEN_BAND = 50;
 /** an AI walks to a loose item within this many x px, or any that is nearer than its foe */
 const ITEM_SEEK_RANGE = 220;
 /** ...unless its foe is within this many x px (then it fights, except for an item at its feet) */
@@ -75,9 +77,12 @@ export interface BotMind {
   rng: Rng; profile: BotProfile; specialIn: number; script: number[];
   guardFor: number; foeState: StateId | null;
   /** this run's guard roll: null until the running foe comes in range, reset when it stops running */ runGuard: boolean | null;
+  /** the foe it went for last tick (stickyTarget); null at first. Optional so older snapshots and hand-made minds load. */
+  targetId?: number | null;
 }
 
-const ATTACK_RANGE_X = 80;
+/** swing range: inside every fighter's basic reach (BASIC_HITBOXES ~55 px + the target's half width), so swings land */
+const ATTACK_RANGE_X = 64;
 const GUARD_RANGE_X = 110;
 /** a foe running at the bot is guarded against from this far out */
 const RUN_GUARD_RANGE_X = 160;
@@ -86,7 +91,7 @@ const nextSpecialIn = (rng: Rng, p: BotProfile) => p.specialMin + Math.floor(rng
 
 export function createBotMind(rng: Rng, difficulty: BotDifficulty = 'normal'): BotMind {
   const profile = BOT_PROFILES[difficulty];
-  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null };
+  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null };
 }
 
 /** Nearest opponent that can be hit: KO'd ones are skipped; respawn-invulnerable ones only if nobody else is left. */
@@ -99,6 +104,25 @@ export function botTarget(w: World, f: Fighter): Fighter | null {
     else if (d < bd) { bd = d; best = t; }
   }
   return best ?? fallback;
+}
+
+/** A new nearest foe must be this many px nearer than the current one before a bot switches to it. */
+const TARGET_STICK = 80;
+
+/**
+ * botTarget, but it keeps last tick's foe while that one is still fair game and not much farther than the nearest. Without
+ * this, a fighter standing between two foes switched target (and turned round) every time one of them stepped.
+ */
+function stickyTarget(w: World, f: Fighter, mind: BotMind): Fighter | null {
+  const best = botTarget(w, f);
+  const prev = mind.targetId === null || mind.targetId === undefined ? null : w.fighters[mind.targetId];
+  let foe = best;
+  if (best && prev && prev !== best && prev.team !== f.team && prev.state !== 'ko' && (prev.respawnInvuln <= 0 || best.respawnInvuln > 0)) {
+    const dist = (t: Fighter) => Math.sqrt((t.x - f.x) * (t.x - f.x) + (t.z - f.z) * (t.z - f.z));
+    if (dist(prev) < dist(best) + TARGET_STICK) foe = prev;
+  }
+  mind.targetId = foe ? foe.id : null;
+  return foe;
 }
 
 /** Foe is down, getting up or respawn-protected: hitting it is wasted, so the bot waits instead of swinging. */
@@ -142,7 +166,7 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   if (!f || f.hp <= 0 || f.state === 'ko' || world.over) return 0;
   const queued = mind.script.shift();
   if (queued !== undefined) return queued;
-  const foe = botTarget(world, f);
+  const foe = stickyTarget(world, f, mind);
   if (!foe) return 0;
   const p = mind.profile;
   const seen = seenFoe(foe, p.reaction ?? 0);
@@ -186,10 +210,25 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
 
   let out = 0;
   const near = Math.abs(dx) <= ATTACK_RANGE_X;
-  if (!near) out |= fwd;
   if (Math.abs(dz) > Z_HIT_RANGE - 4) out |= dz > 0 ? Button.Down : Button.Up;
-  if (near && inLane && !waiting && world.tick % p.attackPeriod === 0) out |= Button.Attack;
+  if (!near) return out | fwd;
+  if ((f.facing === 1) !== (dx > 0)) return out | turnAround(world, f, dx, fwd); // in range but facing away: swings miss
+  if (inLane && !waiting && world.tick % p.attackPeriod === 0) out |= Button.Attack;
   return out;
+}
+
+/** Closer than this (px in x) a turn-around step could carry the bot past its foe, so it backs off first. */
+const TURN_ROOM_X = 24;
+
+/**
+ * In range of its foe but facing away (they crossed, or it was knocked past): without this it swung at the air forever.
+ * Too close, it keeps walking the way it faces (it is facing away, so that is backing off) until there is room; then a
+ * single tap turns it. Taps are only on idle/walk ticks and every other tick, so they never read as a double tap (run).
+ */
+function turnAround(w: World, f: Fighter, dx: number, fwd: number): number {
+  if (Math.abs(dx) < TURN_ROOM_X) return f.facing === 1 ? Button.Right : Button.Left;
+  if ((f.state !== 'idle' && f.state !== 'walk') || w.tick % 2 === 1) return 0;
+  return fwd;
 }
 
 /** Where (and in what state) an AI with a reaction delay believes its foe is: the foe's history `delay` ticks back. */
@@ -206,7 +245,8 @@ function tokenRank(w: World, f: Fighter, foe: Fighter): number {
   let rank = 0;
   for (const o of w.fighters) {
     if (o === f || !o.ai || o.team !== f.team || o.state === 'ko' || o.summonedBy !== null) continue;
-    if (botTarget(w, o) !== foe) continue;
+    const theirs = o.ai.targetId ?? botTarget(w, o)?.id;
+    if (theirs !== foe.id) continue;
     const od = d(o);
     if (od < mine || (od === mine && o.id < f.id)) rank++;
   }
@@ -243,6 +283,8 @@ function npcMove(
     if (held && ITEM_SPECS[held.kind].use === 'throw') {
       const facing = (f.facing === 1) === (dx > 0);
       if (inLane && Math.abs(dx) <= 360 && !waiting) return facing ? Button.Attack : fwd; // turn, then throw
+      // a downed foe close by: stand (walking at it from on top of it flips left and right as their x cross)
+      if (waiting && Math.abs(dx) < 120) return zDir;
       return fwd | zDir;
     }
     if (held && ITEM_SPECS[held.kind].use === 'weapon' && inLane && Math.abs(dx) > 200 && Math.abs(dx) < 380 && !waiting
@@ -269,8 +311,7 @@ function npcMove(
     const adx = Math.abs(dx);
     if (adx < p.keepAway - 60) {
       const back = dx < 0 ? Button.Right : Button.Left;
-      const atWall = (back === Button.Left && f.x < 80) || (back === Button.Right && f.x > w.stage.width - 80);
-      if (atWall) return null; // cornered: stand and fight like a melee bot
+      if (atWall(w, f, back, (f.facing === 1) === (dx > 0))) return null; // cornered: stand and fight like a melee bot
       return back | zDir;
     }
     if (adx > p.keepAway + 80) return fwd | zDir;
@@ -279,13 +320,36 @@ function npcMove(
     if (f.state === 'run') return Button.Defend;
     return zDir;
   }
-  if (p.tokens !== undefined && tokenRank(w, f, foe) >= p.tokens) {
-    const side = f.x < seen.x ? -1 : 1;
-    const want = seen.x + side * TOKEN_RING;
-    const gx = want - f.x;
-    let out = Math.abs(gx) > 12 ? (gx < 0 ? Button.Left : Button.Right) : 0;
-    if (out === 0 && (f.facing === 1) !== (dx > 0)) out = fwd; // face the foe while waiting
-    return out | zDir;
-  }
+  if (p.tokens !== undefined && tokenRank(w, f, foe) >= p.tokens) return tokenWait(w, f, dx, fwd, zDir);
   return null;
+}
+
+/**
+ * Too close to the wall behind it to back off further. Facing the foe it stops 120 px out, backing off it goes to 60:
+ * without that gap, turning to face the foe (one step forward) would take it back out of the wall zone and it would
+ * turn away again.
+ */
+function atWall(w: World, f: Fighter, back: number, facingFoe: boolean): boolean {
+  const margin = facingFoe ? 120 : 60;
+  return back === Button.Left ? f.x < margin : f.x > w.stage.width - margin;
+}
+
+/**
+ * An AI without an attack token holds a band around TOKEN_RING px from its foe rather than an exact spot: a fixed spot
+ * made it step past, turn, step back and turn again every tick (and the alternating taps read as double taps, so it
+ * ran back and forth). It backs off when inside the band, closes in when outside, and inside it only turns to face the
+ * foe once and stands. Running is stopped with Defend (a held direction never double taps).
+ */
+function tokenWait(w: World, f: Fighter, dx: number, fwd: number, zDir: number): number {
+  const adx = Math.abs(dx);
+  if (f.state === 'run') return Button.Defend;
+  const facingFoe = (f.facing === 1) === (dx > 0);
+  // facing away means it is already backing off: it keeps going to the middle of the band before it turns (hysteresis)
+  if (adx < TOKEN_RING - (facingFoe ? TOKEN_BAND : 0)) {
+    const back = dx < 0 ? Button.Right : Button.Left;
+    if (!atWall(w, f, back, facingFoe)) return back | zDir;
+  } else if (adx > TOKEN_RING + TOKEN_BAND) return fwd | zDir;
+  // a single tap turns it (walking one step toward the foe); the next tick it stands, so no double tap can follow
+  const canTurn = f.state === 'idle' || f.state === 'walk';
+  return (facingFoe || !canTurn || w.tick % 2 === 1 ? 0 : fwd) | zDir;
 }

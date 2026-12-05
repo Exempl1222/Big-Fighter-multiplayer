@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ITEM_SPECS, lerpPose, type Fighter, type Pose, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
+import { fighterPose } from './pose';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
@@ -22,6 +23,11 @@ export const SCREEN_H = 540;
 const CAMERA_MARGIN = 240; // screen px kept free around the outermost fighters
 const FLOOR_MARGIN = 60; // world px of ground kept visible below the floor's front edge
 const BURST_LIFE_MS = 220;
+/** Camera easing time constants (seconds to cover ~63% of the gap): pans and zooms glide instead of snapping when a
+ *  fighter spawns, dashes or turns. Zooming out is quicker than zooming in so a newcomer is not off screen for long. */
+const CAMERA_PAN_TAU = 0.3;
+const CAMERA_ZOOM_OUT_TAU = 0.45;
+const CAMERA_ZOOM_IN_TAU = 0.9;
 
 interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number; spin: number }
 interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number }
@@ -56,40 +62,6 @@ function ensureNoteTexture(scene: Phaser.Scene): void {
 
 export interface Offset { dx: number; dy: number; dz: number }
 
-const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
-
-/** Pose for the fighter's current animation frame, lerped toward the next frame by frameTick/ticks. */
-export function fighterPose(rig: RigDef, f: Fighter): Pose {
-  const poseOf = (name: string): Pose => rig.poses[name] ?? rig.poses['idle']!;
-  if (f.state === 'ko') {
-    const frames = f.def.moves['lying']!.frames;
-    return poseOf(frames[frames.length - 1]!.pose);
-  }
-  let moveId: string | null = f.moveId;
-  let frame = f.frameIndex;
-  let tick = f.frameTick;
-  if (moveId === null || !(f.state === 'move' || f.state === 'getUp')) {
-    const state = f.state === 'held' ? 'hurt' : f.state; // held fighters dangle in their hurt pose
-    if (!LOCOMOTION.has(state)) return poseOf('idle');
-    moveId = state;
-    // locomotion cycles by stateTick across the frames of the move
-    const frames = f.def.moves[moveId]!.frames;
-    const total = frames.reduce((n, fr) => n + fr.ticks, 0);
-    let t = f.def.moves[moveId]!.loop ? f.stateTick % total : Math.min(f.stateTick, total - 1);
-    frame = 0;
-    while (frame < frames.length - 1 && t >= frames[frame]!.ticks) { t -= frames[frame]!.ticks; frame++; }
-    tick = t;
-  }
-  const def = f.def.moves[moveId];
-  if (!def) return poseOf('idle');
-  const cur = def.frames[frame];
-  if (!cur) return poseOf('idle');
-  const last = frame === def.frames.length - 1;
-  const next = last ? (def.loop ? def.frames[0] : undefined) : def.frames[frame + 1];
-  if (!next) return poseOf(cur.pose);
-  return lerpPose(poseOf(cur.pose), poseOf(next.pose), tick / cur.ticks);
-}
-
 /** Items are drawn a little larger than their hit boxes so they read at a glance. */
 const ITEM_SCALE = 1.3;
 
@@ -97,8 +69,9 @@ const ITEM_SCALE = 1.3;
 const HOLLOW_TINT = 0xb08cff;
 
 /** NPCs and summons fade out a second after they are KO'd or leave, so the field does not fill with bodies. */
-function goneFade(f: Fighter, tick: number): number {
-  if (f.state !== 'ko' || (f.ai === null && f.summonedBy === null) || f.outAt < 0) return 1;
+function goneFade(w: World, f: Fighter, tick: number): number {
+  // bot friends out of lives fade too (they sit out the rest of the run)
+  if (f.state !== 'ko' || (f.ai === null && f.summonedBy === null && !isBotSeat(w, f)) || f.outAt < 0) return 1;
   return Math.max(0, Math.min(1, 1 - (tick - f.outAt - 30) / 20));
 }
 
@@ -148,6 +121,9 @@ export class MatchView {
   private readonly fxSprites: boolean;
   /** Swings, jumps, landings and casts read off the rendered world (they have no sim event). */
   private readonly worldSounds = new WorldSounds();
+  /** eased camera zoom and centre x (NaN until the first frame) */
+  private camZoom = NaN;
+  private camMid = NaN;
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
@@ -350,12 +326,24 @@ export class MatchView {
     return [x, this.stage.horizonY + z - y];
   }
 
-  /** Keep every fighter in view: centre on their midpoint, zoom out when they are far apart, stay inside the stage. */
+  /**
+   * Keep every fighter in view: centre on their midpoint, zoom out when they are far apart, stay inside the stage.
+   * The midpoint and zoom ease toward their targets (frame-rate independent) rather than jumping there each frame.
+   */
   private frameCamera(xs: number[]): void {
     const spread = Math.max(...xs) - Math.min(...xs);
-    const zoom = Math.min(1, (SCREEN_W - CAMERA_MARGIN) / Math.max(spread, 1));
+    const wantZoom = Math.min(1, (SCREEN_W - CAMERA_MARGIN) / Math.max(spread, 1));
+    const wantMid = (Math.max(...xs) + Math.min(...xs)) / 2;
+    if (Number.isNaN(this.camZoom)) { this.camZoom = wantZoom; this.camMid = wantMid; } // first frame: no glide in
+    else {
+      const dt = Math.min(this.scene.game.loop.delta, 100) / 1000;
+      const ease = (tau: number) => 1 - Math.exp(-dt / tau);
+      this.camZoom += (wantZoom - this.camZoom) * ease(wantZoom < this.camZoom ? CAMERA_ZOOM_OUT_TAU : CAMERA_ZOOM_IN_TAU);
+      this.camMid += (wantMid - this.camMid) * ease(CAMERA_PAN_TAU);
+    }
+    const zoom = this.camZoom;
     const half = SCREEN_W / 2 / zoom;
-    const mid = (Math.max(...xs) + Math.min(...xs)) / 2;
+    const mid = this.camMid;
     const cx = this.stage.width <= 2 * half ? this.stage.width / 2 : Math.min(Math.max(mid, half), this.stage.width - half);
     const cam = this.scene.cameras.main;
     cam.setZoom(zoom);
@@ -391,7 +379,10 @@ export class MatchView {
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
       const look = statusVisual(f.statuses, w.tick);
-      this.shadows.fillStyle(0x000000, 0.35 * look.alpha).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
+      const fade = goneFade(w, f, w.tick);
+      // the shadow fades with the body: a KO'd NPC's shadow stayed behind after its body had gone, and those stacked
+      // up into dark patches where enemies fell
+      if (fade > 0) this.shadows.fillStyle(0x000000, 0.35 * look.alpha * fade).fillEllipse(sx, gy, 60 * f.def.rigScale, 14);
       this.shadows.fillStyle(0x000000, 0.35);
       if (w.rules.mode === 'teams' && f.state !== 'ko') {
         this.shadows.lineStyle(3, teamColor(f.team), 0.9).strokeEllipse(sx, gy, 66 * f.def.rigScale, 18);
@@ -403,7 +394,6 @@ export class MatchView {
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      const fade = goneFade(f, w.tick);
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);

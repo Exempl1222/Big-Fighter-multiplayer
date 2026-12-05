@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import type { World } from '@bf/shared';
+import { botLivesLeft, type World } from '@bf/shared';
 
 const DEPTH = 100001;
 
-/** Campaign overlay: stage and wave, shared lives, and a bar per living Hollowed boss along the bottom. */
+/** Campaign overlay: stage and wave, shared lives (and each bot friend's own), and a bar per living Hollowed boss along the bottom. */
 export class CampaignHud {
   private readonly info: Phaser.GameObjects.Text;
   private readonly g: Phaser.GameObjects.Graphics;
@@ -35,7 +35,9 @@ export class CampaignHud {
     const c = w.campaign;
     if (!c) return;
     const wave = c.wave < 0 ? 'Get ready' : `Wave ${c.wave + 1} / ${c.waves.length}`;
-    this.info.setText(`${c.name}    ${wave}    Lives ${c.lives}`);
+    // bot friends keep their own lives: "Bots: Rook 2  Pyra out"
+    const bots = botLivesLeft(w).map((l, i) => `${w.fighters[c.botSeats![i]!]!.def.name} ${l < 0 ? 'out' : l}`);
+    this.info.setText(`${c.name}    ${wave}    Lives ${c.lives}${bots.length ? `    Bots: ${bots.join('  ')}` : ''}`);
     if (this.toast.visible && this.scene.time.now > this.toastUntil) this.toast.setVisible(false);
     const g = this.g.clear();
     const bosses = c.bossIds.map((id) => w.fighters[id]!).filter((f) => f.state !== 'ko');
