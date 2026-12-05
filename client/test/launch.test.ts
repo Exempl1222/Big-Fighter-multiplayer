@@ -47,3 +47,13 @@ describe('launchers throw their particles upward', () => {
     }
   });
 });
+
+import { roundTiles } from '../src/render/elementDraw';
+
+describe('effects cover their hitbox', () => {
+  it('round shapes tile across wide boxes, one per box-height of width', () => {
+    expect(roundTiles(420, 110)).toBe(4); // Steam Vent: four gears end to end, not one in the middle
+    expect(roundTiles(120, 150)).toBe(1); // Phoenix Rise: tall, one shape
+    expect(roundTiles(2000, 10)).toBe(6); // capped
+  });
+});

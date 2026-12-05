@@ -6,6 +6,7 @@ import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, isSpecialSource, startsSpecial, swooshFor } from './elementFx';
 import { drawSwoosh } from './elementDraw';
+import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
 import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
@@ -105,6 +106,7 @@ export class MatchView {
   private readonly fxGfx: Phaser.GameObjects.Graphics;
   /** element swooshes over active hitboxes (redrawn every frame) */
   private readonly swooshGfx: Phaser.GameObjects.Graphics;
+  /** `?boxes=1`: the sim's hurt/hit/grab/projectile boxes */ private readonly boxGfx: Phaser.GameObjects.Graphics | null;
   /** fx sprites for swooshes (charged cut, fire areas), drawn under the code shapes */
   private readonly swooshSprites: SpritePool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
@@ -145,12 +147,13 @@ export class MatchView {
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
     this.fxGfx = scene.add.graphics().setDepth(100000);
     this.swooshGfx = scene.add.graphics().setDepth(99999);
+    this.boxGfx = boxesEnabled() ? scene.add.graphics().setDepth(100001) : null;
     this.swooshSprites = new SpritePool(scene, 99998, hideFromHud);
     this.fxSprites = scene.textures.exists(fxKey('spark'));
     if (this.fxSprites) ensureNoteTexture(scene);
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx]);
+    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx, ...(this.boxGfx ? [this.boxGfx] : [])]);
     this.ensureViews(world);
   }
 
@@ -188,6 +191,7 @@ export class MatchView {
     for (const o of this.fxPool) o.destroy();
     this.fxGfx.destroy();
     this.swooshGfx.destroy();
+    this.boxGfx?.destroy();
     this.swooshSprites.destroy();
     this.backdrop.destroy();
     for (const l of this.layers) l.destroy();
@@ -335,6 +339,25 @@ export class MatchView {
     }
   }
 
+  /** Debug overlay: each box as an outline at its depth, with its depth reach as a floor band (hit and grab boxes). */
+  private drawBoxes(w: World): void {
+    const g = this.boxGfx;
+    if (!g) return;
+    g.clear();
+    for (const b of boxesFor(w)) {
+      const c = BOX_COLORS[b.kind], a = b.faded ? 0.35 : 0.95;
+      const [l, top] = this.project(b.x0, b.y1, b.z);
+      const [r, bot] = this.project(b.x1, b.y0, b.z);
+      if (b.kind !== 'hurt') {
+        const [, zTop] = this.project(b.x0, 0, b.z - b.zRange);
+        const [, zBot] = this.project(b.x0, 0, b.z + b.zRange);
+        g.fillStyle(c, 0.12).fillRect(l, zTop, r - l, zBot - zTop);
+        g.fillStyle(c, 0.18).fillRect(l, top, r - l, bot - top);
+      }
+      g.lineStyle(2, c, a).strokeRect(l, top, r - l, bot - top);
+    }
+  }
+
   private project(x: number, y: number, z: number): [number, number] {
     return [x, this.stage.horizonY + z - y];
   }
@@ -433,6 +456,7 @@ export class MatchView {
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
     this.drawParticles();
+    this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));
     this.hud.update(w, confirmed?.fighters);
   }

@@ -36,8 +36,29 @@ export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): voi
     }
     return;
   }
-  SHAPES[s.shape](g, b, c1, c2, a, s.progress, time);
+  // one-circle shapes size to the box's short side, so a wide box (Steam Vent) would show a small circle in its middle:
+  // tile them across the width instead, so the effect covers the whole hitbox
+  const tiles = ROUND_SHAPES.has(s.shape) ? roundTiles(b.w, b.h) : 1;
+  for (let i = 0; i < tiles; i++) {
+    const tw = b.w / tiles, l0 = b.l + i * tw;
+    SHAPES[s.shape](g, tiles === 1 ? b : { ...b, l: l0, r: l0 + tw, w: tw, cx: l0 + tw / 2 }, c1, c2, a, s.progress, time + i * 0.37);
+  }
+  if (s.shape === 'gear' && s.zRange !== undefined) steamJets(g, b, a, s.progress, time); // clockwork area: Steam Vent
   if (s.launch) risingStreaks(g, b, c1, c2, a, s.progress);
+}
+
+/** White steam columns bursting up across the whole width of a clockwork area attack, as tall as its hitbox and more. */
+function steamJets(g: G, b: Box, a: number, t: number, time: number): void {
+  const n = Math.max(4, Math.min(10, Math.round(b.w / 45)));
+  const rise = Math.min(1, 0.35 + t * 1.3);
+  for (let i = 0; i < n; i++) {
+    const x = b.l + (i + 0.5) * (b.w / n) + Math.sin(time * 9 + i) * 4;
+    const top = b.gy - b.h * 1.25 * rise * (0.75 + 0.25 * fxHash(i * 11 + 2));
+    for (let k = 0; k < 4; k++) {
+      const y = b.gy + (top - b.gy) * (k / 3), r = 9 + k * 6;
+      g.fillStyle(0xf4f1e6, a * (0.55 - k * 0.1)).fillCircle(x, y, r);
+    }
+  }
 }
 
 /** Launchers: streaks shooting up through the hitbox, so the hit reads as throwing the target upward. */
@@ -51,6 +72,14 @@ function risingStreaks(g: G, b: Box, c1: number, c2: number, a: number, t: numbe
     g.lineStyle(2, c2, a).lineBetween(x, y0 - 4, x, y1);
     g.fillStyle(c2, a).fillTriangle(x - 5, y1 + 6, x + 5, y1 + 6, x, y1 - 4);
   }
+}
+
+/** Shapes drawn as one circle sized to the box's short side. */
+const ROUND_SHAPES: ReadonlySet<Swoosh['shape']> = new Set(['gear', 'glyph', 'spiral']);
+
+/** How many copies of a round shape fill a box: one per box-height of width, 1..6. */
+export function roundTiles(w: number, h: number): number {
+  return Math.max(1, Math.min(6, Math.round(w / Math.max(h, 1))));
 }
 
 /** Shapes that rise out of the floor, so an area version fills its footprint with several rows. */

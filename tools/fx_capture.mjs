@@ -24,6 +24,15 @@ const SCEN = {
   icepillars: { p1: 'tide', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyJ'], at: [[300, 120], [480, 120]], shots: [300, 500, 800] },
   tidalwave: { p1: 'tide', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyK'], at: [[300, 120], [700, 120]], shots: [250, 500, 800] },
   tornado: { p1: 'kael', p2: 'brakka', keys: ['KeyL', 'KeyS', 'KeyK'], at: [[300, 120], [560, 120]], shots: [300, 600, 1000] },
+  // 2026-12-05 fixes (docs/CHARACTER-FIXES.md); run with FXQ='&boxes=1' to see the sim's boxes under the effects
+  steamvent: { p1: 'rook', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyK'], at: [[400, 120], [560, 120]], shots: [200, 300, 450, 700] },
+  nightfall: { p1: 'vesh', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyJ'], at: [[300, 120], [350, 120]], shots: [130, 200, 300, 500] },
+  phoenix: { p1: 'pyra', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyJ'], at: [[300, 120], [360, 120]], shots: [130, 200, 300, 500] },
+  kindle: { p1: 'pyra', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyJ'], at: [[300, 120], [380, 120]], shots: [150, 250, 400] },
+  embers: { p1: 'pyra', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyJ'], at: [[300, 120], [600, 120]], shots: [250, 450, 700] },
+  wildsong: { p1: 'wren', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyK'], at: [[300, 120], [400, 120]], shots: [700, 1000, 1400] },
+  avalanche: { p1: 'brakka', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyK'], at: [[300, 120], [370, 120]], shots: [200, 400, 800] },
+  ward: { p1: 'echo', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyK'], at: [[300, 120], [600, 120]], shots: [300, 700] },
 };
 
 const port = await new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
