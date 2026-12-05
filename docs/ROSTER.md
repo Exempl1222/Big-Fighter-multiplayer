@@ -280,6 +280,24 @@ Damage is unchanged, so the budget holds. On the client, earth spikes and fire t
 
 Blocking: fighters have no body collision, so an attacker can slide a few px past a defender's centre. While the two overlap (within half the defender's hurtbox) and face each other the hit is frontal and blockable; a real attack from behind is not.
 
+### 3f. Basic strings (combos spec, 2026-12-05)
+
+Basics can branch by direction (`MoveDef.branches`: Attack pressed during the move with a direction held) and cancel into specials once they connect (`MoveDef.cancel`, a blocked hit counts). Specs: `docs/specs/combos-kael.md`. Kael is the pilot; the other nine follow. Damage is what the string deals on one target; the budget (`damage-budget.test.ts`, "strings") caps a cancel route at 1.2 x C and a branch route at C.
+
+**Kael** (C = 100). Keys are Attack = A, Defend = D; forward is the way Kael faces.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | punch, kick, uppercut launch (kb [5,7], fall 60) | 25 + 30 + 45 = 100 |
+| Gale Kick | A A, then forward + A | `galeKick`: 2-tick wind-up, 6-tick dash kick (vx 6), kb [6,2], fall 30; pushes out | 25 + 30 + 35 = 90 |
+| Sweep | A A, then down + A | `sweep`: low box (y 0, h 20), kb [2,3], fall 60 (trips) | 25 + 30 + 30 = 85 |
+| Rising Knee | A, then up + A | `risingKnee`: 6-tick wind-up, kb [3,8], fall 60, 3-tick recovery; early launcher | 25 + 40 = 65 |
+| Cancel from A | A, D > A | attack1 into Gale Shot only | 25 + 55 = 80 (50 MP) |
+| Cancel from A A | A A, then D > A / D ^ A / D v A | attack2 into Gale Shot, Updraft or Downburst | 110 / 115 / 110 (50 / 80 / 90 MP) |
+| Juggle | A, up + A, jump, jump again (Tempest Step), Attack | Rising Knee launches, the air jump re-chases, jump kick connects (3 hits, juggle cap is 4) | 25 + 40 + 40 = 105 |
+
+`attack3`, `galeKick`, `sweep` and `risingKnee` do not cancel: the launch is the payoff. The uppercut launches too far for the same chase with a standing target (it lands before Kael recovers), so the juggle route is the Rising Knee one; its recovery is 3 ticks for that reason. Bots do not use cancels or branches yet.
+
 ## 4. Hit feel (all hits)
 - **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).
 - **Client only:** white flash on the target (2 frames), screen shake on knockdown hits, 6-10 particles in the attacker's theme accent colour, element-specific particles for burn/slow/snare.

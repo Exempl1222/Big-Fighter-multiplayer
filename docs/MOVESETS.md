@@ -29,6 +29,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↑ K | Tempest Leap | 85 | Rising two-hit leap that ends in a launch. |
 | L ↓ K | Tornado | 80 | Slow vortex that drags foes in and lifts them. Tap to repeat. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Gale Kick | Second hit, then forward + Attack: a dashing kick that pushes foes out. |
+| J J, ↓ J | Sweep | Second hit, then down + Attack: a low kick that trips. |
+| J, ↑ J | Rising Knee | First hit, then up + Attack: a short string that launches early. |
+| J (J), L + special | Cancel | Once a punch or kick connects, a special cancels it: Gale Shot after either, Updraft and Downburst after the kick. |
+
 - **Tempest Step** (passive): Press Jump again in the air for a second jump and a fresh air attack.
 
 ## Brakka

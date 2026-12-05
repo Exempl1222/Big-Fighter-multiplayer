@@ -17,7 +17,11 @@ export interface PassiveEntry {
   /** shown only when the def has the trait; absent = always shown */
   when?: (def: CharacterDef) => boolean;
 }
+/** One basic-string route. `input` is built from the player's key labels (a = Attack, d = Defend, and the four directions as arrows). */
+export interface StringEntry { name: string; desc: string; input: (k: { a: string; d: string; fwd: string; up: string; down: string }) => string }
 export interface FighterGuide {
+  /** extra basic strings: branches (a direction on a basic's press) and cancels into specials (data: `branches`, `cancel`) */
+  strings?: StringEntry[];
   /** move id (the value in `def.commands`) -> entry */
   moves: Record<string, MoveEntry>;
   passives?: PassiveEntry[];
@@ -36,6 +40,12 @@ const hasAirJumps = (def: CharacterDef): boolean => {
 
 export const MOVE_GUIDE: Record<string, FighterGuide> = {
   kael: {
+    strings: [
+      { name: 'Gale Kick', desc: 'Second hit, then forward + Attack: a dashing kick that pushes foes out.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Sweep', desc: 'Second hit, then down + Attack: a low kick that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Rising Knee', desc: 'First hit, then up + Attack: a short string that launches early.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a punch or kick connects, a special cancels it: Gale Shot after either, Updraft and Downburst after the kick.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       galeShot: { name: 'Gale Shot', desc: 'Fast wind bolt that knocks foes back. Tap again to repeat.' },
       spinKick: { name: 'Updraft', desc: 'Spinning kick that launches foes into the air.' },
@@ -175,6 +185,14 @@ export function guidePassives(def: CharacterDef): { name: string; desc: string }
   return (MOVE_GUIDE[def.id]?.passives ?? []).filter((p) => !p.when || p.when(def)).map(({ name, desc }) => ({ name, desc }));
 }
 
+export interface StringRow { input: string; name: string; desc: string }
+
+/** Extra basic strings of `def` (branches and cancels) with the player's key labels; empty for fighters without any. */
+export function stringRows(def: CharacterDef, keys: KeyMap): StringRow[] {
+  const k = { a: keyLabel(keys.attack), d: keyLabel(keys.defend), fwd: '→', up: '↑', down: '↓' };
+  return (MOVE_GUIDE[def.id]?.strings ?? []).map((s) => ({ input: s.input(k), name: s.name, desc: s.desc }));
+}
+
 export interface BasicRow { input: string; name: string; desc: string }
 
 /** Moves everyone has. Inputs use the player's key labels. */
@@ -221,6 +239,8 @@ export function renderMovesets(roster: readonly CharacterDef[], keys: KeyMap): s
   for (const def of roster) {
     out.push(`## ${def.name}`, '', '| Input | Special | MP | What it does |', '|---|---|---|---|');
     for (const r of guideRows(def, keys)) out.push(`| ${r.input} | ${r.name}${r.signature ? ' **SIGNATURE**' : ''} | ${r.mp} | ${r.desc} |`);
+    const strings = stringRows(def, keys);
+    if (strings.length > 0) out.push('', '| Basic string | Move | What it does |', '|---|---|---|', ...strings.map((r) => `| ${r.input} | ${r.name} | ${r.desc} |`));
     const ps = guidePassives(def);
     if (ps.length > 0) out.push('', ...ps.map((p) => `- **${p.name}** (passive): ${p.desc}`));
     out.push('');

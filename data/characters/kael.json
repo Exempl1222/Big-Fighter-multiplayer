@@ -194,7 +194,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "galeShot"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "risingKnee"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -224,7 +236,25 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "galeShot",
+          "spinKick",
+          "downburst"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "galeKick"
+        },
+        {
+          "dir": "down",
+          "to": "sweep"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -537,6 +567,94 @@
         },
         {
           "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "galeKick": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 6,
+          "pose": "kickHit",
+          "vx": 6,
+          "hitbox": {
+            "x": 10,
+            "y": 10,
+            "w": 55,
+            "h": 30,
+            "damage": 35,
+            "knockback": [
+              6,
+              2
+            ],
+            "hitstun": 12,
+            "fall": 30
+          }
+        },
+        {
+          "ticks": 7,
+          "pose": "idle"
+        }
+      ]
+    },
+    "sweep": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 20,
+            "damage": 30,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "risingKnee": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 40,
+            "h": 60,
+            "damage": 40,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ]

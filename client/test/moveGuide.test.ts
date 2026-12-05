@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterDef } from '@bf/shared';
 import { DEFAULT_BINDINGS } from '../src/input/bindings';
 import {
-  MOVE_GUIDE, PENDING, SIGNATURE_MP, basicsRows, commandLabel, elementColor, guidePassives, guideRows, renderMovesets,
+  MOVE_GUIDE, PENDING, SIGNATURE_MP, basicsRows, commandLabel, elementColor, guidePassives, guideRows, renderMovesets, stringRows,
 } from '../src/moveGuide';
 import { ROSTER } from '../src/roster';
 
@@ -120,6 +120,16 @@ describe('passives', () => {
     expect(guidePassives(withStats).map((p) => p.name)).toContain('Tempest Step');
     const withField = { ...kael, airJumps: 1 } as unknown as CharacterDef;
     expect(guidePassives(withField).map((p) => p.name)).toContain('Tempest Step');
+  });
+});
+
+describe('basic strings', () => {
+  it('Kael lists his branches and cancel with the player keys; fighters without strings list none', () => {
+    const rows = stringRows(byId('kael'), P1);
+    expect(rows.map((r) => [r.input, r.name])).toEqual([
+      ['J J, → J', 'Gale Kick'], ['J J, ↓ J', 'Sweep'], ['J, ↑ J', 'Rising Knee'], ['J (J), L + special', 'Cancel'],
+    ]);
+    expect(stringRows(byId('brakka'), P1)).toEqual([]);
   });
 });
 
