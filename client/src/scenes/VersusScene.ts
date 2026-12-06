@@ -79,8 +79,10 @@ export class VersusScene extends Phaser.Scene {
 
   private startMatch(): void {
     this.view?.destroy();
-    // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero
-    this.world = createWorld(this.stage, 1, { ...CLASSIC_RULES, items: true }, REGISTRY);
+    // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero.
+    // A fresh seed per match so drops and scroll summons vary; ?test=1 keeps seed 1 for repeatable runs.
+    const seed = new URLSearchParams(location.search).get('test') === '1' ? 1 : (Date.now() >>> 0) || 1;
+    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true }, REGISTRY);
     addFighter(this.world, this.chars[0], 0, 0);
     addFighter(this.world, this.chars[1], 1, 1);
     this.view = new MatchView(this, this.rig, this.stage, this.world);
