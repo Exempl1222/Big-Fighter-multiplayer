@@ -50,3 +50,12 @@ describe('rig', () => {
     expect(lerpPose({ rootY: 0 }, { rootY: -10 }, 0.5)).toEqual({ rootY: -5 });
   });
 });
+
+describe('lerpPose: the torso takes the short way round (tumbles)', () => {
+  it('a turn past 360 degrees continues on instead of unwinding', () => {
+    expect(lerpPose({ torso: -320 }, { torso: -20 }, 1).torso).toBeCloseTo(-380);
+    expect(lerpPose({ torso: -320 }, { torso: -20 }, 0.5).torso).toBeCloseTo(-350);
+    expect(lerpPose({ torso: -20 }, { torso: -320 }, 0.5).torso).toBeCloseTo(10); // -300 is +60 the short way
+    expect(lerpPose({ torso: 90, arm: 170 }, { torso: -38, arm: -120 }, 0.5)).toEqual({ torso: 26, arm: 25 }); // ordinary poses unchanged
+  });
+});

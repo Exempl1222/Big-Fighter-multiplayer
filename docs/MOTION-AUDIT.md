@@ -39,6 +39,10 @@ Not done (needs the signature pass): Sable iaido dash and sheathe, Brakka should
 
 Poses never change the sim, and the table confirms it (poses only = main). Every shipped change is within 2 points. The four flags (Echo, Pyra, Rook, Vesh) predate this pass and are a separate tuning job. Bots do use the new cancels, which is why the Vesh result moved.
 
+### Get-up roll (follow-up)
+
+Checked: all 10 fighters' `getUpRoll` and `getUpRollBack` were `crouch` held 10 ticks at vx 9, so the "roll" was a slide. Now five tucked tumble poses (`rollA` to `rollE`) over the same 10 ticks and the same 90 px (back roll plays them in reverse). `lerpPose` now takes the short way round for the root `torso` angle only, so a tumble can pass 360 degrees instead of unwinding; no existing pose pair differs by more than 180 degrees on the torso, so nothing else changes. Same move for every fighter; their skins and gear rotate with the body.
+
 ### Jump cancels (new, same pass)
 
 Existing rule: a launcher basic can jump cancel once it connects (`cancel.jump`). Two additions:

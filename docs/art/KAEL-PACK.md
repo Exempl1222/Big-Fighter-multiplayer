@@ -10,7 +10,7 @@ Source of truth is `data/characters/kael.json`, `data/rigs/humanoid.json` and `d
 - **Current art:** Kenney Toon Characters 1 "male-adventurer", 7 cutout parts (torso, head, upper and lower arm, upper and lower leg, scarf gear), scaled 0.45, rendered about 88 px tall on a 960x540 canvas. Scarf is code-drawn gear.
 - **Hurtbox:** 36 wide x 88 tall (px). Feet anchor on the ground at the body centre.
 
-## 2. Every pose the game asks Kael for (28: 21 original + 7 new, shipped in this pass)
+## 2. Every pose the game asks Kael for (33: 21 original + 7 new + 5 roll frames)
 
 Angle convention in the rig: 0 = limb hangs straight down; front arm +90 = horizontal forward, +160 = overhead; negative torso = leaning forward.
 
@@ -41,6 +41,7 @@ Angle convention in the rig: 0 = limb hangs straight down; front arm +90 = horiz
 | `kneeRise` | NEW. Rising knee: lead knee driven to chest height, fists guarding, rear leg stretched. |
 | `risingSpin` | NEW. Rising spin kick: body leaning back and lifted off the ground, lead leg kicking up and over, arms flung out. |
 | `palmDown` | Existing, now also used by `downburst`: both palms pressing down and forward at hip height, hunched over them. |
+| `rollA` to `rollE` | NEW. Forward somersault, tucked, 72 degrees apart (50, 122, 194, 266, 338 clockwise). Used by `getUpRoll` (A to E) and `getUpRollBack` (E to A). See `kael-roll-frames.png`. |
 | `recoverHigh` | NEW. Follow-through after a punch, palm or release: lead arm half-extended, relaxing back toward idle. |
 | `recoverLow` | NEW. Follow-through after a kick: lead leg half-raised, weight settling. |
 | `recoverRaise` | NEW. Follow-through after an uppercut or upward cast: lead arm lowering from overhead. |

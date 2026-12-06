@@ -95,6 +95,16 @@ PROMPT 2 (template):
 
 Run batches of 4 to 9 per image. Gemini keeps a grid cleaner at 4 to 6 cells, so split batch A, C and D in half if cells drift.
 
+## Roll after getting up (Kael): 5 extra sprites
+
+Today every fighter's get-up roll is the `crouch` pose sliding 90 px, which reads as a shift. The roll is now a real tumble: five tucked poses, 72 degrees apart, 2 ticks each (one full turn in 10 ticks). `kael-roll-frames.png` shows them on the old rig (`crouch` and `idle` bookend it). The **back roll is the same five frames played in reverse**, so no extra art.
+
+PROMPT R (same chat, attach the anchor model sheet and `kael-roll-frames.png`):
+
+> Same character, identical outfit, proportions, colours, outline and shading. Draw **5 poses of him in a forward somersault roll**, strict side view facing right, as 5 equal cells on flat magenta (#FF00FF), same scale and ground line as before. The body is **tightly tucked** (knees to chest, arms hugging, chin down) and is rotated **clockwise** by these angles from upright: 1) 50 degrees (leaning well forward, hands reaching toward the floor), 2) 122 degrees (head down at the ground, back arched), 3) 194 degrees (upside down, rolling over the shoulders), 4) 266 degrees (coming up on the back, feet swinging over), 5) 338 degrees (feet landing, almost upright, still tucked). Scarf streams behind the motion. No effects, no motion blur, no shadows, no text.
+
+Rules: the tumble stays inside the standing figure's height (about 88 game px tall; the roll is compact, roughly 60 px across); each pose's lowest point touches the ground line (they are drawn to the rig's ground contact, so redraw any that float or sink); keep the scarf on the same side in all five so the sequence reads as one rotation. Acceptance: put the five in a row and check the head travels a smooth circle around the hip with no pose that looks like a different character.
+
 ## Pass 3: fix-ups (per image)
 
 PROMPT 3: "Pose N is wrong: (what). Redraw only that pose, same character, same cell, same scale and ground line, keep everything else." Common fixes: facing the wrong way, scarf in front of the face, hand not reaching the hit point, extra fingers or limbs, outline weight drift.

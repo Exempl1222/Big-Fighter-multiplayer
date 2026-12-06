@@ -2,12 +2,16 @@ import type { Pose, RigDef, SkinDef } from './schema';
 
 export interface PartTransform { name: string; x: number; y: number; angle: number; layer: number }
 
+/** Blend two poses. Joint angles blend linearly, except the root `torso`, which turns the whole body and takes the short way
+ *  round (a tumble can pass 360 degrees: -320 to -20 is a 60 degree turn on, not a 300 degree turn back). */
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   const out: Pose = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const av = a[k] ?? 0;
     const bv = b[k] ?? 0;
-    out[k] = av + (bv - av) * t;
+    let delta = bv - av;
+    if (k === 'torso') delta = ((((delta + 180) % 360) + 360) % 360) - 180;
+    out[k] = av + delta * t;
   }
   return out;
 }
