@@ -253,6 +253,8 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
 
 /** Closer than this (px in x) a turn-around step could carry the bot past its foe, so it backs off first. */
 const TURN_ROOM_X = 24;
+/** Within this many px of a stage wall a bot facing it cannot back off any further. */
+const WALL_PIN_PX = 12;
 
 /**
  * In range of its foe but facing away (they crossed, or it was knocked past): without this it swung at the air forever.
@@ -260,7 +262,10 @@ const TURN_ROOM_X = 24;
  * single tap turns it. Taps are only on idle/walk ticks and every other tick, so they never read as a double tap (run).
  */
 function turnAround(w: World, f: Fighter, dx: number, fwd: number): number {
-  if (Math.abs(dx) < TURN_ROOM_X) return f.facing === 1 ? Button.Right : Button.Left;
+  // backing off needs room behind it: pinned against the stage wall (a wall stops the walk) it would push into the wall
+  // forever, so it turns on the spot instead
+  const pinned = f.facing === 1 ? f.x >= w.stage.width - WALL_PIN_PX : f.x <= WALL_PIN_PX;
+  if (Math.abs(dx) < TURN_ROOM_X && !pinned) return f.facing === 1 ? Button.Right : Button.Left;
   if ((f.state !== 'idle' && f.state !== 'walk') || w.tick % 2 === 1) return 0;
   return fwd;
 }
