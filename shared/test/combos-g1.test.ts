@@ -275,6 +275,28 @@ describe('Rook basic strings', () => {
 });
 
 describe('Wren basic strings', () => {
+  it('jump attack: a shot fired from the air while drifting backward, hitting a target far ahead (not a kick)', () => {
+    const w = createWorld(stage, 3);
+    const k = addFighter(w, char('wren'), 0, 0); k.x = 300; k.z = 100; k.facing = 1;
+    const t = addFighter(w, dummy(), 1, 1); t.x = 560; t.z = 100; t.facing = -1;
+    const tick = (input: number) => step(w, { 0: input });
+    tick(J); for (let i = 0; i < 4; i++) tick(0); // in the air
+    expect(k.y).toBeGreaterThan(0);
+    const x0 = k.x;
+    tick(A);
+    expect(k.moveId).toBe('jumpAttack');
+    let shot = false, hit = false;
+    for (let i = 0; i < 30; i++) {
+      tick(0);
+      if (w.projectiles.some((p) => p.defKey === 'airShot')) shot = true;
+      if (w.events.some((e) => e.type === 'hit' && e.attacker === 0 && e.source === 'airShot')) hit = true;
+    }
+    expect(shot).toBe(true);
+    expect(k.x).toBeLessThan(x0); // drifted backward while shooting
+    expect(hit).toBe(true);       // the arrow reached a target 260 px away
+    expect(char('wren').moves.jumpAttack!.frames.some((f) => f.hitbox)).toBe(false); // no kick box
+  });
+
   const W = 'wren';
   it('data: branches and the juggle starter as specced; the bow basics have no cancel window (see the note below)', () => {
     const d = char(W);
@@ -333,7 +355,7 @@ describe('Wren basic strings', () => {
 
   it('juggle: Bow Upper launches, the jump cancel chases, the jump attack lands (3 hits in order, inside the juggle cap)', () => {
     const r = chase(W, 'bowUpper');
-    expect(r.hits.map((h) => [h.source, h.damage])).toEqual([['snapShot', 25], ['bowUpper', 30], ['jumpAttack', 40]]);
+    expect(r.hits.map((h) => [h.source, h.damage])).toEqual([['snapShot', 25], ['bowUpper', 30], ['airShot', 40]]);
     expect(r.t.juggle).toBeLessThanOrEqual(JUGGLE_MAX);
     expect(r.t.hp).toBe(5000 - 95);
   });

@@ -194,6 +194,23 @@
         "hitstun": 12,
         "fall": 25
       }
+    },
+    "airShot": {
+      "w": 28,
+      "h": 8,
+      "speed": 14,
+      "vy": -3,
+      "ttl": 30,
+      "element": "forest",
+      "hit": {
+        "damage": 40,
+        "knockback": [
+          4,
+          4
+        ],
+        "hitstun": 12,
+        "fall": 60
+      }
     }
   },
   "moves": {
@@ -451,29 +468,21 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "bowDraw",
+          "vx": -3
         },
         {
-          "ticks": 6,
-          "pose": "kickHit",
-          "vx": -3,
-          "hitbox": {
-            "x": 5,
-            "y": 0,
-            "w": 60,
-            "h": 55,
-            "damage": 40,
-            "knockback": [
-              4,
-              4
-            ],
-            "hitstun": 12,
-            "fall": 60
+          "ticks": 3,
+          "pose": "bowRelease",
+          "vx": -4,
+          "spawn": {
+            "projectile": "airShot"
           }
         },
         {
           "ticks": 4,
-          "pose": "jump"
+          "pose": "jump",
+          "vx": -4
         }
       ]
     },
