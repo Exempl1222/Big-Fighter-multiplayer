@@ -225,11 +225,11 @@ function jugglerWorld(kby: number): { w: World; a: Fighter; t: Fighter } {
 
 describe('H3 juggle limit', () => {
   it('constants and the decay rule', () => {
-    expect([JUGGLE_VY_DECAY, JUGGLE_MIN_VY, JUGGLE_MAX]).toEqual([0.75, 3, 4]);
+    expect([JUGGLE_VY_DECAY, JUGGLE_MIN_VY, JUGGLE_MAX]).toEqual([0.85, 4, 4]);
     expect(juggleLaunch(8, 0)).toBe(8);
-    expect(juggleLaunch(8, 2)).toBe(4.5);
-    expect(juggleLaunch(8, 3)).toBe(3.375);
-    expect(juggleLaunch(5, 3)).toBe(JUGGLE_MIN_VY); // 2.109 floored
+    expect(juggleLaunch(8, 2)).toBeCloseTo(5.78);
+    expect(juggleLaunch(8, 3)).toBeCloseTo(4.913);
+    expect(juggleLaunch(5, 3)).toBe(JUGGLE_MIN_VY); // 3.07 floored
   });
 
   it('launcher + 10 air hits: vy decays, hit 5+ does half damage and does not lift', () => {
@@ -237,7 +237,7 @@ describe('H3 juggle limit', () => {
     step(w, { 0: A }); // launcher from the ground: juggle stays 0
     const launch = w.events.find((e) => e.type === 'hit');
     expect(launch && launch.type === 'hit' && launch.damage).toBe(20);
-    expect(t.vy).toBe(8);
+    expect(t.vy).toBe(12); // lift 8 is a launcher: 8 x 1.5, at the LAUNCH_VY_CAP
     expect(t.juggle).toBe(0);
     const damage: number[] = [], vy: number[] = [];
     for (let i = 0; i < 10; i++) {
@@ -252,7 +252,7 @@ describe('H3 juggle limit', () => {
     }
     const fallen = -1 - 1.2; // the target's own air step this tick (vy -1, gravity 1.2) before the hit
     expect(damage).toEqual([20, 20, 20, 20, 10, 10, 10, 10, 10, 10]);
-    expect(vy.slice(0, 4)).toEqual([8, 6, 4.5, 3.375]);
+    expect(vy.slice(0, 4).map((v) => Math.round(v * 100) / 100)).toEqual([12, 10.2, 8.67, 7.37]);
     for (const v of vy.slice(4)) expect(v).toBeCloseTo(fallen);
   });
 

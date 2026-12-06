@@ -9,6 +9,7 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 
 - **Signatures should feel powerful.** A signature special gets a clearly visible hitbox, an effect sized to match it, and enough active time to land.
 - **Launchers throw particles upward.** Shipped: any hit with lift >= 8 and at least twice its push.
+- **Launchers launch.** Any knockdown hit with lift >= 7 (and no more push than lift) is boosted x1.5 on launch vy, capped at 12 (`LAUNCH_*` in `constants.ts`); throws are not. Heavier fighters still fly lower. Juggle decay is 0.85 per air hit, floor 4.
 - **Effects match the hitbox.** The drawn effect covers the box the sim uses, no bigger and no smaller. Check with `?boxes=1`.
 - **Special directions:** up (^) = launchers, down (v) = moves that hit a ground area, forward (>) = moves that travel. When a move fits two, launcher wins, then movement, then ground.
 

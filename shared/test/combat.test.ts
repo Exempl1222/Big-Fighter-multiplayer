@@ -162,7 +162,7 @@ describe('combat', () => {
     const { w, b } = duel(charWith({ attack1: attack3f(hb) }), testChar({ stats: { weight: 2 } }));
     tick(w, A); tick(w);
     expect(b.state).toBe('fall');
-    expect(b.vx).toBe(3); expect(b.vy).toBe(5);
+    expect(b.vx).toBe(3); expect(b.vy).toBe(7.5); // lift 10 is a launcher: 10 / weight 2 = 5, boosted x1.5
     let n = 0;
     while (b.state === 'fall' && n++ < 60) tick(w);
     expect(b.state).toBe('lying');

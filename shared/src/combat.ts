@@ -1,7 +1,7 @@
 import { moveOf } from './moves';
 import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL,
-  JUGGLE_MAX, JUGGLE_MIN_VY, JUGGLE_VY_DECAY, PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
+  JUGGLE_MAX, JUGGLE_MIN_VY, JUGGLE_VY_DECAY, LAUNCH_MIN_KBY, LAUNCH_VY_BOOST, LAUNCH_VY_CAP, PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
 } from './constants';
 import { applyFrame, chargedHitbox, currentFrame, enterStun, isInvulnerable, setState, startMove } from './fighter';
 import type { HitSpec, Hitbox, LandingShock, MoveFrame, StatusApply } from './schema';
@@ -28,6 +28,12 @@ const LAUNCH_MIN_LIFT = 8;
 
 /** share of a hit's damage that lands once the target's juggle is at JUGGLE_MAX */
 export const JUGGLE_CAPPED_DAMAGE = 0.5;
+/** Base launch vy of a knockdown hit: kby over weight (at least 4); a launcher (lift >= LAUNCH_MIN_KBY, not a throw) gets the boost. */
+export function launchBase(kbx: number, kby: number, weight: number, isThrow: boolean): number {
+  const base = kby / weight;
+  const boosted = !isThrow && kby >= LAUNCH_MIN_KBY && kby >= Math.abs(kbx) ? Math.max(base, Math.min(base * LAUNCH_VY_BOOST, LAUNCH_VY_CAP)) : base;
+  return Math.max(boosted, 4);
+}
 /** A knockdown's launch vy after `juggle` earlier air hits: decayed by JUGGLE_VY_DECAY per hit, floored at JUGGLE_MIN_VY. */
 export function juggleLaunch(vy: number, juggle: number): number {
   let v = vy;
@@ -428,7 +434,7 @@ export function resolveHits(w: World): void {
       if (knockdown) {
         knockLoose(w, t, kbx === 0 ? -t.facing : kbx);
         t.fall = 0;
-        if (!capped) t.vy = juggleLaunch(Math.max(kby / t.def.stats.weight, 4), t.juggle);
+        if (!capped) t.vy = juggleLaunch(launchBase(rawKbx, kby, t.def.stats.weight, !!h.isThrow), t.juggle);
         setState(t, 'fall');
         if (h.shock && !clone) t.landingShock = { ...h.shock, knockback: [h.shock.knockback[0], h.shock.knockback[1]], by: attackerId, landed: false };
       } else {

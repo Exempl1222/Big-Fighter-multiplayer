@@ -34,8 +34,14 @@ export const FREEZE_SHATTER_BONUS = 30;
 /** walk/run/z speed multiplier while hasted (move frames also run 1.5x, see updateMove) */
 export const HASTE_MULT = 1.4;
 /** juggle (H3): each earlier air hit since landing scales a knockdown's launch vy by this */
-export const JUGGLE_VY_DECAY = 0.75;
+export const JUGGLE_VY_DECAY = 0.85;
 /** juggle: a decayed launch never drops below this vy */
-export const JUGGLE_MIN_VY = 3;
+export const JUGGLE_MIN_VY = 4;
 /** juggle: from this many air hits since landing on, a hit deals half damage and no longer lifts */
 export const JUGGLE_MAX = 4;
+/** launchers: a knockdown hit with at least this much lift (and no more push than lift) is boosted, never a throw */
+export const LAUNCH_MIN_KBY = 7;
+/** launchers: weight-adjusted launch vy is multiplied by this, then limited to LAUNCH_VY_CAP (never lowered) */
+export const LAUNCH_VY_BOOST = 1.5;
+/** launchers: the boost never takes vy above this (a normal jump is 13) */
+export const LAUNCH_VY_CAP = 12;
