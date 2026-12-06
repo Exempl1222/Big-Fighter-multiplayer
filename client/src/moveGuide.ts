@@ -102,6 +102,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   pyra: {
+    strings: [
+      { name: 'Flare Kick', desc: 'Second hit, then forward + Attack: a kick that sets the foe burning.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Cinder Sweep', desc: 'Second hit, then down + Attack: a low sweep that trips; on a burning foe it ignites the burn for bonus damage.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Rising Flare', desc: 'First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a punch or kick connects, a special cancels it: Ember Volley after either, Inferno Dive after the kick.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       emberVolley: { name: 'Ember Volley', desc: 'Three embers that set foes burning. Tap again to repeat.' },
       infernoDive: { name: 'Inferno Dive', desc: 'Leap, then dive down in flames: knocks down and burns.' },
@@ -123,6 +129,11 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     ],
   },
   wren: {
+    strings: [
+      { name: 'Point Blank', desc: 'Second shot, then forward + Attack: a heavy arrow at point-blank range that pushes foes back.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Hook Trip', desc: 'Second shot, then down + Attack: a low bow hook that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Bow Upper', desc: 'First shot, then up + Attack: a bow bash that launches; Jump right after chases with a jump attack.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+    ],
     moves: {
       volley: { name: 'Volley', desc: 'Fan of three arrows. Tap again to repeat.' },
       chargedShot: { name: 'Charged Shot', desc: 'Hold Attack to charge, release to fire a faster, harder piercing arrow.' },
@@ -133,6 +144,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   rook: {
+    strings: [
+      { name: 'Wrench Swing', desc: 'Second hit, then forward + Attack: a heavy wrench swing that pushes foes away.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Gear Trip', desc: 'Second hit, then down + Attack: a low swipe that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Bolt Jab', desc: 'First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a punch or swing connects, a special cancels it: Wrench Toss after either, Steam Vent after the second hit.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       deployTurret: { name: 'Deploy Turret', desc: 'Place a turret that shoots the nearest foe. One at a time.' },
       overclock: { name: 'Overclock', desc: 'Haste for 4 seconds: faster moves and attacks, and a faster turret.' },

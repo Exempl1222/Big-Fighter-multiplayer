@@ -58,8 +58,8 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Tide | D>A | Undertow | projectile that pulls + slows | 75 | speed 9, dmg 30, kb [-6,2] (toward caster), slow 60 |
 | Tide | DvA | Ice Pillars | row of 4 stationary pillars, freeze | 150 | 8-tick wind-up; pillars w 44 h 110 at 70, 130, 190, 250 px ahead (xStep 60), erupting 4 ticks apart (delayStep 4), ttl 26, zRange 34, dmg 30 + freeze 50, no knockback |
 | Tide | DvJ | Ice Wall | stationary wall, blocks enemy projectiles | 75 | 60 px ahead, w 20 h 100, ttl 120, no damage |
-| Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 25 each + burn 60 |
-| Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 55, fall 100, burn 90 |
+| Pyra | D>A | Ember Volley | 3 small projectiles on frames 0/3/6 | 60 | speed 12, dmg 18 each + burn 30 (was 20 + burn 60; lowered 2026-12-06 so its cancel routes fit 1.2 C) |
+| Pyra | D>J | Inferno Dive | leap + descending strike | 100 | vy 9, vx 8; hitbox active while falling, dmg 46, fall 100, burn 60 (was 50 + burn 90; lowered 2026-12-06 for the cancel budget) |
 | Pyra | DvA | Kindle | short palm push; ignites a burning target | 150 | 4-tick wind-up, 4 active, 14 recovery; x 0 w 110 zRange 30, dmg 55, fall 60; `ignite 90`: a burning, undefended target takes +90 and loses its burn (event `ignite`) |
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
@@ -196,8 +196,8 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Tide | iceWall | 75 | utility | - | - | - |
 | Tide | tidalWave | 90 | damage | 57 | 1.14 | 0.57 |
 | Tide | geyser | 85 | damage | 55 | 1.10 | 0.55 |
-| Pyra | emberVolley | 60 | damage | 78 | 1.56 | 0.78 |
-| Pyra | infernoDive | 100 | damage | 77 | 1.54 | 0.77 |
+| Pyra | emberVolley | 60 | damage | 63 | 1.26 | 0.63 |
+| Pyra | infernoDive | 100 | damage | 64 | 1.28 | 0.64 |
 | Pyra | kindle | 150 | signature | 100 | 2.00 | 1.00 |
 | Pyra | phoenixRise | 95 | damage | 73 | 1.46 | 0.73 |
 | Pyra | detonation | 120 | damage (net of 30 HP self cost) | 77 | 1.54 | 0.77 |
@@ -297,6 +297,29 @@ Basics can branch by direction (`MoveDef.branches`: Attack pressed during the mo
 | Juggle | A, up + A, jump, jump again (Tempest Step), Attack | Rising Knee launches, the air jump re-chases, jump kick connects (3 hits, juggle cap is 4) | 25 + 40 + 40 = 105 |
 
 `attack3`, `galeKick`, `sweep` and `risingKnee` do not cancel: the launch is the payoff. The uppercut launches too far for the same chase with a standing target (it lands before Kael recovers), so the juggle route is the Rising Knee one; its recovery is 3 ticks for that reason. Bots do not use cancels or branches yet.
+
+**Pyra** (C = 100), **Rook** (C = 120) and **Wren** (C = 100), group 1 (`shared/test/combos-g1.test.ts`). Forward is the way the fighter faces. Every launcher branch (`risingFlare`, `boltJab`, `bowUpper`) has a jump cancel (`cancel {from: 1, into: [], jump: true}`): once it connects, Jump leaves the move at once and a jump attack catches the airborne target (3 juggle hits, inside the cap of 4).
+
+| Fighter | Route | Input | Result | Damage |
+|---|---|---|---|---|
+| Pyra | Flare Kick | A A, forward + A | `flareKick`: burn 60, kb [4,2], fall 15 | 25 + 30 + 28 = 83 |
+| Pyra | Cinder Sweep | A A, down + A | `cinderSweep`: low box, trips, `ignite` 20 (consumes burn) | 25 + 30 + 22 = 77 (+20 on a burning foe) |
+| Pyra | Rising Flare | A, up + A | `risingFlare`: 4-tick wind-up, kb [3,8], fall 60, 3-tick recovery | 25 + 36 = 61 |
+| Pyra | Cancel from A | A, D > A | attack1 into Ember Volley only | 25 + 63 = 88 |
+| Pyra | Cancel from A A | A A, then D > A / D > J | attack2 into Ember Volley or Inferno Dive | 118 / 119 |
+| Pyra | Juggle | A, up + A, Jump, Attack | Rising Flare, jump cancel, jump attack | 25 + 36 + 40 = 101 |
+| Rook | Wrench Swing | A A, forward + A | `wrenchSwing`: push 80, kb [4,1] | 30 + 36 + 40 = 106 |
+| Rook | Gear Trip | A A, down + A | `gearTrip`: low box, trips | 30 + 36 + 20 = 86 |
+| Rook | Bolt Jab | A, up + A | `boltJab`: 3-tick wind-up, kb [3,8], fall 60, 3-tick recovery | 30 + 30 = 60 |
+| Rook | Cancel from A | A, D > J | attack1 into Wrench Toss only | 30 + 70 = 100 |
+| Rook | Cancel from A A | A A, then D > J / D v J | attack2 (from its second pulse) into Wrench Toss or Steam Vent | 136 / 136 |
+| Rook | Juggle | A, up + A, Jump, Attack | Bolt Jab, jump cancel, jump attack | 30 + 30 + 48 = 108 |
+| Wren | Point Blank | A A, forward + A | `pointBlank` arrow (ttl 2, ~2 px of range), 35 dmg, kb [5,2] | 25 + 30 + 35 = 90 |
+| Wren | Hook Trip | A A, down + A | `hookTrip`: low bow hook, trips | 25 + 30 + 22 = 77 |
+| Wren | Bow Upper | A, up + A | `bowUpper`: bow bash, kb [3,8], fall 60, 3-tick recovery | 25 + 30 = 55 |
+| Wren | Juggle | A, up + A, Jump, Attack | Bow Upper, jump cancel, jump attack | 25 + 30 + 40 = 95 |
+
+Pyra's Ember Volley (ember 20 + burn 60 -> 18 + burn 30) and Inferno Dive (50 + burn 90 -> 46 + burn 60) were lowered so that attack2 + special fits 1.2 C. Wren has no cancel windows: a cancel needs the fighter's own `hitTargets`, which a projectile hit never fills, and her basics are bow shots (an engine change would be needed, see the build report). The finishers (`attack3`, `flareKick`, `cinderSweep`, `wrenchSwing`, `gearTrip`, the launchers) do not cancel into specials.
 
 ## 4. Hit feel (all hits)
 - **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).

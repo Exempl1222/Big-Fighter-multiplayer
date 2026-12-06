@@ -28,7 +28,7 @@
       "ttl": 45,
       "element": "fire",
       "hit": {
-        "damage": 20,
+        "damage": 18,
         "knockback": [
           2,
           1
@@ -37,7 +37,7 @@
         "fall": 5,
         "status": {
           "kind": "burn",
-          "ticks": 60
+          "ticks": 30
         }
       }
     }
@@ -215,7 +215,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "emberVolley"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "risingFlare"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -245,7 +257,24 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "emberVolley",
+          "infernoDive"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "flareKick"
+        },
+        {
+          "dir": "down",
+          "to": "cinderSweep"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -402,7 +431,7 @@
             "y": 0,
             "w": 280,
             "h": 100,
-            "damage": 50,
+            "damage": 46,
             "knockback": [
               4,
               6
@@ -411,7 +440,7 @@
             "fall": 100,
             "status": {
               "kind": "burn",
-              "ticks": 90
+              "ticks": 60
             },
             "zRange": 65
           }
@@ -519,6 +548,103 @@
           "pose": "crouch"
         }
       ]
+    },
+    "flareKick": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "kickHit",
+          "hitbox": {
+            "x": 10,
+            "y": 10,
+            "w": 55,
+            "h": 30,
+            "damage": 28,
+            "knockback": [
+              4,
+              2
+            ],
+            "hitstun": 12,
+            "fall": 15,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 7,
+          "pose": "idle"
+        }
+      ]
+    },
+    "cinderSweep": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 20,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60,
+            "ignite": 20
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "risingFlare": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 45,
+            "h": 60,
+            "damage": 36,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {
