@@ -2,7 +2,7 @@
 
 How to use: run it in **three passes** in one Gemini chat so the character stays consistent. Attach `kael-current-frames.png` (identity and pose reference) to pass 1. Copy the blocks marked PROMPT. Everything else is notes for you.
 
-**Why pose-per-cell sheets:** the game already names every frame by pose (`punchHit`, `uppercutHit`, ...). One image per pose name replaces the cutout puppet one for one, so combat timing, hitboxes and facing do not change. Kael needs 21 poses today and 6 new ones (see `KAEL-PACK.md`).
+**Why pose-per-cell sheets:** the game already names every frame by pose (`punchHit`, `uppercutHit`, ...). One image per pose name replaces the cutout puppet one for one, so combat timing, hitboxes and facing do not change. Kael needs 28 poses (21 original, 7 new, see `KAEL-PACK.md`). `palmDown` already existed in the rig but Kael did not use it until now.
 
 **Decide before you start (my defaults in brackets):** art style [bold-outline cel shaded, below]; whether AI art counts as "self-made" for `assets/LICENSES.md` [your call, it is a repo rule]; background colour [flat magenta `#FF00FF`, keyed out later].
 
@@ -59,14 +59,15 @@ PROMPT 2 (template):
 20. `barrierRaise`: both arms swept up and back over the head, chest open, feet just leaving the ground.
 21. `throwRelease`: mid-throw: torso leaning forward, front arm released forward and up, rear leg planted back.
 
-**Batch D: the six new poses (audit fixes)**
+**Batch D: the new poses (shipped in the game data; `new-poses-sheet.png` shows them on the old rig)**
 
-22. `kneeRise`: rising knee strike: lead knee driven up to chest height, both fists guarding, rear leg extended.
-23. `sweepKick`: low leg sweep: torso low and leaning back, lead leg extended along the ground, one hand braced on the floor.
-24. `palmSlam`: both palms pushing down and forward at hip height, torso hunched over them, stance wide.
-25. `risingSpin`: rising spin kick: body diagonal and lifting, lead leg kicking up and over, arms flung out.
-26. `palmPull`: beckoning pull: lead arm reaching forward then curling toward the body, rear arm sweeping a circle, weight shifting back.
-27. `recover`: follow-through after a strike: lead arm and leg still extended, body relaxing, breathing out.
+22. `sweepKick`: low leg sweep: body dropped, lead leg extended forward along the ground, rear leg folded under, one hand braced forward.
+23. `kneeRise`: rising knee strike: lead knee driven up to chest height, both fists guarding, rear leg stretched.
+24. `risingSpin`: rising spin kick: body leaning back and lifted off the ground, lead leg kicking up and over, arms flung out.
+25. `palmDown`: both palms pressing down and forward at hip height, torso hunched over them, stance wide.
+26. `recoverHigh`: follow-through after a punch: lead arm half-extended, relaxing back toward idle.
+27. `recoverLow`: follow-through after a kick: lead leg half-raised, weight settling.
+28. `recoverRaise`: follow-through after an uppercut: lead arm lowering from overhead.
 
 Run batches of 4 to 9 per image. Gemini keeps a grid cleaner at 4 to 6 cells, so split batch A, C and D in half if cells drift.
 
@@ -116,4 +117,4 @@ If 1 and 3 fail, stop: the style is wrong, not the execution. If 4 or 5 fail, it
 - Gemini will drift between sheets (proportions, outline weight, hand shapes). The model sheet and "same character" wording reduce it but do not remove it. Budget for re-rolls, roughly 2 to 3 per sheet.
 - It does not reliably hit exact grid alignment or exact limb angles. The script normalises placement; limb angles come from the words, so expect to iterate on the attack poses.
 - Spin and fast moves lose their motion feel as stills. That is why `recover` and smear overlays are in the plan.
-- 27 stills plus 9 fighters is about 250 stills. Pilot Kael first and cost it before committing.
+- 28 stills for Kael, and the roster's shared poses plus a few per-fighter ones (headLunge, shoulderLean, armsRaised, palmPull, powerBurst, stompDown) come to roughly 250 stills. Pilot Kael first and cost it before committing.

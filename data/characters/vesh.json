@@ -282,11 +282,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "spin"
+          "pose": "crouch"
         },
         {
           "ticks": 4,
-          "pose": "spin",
+          "pose": "risingSpin",
           "hitbox": {
             "x": -25,
             "y": 20,
@@ -302,7 +302,11 @@
           }
         },
         {
-          "ticks": 7,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 4,
           "pose": "idle"
         }
       ]
@@ -333,7 +337,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -434,10 +442,19 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     },
     "shadeStep": {
       "mpCost": 80,
@@ -504,10 +521,19 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     },
     "shadowBind": {
       "mpCost": 65,
@@ -538,7 +564,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -569,7 +599,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -599,7 +633,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ]
@@ -612,7 +650,7 @@
         },
         {
           "ticks": 3,
-          "pose": "crouch",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -628,7 +666,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ]

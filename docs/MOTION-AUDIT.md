@@ -2,6 +2,33 @@
 
 Question: does each move's **body motion** say what the move **does**, and does the **effect** match both? Method: read every move in `data/characters/*.json` (pose per frame, hitbox, knockback, spawn, grab, teleport), classify it by what the sim does, then check the pose against the grammar below. Pose names come from `data/rigs/humanoid.json` (48 poses). I judged the poses from their joint angles and the contact sheet, not from playing every move, so treat verdicts as a strong first pass to confirm in the pose sheet and `fx_capture`.
 
+## Status: P1 pose fixes shipped (Dec 2026)
+
+12 poses added to `data/rigs/humanoid.json` (60 now): `sweepKick`, `stompDown`, `risingSpin`, `kneeRise`, `powerBurst`, `palmPull`, `headLunge`, `shoulderLean`, `armsRaised`, and three follow-through poses `recoverHigh`, `recoverLow`, `recoverRaise`. Contact sheet: `docs/art/new-poses-sheet.png`. Changes from the plan below:
+
+| Finding | Fix shipped |
+|---|---|
+| 1. Nine "down" moves never move | `sweepKick` on Kael `sweep`, Pyra `cinderSweep`, Morrow `runeTrip`, Rook `gearTrip`, Sable `ankleCut`, Wren `hookTrip`, Vesh `lowClaw`, Tide `splashSweep`; Brakka `stomp` now ends in `stompDown` |
+| 2. `spin` as a launcher | `risingSpin` on Kael `spinKick` and Vesh `attack3` (Vesh now winds up in `crouch`). `tempestLeap` keeps `spin` (it rises through `barrierRaise`) |
+| 3. `castUp` catch-all | Kael `downburst` now uses the existing `palmDown` (no new pose needed, `palmSlam` dropped); Pyra `detonation` uses `powerBurst` |
+| 4. Push pose on a pull | Tide `undertow`: `grabReach` then `palmPull`. **Kael `tornado` keeps `spin`**: on reflection a whirlwind reads fine as a spin, I withdrew that finding |
+| 5. Smash pose on a shove | Rook `steamVent`: `pushGather` then `pushPalms` |
+| 6. No follow-through | 97 attacks now spend their first 2 to 3 recovery ticks in `recoverHigh` / `recoverLow` / `recoverRaise` instead of snapping to idle. Total move durations are unchanged. Moves with a recovery under 5 ticks (the fast launchers) are untouched on purpose. Poses are blended frame to frame, so this shows as a softer return, not a held pose |
+| 7. Name and pose disagree | Kael `risingKnee` `kneeRise`; Brakka `headbutt` `headLunge`, `shoulderCharge` `shoulderLean`; Wren `wildsong` `armsRaised` |
+
+Not done (needs the signature pass): Sable iaido dash and sheathe, Brakka shoulder toss and held-foe render, Vesh shade-step vanish frames, Echo `playback`, Rook `attack3` launch vs ground punch, Wren `thornline` aim.
+
+### Jump cancels (new, same pass)
+
+Existing rule: a launcher basic can jump cancel once it connects (`cancel.jump`). Two additions:
+
+1. **Jump cancel out of specials after they connect.** Data only (`cancel: { from: <hit frame>, into: [], jump: true }`) on Kael `spinKick` and `cyclone`, Pyra `phoenixRise`, Sable `risingEdge`, Vesh `nightfallRise` and `umbralClaw`. A whiff does not cancel, so it is a hit-confirm reward, like Rising Knee. The validator now lets a special carry a jump cancel, but never a cancel into another special, so strings still cannot loop.
+2. **Wind-up jump out (feint)**, a new move field `jumpOut: { until: <frame> }`. While the move is before frame `until`, a Jump press on the ground leaves it for a jump. The MP stays spent and nothing has fired: the validator rejects it if any earlier frame carries a hitbox, spawn, grab, teleport, movement, charge, counter, invulnerability or status. Shipped on Brakka `groundSlam`, `boulderToss` and `seismicUppercut` (12 to 16 tick armored wind-ups: bait, then leave). Rule: Attack-button specials only, because tapping Jump during a Jump-button command (Fault Line, Thornline, ...) buffers its repeat-fire, so the same press would mean two things.
+
+Not shipped on purpose: a jump out of a projectile special's recovery (fire, then jump away). It would erase the recovery that makes zoning punishable. Tell me if you want it behind a cost.
+
+---
+
 ## 1. The motion grammar (proposed rules)
 
 | Move type | Sim signature | The body must show | Poses that work today | Effect must |

@@ -190,7 +190,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -232,7 +236,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ],
@@ -280,7 +288,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -311,7 +323,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -354,7 +370,7 @@
         },
         {
           "ticks": 8,
-          "pose": "spin",
+          "pose": "risingSpin",
           "hitbox": {
             "x": -10,
             "y": 0,
@@ -370,10 +386,19 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     },
     "galeShot": {
       "mpCost": 50,
@@ -390,7 +415,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -463,10 +492,19 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     },
     "downburst": {
       "mpCost": 90,
@@ -477,7 +515,7 @@
         },
         {
           "ticks": 5,
-          "pose": "castUp",
+          "pose": "palmDown",
           "hitbox": {
             "x": -150,
             "y": 0,
@@ -494,7 +532,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -566,7 +608,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -596,7 +642,11 @@
           }
         },
         {
-          "ticks": 7,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 4,
           "pose": "idle"
         }
       ]
@@ -609,7 +659,7 @@
         },
         {
           "ticks": 4,
-          "pose": "crouch",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -625,7 +675,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -638,7 +692,7 @@
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "kneeRise",
           "hitbox": {
             "x": 10,
             "y": 20,

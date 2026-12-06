@@ -216,7 +216,7 @@ const rows: Row[] = [
     check: ({ def, dummies, move, hits }) => {
       const p = def.projectiles!.icePillar!;
       expect(p).toMatchObject({ w: 44, h: 110, speed: 0, ttl: 26, stationary: true, zRange: 34, spawn: { x: 70, y: 0 }, hit: { damage: 30, knockback: [0, 0], hitstun: 10, fall: 0, status: { kind: 'freeze', ticks: 50 } } });
-      expect(move.frames.map((f) => f.ticks)).toEqual([8, 4, 12]);
+      expect(move.frames.map((f) => f.ticks)).toEqual([8, 4, 3, 9]);
       expect(move.frames[1]!.spawn).toEqual({ projectile: 'icePillar', count: 4, xStep: 60, delayStep: 4 });
       // the first and the last pillar of the row each freeze their foe, once
       expect(hits).toBe(2);
@@ -466,7 +466,7 @@ const rows: Row[] = [
     check: ({ def, dummies, a, hits, move }) => {
       const p = def.projectiles!.tidalWave!;
       expect(p).toMatchObject({ w: 70, h: 90, speed: 6, ttl: 60, pierce: 8, rehit: 6, zRange: 40, hit: { damage: 19, knockback: [6, 1], hitstun: 8, fall: 0 } });
-      expect(move.frames.map((f) => f.ticks)).toEqual([6, 3, 12]);
+      expect(move.frames.map((f) => f.ticks)).toEqual([6, 3, 3, 9]);
       // the wave carries the foe: several re-hits, each at full damage, and it ends up well ahead of where it stood
       expect(hits).toBeGreaterThanOrEqual(3);
       expect(hpLoss(dummies[0]!)).toBe(hits * p.hit!.damage);
@@ -520,7 +520,7 @@ const rows: Row[] = [
   { label: 'Wren DvJ Thornline', fighter: 'wren', cmd: 'DvJ', moveId: 'thornline', mp: 150, spots: [{ dx: 200 }], ticks: 45,
     check: ({ def, dummies, move, hits }) => {
       const p = def.projectiles!.thorn!;
-      expect(move.frames.map((f) => f.ticks)).toEqual([10, 4, 10]);
+      expect(move.frames.map((f) => f.ticks)).toEqual([10, 4, 3, 7]);
       expect(move.frames.find((f) => f.spawn)!.spawn).toEqual({ projectile: 'thorn', count: 5, xStep: 55, delayStep: 3 });
       expect(p).toMatchObject({ w: 34, h: 44, speed: 0, stationary: true, ttl: 150, rehit: 30, hit: { damage: 20, fall: 0, status: { kind: 'snare', ticks: 40 } } });
       expect(hits).toBeGreaterThanOrEqual(1);
@@ -572,7 +572,7 @@ const rows: Row[] = [
     check: ({ def, move, dummies, hits, x0 }) => {
       expect(def.projectiles!.tornado).toMatchObject({ w: 70, h: 120, speed: 3, ttl: 75, pierce: 99, rehit: 12, zRange: 40, pull: 3, pullRange: 160,
         hit: { damage: 12, knockback: [0, 6], hitstun: 10, fall: 30 } });
-      expect(move.frames.map((f) => f.ticks)).toEqual([5, 3, 10]);
+      expect(move.frames.map((f) => f.ticks)).toEqual([5, 3, 3, 7]);
       expect(dummies[0]!.x).toBeGreaterThan(x0 + 150); // caught and carried along by the travelling vortex
       expect(hits).toBe(6); // re-hits every 12 ticks; the third lifts it and the vortex juggles it until it fades
       expect(hpLoss(dummies[0]!)).toBe(72);

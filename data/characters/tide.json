@@ -292,7 +292,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -338,7 +342,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ],
@@ -386,7 +394,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -417,7 +429,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -460,17 +476,21 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "pushGather"
+          "pose": "grabReach"
         },
         {
           "ticks": 3,
-          "pose": "pushPalms",
+          "pose": "palmPull",
           "spawn": {
             "projectile": "undertow"
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -493,7 +513,11 @@
           }
         },
         {
-          "ticks": 12,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -513,7 +537,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -533,7 +561,11 @@
           }
         },
         {
-          "ticks": 12,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -553,7 +585,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -586,7 +622,11 @@
           }
         },
         {
-          "ticks": 7,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 4,
           "pose": "idle"
         }
       ]
@@ -599,7 +639,7 @@
         },
         {
           "ticks": 4,
-          "pose": "kneel",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -619,7 +659,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]

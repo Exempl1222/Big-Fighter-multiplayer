@@ -10,7 +10,7 @@ Source of truth is `data/characters/kael.json`, `data/rigs/humanoid.json` and `d
 - **Current art:** Kenney Toon Characters 1 "male-adventurer", 7 cutout parts (torso, head, upper and lower arm, upper and lower leg, scarf gear), scaled 0.45, rendered about 88 px tall on a 960x540 canvas. Scarf is code-drawn gear.
 - **Hurtbox:** 36 wide x 88 tall (px). Feet anchor on the ground at the body centre.
 
-## 2. Every pose the game asks Kael for (21)
+## 2. Every pose the game asks Kael for (28: 21 original + 7 new, shipped in this pass)
 
 Angle convention in the rig: 0 = limb hangs straight down; front arm +90 = horizontal forward, +160 = overhead; negative torso = leaning forward.
 
@@ -37,27 +37,34 @@ Angle convention in the rig: 0 = limb hangs straight down; front arm +90 = horiz
 | `windPalm` | Open palm thrust forward at shoulder height, torso leaning in, rear leg braced. Wind leaves the palm. |
 | `castUp` | Lead arm thrust straight up overhead, open palm, torso tilted back, standing tall. |
 | `barrierRaise` | Both arms raised up and back over the head (~150 degrees), chest open, rising off the ground. |
+| `sweepKick` | NEW. Low leg sweep: body dropped, lead leg extended forward along the ground, rear leg folded under, one hand braced forward. |
+| `kneeRise` | NEW. Rising knee: lead knee driven to chest height, fists guarding, rear leg stretched. |
+| `risingSpin` | NEW. Rising spin kick: body leaning back and lifted off the ground, lead leg kicking up and over, arms flung out. |
+| `palmDown` | Existing, now also used by `downburst`: both palms pressing down and forward at hip height, hunched over them. |
+| `recoverHigh` | NEW. Follow-through after a punch, palm or release: lead arm half-extended, relaxing back toward idle. |
+| `recoverLow` | NEW. Follow-through after a kick: lead leg half-raised, weight settling. |
+| `recoverRaise` | NEW. Follow-through after an uppercut or upward cast: lead arm lowering from overhead. |
 
 ## 3. Moveset and frame data
 
 Frames run in order; `ticks` at 30 per second. **HIT** marks the active frame where the hitbox exists (x, y = offset from body centre and height above ground; w, h = size, all px). The attack pose on that frame must visibly reach the hitbox.
 
-| Move | Input | MP | Frames (pose x ticks) | Active frame (hitbox) | Hit result |
-|---|---|---|---|---|---|
-| `attack1` |  |  | punchWindx2 > punchHitx3* > idlex5 | x10 y40 w45 h25 (reach 55) | dmg 25, kb [2, 0], no knockdown |
-| `attack2` |  |  | punchWindx2 > kickHitx3* > idlex6 | x10 y20 w50 h35 (reach 60) | dmg 30, kb [3, 0], no knockdown |
-| `attack3` |  |  | punchWindx3 > uppercutHitx4* > idlex8 | x5 y20 w60 h50 (reach 65) | dmg 45, kb [5, 7], knockdown |
-| `runAttack` |  |  | punchWindx2 > kickHitx4* > idlex8 | x10 y15 w55 h45 (reach 65) | dmg 50, kb [6, 6], knockdown |
-| `jumpAttack` |  |  | punchWindx2 > kickHitx6* > jumpx4 | x0 y-5 w60 h55 (reach 60) | dmg 40, kb [4, 4], knockdown |
-| `spinKick` | D^A | 80 | crouchx3 > spinx8* > idlex6 | x-10 y0 w90 h110 (reach 80) | dmg 60, kb [4, 9], knockdown |
-| `galeShot` | D>A | 50 | punchWindx4 > windPalmx2 > idlex8 | spawns projectile galeShot |  |
-| `cyclone` | D>J | 150 | crouchx4 > spinx4* > spinx4* > spinx4* > idlex8 | x-10 y15 w95 h75 (reach 85) | dmg 36, kb [2, 2], knockdown, multi-hit |
-| `downburst` | DvA | 90 | crouchx6 > castUpx5* > idlex10 | x-150 y0 w300 h70 (reach 150) | dmg 55, kb [6, 4], knockdown |
-| `tempestLeap` | D^J | 85 | crouchx3 > barrierRaisex4* > spinx4* > jumpx6 | x-5 y15 w85 h85 (reach 80) | dmg 28, kb [3, 8], knockdown, multi-hit |
-| `tornado` | DvJ | 80 | crouchx5 > spinx3 > idlex10 | spawns projectile tornado |  |
-| `galeKick` |  |  | punchWindx2 > kickHitx6* > idlex7 | x10 y10 w55 h30 (reach 65) | dmg 35, kb [6, 2], no knockdown |
-| `sweep` |  |  | crouchx3 > crouchx4* > idlex8 | x10 y0 w60 h20 (reach 70) | dmg 30, kb [2, 3], knockdown |
-| `risingKnee` |  |  | crouchx6 > uppercutHitx4* > idlex3 | x10 y20 w40 h60 (reach 50) | dmg 40, kb [3, 8], knockdown |
+| Move | Input | MP | Frames (pose x ticks) | Active frame (hitbox) | Hit result | Cancel |
+|---|---|---|---|---|---|---|
+| `attack1` |  |  | punchWindx2 > punchHitx3* > recoverHighx3 > idlex2 | x10 y40 w45 h25 (reach 55) | dmg 25, kb [2, 0], no knockdown | into galeShot;  |
+| `attack2` |  |  | punchWindx2 > kickHitx3* > recoverLowx3 > idlex3 | x10 y20 w50 h35 (reach 60) | dmg 30, kb [3, 0], no knockdown | into galeShot, spinKick, downburst;  |
+| `attack3` |  |  | punchWindx3 > uppercutHitx4* > recoverRaisex3 > idlex5 | x5 y20 w60 h50 (reach 65) | dmg 45, kb [5, 7], knockdown |  |
+| `runAttack` |  |  | punchWindx2 > kickHitx4* > recoverLowx3 > idlex5 | x10 y15 w55 h45 (reach 65) | dmg 50, kb [6, 6], knockdown |  |
+| `jumpAttack` |  |  | punchWindx2 > kickHitx6* > jumpx4 | x0 y-5 w60 h55 (reach 60) | dmg 40, kb [4, 4], knockdown |  |
+| `spinKick` | D^A | 80 | crouchx3 > risingSpinx8* > recoverRaisex3 > idlex3 | x-10 y0 w90 h110 (reach 80) | dmg 60, kb [4, 9], knockdown | jump cancel after the hit connects |
+| `galeShot` | D>A | 50 | punchWindx4 > windPalmx2 > recoverHighx3 > idlex5 | spawns galeShot |  |  |
+| `cyclone` | D>J | 150 | crouchx4 > spinx4* > spinx4* > spinx4* > recoverRaisex3 > idlex5 | x-10 y15 w95 h75 (reach 85) | dmg 36, kb [2, 2], knockdown, multi-hit | jump cancel after the hit connects |
+| `downburst` | DvA | 90 | crouchx6 > palmDownx5* > recoverHighx3 > idlex7 | x-150 y0 w300 h70 (reach 150) | dmg 55, kb [6, 4], knockdown |  |
+| `tempestLeap` | D^J | 85 | crouchx3 > barrierRaisex4* > spinx4* > jumpx6 | x-5 y15 w85 h85 (reach 80) | dmg 28, kb [3, 8], knockdown, multi-hit |  |
+| `tornado` | DvJ | 80 | crouchx5 > spinx3 > recoverRaisex3 > idlex7 | spawns tornado |  |  |
+| `galeKick` |  |  | punchWindx2 > kickHitx6* > recoverLowx3 > idlex4 | x10 y10 w55 h30 (reach 65) | dmg 35, kb [6, 2], no knockdown |  |
+| `sweep` |  |  | crouchx3 > sweepKickx4* > recoverLowx3 > idlex5 | x10 y0 w60 h20 (reach 70) | dmg 30, kb [2, 3], knockdown |  |
+| `risingKnee` |  |  | crouchx6 > kneeRisex4* > idlex3 | x10 y20 w40 h60 (reach 50) | dmg 40, kb [3, 8], knockdown | jump cancel after the hit connects |
 
 `*` = the frame carrying the hitbox. Basic hitboxes (attack1-3, runAttack, jumpAttack) are the shared boxes in `shared/src/moves.ts`; the table shows the shared box, not the JSON value.
 
@@ -69,13 +76,6 @@ Non-attack states (idle, walk, run, jump, defend, hurt, fall, lying, getUp x3, p
 - **tornado:** 70x120 px, speed 3, pierces, drags foes in (pull), damage 12. Slow white-teal funnel, 70x120, spawns 40 px ahead of him.
 - Hit sparks and trails are wisps that curl (never straight sparks). Spin kick, cyclone and leap leave curling wind arcs.
 
-## 5. Poses I recommend adding (found in the motion audit, `docs/MOTION-AUDIT.md`)
+## 5. Pose fixes already shipped (from `docs/MOTION-AUDIT.md`)
 
-| New pose | Replaces | Why |
-|---|---|---|
-| `kneeRise` | `uppercutHit` in `risingKnee` | The move is named knee but shows a punch |
-| `sweepKick` | `crouch` in `sweep` | The low kick never moves: wind-up and hit are the same frame |
-| `palmSlam` | `castUp` in `downburst` | A ground-wide burst that knocks people down should look like a downward push |
-| `risingSpin` | `spin` in `spinKick` | A launcher (kb up 9) that reads as a flat spin; needs a lifting kick |
-| `palmPull` | `spin` in `tornado` | The tornado drags foes in; show a beckoning twirl |
-| `recover` x3 | `idle` after every attack | The snap to idle has no follow-through |
+`sweepKick` (sweep), `kneeRise` (risingKnee), `risingSpin` (spinKick), `palmDown` reused for `downburst`, and `recoverHigh` / `recoverLow` / `recoverRaise` on the trailing frames of most attacks. `tornado` keeps `spin` (a whirlwind reads fine as a spin). Total move durations did not change; only the pose on the first 2 to 3 recovery ticks did. See `new-poses-sheet.png` for all new poses on every fighter.
