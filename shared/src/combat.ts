@@ -94,7 +94,7 @@ const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boole
 function hitboxHits(a: { x: number; y: number; z: number; facing: 1 | -1 }, hb: Hitbox, t: Fighter): boolean {
   const ax0 = a.facing === 1 ? a.x + hb.x : a.x - hb.x - hb.w;
   const hurt = t.def.stats.hurtbox;
-  return overlaps(ax0, ax0 + hb.w, t.x - hurt.w / 2, t.x + hurt.w / 2)
+  return (hb.stageWide || overlaps(ax0, ax0 + hb.w, t.x - hurt.w / 2, t.x + hurt.w / 2))
     && overlaps(a.y + hb.y, a.y + hb.y + hb.h, t.y, t.y + hurt.h)
     && Math.abs(a.z - t.z) <= (hb.zRange ?? Z_HIT_RANGE);
 }
@@ -400,7 +400,7 @@ export function resolveHits(w: World): void {
     // Juggle (H3): an undefended, unarmored hit on an airborne body counts toward its juggle; past the cap it deals half
     // damage and no longer lifts
     const airHit = !defended && !armored && (t.y > 0 || t.state === 'fall');
-    const capped = airHit && t.juggle >= JUGGLE_MAX;
+    const capped = airHit && t.juggle >= (t.def.stats.juggleMax ?? JUGGLE_MAX);
     const full = baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0);
     const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
       : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : capped ? Math.round(full * JUGGLE_CAPPED_DAMAGE) : full);

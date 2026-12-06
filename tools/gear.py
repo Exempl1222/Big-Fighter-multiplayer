@@ -230,6 +230,56 @@ def back_gear(m: Metrics, c: int):
     return cv.done(), cv.img_px(cx, cx), {'part': 'torso', 'offset': [-m.torso_w * 0.18, m.torso_len * 0.6], 'layer': -0.5, 'spin': 90}
 
 
+def crown(m: Metrics, gold: int, jewel: int):
+    """Malcor's Hollow Crown: a tall gold band with five spikes and dark jewels, floating a little above the head."""
+    w, h = m.head_w * 1.0, m.head_w * 0.62
+    cv = Canvas(m, w, h)
+    band_y = h * 0.62
+    pts = [(0, h)]
+    for i in range(5):
+        x0 = w * i / 5
+        pts += [(x0, band_y), (x0 + w * 0.1, h * (0.02 if i == 2 else 0.14)), (x0 + w * 0.2, band_y)]
+    pts += [(w, h)]
+    cv.poly(pts, gold)
+    cv.rrect(0, band_y, w, h, 1, shade(gold, 0.75))
+    for i in range(5):
+        cx = w * (i + 0.5) / 5
+        cv.ellipse(cx - 1.3, (band_y + h) / 2 - 1.3, cx + 1.3, (band_y + h) / 2 + 1.3, jewel)
+    cv.ellipse(w / 2 - 1.6, h * 0.3 - 1.6, w / 2 + 1.6, h * 0.3 + 1.6, jewel)
+    return cv.done(), cv.img_px(w / 2, h), {'part': 'head', 'offset': [0, m.head_top - 3], 'layer': 3.5}
+
+
+def royal_cape(m: Metrics, c: int, trim: int):
+    top, bot, h = m.torso_w * 0.8, m.torso_w * 1.35, m.torso_len * 1.9
+    w = bot + 8
+    cv = Canvas(m, w, h + 3)
+    cx = w - top / 2 - 1
+    cv.poly([(cx - top / 2, 0), (cx + top / 2, 0), (cx + top / 2 - 3, h), (cx - bot + 2, h - 1)], c, 245)
+    cv.line([(cx + top / 2 - 3, h - 1), (cx - bot + 2, h - 2)], 1.6, trim)
+    cv.rrect(cx - top / 2 - 1, -0.5, cx + top / 2 + 1, 3.2, 1.5, trim)
+    return cv.done(), cv.img_px(cx, 1), {'part': 'torso', 'offset': [0, m.torso_len - 2], 'layer': -0.5}
+
+
+def ice_shard(m: Metrics):
+    """Solstice's lead fist: a cluster of ice crystals."""
+    w, h = m.head_w * 0.5, m.head_w * 0.6
+    cv = Canvas(m, w, h)
+    for (x, top, half, c) in ((0.5, 0.0, 0.18, 0x7fd4ff), (0.25, 0.3, 0.14, 0xbfeaff), (0.75, 0.25, 0.14, 0x4fa8e0)):
+        cv.poly([(w * x, h * top), (w * (x + half), h * 0.75), (w * x, h), (w * (x - half), h * 0.75)], c, 235)
+    return cv.done(), cv.img_px(w / 2, h), {'part': 'armFrontLower', 'offset': [0, -2], 'layer': 5.6, 'flicker': 2}
+
+
+def fist_flame(m: Metrics):
+    """Solstice's rear fist: a small flame."""
+    w, h = m.head_w * 0.5, m.head_w * 0.6
+    cv = Canvas(m, w, h)
+    for f, c in ((1.0, 0xd9542b), (0.7, 0xff9a3c), (0.42, 0xffd27a)):
+        cx, base, fw, fh = w * 0.5, h, w * 0.5 * f, h * f
+        cv.poly([(cx - fw, base), (cx - fw * 0.7, base - fh * 0.55), (cx - fw * 0.2, base - fh * 0.75), (cx, base - fh),
+                 (cx + fw * 0.3, base - fh * 0.7), (cx + fw * 0.75, base - fh * 0.5), (cx + fw, base)], c)
+    return cv.done(), cv.img_px(w / 2, h), {'part': 'armBackLower', 'offset': [0, -2], 'layer': 0.6, 'flicker': 1}
+
+
 def gear_for(fighter: str, m: Metrics) -> list:
     """[(image, pivot, attachment), ...] per fighter; colours follow each fighter's theme."""
     pieces = {
@@ -243,5 +293,7 @@ def gear_for(fighter: str, m: Metrics) -> list:
         'tide': lambda: water_cape(m, 0x2f7fd0, 0xbfe6ff),
         'wren': lambda: quiver(m),
         'rook': lambda: back_gear(m, 0xb5862e),
+        'malcor': lambda: [crown(m, 0xe0b84a, 0x6a2fa0), royal_cape(m, 0x2a1f3a, 0xe0b84a)],
+        'solstice': lambda: [ice_shard(m), fist_flame(m), flame_crest(m)],
     }[fighter]()
     return pieces if isinstance(pieces, list) else [pieces]

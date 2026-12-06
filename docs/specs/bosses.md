@@ -14,6 +14,11 @@ and `combos-kael.md` (Part 3), and fill the T6 slot in the campaign design (`doc
 All numbers are starting values: the tests are the gate. Builder routing (CLAUDE.md): **Part A engine (Opus, new sim rules)**,
 then **Part B Solstice and Part C Malcor data (Sonnet)**, then **Part D art and campaign (Sonnet)**.
 
+**Status (2026-12-06): built in one pass.** Engine, both kits, skins, Stages 4 and 5, and boss tiles in the local character
+select (testing). Data: `data/bosses/*.json`; engine: `shared/src/bosses.ts`; tests: `shared/test/bosses.test.ts`. Where the
+build differs from the design below, the build notes in each part say so. Not built yet: per-phase AI overrides (Malcor's
+keepAway), the boss Moves-screen page, the clear-rate sim, the Hexer and Captain NPCs.
+
 ## 1. Design goals
 
 1. **Stronger than the cast, but fair.** More HP, harder hits, armour and faster MP. Every big hit has a telegraph you can
@@ -29,7 +34,10 @@ then **Part B Solstice and Part C Malcor data (Sonnet)**, then **Part D art and 
 |---|---|---|
 | HP | mean 494, max 600 (Brakka) | Solstice 1,000, Malcor 1,480 |
 | Best basic hit B | 45 to 54 | 55 |
-| attack1-3 combo C | 100 to 120 | 130 |
+| attack1-3 combo C | 100 to 120 | 130 (both) |
+| Specials | roster damage specials 45 to 80 per hit | 1.2x to 1.5x: Crown Lances 3 x 30, Crown Rise 65, Pillar of Ash 60 x 2, Equinox 35 + 70 + 30 shatter |
+| Size (`rigScale`) | 0.97 to 1.15 | Solstice 1.2, Malcor 1.3 |
+| Speed | walk 3.4 to 4.6 | Solstice 4.4 / run 10, Malcor 4.0 / run 9 (raised from the first draft: stats higher across the board) |
 | MP regen | 0.5 per tick (full in 20 s) | Solstice 0.75 (1.0 once enraged), Malcor 0.75 then 1.0 in phase 3 (full in 10 s) |
 | Juggle cap (half damage from hit N) | 4 | 2 |
 | Armour | Brakka's heavies only | Every launcher and heavy ender, plus phase moves |
@@ -43,6 +51,8 @@ HP still scales by difficulty (0.8 / 1.0 / 1.2) and co-op (`× (1 + 0.6(n−1))`
   Solstice replaces the Hollowed Pyra and Tide pair (Tide was already Stage 2's boss).
 - **Stage 5, Hollow Keep**: 3 waves, then the **Hollowed Vesh and Echo** pair, then **Malcor**.
 - Waves use the existing NPCs until the Hexer and Captain NPCs get their own spec. Use the Stage 3 mix scaled up.
+- **Testing:** both bosses are on the local character select (bottom row: Malcor, Random, Solstice; never rolled by Random,
+  never in the online lobby). `?test=1&p1=malcor&p2=solstice` skips the menus.
 - Kael and Rook stay held back as bonus or Hard-mode Hollowed fighters.
 - A boss wave may now hold a **named boss** (`"bosses": ["solstice"]`) as well as a roster id: see §3.5.
 
@@ -128,7 +138,7 @@ Cancels: `attack1` into Frostfire Bolts; `attack2` and Rime Lock into any specia
 | Cmd | Special | MP | What it does |
 |---|---|---|---|
 | D>A | Frostfire Bolts | 70 | Two bolts, ice then fire (`delayStep`): the ice bolt slows, the fire bolt ignites. Tap to repeat |
-| D>J | Flare Step | 60 | Fire dash through (`teleport: forward 160` with a hitbox): 45 dmg, shatters a frozen foe |
+| D>J | Flare Step | 60 | Fire dash (vx 14 with a hitbox, simpler than a teleport): 50 dmg, burn, shatters a frozen foe |
 | D^A | Pillar of Ash | 80 | Fire geyser ahead, launches (juggle tool) |
 | DvA | Rime Ring | 90 | Area slow around her (`areaStatus`, range 140), then ice spikes (freeze, 10-tick telegraph) |
 | D^J | Twin Aura | 90 | Self `armor` status for 5 s plus `haste`. Visible aura |
@@ -141,11 +151,12 @@ Cancels: `attack1` into Frostfire Bolts; `attack2` and Rime Lock into any specia
 
 ### Phase 2 (below 40%): "Meltdown"
 Overlay `solstice@2`: `mpRegen` 1.0, Frostfire Bolts fires 4 bolts (ice, fire, ice, fire), Twin Aura lasts 8 s. Same commands.
+The transition roar also gives her 5 s of haste.
 
 ## 5. Part C: Malcor kit (Sonnet, after Part A)
 
 **Identity:** a heavy, regal zoner. Holds the middle of the stage, punishes turtling with homing lances and teleports
-behind whoever hangs back. Slow on foot (walk 3.2, run 7), weight 1.5, HP 1,480, `juggleMax: 2`, `mpRegen: 0.75`.
+behind whoever hangs back. Walk 4.0, run 9 (raised from 3.2 / 7 so he can chase), weight 1.5, HP 1,480, `juggleMax: 2`, `mpRegen: 0.75`.
 Element `hollow` (black and gold). Weapon: a sceptre (`staff`, length 70).
 
 ### Basics and strings (all phases)
@@ -176,11 +187,12 @@ Cancels: `attack1` into Crown Lances; `attack2` into any special; Exile into Sov
 | Cmd | Special | MP | What it does |
 |---|---|---|---|
 | DvJ | **Collapse** (signature) | 150 | 30-tick telegraph (cracks, rumble), then a `stageWide` ground shock (70, knockdown). Jump to avoid. Then 40 ticks of recovery: the burst window |
-| | Passive | | `mpRegen` 1.0; armour on every launcher, ender and special |
+| | Passive | | `mpRegen` 1.0; the phase 3 roar gives 8 s of `armor` status (built that way instead of per-move armour) |
 
 ### Juggle routes
 1. Exile, cancel Crown Lances: the homing lances catch the falling foe (2 hits in the cap).
-2. Crown Rise, cancel Sovereign Step: he reappears behind them for the follow-up strike.
+2. Exile, cancel Sovereign Step: he reappears behind the farthest foe for the follow-up strike (specials never cancel, so
+   Crown Rise is a launcher for the Lances' homing, not a cancel route).
 3. Phase 3: Crown Breaker (armoured) into Collapse as a hard read on a grounded foe.
 
 ## 6. Part D: art, AI and campaign (Sonnet)

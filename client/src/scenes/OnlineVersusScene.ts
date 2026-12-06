@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import {
   DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, matchRegistry, type MatchResult, type SimEvent, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
-import { REGISTRY, STAGE_IDS, loadStage } from '../gameData';
+import { EXTRA_DEFS, REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { CAMPAIGN } from '../campaignData';
 import { CampaignHud } from '../campaignHud';
-import { NPCS, RIG } from '../roster';
+import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
@@ -100,7 +100,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     // seats this machine plays, in local order (P1 keys / pad 1 drive the first, P2 keys / pad 2 the second)
     const locals = (net.seats.length > 0 ? net.seats : [net.seat]).filter((s) => s < start.seats.length).slice(0, 2);
     this.tags = seatTags(locals, start.seats.length);
-    const registry = matchRegistry(start, REGISTRY, Object.fromEntries(NPCS.map((c) => [c.id, c])), CAMPAIGN);
+    const registry = matchRegistry(start, REGISTRY, EXTRA_DEFS, CAMPAIGN);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, locals, this.stage, registry, { campaign: CAMPAIGN }));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
     this.view.focusIds = locals;

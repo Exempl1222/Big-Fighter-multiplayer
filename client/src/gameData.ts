@@ -1,9 +1,15 @@
 import { RANDOM_STAGE, dataVersion, validateStage, type CharacterRegistry, type StageDef } from '@bf/shared';
 import campaignJson from '../../data/campaign/campaign.json';
-import { NPCS, ROSTER } from './roster';
+import { BOSS_DEFS, NPCS, ROSTER } from './roster';
 
 /** Every playable character by id (the client's copy of the server's registry). */
 export const REGISTRY: CharacterRegistry = Object.fromEntries(ROSTER.map((c) => [c.id, c]));
+
+/** NPCs and bosses (with their phase defs), by id: never in the online lobby; the server keeps the same set as `npcs`. */
+export const EXTRA_DEFS: CharacterRegistry = Object.fromEntries([...NPCS, ...BOSS_DEFS].map((c) => [c.id, c]));
+
+/** Local versus: the roster, plus bosses (picked for testing) and NPCs (a boss's summons). */
+export const LOCAL_REGISTRY: CharacterRegistry = { ...REGISTRY, ...EXTRA_DEFS };
 
 /** Menu order (stages missing here go last, by id). */
 export const STAGE_ORDER: readonly string[] = ['training-yard', 'old-market', 'harbour-docks', 'watchtower-road', 'ember-shrine', 'hollow-keep'];
@@ -49,4 +55,4 @@ export const homeFighters = (stageId: string): string[] => ROSTER.filter((c) => 
 
 /** Hash of this build's character + stage data. Sent when creating/joining a room; the server refuses a different one. */
 export const clientDataVersion = (): number =>
-  dataVersion(REGISTRY, STAGES, { npcs: Object.fromEntries(NPCS.map((c) => [c.id, c])), campaign: campaignJson });
+  dataVersion(REGISTRY, STAGES, { npcs: EXTRA_DEFS, campaign: campaignJson });

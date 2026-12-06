@@ -38,6 +38,8 @@ FIGHTERS: dict[str, tuple[str, int | None]] = {
     'wren': ('female-adventurer', 0x4f8a3c),   # forest: green
     'rook': ('robot', 0xb5862e),               # clockwork: brass
     'morrow': ('zombie', None),                # arcane: native purple robes
+    'malcor': ('zombie', 0x3a2f4a),            # boss, hollow: near-black robes (crown and cape are gear)
+    'solstice': ('female-adventurer', 0x4f9fd8),  # boss, fire and ice: frost-blue outfit, flame crest and fists
 }
 
 
@@ -61,6 +63,7 @@ LOOKS: dict[str, dict] = {
     'sable': {'hair': 0x2c2d31, 'skin': 0xb07a52},             # black hair, darker skin
     'wren': {'hair': 0x5a3b26, 'headband': 0x6fae4f},          # dark-brown hair, leaf band
     'pyra': {'headband': 0xffd27a},                            # gold band
+    'solstice': {'hair': 0xe8f4ff, 'headband': 0xd9542b},      # white-frost hair, ember band
 }
 
 

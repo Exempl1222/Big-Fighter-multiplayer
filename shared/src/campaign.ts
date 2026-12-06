@@ -28,11 +28,13 @@ export interface NpcAi {
   tier: number; attackPeriod: number; specialMin: number; specialSpread: number;
   /** extra reaction ticks (grunts are slower than the difficulty row) */ slower?: number;
   keepAway?: number; useItems?: boolean; noSpecials?: boolean;
+  /** combo knobs (BotProfile): chance to take a branch, hit-confirm a cancel, jump-cancel chase a launch; absent = never */
+  branchChance?: number; cancelChance?: number; chaseChance?: number;
 }
 
 export interface WaveDef {
   /** [npc def id, base count] in spawn order; counts scale with players */ enemies?: [string, number][];
-  /** roster ids fought as Hollowed mini-bosses this wave */ bosses?: string[];
+  /** roster ids fought as Hollowed mini-bosses, or boss ids (data/bosses) fought as themselves, this wave */ bosses?: string[];
   /** items placed when the wave starts (dropped in from above) */ items?: { kind: ItemKind; x: number; z: number }[];
 }
 export interface CampaignStageDef { id: string; stage: string; name: string; waves: WaveDef[] }
@@ -76,19 +78,30 @@ const DROP_EVERY_TICKS = 450;
 const REWARD_POOL: readonly ItemKind[] = ['potion', 'beer', 'milk'];
 
 export const hollowId = (rosterId: string): string => `hollow-${rosterId}`;
+/** The def a wave's `bosses` entry spawns: a boss (data/bosses) as itself, a roster fighter as its Hollowed copy. */
+export const bossDefId = (reg: CharacterRegistry, id: string): string => (reg[id]?.boss ? id : hollowId(id));
 export const coopEnemyCount = (base: number, players: number): number => Math.ceil(base * (1 + 0.5 * (players - 1)));
 export const coopBossHp = (players: number): number => 1 + 0.6 * (players - 1);
 export const campaignLives = (d: DifficultyDef, players: number): number => d.lives * (d.perPlayer ? players : 1);
 
-/** Roster + NPCs + this run's Hollowed defs (HP scaled for difficulty and players). Client and server build the same one. */
+/** Roster + NPCs + bosses + this run's Hollowed defs (boss and Hollowed HP scaled for difficulty and players; a boss's
+ *  phase defs get the same HP as its base). Client and server build the same one. */
 export function campaignRegistry(base: CharacterRegistry, def: CampaignDef, difficulty: Difficulty, players: number): CharacterRegistry {
   const reg: CharacterRegistry = { ...base };
   const d = def.difficulty[difficulty];
   for (const st of def.stages) for (const wv of st.waves) for (const id of wv.bosses ?? []) {
     const src = base[id];
-    if (!src || reg[hollowId(id)]) continue;
     // a boss fought in a pair or more has less HP each, so a pair is a harder fight but not twice as long
     const group = (wv.bosses ?? []).length > 1 ? def.groupHp : 1;
+    if (src?.boss) {
+      const hp = Math.round(src.stats.hp * group * d.bossHp * coopBossHp(players));
+      for (const k of [id, ...(src.phases ?? []).map((p) => p.def)]) {
+        const pd = base[k];
+        if (pd) reg[k] = { ...pd, stats: { ...pd.stats, hp } };
+      }
+      continue;
+    }
+    if (!src || reg[hollowId(id)]) continue;
     const hp = Math.round(src.stats.hp * def.hollowHp * group * d.bossHp * coopBossHp(players));
     reg[hollowId(id)] = { ...src, id: hollowId(id), name: `Hollowed ${src.name}`, stats: { ...src.stats, hp } } as CharacterDef;
   }
@@ -113,6 +126,9 @@ function profileFor(ai: NpcAi, d: DifficultyDef, boss: boolean): BotProfile {
   if (ai.keepAway !== undefined) p.keepAway = ai.keepAway;
   if (ai.useItems) p.useItems = true;
   if (ai.noSpecials) p.noSpecials = true;
+  if (ai.branchChance !== undefined) p.branchChance = ai.branchChance;
+  if (ai.cancelChance !== undefined) p.cancelChance = ai.cancelChance;
+  if (ai.chaseChance !== undefined) p.chaseChance = ai.chaseChance;
   return p;
 }
 
@@ -163,7 +179,7 @@ export function createCampaignWorld(o: CampaignStart): World {
   profiles.boss = profileFor(o.def.boss, o.def.difficulty[HARDER[o.difficulty]], true);
   const waves: WaveRun[] = st.waves.map((wv) => ({
     spawn: (wv.enemies ?? []).flatMap(([id, count]) => Array<string>(coopEnemyCount(count, n)).fill(id)),
-    bosses: (wv.bosses ?? []).map(hollowId),
+    bosses: (wv.bosses ?? []).map((id) => bossDefId(o.registry, id)),
     items: wv.items ?? [],
   }));
   w.campaign = {

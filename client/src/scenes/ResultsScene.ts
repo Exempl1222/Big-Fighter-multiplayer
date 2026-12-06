@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CLASSIC_RULES, type MatchResult } from '@bf/shared';
-import { REGISTRY } from '../gameData';
+import { LOCAL_REGISTRY } from '../gameData';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { resultText } from '../net/outcome';
 import { ordinal, resultRows } from '../results';
@@ -47,7 +47,7 @@ export class ResultsScene extends Phaser.Scene {
     });
 
     const mode = net.started?.rules?.mode ?? net.lobby?.rules.mode ?? CLASSIC_RULES.mode;
-    const defName = (defId: string) => REGISTRY[defId]?.name ?? defId;
+    const defName = (defId: string) => LOCAL_REGISTRY[defId]?.name ?? defId;
     const coop = net.results?.campaign;
     const title = coop
       ? (coop.cleared ? 'CAMPAIGN CLEAR!' : `GAME OVER (stage ${coop.stage + 1} / ${coop.of})`)

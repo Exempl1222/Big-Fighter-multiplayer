@@ -42,6 +42,7 @@ data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stag
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
+data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
 assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
 assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
@@ -63,6 +64,7 @@ shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); 
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
 shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items, combos: branches, cancels, jump-cancel chase)
 shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
+shared/src/bosses.ts         boss phases (def swap at HP thresholds), validateBoss, summons (Royal Decree)
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
 shared/src/index.ts          barrel export
 shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters

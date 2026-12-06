@@ -37,6 +37,8 @@ export interface Hitbox extends HitSpec {
   zRange?: number;
   /** charged cut: width and damage lerp from [min, max] by the move's charge (chargeTicks / charge.maxTicks); `damage` is unused */
   chargeScale?: { w: Vec2; damage: Vec2 };
+  /** the box spans the whole stage in x (its `x` and `w` are ignored); `y`, `h` and `zRange` still apply (Malcor's Collapse) */
+  stageWide?: boolean;
 }
 export interface ProjectileDef {
   w: number; h: number; speed: number; vy?: number; gravity?: boolean; ttl: number;
@@ -64,7 +66,7 @@ export interface MoveFrame {
   ticks: number; pose: string; hitbox?: Hitbox; vx?: number; vy?: number; invuln?: boolean;
   spawn?: SpawnSpec;
   /** `cut`: forward by the width of this move's charge-scaled hitbox, then past every fighter the move hit */
-  teleport?: { to: 'forward' | 'behindTarget' | 'history' | 'cut'; dist?: number; ticksAgo?: number };
+  teleport?: { to: 'forward' | 'behindTarget' | 'behindFarthest' | 'history' | 'cut'; dist?: number; ticksAgo?: number };
   selfStatus?: StatusApply; allyStatus?: { status: StatusApply; range: number };
   counter?: { move: string };
   charge?: { maxTicks: number };
@@ -84,7 +86,13 @@ export interface MoveFrame {
   /** area disable: every enemy within `range` (x/z) gets `status` on frame entry, defend or not */ areaStatus?: { status: StatusApply; range: number };
   /** self cost on frame entry: this much hp is lost (never below 1; defend and shield do not reduce it) */ selfDamage?: number;
   /** machine-vs-machine burst on frame entry: removes every enemy projectile and helper within `range` (x/z) and stuns enemy fighters there (no silence) */ emp?: { range: number };
+  /** on frame entry: `count` AI fighters of character `def` join the caster's team beside it for `ttl` ticks, unless `max` of
+   *  this caster's `def` summons are already in (Malcor's Royal Decree). Needs `def` in the world's registry, else nothing. */
+  summon?: SummonSpec;
 }
+export interface SummonSpec { def: string; count: number; max: number; ttl: number }
+/** A boss phase: once HP falls below `below` (fraction of max), the fighter becomes character `def` and plays `transition`. */
+export interface BossPhase { below: number; def: string; transition: string }
 export interface TurretDef {
   ttl: number; fireEvery: number; projectile: string; overclockTicks: number;
   /** at most this many live turrets per owner (default 1): deploying one more removes the owner's oldest */ maxActive?: number;
@@ -112,6 +120,8 @@ export interface CharacterDef {
     hp: number; walkX: number; walkZ: number; runX: number; jumpVy: number; weight: number;
     hurtbox: { w: number; h: number };
     /** extra jumps in the air, refilled on landing (default 0) */ airJumps?: number;
+    /** air hits taken (since landing) from which a hit deals half damage and no longer lifts (default JUGGLE_MAX) */ juggleMax?: number;
+    /** MP regained per tick (default MP_REGEN_PER_TICK) */ mpRegen?: number;
   };
   weapon?: { kind: 'blade' | 'bow' | 'staff' | 'wrench'; length: number };
   projectiles?: Record<string, ProjectileDef>;
@@ -123,6 +133,8 @@ export interface CharacterDef {
   commands: Partial<Record<CommandId, string>>;
   /** Attack out of a run plays this move (it must cost MP) in place of runAttack, while MP lasts and not silenced;
    *  with too little MP the normal runAttack fires (Brakka's Avalanche Rush) */ runSpecial?: string;
+  /** a campaign boss (data/bosses): never summoned by a scroll, never in the online lobby */ boss?: boolean;
+  /** boss phases, highest `below` first; every phase def carries the same list (see validateBoss) */ phases?: BossPhase[];
 }
 export interface StageDef {
   id: string; name: string; width: number; depth: number; horizonY: number;
@@ -156,7 +168,7 @@ export const REQUIRED_MOVES: readonly string[] = [
 const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste',
   'armor', 'ward'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
-const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'history', 'cut'];
+const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'behindFarthest', 'history', 'cut'];
 
 const COMMAND_IDS: readonly string[] = ['D>A', 'DvA', 'D^A', 'D>J', 'DvJ', 'D^J'];
 const BRANCH_DIRS: readonly string[] = ['up', 'down', 'forward'];
@@ -270,6 +282,8 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     const hb = obj(stats.hurtbox, 'stats.hurtbox', errors);
     if (hb) { num(hb, 'w', 'stats.hurtbox', errors); num(hb, 'h', 'stats.hurtbox', errors); }
     if (stats.airJumps !== undefined && !(Number.isInteger(stats.airJumps) && (stats.airJumps as number) >= 0)) errors.push('stats.airJumps: expected integer >= 0');
+    if (stats.juggleMax !== undefined && !(Number.isInteger(stats.juggleMax) && (stats.juggleMax as number) >= 1)) errors.push('stats.juggleMax: expected integer >= 1');
+    if (stats.mpRegen !== undefined && !(isNum(stats.mpRegen) && stats.mpRegen > 0)) errors.push('stats.mpRegen: expected positive number');
   }
 
   if (j.weapon !== undefined) {
@@ -338,6 +352,22 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
   }
   optBool(j, 'mimic', 'character', errors);
   optBool(j, 'parry', 'character', errors);
+  optBool(j, 'boss', 'character', errors);
+  if (j.phases !== undefined) {
+    if (!Array.isArray(j.phases)) errors.push('phases: expected array');
+    else {
+      let last = 1;
+      j.phases.forEach((ph: unknown, i: number) => {
+        const pp = `phases[${i}]`;
+        const o = obj(ph, pp, errors);
+        if (!o) return;
+        if (!(isNum(o.below) && o.below > 0 && o.below < last)) errors.push(`${pp}.below: expected a number in (0, ${last}), descending`);
+        else last = o.below;
+        str(o, 'def', pp, errors);
+        str(o, 'transition', pp, errors);
+      });
+    }
+  }
 
   const moves = obj(j.moves, 'moves', errors);
   if (moves) {
@@ -372,6 +402,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
               hitSpec(h, hp, errors);
               optNum(h, 'rehit', hp, errors);
               optNum(h, 'zRange', hp, errors);
+              optBool(h, 'stageWide', hp, errors);
               if (h.chargeScale !== undefined) {
                 const cs = obj(h.chargeScale, `${hp}.chargeScale`, errors);
                 if (cs) { vec2(cs.w, `${hp}.chargeScale.w`, errors); vec2(cs.damage, `${hp}.chargeScale.damage`, errors); }
@@ -464,6 +495,13 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
           if (fo.emp !== undefined) {
             const e = obj(fo.emp, `${fp}.emp`, errors);
             if (e && !(isNum(e.range) && e.range > 0)) errors.push(`${fp}.emp.range: expected positive number`);
+          }
+          if (fo.summon !== undefined) {
+            const sm = obj(fo.summon, `${fp}.summon`, errors);
+            if (sm) {
+              str(sm, 'def', `${fp}.summon`, errors);
+              for (const k of ['count', 'max', 'ttl']) if (!(Number.isInteger(sm[k]) && (sm[k] as number) >= 1)) errors.push(`${fp}.summon.${k}: expected integer >= 1`);
+            }
           }
           optNum(fo, 'refundMp', fp, errors);
           optBool(fo, 'armor', fp, errors);

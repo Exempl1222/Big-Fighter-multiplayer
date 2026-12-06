@@ -1,10 +1,10 @@
 import { DIFFICULTIES, campaignRegistry, validateCampaign, type CampaignDef, type CharacterRegistry, type Difficulty } from '@bf/shared';
 import campaignJson from '../../data/campaign/campaign.json';
 import { STAGE_IDS } from './gameData';
-import { NPCS, ROSTER } from './roster';
+import { BOSS_DEFS, NPCS, ROSTER } from './roster';
 
-/** Roster + campaign NPCs (Hollowed bosses are added per run by campaignRegistry). */
-export const CAMPAIGN_BASE: CharacterRegistry = Object.fromEntries([...ROSTER, ...NPCS].map((c) => [c.id, c]));
+/** Roster + campaign NPCs + bosses (Hollowed bosses are added per run by campaignRegistry). */
+export const CAMPAIGN_BASE: CharacterRegistry = Object.fromEntries([...ROSTER, ...NPCS, ...BOSS_DEFS].map((c) => [c.id, c]));
 
 /** data/campaign/campaign.json, validated once. */
 export const CAMPAIGN: CampaignDef = (() => {

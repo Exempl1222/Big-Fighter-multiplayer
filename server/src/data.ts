@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  dataVersion, validateCampaign, validateCharacter, validateRig, validateStage, type CampaignDef, type CharacterRegistry, type StageDef,
+  dataVersion, validateBoss, validateCampaign, validateCharacter, validateRig, validateStage, type CampaignDef, type CharacterRegistry, type StageDef,
 } from '@bf/shared';
 
 const DATA = fileURLToPath(new URL('../../data/', import.meta.url));
@@ -12,7 +12,7 @@ export interface GameData {
   registry: CharacterRegistry;
   /** Every data/stages/*.json, sorted by id. */
   stages: StageDef[];
-  /** Campaign NPCs (data/npcs), by id; never pickable in a lobby. */
+  /** Campaign NPCs (data/npcs) and bosses (data/bosses, with their phase defs), by id; never pickable in a lobby. */
   npcs: CharacterRegistry;
   /** data/campaign/campaign.json */
   campaign: CampaignDef;
@@ -42,6 +42,11 @@ export function loadGameData(): GameData {
     const r = validateCharacter(read(`npcs/${file}`), rig.value);
     if (!r.ok) throw new Error(`npc ${file}: ${r.errors.join('; ')}`);
     npcs[r.value.id] = r.value;
+  }
+  for (const file of jsonFiles('bosses')) {
+    const r = validateBoss(read(`bosses/${file}`), rig.value);
+    if (!r.ok) throw new Error(`boss ${file}: ${r.errors.join('; ')}`);
+    for (const d of r.value) npcs[d.id] = d;
   }
   const campaign = read('campaign/campaign.json');
   const errors = validateCampaign(campaign, [...Object.keys(registry), ...Object.keys(npcs)], stages.map((s) => s.id));
