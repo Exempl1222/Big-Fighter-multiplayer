@@ -226,7 +226,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 2,
+        "into": [
+          "sample"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "skip"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -274,7 +286,25 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "sample",
+          "playback",
+          "bassDrop"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "glitchJab"
+        },
+        {
+          "dir": "down",
+          "to": "staticSweep"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -514,6 +544,98 @@
           "pose": "idle"
         }
       ]
+    },
+    "glitchJab": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "glitchTwitch"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 40,
+            "w": 70,
+            "h": 25,
+            "damage": 30,
+            "knockback": [
+              4,
+              1
+            ],
+            "hitstun": 12,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "staticSweep": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "glitchTwitch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 70,
+            "h": 20,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "skip": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 45,
+            "h": 60,
+            "damage": 35,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {

@@ -49,6 +49,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↓ K | Fault Line | 100 | Crack the ground ahead: a low wave hits up to six foes. Tap to repeat. |
 | L ↑ K | Stone Skin | 90 | Armor stance for 5 seconds: hits do not stagger you. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Shoulder Charge | Second hit, then forward + Attack: an armored advance that is not staggered by hits. |
+| J, ↑ J | Headbutt | First hit, then up + Attack: a short string that stuns, the setup for the grab. |
+| J J, ↓ J | Stomp | Second hit, then down + Attack: a low stomp that trips. |
+| J J, L + → + Jump | Grab cancel | Once the second hit connects, Avalanche Grab cancels it: grab, throw and landing quake. |
+
 - **Super Armor** (passive): Heavy specials cannot be interrupted while winding up (hits do less).
 - **Avalanche Rush** (passive): Attack while running grabs instead (50 MP); without the MP, a run attack.
 
@@ -104,6 +111,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↑ J | Rising Edge | 80 | Rising slash that launches foes. |
 | L ↓ K | Severing Wave | 70 | Slash wave that cuts through up to four foes. Tap again to repeat. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Lunge | Second hit, then forward + Attack: a long thrust that pushes foes out. |
+| J, ↑ J | Rising Slash | First hit, then up + Attack: a quick launcher. Jump right after it connects to chase. |
+| J J, ↓ J | Ankle Cut | Second hit, then down + Attack: a low cut that trips. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Crescent Slash after either, Rising Edge and Iaido after the second hit. |
+
 - **Perfect Guard** (passive): Defend just before a hit lands to parry: no damage, the attacker is stunned.
 
 ## Wren
@@ -138,5 +152,12 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↑ J | Echo Clone | 120 | A clone appears past the foe and copies your inputs, mirrored. |
 | L ↓ K | Rewind | 90 | Warp back to where you stood 2 seconds ago, regaining half the HP lost. |
 | L ↑ K | Mute Pulse **SIGNATURE** | 150 | Silences every foe in range: no specials for a few seconds. |
+
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Glitch Jab | Second hit, then forward + Attack: a jab that pushes foes out. |
+| J, ↑ J | Skip | First hit, then up + Attack: a short launcher. Jump right after it connects to chase. |
+| J J, ↓ J | Static Sweep | Second hit, then down + Attack: a low sweep that trips. |
+| J (J), L + special | Cancel | Once a hit connects, Sample cancels it; after the second hit Playback (the copy is the ender) and Bass Drop too. |
 
 - **Mimic** (passive): A special that hits you is stored; Playback fires the last one back.

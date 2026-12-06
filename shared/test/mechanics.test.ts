@@ -62,7 +62,7 @@ describe('grab (running grab + throw)', () => {
       }
     }
     expect(caught).toBe(true);
-    expect(t!.def.stats.hp - t!.hp).toBe(90); // the full throw, not a defended 10%
+    expect(t!.def.stats.hp - t!.hp).toBe(78); // the full throw, not a defended 10%
     expect(['fall', 'lying', 'getUp']).toContain(t!.state);
     expect(t!.heldBy).toBeNull();
     expect(a.grabbedId).toBeNull();

@@ -198,7 +198,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "crescentSlash"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "risingSlash"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -228,7 +240,25 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "crescentSlash",
+          "risingEdge",
+          "iaido"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "lungeThrust"
+        },
+        {
+          "dir": "down",
+          "to": "ankleCut"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -415,14 +445,14 @@
             "w": 180,
             "h": 70,
             "zRange": 20,
-            "damage": 75,
+            "damage": 65,
             "chargeScale": {
               "w": [
                 180,
                 420
               ],
               "damage": [
-                75,
+                65,
                 135
               ]
             },
@@ -489,6 +519,99 @@
         },
         {
           "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "lungeThrust": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "lunge",
+          "vx": 4,
+          "hitbox": {
+            "x": 10,
+            "y": 35,
+            "w": 100,
+            "h": 22,
+            "damage": 35,
+            "knockback": [
+              5,
+              1
+            ],
+            "hitstun": 12,
+            "fall": 30
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "risingSlash": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 10,
+            "y": 10,
+            "w": 60,
+            "h": 90,
+            "damage": 40,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
+    },
+    "ankleCut": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 80,
+            "h": 20,
+            "damage": 28,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
           "pose": "idle"
         }
       ]

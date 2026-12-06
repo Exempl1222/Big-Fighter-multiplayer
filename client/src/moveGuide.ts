@@ -59,6 +59,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     ],
   },
   brakka: {
+    strings: [
+      { name: 'Shoulder Charge', desc: 'Second hit, then forward + Attack: an armored advance that is not staggered by hits.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Headbutt', desc: 'First hit, then up + Attack: a short string that stuns, the setup for the grab.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Stomp', desc: 'Second hit, then down + Attack: a low stomp that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Grab cancel', desc: 'Once the second hit connects, Avalanche Grab cancels it: grab, throw and landing quake.', input: (k) => `${k.a} ${k.a}, ${k.d} + ${k.fwd} + Jump` },
+    ],
     moves: {
       boulderToss: { name: 'Boulder Toss', desc: 'Lob an arcing boulder that knocks foes down. Tap again to repeat.' },
       groundSlam: { name: 'Ground Slam', desc: 'Slam the ground: a wide shockwave that knocks everyone down.' },
@@ -111,6 +117,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   sable: {
+    strings: [
+      { name: 'Lunge', desc: 'Second hit, then forward + Attack: a long thrust that pushes foes out.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Rising Slash', desc: 'First hit, then up + Attack: a quick launcher. Jump right after it connects to chase.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Ankle Cut', desc: 'Second hit, then down + Attack: a low cut that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Crescent Slash after either, Rising Edge and Iaido after the second hit.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       crescentSlash: { name: 'Crescent Slash', desc: 'Wide sword arc that knocks foes down.' },
       riposte: { name: 'Riposte', desc: 'Counter stance: the first hit you take is nullified, then you strike back.' },
@@ -143,6 +155,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   echo: {
+    strings: [
+      { name: 'Glitch Jab', desc: 'Second hit, then forward + Attack: a jab that pushes foes out.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Skip', desc: 'First hit, then up + Attack: a short launcher. Jump right after it connects to chase.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Static Sweep', desc: 'Second hit, then down + Attack: a low sweep that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, Sample cancels it; after the second hit Playback (the copy is the ender) and Bass Drop too.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       playback: { name: 'Playback', desc: 'Fire back the stored special. Nothing stored: a stunning bolt.' },
       sample: { name: 'Sample', desc: 'Arm a 5 s ward: the next special that hits you is caught unharmed for Playback.' },
