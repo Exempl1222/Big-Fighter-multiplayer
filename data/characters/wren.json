@@ -178,6 +178,22 @@
           "ticks": 40
         }
       }
+    },
+    "pointBlank": {
+      "w": 24,
+      "h": 8,
+      "speed": 16,
+      "ttl": 2,
+      "element": "forest",
+      "hit": {
+        "damage": 35,
+        "knockback": [
+          5,
+          2
+        ],
+        "hitstun": 12,
+        "fall": 25
+      }
     }
   },
   "moves": {
@@ -343,7 +359,13 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "branches": [
+        {
+          "dir": "up",
+          "to": "bowUpper"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -363,7 +385,17 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "pointBlank"
+        },
+        {
+          "dir": "down",
+          "to": "hookTrip"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -591,6 +623,88 @@
           "pose": "idle"
         }
       ]
+    },
+    "pointBlank": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "bowDraw"
+        },
+        {
+          "ticks": 2,
+          "pose": "bowRelease",
+          "spawn": {
+            "projectile": "pointBlank"
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "hookTrip": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 55,
+            "h": 20,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "bowUpper": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 45,
+            "h": 60,
+            "damage": 30,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 13,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {

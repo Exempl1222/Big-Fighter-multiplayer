@@ -94,6 +94,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↑ J | Phoenix Rise | 95 | Rising fire strike that launches and burns. |
 | L ↓ K | Detonation | 120 | Huge blast around you. Costs you 30 HP, long recovery. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Flare Kick | Second hit, then forward + Attack: a kick that sets the foe burning. |
+| J J, ↓ J | Cinder Sweep | Second hit, then down + Attack: a low sweep that trips; on a burning foe it ignites the burn for bonus damage. |
+| J, ↑ J | Rising Flare | First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack. |
+| J (J), L + special | Cancel | Once a punch or kick connects, a special cancels it: Ember Volley after either, Inferno Dive after the kick. |
+
 ## Sable
 
 | Input | Special | MP | What it does |
@@ -117,6 +124,12 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↓ K | Thornline **SIGNATURE** | 150 | Plant a row of thorns that snare anyone who crosses them. |
 | L ↑ K | Wildsong | 90 | Play a song: pulses that lift foes standing close. You are open while playing. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Point Blank | Second shot, then forward + Attack: a heavy arrow at point-blank range that pushes foes back. |
+| J J, ↓ J | Hook Trip | Second shot, then down + Attack: a low bow hook that trips. |
+| J, ↑ J | Bow Upper | First shot, then up + Attack: a bow bash that launches; Jump right after chases with a jump attack. |
+
 ## Rook
 
 | Input | Special | MP | What it does |
@@ -127,6 +140,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L → K | Wrench Toss | 55 | Throw a wrench in an arc. Tap again to repeat. |
 | L ↓ K | Steam Vent | 80 | Steam burst around you that knocks foes back. |
 | L ↑ K | EMP Burst | 110 | Wipes nearby enemy shots and helpers and briefly stuns foes. |
+
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Wrench Swing | Second hit, then forward + Attack: a heavy wrench swing that pushes foes away. |
+| J J, ↓ J | Gear Trip | Second hit, then down + Attack: a low swipe that trips. |
+| J, ↑ J | Bolt Jab | First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack. |
+| J (J), L + special | Cancel | Once a punch or swing connects, a special cancels it: Wrench Toss after either, Steam Vent after the second hit. |
 
 ## Echo
 

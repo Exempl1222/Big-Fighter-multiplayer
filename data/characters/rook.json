@@ -239,7 +239,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "wrenchToss"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "boltJab"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -287,7 +299,24 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 2,
+        "into": [
+          "wrenchToss",
+          "steamVent"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "wrenchSwing"
+        },
+        {
+          "dir": "down",
+          "to": "gearTrip"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -508,6 +537,99 @@
           "pose": "idle"
         }
       ]
+    },
+    "wrenchSwing": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 4,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 0,
+            "y": 20,
+            "w": 80,
+            "h": 45,
+            "damage": 40,
+            "knockback": [
+              4,
+              1
+            ],
+            "hitstun": 13,
+            "fall": 30,
+            "push": 80
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "gearTrip": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 70,
+            "h": 20,
+            "damage": 20,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 9,
+          "pose": "idle"
+        }
+      ]
+    },
+    "boltJab": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 30,
+            "knockback": [
+              3,
+              8
+            ],
+            "hitstun": 13,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {

@@ -242,7 +242,7 @@ const rows: Row[] = [
       for (const x of spawns) expect(x.f.spawn!.count ?? 1).toBe(1);
       const p = def.projectiles![spawns[0]!.f.spawn!.projectile]!;
       expect(spawns.every((x) => x.f.spawn!.projectile === spawns[0]!.f.spawn!.projectile)).toBe(true);
-      expect(p).toMatchObject({ speed: 12, hit: { damage: 20, status: { kind: 'burn', ticks: 60 } } });
+      expect(p).toMatchObject({ speed: 12, hit: { damage: 18, status: { kind: 'burn', ticks: 30 } } });
       expect(hits).toBe(3);
       expect(dealt).toBe(3 * p.hit!.damage);
       const d = dummies[0]!;
@@ -259,9 +259,9 @@ const rows: Row[] = [
       expect(move.frames[rise]!.hitbox).toBeUndefined(); // not active on the way up
       expect(strike).toBeGreaterThan(rise); // only while falling
       const h = move.frames[strike]!.hitbox!;
-      expect(h).toMatchObject({ damage: 50, fall: 100, status: { kind: 'burn', ticks: 90 } });
+      expect(h).toMatchObject({ damage: 46, fall: 100, status: { kind: 'burn', ticks: 60 } });
       expect(hits).toBe(1);
-      expect(dealt).toBe(50);
+      expect(dealt).toBe(46);
       expect(hasStatus(dummies[0]!, 'burn')).toBe(true);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
       expect(a.y).toBe(0); // landed normally

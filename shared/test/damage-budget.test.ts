@@ -160,7 +160,7 @@ describe('damage budget: specials vs punches and kicks', () => {
     const C = (n: string) => { const d = char(n); return basicHit(d, 'attack1') + basicHit(d, 'attack2') + basicHit(d, 'attack3'); };
     expect(expectedDamage(char('tide'), 'icePillars', C('tide'))).toBe(4 * 30); // a row of 4 pillars, one freeze hit each
     expect(expectedDamage(char('tide'), 'tidalWave', C('tide'))).toBe(3 * 19); // moving rehit: min(3, 60 / 6) hits
-    expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 20 + 18); // burn 60 once, not per ember
+    expect(expectedDamage(char('pyra'), 'emberVolley', C('pyra'))).toBe(3 * 18 + 9); // burn 30 once, not per ember
     expect(expectedDamage(char('pyra'), 'kindle', C('pyra'))).toBe(55 + 0.5 * 90); // ignite at 50%
     expect(expectedDamage(char('pyra'), 'detonation', C('pyra'))).toBe(80 + 27 - 30); // burn 90 ticks = 27, minus the 30 HP self-cost
     expect(expectedDamage(char('brakka'), 'avalancheGrab', C('brakka'))).toBe(90); // grab counts its throw
