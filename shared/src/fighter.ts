@@ -371,6 +371,18 @@ export function tryCancel(w: World, f: Fighter): boolean {
   if (f.state !== 'move' || f.moveId === null) return false;
   const c = moveOf(f, f.moveId)?.cancel;
   if (!c || f.frameIndex < c.from) return false;
+  // jump cancel: once the move connected, a Jump press on the ground leaves the move for a jump (the chase after a launcher)
+  if (c.jump && f.hitTargets.length > 0 && f.y <= 0 && f.input.pressed(Button.Jump)) {
+    const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
+    f.moveId = null; f.chainQueued = false; f.chainBranch = null;
+    f.vx = dx * f.def.stats.walkX * speedMult(f);
+    f.vz = 0;
+    f.vy = f.def.stats.jumpVy;
+    f.airAttackUsed = false;
+    f.airJumpsLeft = f.def.stats.airJumps ?? 0;
+    setState(f, 'jump');
+    return true;
+  }
   const cmd = f.input.matchCommand(f.facing);
   if (cmd === null) return false;
   const target = f.def.commands[cmd];

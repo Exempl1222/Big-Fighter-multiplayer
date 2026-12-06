@@ -17,6 +17,7 @@ Numbers below are starting values. The tests are the gate, same as Kael. **Play 
   two routes with the same job.
 - **Juggle role is named per fighter** (table below). The cap (4 air hits) means a juggle is a reward, not a kill. A route
   that needs a juggle to work must have a test that lands it.
+- **Launchers get a jump cancel** (`cancel: { from: <hit frame>, into: [], jump: true }`, shipped on Kael's Rising Knee): once the move connects, a Jump press leaves it for a jump at once (also latched through hit-stop). Without it a jump pressed during the wind-up or recovery is lost, because presses only count on the tick they happen. Every juggle-starter branch in the tables below gets one.
 - **Recovery is the cost.** Kael's Rising Knee only works with a 3-tick recovery, so a launcher that chases must be
   fast and a safe launcher must not chase. Pick one per move.
 - **No new engine code expected.** Branch moves are normal moves (they can `spawn` projectiles and apply a hit `status`).

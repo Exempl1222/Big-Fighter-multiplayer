@@ -94,8 +94,9 @@ export interface CloneDef { hp: number; ttl: number; delay: number; damageMult: 
 export type BranchDir = 'up' | 'down' | 'forward';
 export interface MoveBranch { dir: BranchDir; to: string }
 /** Cancel window: from frame `from` on, once the move connected (a blocked hit counts), a special command cancels into
- *  its special (MP paid as usual). `into` limits the targets (move ids); omitted = any special. Specials never cancel. */
-export interface MoveCancel { from: number; into?: string[] }
+ *  its special (MP paid as usual). `into` limits the targets (move ids); omitted = any special (`[]` = none). Specials never cancel.
+ *  `jump`: in the same window, a Jump press on the ground cancels the move into a jump (a launcher's chase). */
+export interface MoveCancel { from: number; into?: string[]; jump?: boolean }
 export interface MoveDef {
   frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number;
   cancel?: MoveCancel; branches?: MoveBranch[];
@@ -507,6 +508,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
           errors.push(`${mp}.cancel.from: expected a frame index 0..${frames - 1}`);
         }
         if (c && c.into !== undefined && !Array.isArray(c.into)) errors.push(`${mp}.cancel.into: expected array`);
+        if (c && c.jump !== undefined && typeof c.jump !== 'boolean') errors.push(`${mp}.cancel.jump: expected boolean`);
       }
       if (m.loop !== undefined && typeof m.loop !== 'boolean') errors.push(`${mp}.loop: expected boolean`);
       if (m.mpCost !== undefined && !isNum(m.mpCost)) errors.push(`${mp}.mpCost: expected number`);

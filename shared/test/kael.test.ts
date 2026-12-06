@@ -200,7 +200,8 @@ describe('Kael basic strings: branches and cancels (combos spec Part 2)', () => 
     const d = char('kael');
     expect(d.moves.attack1!.cancel).toEqual({ from: 1, into: ['galeShot'] });
     expect(d.moves.attack2!.cancel).toEqual({ from: 1, into: ['galeShot', 'spinKick', 'downburst'] });
-    for (const id of ['attack3', 'galeKick', 'sweep', 'risingKnee']) expect(d.moves[id]!.cancel, id).toBeUndefined();
+    for (const id of ['attack3', 'galeKick', 'sweep']) expect(d.moves[id]!.cancel, id).toBeUndefined();
+    expect(d.moves.risingKnee!.cancel).toEqual({ from: 1, into: [], jump: true }); // no special cancel, only the jump chase
     expect(d.moves.attack1!.branches).toEqual([{ dir: 'up', to: 'risingKnee' }]);
     expect(d.moves.attack2!.branches).toEqual([{ dir: 'forward', to: 'galeKick' }, { dir: 'down', to: 'sweep' }]);
     const hit = (id: string) => d.moves[id]!.frames.find((f) => f.hitbox)!.hitbox!;
@@ -319,6 +320,20 @@ describe('Kael juggle route: launch, Tempest Step, jump attack', () => {
     expect(r.t.juggle).toBeLessThanOrEqual(JUGGLE_MAX);
     expect(r.t.hp).toBe(5000 - 105);
     expect(r.k.def.stats.hp).toBeGreaterThan(105 * 3); // 105 of a 500-HP bar is a clear reward, never a kill
+  });
+
+  it('jump cancel: Jump pressed right after the knee connects (even in hit-stop) jumps at once, no waiting for recovery', () => {
+    const { w, k, foes: [t] } = setup([{ dx: 40 }]);
+    const tick = (input: number) => step(w, { 0: input });
+    tick(A); tick(0); tick(UP | A);
+    for (let i = 0; i < 40 && !(k.moveId === 'risingKnee' && k.hitTargets.length > 0); i++) tick(0);
+    expect(k.moveId).toBe('risingKnee');
+    tick(J); // pressed on the connecting tick: latched through hit-stop, the move is left for a jump
+    expect(k.state).toBe('jump'); expect(k.moveId).toBeNull(); expect(k.vy).toBeGreaterThan(0);
+    expect(t!.state).toBe('fall');
+    let hit = false;
+    for (let i = 0; i < 40 && !hit; i++) { step(w, { 0: i % 2 === 0 ? A | R : R }); hit = w.events.some((e) => e.type === 'hit' && e.attacker === 0 && e.source === 'jumpAttack'); }
+    expect(hit).toBe(true);
   });
 
   it('the attack3 launch flies too far for the same chase (its job is the payoff, the follow-up is air play)', () => {

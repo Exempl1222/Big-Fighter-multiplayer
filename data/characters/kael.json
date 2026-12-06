@@ -657,7 +657,12 @@
           "ticks": 3,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {
