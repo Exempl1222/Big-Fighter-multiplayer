@@ -398,10 +398,10 @@
           "pose": "dive",
           "vx": 8,
           "hitbox": {
-            "x": -45,
+            "x": -120,
             "y": 0,
-            "w": 150,
-            "h": 80,
+            "w": 280,
+            "h": 100,
             "damage": 50,
             "knockback": [
               4,
@@ -413,7 +413,7 @@
               "kind": "burn",
               "ticks": 90
             },
-            "zRange": 45
+            "zRange": 65
           }
         }
       ]

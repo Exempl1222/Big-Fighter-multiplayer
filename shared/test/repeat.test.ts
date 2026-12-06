@@ -59,6 +59,7 @@ describe('projectile specials repeat on the last button of their command', () =>
     expect(rep('wren', 'retreatShot')).toBe(J);
     expect(rep('sable', 'crescentSlash')).toBeNull();
     expect(rep('pyra', 'detonation')).toBeNull();
+    expect(rep('pyra', 'infernoDive')).toBeNull(); // a dive has no projectile: it never repeats, even though it is airborne
     expect(rep('tide', 'iceWall')).toBeNull();
     expect(rep('morrow', 'starfall')).toBeNull();
     expect(rep('morrow', 'glyphTrap')).toBeNull(); // a floor trap (speed 0) is placed, not fired
