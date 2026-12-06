@@ -9,7 +9,8 @@ import {
 /**
  * Bot balance simulation. Skipped unless BALANCE=1 (use `node tools/balance.mjs`). Env: SEEDS (20), PROFILE (normal), TICK_CAP (5400),
  * STOCKS (1), OUT (tools/balance-out.json). Both sides run the in-sim AI at one fixed profile, both seat orders, training-yard.
- * Limitation: the bots never use cancels, branches or jump cancels, so this measures base kits only.
+ * The bots play the combo layer at their profile (branches, hit-confirm cancels, jump-cancel chases; see bot.ts), so this
+ * measures the kits as the bots use them; PROFILE=easy measures base kits without combos.
  */
 const on = process.env.BALANCE === '1';
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));

@@ -1,7 +1,10 @@
-import { Z_HIT_RANGE } from './constants';
+import { GRAVITY, Z_HIT_RANGE } from './constants';
 import { Button } from './input';
 import { ITEM_SPECS, heldItem } from './items';
+import { moveOf } from './moves';
 import { createRng, type Rng } from './rng';
+import type { CommandId, Hitbox, MoveDef } from './schema';
+import { hasStatus } from './status';
 import type { Fighter, Item, StateId, World } from './world';
 
 /**
@@ -30,6 +33,21 @@ export interface BotProfile {
   useItems?: boolean;
   /** never uses specials (grunts) */
   noSpecials?: boolean;
+  /** Combo knobs (absent = 0 = never; 'easy' and campaign NPCs leave them out). Each is rolled once per basic move played:
+   *  chance to take a directional branch (MoveDef.branches) that suits the moment instead of the plain chain */
+  branchChance?: number;
+  /** chance to hit-confirm a basic with a cancel window (MoveDef.cancel) into its best affordable special */
+  cancelChance?: number;
+  /** chance to jump-cancel a launcher that connected (cancel.jump) and chase the airborne target with the jump attack */
+  chaseChance?: number;
+}
+
+/** What the bot means to do with the basic move it is playing, decided once on the first tick it sees that move. */
+export interface ComboPlan {
+  moveId: string; /** last frame index seen: a lower one means the move restarted */ frame: number;
+  /** branch move id to steer the chain press into, or null for the plain chain */ branch: string | null;
+  /** command to cancel into once the move connects, or null */ cancel: CommandId | null;
+  /** jump-cancel this launcher once it connects and chase */ chase: boolean;
 }
 
 /** Serialisable in-sim AI state on a Fighter (a BotMind whose RNG is kept as its state number). */
@@ -37,7 +55,7 @@ export interface AiState extends Omit<BotMind, 'rng'> { rngState: number }
 
 export function createAiState(seed: number, profile: BotProfile): AiState {
   const rng = createRng(seed);
-  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null } as BotMind;
+  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null } as BotMind;
   mind.specialIn = nextSpecialIn(rng, profile);
   const { rng: _r, ...rest } = mind;
   return { ...rest, rngState: rng.state() };
@@ -52,6 +70,7 @@ export function aiInput(w: World, f: Fighter): number {
   const out = botInput(w, f.id, mind);
   ai.specialIn = mind.specialIn; ai.script = mind.script; ai.guardFor = mind.guardFor;
   ai.foeState = mind.foeState; ai.runGuard = mind.runGuard; ai.targetId = mind.targetId; ai.rngState = rng.state();
+  ai.plan = mind.plan ?? null; ai.chase = mind.chase ?? null;
   return out;
 }
 
@@ -68,8 +87,14 @@ export const BOT_PROFILES: Readonly<Record<BotDifficulty, Readonly<BotProfile>>>
   // every arena bot (and co-op bot seat, and scroll helper) picks up and uses items like the campaign NPCs do
   easy: { attackPeriod: 12, specialMin: 120, specialSpread: 120, guardChance: 0, guardTicks: 0, runGuardChance: 0, aimSpecials: false, useItems: true },
   // normal keeps the Phase 2 attack and special timing, so netload numbers stay comparable
-  normal: { attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0, guardTicks: 10, runGuardChance: 0.35, aimSpecials: true, useItems: true },
-  hard: { attackPeriod: 4, specialMin: 40, specialSpread: 40, guardChance: 0.4, guardTicks: 10, runGuardChance: 0.8, aimSpecials: true, useItems: true },
+  normal: {
+    attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0, guardTicks: 10, runGuardChance: 0.35, aimSpecials: true, useItems: true,
+    branchChance: 0.5, cancelChance: 0.5, chaseChance: 0.6,
+  },
+  hard: {
+    attackPeriod: 4, specialMin: 40, specialSpread: 40, guardChance: 0.4, guardTicks: 10, runGuardChance: 0.8, aimSpecials: true, useItems: true,
+    branchChance: 0.85, cancelChance: 0.9, chaseChance: 0.9,
+  },
 };
 
 /** Bot memory: its own RNG (seeded per seat, never world.rng), the special-move script in progress, guard state. */
@@ -79,6 +104,8 @@ export interface BotMind {
   /** this run's guard roll: null until the running foe comes in range, reset when it stops running */ runGuard: boolean | null;
   /** the foe it went for last tick (stickyTarget); null at first. Optional so older snapshots and hand-made minds load. */
   targetId?: number | null;
+  /** the combo plan for the basic move in progress (see ComboPlan); optional like targetId */ plan?: ComboPlan | null;
+  /** id of the airborne foe a jump-cancel chase is after, else null */ chase?: number | null;
 }
 
 /** swing range: inside every fighter's basic reach (BASIC_HITBOXES ~55 px + the target's half width), so swings land */
@@ -91,7 +118,7 @@ const nextSpecialIn = (rng: Rng, p: BotProfile) => p.specialMin + Math.floor(rng
 
 export function createBotMind(rng: Rng, difficulty: BotDifficulty = 'normal'): BotMind {
   const profile = BOT_PROFILES[difficulty];
-  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null };
+  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null };
 }
 
 /** Nearest opponent that can be hit: KO'd ones are skipped; respawn-invulnerable ones only if nobody else is left. */
@@ -147,9 +174,11 @@ const MELEE_RANGE_X = 110;
 function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean): string | null {
   const aim = mind.profile.aimSpecials;
   if (aim && !inLane) return null;
+  // a bot that hit-confirms keeps the MP for its payoff cancel in hand
+  const reserve = (mind.profile.cancelChance ?? 0) > 0 ? payoffCost(f) : 0;
   const cmds = (Object.keys(f.def.commands) as (keyof typeof f.def.commands)[]).sort().filter((c) => {
     const move = f.def.moves[f.def.commands[c]!];
-    if (!move || f.mp < (move.mpCost ?? 0)) return false;
+    if (!move || f.mp - (move.mpCost ?? 0) < reserve) return false;
     return !aim || absDx <= MELEE_RANGE_X || !move.frames.some((fr) => fr.hitbox);
   });
   return cmds.length === 0 ? null : cmds[Math.floor(mind.rng.next() * cmds.length)]!;
@@ -193,9 +222,14 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   }
   if (mind.guardFor > 0) { mind.guardFor--; return Button.Defend; }
 
+  const combo = comboInput(world, f, foe, mind);
+  if (combo !== null) return combo;
+
   const waiting = cannotBeHit(foe);
-  // when due, a special fires as soon as one fits (the timer waits at 0 until then)
-  if (!p.noSpecials && --mind.specialIn <= 0 && !waiting) {
+  // when due, a special fires as soon as one fits (the timer waits at 0 until then). Never from inside a move with branches
+  // or a cancel window: there the command's presses would cancel it or steer its chain into a branch by accident (cancels
+  // are planned in comboInput). Moves without either (every campaign NPC move) are unaffected.
+  if (!p.noSpecials && --mind.specialIn <= 0 && !waiting && !inComboMove(f)) {
     const cmd = pickSpecial(f, mind, Math.abs(dx), inLane);
     if (cmd !== null) {
       mind.specialIn = nextSpecialIn(mind.rng, p);
@@ -206,7 +240,7 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   }
 
   const npc = npcMove(world, f, foe, seen, mind, fwd, inLane, waiting);
-  if (npc !== null) return npc;
+  if (npc !== null) return chainPress(f, npc);
 
   let out = 0;
   const near = Math.abs(dx) <= ATTACK_RANGE_X;
@@ -214,7 +248,7 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   if (!near) return out | fwd;
   if ((f.facing === 1) !== (dx > 0)) return out | turnAround(world, f, dx, fwd); // in range but facing away: swings miss
   if (inLane && !waiting && world.tick % p.attackPeriod === 0) out |= Button.Attack;
-  return out;
+  return chainPress(f, out);
 }
 
 /** Closer than this (px in x) a turn-around step could carry the bot past its foe, so it backs off first. */
@@ -352,4 +386,237 @@ function tokenWait(w: World, f: Fighter, dx: number, fwd: number, zDir: number):
   // a single tap turns it (walking one step toward the foe); the next tick it stands, so no double tap can follow
   const canTurn = f.state === 'idle' || f.state === 'walk';
   return (facingFoe || !canTurn || w.tick % 2 === 1 ? 0 : fwd) | zDir;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Combos: directional branches, hit-confirm cancels and the launcher's jump-cancel chase. Everything is read from the
+// character's own move data (branches, cancel, hitboxes, MP costs), never from fighter names, and gated by the profile's
+// branchChance / cancelChance / chaseChance (absent = never, and then no rng is drawn).
+
+const DIRS = Button.Up | Button.Down | Button.Left | Button.Right;
+/** The move the fighter is playing, when it has directional branches or a cancel window (a basic of the combo layer). */
+const comboMove = (f: Fighter): MoveDef | undefined => {
+  const m = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId) : undefined;
+  return m && (m.branches || m.cancel) ? m : undefined;
+};
+const inComboMove = (f: Fighter): boolean => comboMove(f) !== undefined;
+/** a hit that pushes this far (px) is an escape tool (it sends the foe away), saved for when the bot is behind on life */
+const ESCAPE_PUSH = 160;
+/** a low hitbox (at the feet) with a full knockdown (fall >= KNOCKDOWN_FALL) is a trip */
+const KNOCKDOWN_FALL = 60;
+/** ticks a bot remembers its foe guarding */
+const GUARD_MEMORY = 20;
+
+const airborne = (t: Fighter): boolean => t.y > 0 || t.state === 'fall';
+/** the foe is guarding, or guarded within the last GUARD_MEMORY ticks (a blocked hit puts it in hurt for a moment) */
+const guarding = (t: Fighter): boolean => t.state === 'defend' || t.history.slice(-GUARD_MEMORY).some((h) => h.state === 'defend');
+const lifeFrac = (t: Fighter): number => t.hp / t.def.stats.hp;
+const facingBit = (f: Fighter): number => (f.facing === 1 ? Button.Right : Button.Left);
+const toward = (f: Fighter, t: Fighter): number => (t.x < f.x ? Button.Left : Button.Right);
+
+/** The first frame of a move that carries a hitbox, with the ticks before it, or null. */
+function firstHit(m: MoveDef): { hb: Hitbox; startup: number; ticks: number } | null {
+  let startup = 0;
+  for (const fr of m.frames) {
+    if (fr.hitbox) return { hb: fr.hitbox, startup, ticks: fr.ticks };
+    startup += fr.ticks;
+  }
+  return null;
+}
+
+/** The hit a special lands: its first hitbox, else the first projectile it spawns that has a hit. */
+function specialHit(f: Fighter, m: MoveDef): { push?: number } | null {
+  const h = firstHit(m);
+  if (h) return h.hb;
+  for (const fr of m.frames) {
+    const p = fr.spawn ? f.def.projectiles?.[fr.spawn.projectile] : undefined;
+    if (p?.hit) return p.hit;
+  }
+  return null;
+}
+
+/** A special worth cancelling into: it strikes, shoots something that hits, grabs or plays back a copy, and needs no more
+ *  than a target (not a turret). Buffs, walls and teleports do nothing to the foe on their own. */
+function cashable(f: Fighter, sp: MoveDef): boolean {
+  const req = sp.frames[0]?.requires;
+  if (req !== undefined && req !== 'target') return false;
+  return specialHit(f, sp) !== null || sp.frames.some((fr) => fr.playback || fr.grab);
+}
+
+/** MP of the dearest special any of the character's cancel windows can cash in (0 without one): the bot's MP reserve. */
+function payoffCost(f: Fighter): number {
+  let best = 0;
+  for (const m of Object.values(f.def.moves)) {
+    if (!m.cancel) continue;
+    for (const id of m.cancel.into ?? Object.values(f.def.commands)) {
+      const sp = f.def.moves[id];
+      if (sp && cashable(f, sp)) best = Math.max(best, sp.mpCost ?? 0);
+    }
+  }
+  return best;
+}
+
+/**
+ * The command to hit-confirm `move` into: among the specials its cancel window allows, the most expensive one the bot can
+ * afford now (the payoff), skipping ones that do nothing to the foe (buffs, walls, teleports), a playback with nothing
+ * stored, ones that need something other than a target, and escape tools unless the bot is behind on life. Null if none.
+ */
+function cancelCommand(f: Fighter, foe: Fighter, move: MoveDef): CommandId | null {
+  const c = move.cancel;
+  if (!c) return null;
+  let best: CommandId | null = null, bestCost = -1;
+  for (const cmd of (Object.keys(f.def.commands) as CommandId[]).sort()) {
+    const id = f.def.commands[cmd]!;
+    const sp = f.def.moves[id];
+    if (!sp || (c.into && !c.into.includes(id))) continue;
+    const cost = sp.mpCost ?? 0;
+    if (f.mp < cost || cost <= bestCost) continue;
+    if (!cashable(f, sp) || (sp.frames.some((fr) => fr.playback) && f.sample === null)) continue;
+    if ((specialHit(f, sp)?.push ?? 0) >= ESCAPE_PUSH && lifeFrac(f) >= lifeFrac(foe)) continue;
+    best = cmd; bestCost = cost;
+  }
+  return best;
+}
+
+/** Can this bot chase a launch: chase knob on, a jump attack of its own, empty hands (a weapon swaps the jump attack). */
+const canChase = (f: Fighter, p: BotProfile): boolean => (p.chaseChance ?? 0) > 0 && !!moveOf(f, 'jumpAttack') && f.heldItemId === null;
+
+/**
+ * How much the bot likes a branch right now (0 = not at all), by the branch move's own data: a launcher with a jump cancel
+ * when the foe is close, on the ground, not guarding and the bot can chase; a trip (low box, full knockdown) against a
+ * guard; a hit that consumes a status (ignite) when the foe carries it; a status setter when the foe lacks it; the forward
+ * branch (the pusher) when the bot is behind on life and wants space.
+ */
+function branchWeight(f: Fighter, foe: Fighter, p: BotProfile, dir: string, m: MoveDef): number {
+  if (m.cancel?.jump) {
+    const ok = canChase(f, p) && !airborne(foe) && !guarding(foe) && Math.abs(foe.x - f.x) <= ATTACK_RANGE_X;
+    return ok ? 4 : 0;
+  }
+  const hb = firstHit(m)?.hb;
+  let wt = 1;
+  if (hb && hb.y <= 0 && hb.fall >= KNOCKDOWN_FALL && guarding(foe)) wt += 3;
+  if (hb?.ignite) wt += hasStatus(foe, 'burn') ? 4 : 0;
+  if (hb?.status) wt += hasStatus(foe, hb.status.kind) ? -1 : 2;
+  if (dir === 'forward' && lifeFrac(f) < lifeFrac(foe)) wt += 2;
+  return Math.max(0, wt);
+}
+
+/** Decide, once per basic move, the branch, the cancel and the chase. Draws rng only for knobs that are on. */
+function makePlan(f: Fighter, foe: Fighter, mind: BotMind, moveId: string, move: MoveDef): ComboPlan {
+  const p = mind.profile;
+  const plan: ComboPlan = { moveId, frame: f.frameIndex, branch: null, cancel: null, chase: false };
+  if (move.cancel && (p.cancelChance ?? 0) > 0) {
+    const cmd = cancelCommand(f, foe, move);
+    if (cmd !== null && mind.rng.next() < p.cancelChance!) {
+      // the next link of the string cancels into something pricier: hold the confirm for it
+      const next = move.chain ? moveOf(f, move.chain) : undefined;
+      const later = next?.cancel ? cancelCommand(f, foe, next) : null;
+      const cost = (c: CommandId) => f.def.moves[f.def.commands[c]!]?.mpCost ?? 0;
+      if (later === null || cost(later) <= cost(cmd)) plan.cancel = cmd;
+    }
+  }
+  if (move.cancel?.jump && canChase(f, p) && mind.rng.next() < p.chaseChance!) plan.chase = true;
+  if (move.branches && (p.branchChance ?? 0) > 0 && mind.rng.next() < p.branchChance!) {
+    const opts: { to: string | null; wt: number }[] = move.branches.map((b) => {
+      const m = moveOf(f, b.to);
+      return { to: b.to, wt: m ? branchWeight(f, foe, p, b.dir, m) : 0 };
+    });
+    if (move.chain) opts.push({ to: null, wt: 1 });
+    const total = opts.reduce((a, o) => a + o.wt, 0);
+    if (total > 0) {
+      let r = mind.rng.next() * total;
+      for (const o of opts) { r -= o.wt; if (r < 0) { plan.branch = o.to; break; } }
+    }
+  }
+  return plan;
+}
+
+/** The held direction that picks branch `to` of the current move (the chain press holds it with Attack). */
+function branchDir(f: Fighter, move: MoveDef, to: string): number {
+  const b = move.branches?.find((x) => x.to === to);
+  return !b ? 0 : b.dir === 'up' ? Button.Up : b.dir === 'down' ? Button.Down : facingBit(f);
+}
+
+/**
+ * Combo input for this tick, or null to fall through to the normal bot. Runs the air chase after a jump cancel, and during
+ * a basic move with branches or a cancel window: the jump cancel (launcher connected, foe in the air), the cancel command
+ * (connected, window open) and the branch press (Attack with the branch's direction, once).
+ */
+function comboInput(w: World, f: Fighter, foe: Fighter, mind: BotMind): number | null {
+  if (mind.chase !== null && mind.chase !== undefined) {
+    const out = chaseInput(w, f, mind);
+    if (out !== null) return out;
+  }
+  const move = comboMove(f);
+  if (!move) { mind.plan = null; return null; }
+  let plan = mind.plan;
+  if (!plan || plan.moveId !== f.moveId || f.frameIndex < plan.frame) plan = mind.plan = makePlan(f, foe, mind, f.moveId!, move);
+  plan.frame = f.frameIndex;
+  const last = f.input.last();
+  const c = move.cancel;
+  if (c && f.hitTargets.length > 0 && f.frameIndex >= c.from) {
+    if (plan.chase && f.y <= 0 && airborne(foe) && f.hitTargets.some((h) => h.id === foe.id)) {
+      if (last & Button.Jump) return 0; // presses are edges: release first
+      mind.chase = foe.id;
+      return Button.Jump | toward(f, foe);
+    }
+    if (plan.cancel !== null) {
+      const cmd = plan.cancel;
+      plan.cancel = null;
+      const dir = cmd[1] === '>' ? facingBit(f) : DIR_BIT[cmd[1]!]!;
+      const end = cmd[2] === 'J' ? Button.Jump : Button.Attack;
+      const script = [Button.Defend | dir, Button.Defend | dir | end, 0];
+      if (last & (Button.Defend | dir | end)) script.unshift(0);
+      mind.script = script;
+      return mind.script.shift()!;
+    }
+  }
+  if (plan.branch !== null) {
+    if (f.chainQueued && f.chainBranch === plan.branch) return 0; // queued: no further press may overwrite it
+    if (last & Button.Attack) return 0;
+    return Button.Attack | branchDir(f, move, plan.branch);
+  }
+  return null;
+}
+
+/** A plain chain press during a move with branches holds no direction, so a bot that did not pick a branch never takes one. */
+function chainPress(f: Fighter, out: number): number {
+  if (!(out & Button.Attack) || !comboMove(f)?.branches) return out;
+  return out & ~DIRS;
+}
+
+/**
+ * After a jump cancel: in the air, press Attack on the tick the jump attack's strike would meet the airborne foe (both
+ * bodies projected along their arcs), air-jump toward a foe still above it when falling (fighters with air jumps), else
+ * wait. Ends (null) once the bot or the foe is back on the ground.
+ */
+function chaseInput(w: World, f: Fighter, mind: BotMind): number | null {
+  const t = w.fighters[mind.chase!];
+  const inAir = f.state === 'jump' || (f.state === 'move' && f.y > 0);
+  if (!t || !inAir || !airborne(t) || t.state === 'ko') { mind.chase = null; return null; }
+  if (f.state !== 'jump' || f.airAttackUsed) return 0;
+  const last = f.input.last();
+  if (strikeMeets(f, t)) return last & Button.Attack ? 0 : Button.Attack;
+  if (f.airJumpsLeft > 0 && f.vy < 0 && t.y > f.y && !(last & Button.Jump)) return Button.Jump | toward(f, t);
+  return 0;
+}
+
+/** Would a jump attack pressed now hit `t`? Projects both bodies along their air arcs over the strike's active ticks. */
+function strikeMeets(f: Fighter, t: Fighter): boolean {
+  if (Math.abs(t.z - f.z) > Z_HIT_RANGE) return false;
+  if ((f.facing === 1) !== (t.x > f.x)) return false;
+  const m = moveOf(f, 'jumpAttack');
+  const s = m ? firstHit(m) : null;
+  if (!s) return Math.abs(t.x - f.x) <= ATTACK_RANGE_X * 2; // a shot from the air: fire when facing it, in lane, close
+  const { hb } = s;
+  const hurt = t.def.stats.hurtbox;
+  const arcY = (y: number, vy: number, n: number) => y + vy * n - (GRAVITY * n * (n - 1)) / 2;
+  for (let n = s.startup + 1; n <= s.startup + s.ticks; n++) {
+    const fy = arcY(f.y, f.vy, n), ty = Math.max(0, arcY(t.y, t.vy, n));
+    if (fy <= 0) return false; // lands before the strike comes out
+    const fx = f.x + f.vx * n, tx = t.x + t.vx * n;
+    const ax0 = f.facing === 1 ? fx + hb.x : fx - hb.x - hb.w;
+    if (ax0 < tx + hurt.w / 2 && tx - hurt.w / 2 < ax0 + hb.w && fy + hb.y < ty + hurt.h && ty < fy + hb.y + hb.h) return true;
+  }
+  return false;
 }

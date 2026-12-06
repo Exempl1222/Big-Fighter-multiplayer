@@ -61,7 +61,7 @@ shared/src/grab.ts           grabs, holds (held state), breaking holds
 shared/src/items.ts          item kinds/specs, pickup, drink, throw, flight (arc/flat/return/bounce), landing, random drops
 shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); moveOf(fighter, id); shared basic-attack hitboxes
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
-shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items)
+shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items, combos: branches, cancels, jump-cancel chase)
 shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
 shared/src/index.ts          barrel export
