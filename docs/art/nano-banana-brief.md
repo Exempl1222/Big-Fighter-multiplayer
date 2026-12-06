@@ -1,0 +1,119 @@
+# Nano Banana brief: Kael sprite set (pilot)
+
+How to use: run it in **three passes** in one Gemini chat so the character stays consistent. Attach `kael-current-frames.png` (identity and pose reference) to pass 1. Copy the blocks marked PROMPT. Everything else is notes for you.
+
+**Why pose-per-cell sheets:** the game already names every frame by pose (`punchHit`, `uppercutHit`, ...). One image per pose name replaces the cutout puppet one for one, so combat timing, hitboxes and facing do not change. Kael needs 21 poses today and 6 new ones (see `KAEL-PACK.md`).
+
+**Decide before you start (my defaults in brackets):** art style [bold-outline cel shaded, below]; whether AI art counts as "self-made" for `assets/LICENSES.md` [your call, it is a repo rule]; background colour [flat magenta `#FF00FF`, keyed out later].
+
+---
+
+## Pass 1: style lock and model sheet
+
+PROMPT 1 (attach `kael-current-frames.png`):
+
+> Create a character model sheet for a 2D side-scrolling brawler (Streets of Rage / Little Fighter feel, but original). Character: **Kael**, a young wandering air monk. Keep his identity from the attached frames: short orange-brown hair, teal tunic (#4fb3a5), long pale scarf (#e8f6f3) with a teal stripe that trails behind him, brown trousers and boots, wrapped fists. Athletic, light, agile build.
+>
+> Art style: **hand-painted 2D game sprite, bold clean dark outline (about 3 px at 90 px tall, slightly thicker on the outer silhouette), flat cel shading with exactly 3 tones per material (base, shadow, highlight), a thin warm rim light from the upper right, slightly exaggerated proportions (head about one quarter of body height, large readable hands and feet), no gradients, no texture noise, no painterly blur.**
+>
+> Show him in a neutral fighting-idle pose from three views side by side on one sheet: **strict side view facing right**, front three-quarter, back. Same height in all three. Plain flat pure magenta (#FF00FF) background, no ground shadow, no text, no labels, no frame. Do not use magenta anywhere on the character.
+
+Pick the best result. Reject it if the side view is not a true profile, the outline weight changes inside the figure, or the scarf is hard to read as a silhouette. Re-roll until the side view is right, then keep that image as **the anchor**: attach it to every later prompt.
+
+## Pass 2: pose sheets (repeat per batch, attach the anchor each time)
+
+PROMPT 2 (template):
+
+> Using the attached model sheet, draw **the same character, identical outfit, proportions, colours, outline and shading**, in these **N poses**, laid out in a grid with **N equal cells** on a flat magenta (#FF00FF) background. Every pose is **strict side view facing right**, same scale, same camera distance, orthographic (no perspective, no foreshortening of the whole body). Each figure stands on an **imaginary common ground line at the same height in every cell**, centred horizontally in its cell, with clear empty space around it. No text, no numbers, no cell borders, no ground, no cast shadows, no motion lines, no effects (effects are added separately in game). Scarf trails behind him and follows the motion.
+>
+> Poses, left to right, top to bottom:
+> (paste the batch below)
+
+**Batch A: locomotion and states (8 poses)**
+
+1. `idle`: relaxed guard, weight even, knees soft, lead fist at chest height, rear hand low.
+2. `walk1`: walk contact: lead leg forward, rear leg back, arms counter-swinging, upright.
+3. `walk2`: mirror of walk1 (the other leg and arm forward).
+4. `run1`: run stride, torso leaning well forward, arms pumping bent, rear leg kicked back.
+5. `run2`: opposite run stride, one foot slightly off the ground.
+6. `jump`: airborne tuck, knees up (lead knee higher), arms out for balance.
+7. `defend`: both forearms raised in front of face and chest, hunched forward, knees bent.
+8. `crouch`: deep coil, torso low and forward, knees bent, arms tucked in, ready to spring.
+
+**Batch B: reactions (4 poses)**
+
+9. `hurt`: flinch, head and torso snapped back, arms flung back, eyes squeezed shut.
+10. `fallBack`: knocked airborne and tilting backward about 50 degrees, arms thrown back, legs trailing.
+11. `lying`: flat on his back on the ground, head to the left, arms above head. (Ground contact at the body, not the feet.)
+12. `holdOverhead`: standing, both arms straight overhead as if lifting something heavy (empty hands).
+
+**Batch C: attacks (9 poses). Reach matters, see the table below.**
+
+13. `punchWind`: coiled wind-up, torso turned back, lead fist pulled to the ribs, weight on the rear leg.
+14. `punchHit`: jab: lead arm fully extended forward at chest height, torso leaning into it, rear hand guarding.
+15. `kickHit`: front kick: lead leg extended horizontally forward at waist height, torso leaning back for balance.
+16. `uppercutHit`: uppercut: lead fist driven straight up past the head, torso rising, rear leg planted.
+17. `spin`: mid-spin snapshot: arms spread wide in a horizontal line, one leg extended, body slightly blurred-free (no blur).
+18. `windPalm`: open palm thrust forward at shoulder height, torso leaning in, rear leg braced.
+19. `castUp`: lead arm thrust straight up overhead with an open palm, torso tilted back.
+20. `barrierRaise`: both arms swept up and back over the head, chest open, feet just leaving the ground.
+21. `throwRelease`: mid-throw: torso leaning forward, front arm released forward and up, rear leg planted back.
+
+**Batch D: the six new poses (audit fixes)**
+
+22. `kneeRise`: rising knee strike: lead knee driven up to chest height, both fists guarding, rear leg extended.
+23. `sweepKick`: low leg sweep: torso low and leaning back, lead leg extended along the ground, one hand braced on the floor.
+24. `palmSlam`: both palms pushing down and forward at hip height, torso hunched over them, stance wide.
+25. `risingSpin`: rising spin kick: body diagonal and lifting, lead leg kicking up and over, arms flung out.
+26. `palmPull`: beckoning pull: lead arm reaching forward then curling toward the body, rear arm sweeping a circle, weight shifting back.
+27. `recover`: follow-through after a strike: lead arm and leg still extended, body relaxing, breathing out.
+
+Run batches of 4 to 9 per image. Gemini keeps a grid cleaner at 4 to 6 cells, so split batch A, C and D in half if cells drift.
+
+## Pass 3: fix-ups (per image)
+
+PROMPT 3: "Pose N is wrong: (what). Redraw only that pose, same character, same cell, same scale and ground line, keep everything else." Common fixes: facing the wrong way, scarf in front of the face, hand not reaching the hit point, extra fingers or limbs, outline weight drift.
+
+---
+
+## Hit-reach contract (the "hitbox matches the sprite" rule)
+
+Game canvas is 960x540 and Kael stands **88 px tall** (hurtbox 36 px wide). Draw each figure about **4x** that (about **350 px standing height** in a 512x512 cell) so it downsamples cleanly. Reach is measured **forward from the body centre line**, in game px (multiply by 4 for the sheet).
+
+| Pose | The reaching limb must end at about | At this height above ground |
+|---|---|---|
+| `punchHit` (attack1) | 55 px forward (fist) | 40 to 65 px (chest) |
+| `kickHit` (attack2) | 60 px forward (foot) | 20 to 55 px (waist) |
+| `uppercutHit` (attack3) | 65 px forward and up (fist) | 20 to 70 px |
+| `kickHit` (run attack) | 65 px forward | 15 to 60 px |
+| `kickHit` (jump attack) | 60 px forward, below the body | -5 to 50 px |
+| `spin` (spin kick) | 80 px either side | 0 to 110 px |
+| `windPalm` | palm at about 40 px, projectile leaves from there | 40 to 60 px |
+
+I will check the delivered art against these with a pixel test (reach of the opaque pixels at the hit frame vs the hitbox). Poses that fall short get redrawn, not the hitbox moved (the basic boxes are shared by all fighters).
+
+## Technical rules for every image
+
+- **Strict profile facing right.** The game mirrors for left, so no asymmetric text, logos or one-sided details that break when flipped (the scarf is fine).
+- **One scale, one ground line**, feet on the line in standing poses; I align by the lowest opaque pixel and the horizontal centre of the torso.
+- **Flat magenta #FF00FF background only.** No glow or particles touching the figure (they bleed into the key).
+- **No effects, no weapons, no motion blur, no shadows.** Wind, trails and hit sparks are separate sprites.
+- **Same outfit in every pose.** Check scarf colour, belt, boot colour, hair shape.
+- Delivery: PNG, one file per sheet, plus the pose order. I slice, key out the magenta, trim, align and scale in a script (`tools/slice_sheet.py`, to be written) and wire them into the renderer as a per-pose image (`pose name -> image`) instead of the rig solve.
+
+## Acceptance checklist (go / no-go on the pilot)
+
+1. Silhouette test: shrink to 90 px and fill black. Can you tell `punchHit`, `kickHit`, `uppercutHit` apart? Is it clearly Kael?
+2. Place on all 6 stage backdrops: does he separate from the background?
+3. In game next to the old Kael: would a stranger pick the new one blind?
+4. Reach test passes for the 7 poses above.
+5. Idle to walk to run to punch looks like one character, not a collage.
+
+If 1 and 3 fail, stop: the style is wrong, not the execution. If 4 or 5 fail, it is fixable with redraws.
+
+## Honest limits
+
+- Gemini will drift between sheets (proportions, outline weight, hand shapes). The model sheet and "same character" wording reduce it but do not remove it. Budget for re-rolls, roughly 2 to 3 per sheet.
+- It does not reliably hit exact grid alignment or exact limb angles. The script normalises placement; limb angles come from the words, so expect to iterate on the attack poses.
+- Spin and fast moves lose their motion feel as stills. That is why `recover` and smear overlays are in the plan.
+- 27 stills plus 9 fighters is about 250 stills. Pilot Kael first and cost it before committing.
