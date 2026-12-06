@@ -2,13 +2,15 @@ import { describe, it } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  BOT_PROFILES, CLASSIC_RULES, createAiState, createWorld, spawnFighter, step, validateCharacter, validateRig, validateStage,
+  BOT_PROFILES, CLASSIC_RULES, createAiState, createWorld, deployTurret, spawnFighter, step, validateCharacter, validateRig, validateStage,
   type BotDifficulty, type CharacterDef, type World,
 } from '../src';
 
 /**
  * Bot balance simulation. Skipped unless BALANCE=1 (use `node tools/balance.mjs`). Env: SEEDS (20), PROFILE (normal), TICK_CAP (5400),
  * STOCKS (1), OUT (tools/balance-out.json). Both sides run the in-sim AI at one fixed profile, both seat orders, training-yard.
+ * ROOK_TURRETS (0): scripted upper bound for turret kits; every fighter with a turret def deploys this many turrets for free
+ * on tick 0 (capped by its turret.maxActive). The bots deploy turrets rarely on their own (about one every two matches).
  * Limitation: the bots never use cancels, branches or jump cancels, so this measures base kits only.
  */
 const on = process.env.BALANCE === '1';
@@ -17,7 +19,7 @@ const num = (k: string, d: number) => { const v = Number(process.env[k]); return
 
 describe.skipIf(!on)('balance', () => {
   it('round-robin', () => {
-    const SEEDS = num('SEEDS', 20), CAP = num('TICK_CAP', 5400), STOCKS = num('STOCKS', 1);
+    const SEEDS = num('SEEDS', 20), CAP = num('TICK_CAP', 5400), STOCKS = num('STOCKS', 1), TURRETS = num('ROOK_TURRETS', 0);
     const profile = (process.env.PROFILE ?? 'normal') as BotDifficulty;
     if (!BOT_PROFILES[profile]) throw new Error(`unknown PROFILE ${profile}`);
     const rigR = validateRig(load('../../data/rigs/humanoid.json'));
@@ -41,6 +43,7 @@ describe.skipIf(!on)('balance', () => {
         return spawnFighter(w, d, team, sp.x, sp.z, STOCKS, createAiState((Math.imul(seed, 2654435761) + team * 40503 + 1) >>> 0, BOT_PROFILES[profile]));
       };
       mk(a, 0, 0); mk(b, 1, 1);
+      for (const f of w.fighters) for (let k = 0; k < TURRETS; k++) deployTurret(w, f); // no-op without a turret def
       while (!w.over && w.tick < CAP) step(w, {});
       const wt = w.over ? w.result?.winnerTeam ?? null : null;
       return { winner: wt === null ? -1 : wt, ticks: w.tick };
@@ -69,14 +72,14 @@ describe.skipIf(!on)('balance', () => {
       return { id, matches: g, wins: w, draws: d, winRate: mean(w, g), drawRate: mean(d, g), flagged: mean(w, g) < 0.4 || mean(w, g) > 0.6 };
     });
     const out = {
-      config: { seeds: SEEDS, profile, tickCap: CAP, stocks: STOCKS, stage: 'training-yard' }, ids, matrix, overall,
+      config: { seeds: SEEDS, profile, tickCap: CAP, stocks: STOCKS, stage: 'training-yard', rookTurrets: TURRETS }, ids, matrix, overall,
       avgTicks: mean(totalTicks, totalMatches), drawRate: mean(totalDraws, totalMatches), matches: totalMatches,
       avgTicksByFighter: ids.map((id, i) => ({ id, avgTicks: mean(lenBy[i]!.ticks, lenBy[i]!.n) })),
     };
     writeFileSync(resolve(process.cwd(), process.env.OUT ?? 'tools/balance-out.json'), JSON.stringify(out, null, 1));
 
     const pad = (s: string, n: number) => s.padStart(n);
-    const lines = [`Balance: profile=${profile} seeds=${SEEDS} cap=${CAP} stocks=${STOCKS} matches=${totalMatches} (a draw counts as a non-win for both)`, ''];
+    const lines = [`Balance: profile=${profile} seeds=${SEEDS} cap=${CAP} stocks=${STOCKS}${TURRETS ? ` rookTurrets=${TURRETS}` : ''} matches=${totalMatches} (a draw counts as a non-win for both)`, ''];
     lines.push(pad('', 8) + ids.map((id) => pad(id.slice(0, 7), 8)).join(''));
     ids.forEach((id, i) => lines.push(pad(id.slice(0, 7), 8) + matrix[i]!.map((v) => pad(v === null ? '--' : (v * 100).toFixed(0), 8)).join('')));
     lines.push('', 'Overall (non-mirror matches):');

@@ -18,6 +18,9 @@ export interface Projectile {
   /** false while a delayed projectile is an inert marker (no movement, no hits); the client draws it as a ring */ armed: boolean;
   /** ticks of marker time left before a delayed projectile arms */ delayLeft: number;
   /** true once a falling projectile reached the ground; it still hits that tick and is removed next update */ landed: boolean;
+  /** the owner's moveSeq when a basic move with a cancel window fired it, else -1: while that same move instance is still
+   *  playing, a hit (blocked or not) is also recorded in the owner's hitTargets, so the bow shot opens the cancel */
+  link: number;
 }
 
 export const DEFAULT_SPAWN = { x: 30, y: 40 };
@@ -29,7 +32,7 @@ const spread = (i: number, count: number, s: number): number => (count <= 1 ? 0 
 
 /** Create `spec.count` projectiles at the owner's feet plus the def's forward-relative spawn offset. The def is looked up on
  *  `from`'s character (the owner, unless a mimic plays back a copied projectile). */
-export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from: Fighter = owner): void {
+export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from: Fighter = owner, link = -1): void {
   const def = from.def.projectiles?.[spec.projectile];
   if (!def) return;
   const count = spec.count ?? 1;
@@ -51,7 +54,7 @@ export function spawnProjectiles(w: World, owner: Fighter, spec: SpawnSpec, from
       x: owner.x + (off.x + i * (spec.xStep ?? 0)) * owner.facing, y: owner.y + off.y, z: owner.z + spread(i, count, spec.zSpread ?? 0),
       vx: speed * owner.facing, vy: def.vy ?? 0, vz: spread(i, count, spec.vzSpread ?? 0),
       age: 0, facing: owner.facing, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: dmg,
-      speed, armed: true, delayLeft: 0, landed: false,
+      speed, armed: true, delayLeft: 0, landed: false, link,
     };
     const stagger = i * (spec.delayStep ?? 0);
     if (!victim && stagger > 0) { p.armed = false; p.delayLeft = stagger; } // ripple: inert marker until its turn
@@ -161,7 +164,7 @@ export function updateProjectiles(w: World): void {
       if (q === r || !q.armed || q.team === r.team || q.def.stationary || q.def.reflects || q.def.target) continue;
       if (!projectilesOverlap(r, q)) continue;
       q.vx = -q.vx; q.vz = -q.vz; q.facing = q.facing === 1 ? -1 : 1;
-      q.team = r.team; q.creditId = r.creditId; q.hitTargets = []; q.age = 0;
+      q.team = r.team; q.creditId = r.creditId; q.hitTargets = []; q.age = 0; q.link = -1;
       w.events.push({ type: 'reflect', id: q.id, team: q.team });
     }
   }

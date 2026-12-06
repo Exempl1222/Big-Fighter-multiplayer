@@ -319,10 +319,10 @@ const rows: Row[] = [
       const spawn = move.frames.find((f) => f.spawn)!.spawn!;
       const p = def.projectiles![spawn.projectile]!;
       expect(spawn).toMatchObject({ count: 3, vzSpread: 2 });
-      expect(p).toMatchObject({ speed: 14, ttl: 50, hit: { damage: 25 } });
+      expect(p).toMatchObject({ speed: 14, ttl: 50, hit: { damage: 21 } }); // 25 -> 21 so attack2 cancel Volley fits 1.2 C
       expect(hits).toBe(3);
-      expect(dealt).toBe(75);
-      expect(hpLoss(dummies[0]!)).toBe(75);
+      expect(dealt).toBe(63);
+      expect(hpLoss(dummies[0]!)).toBe(63);
     } },
   { label: 'Wren D^A Charged Shot (tap = 30)', fighter: 'wren', cmd: 'D^A', moveId: 'chargedShot', mp: 90, spots: [{ dx: 100 }, { dx: 160 }, { dx: 220 }], ticks: 60,
     check: ({ def, move, dummies, hits, dealt }) => {
@@ -355,7 +355,7 @@ const rows: Row[] = [
   // ---- Rook
   { label: 'Rook DvA Deploy Turret', fighter: 'rook', cmd: 'DvA', moveId: 'deployTurret', mp: 150, spots: [{ dx: 130 }], ticks: 60,
     check: ({ def, w, dummies, hits, dealt }) => {
-      expect(def.turret).toEqual({ ttl: 300, fireEvery: 20, projectile: 'bolt', overclockTicks: 120 });
+      expect(def.turret).toEqual({ ttl: 300, fireEvery: 20, projectile: 'bolt', overclockTicks: 120, maxActive: 2 });
       expect(def.projectiles!.bolt).toMatchObject({ speed: 10, hit: { damage: 16, hitstun: 8 } });
       expect(w.helpers).toHaveLength(1);
       const t = w.helpers[0]!;

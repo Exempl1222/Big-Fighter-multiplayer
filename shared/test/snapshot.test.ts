@@ -102,6 +102,21 @@ describe('snapshot', () => {
     expect(snapshotWorld(r)).toEqual(s);
   });
 
+  it('carries the move instance (moveSeq) and a basic shot link (Projectile.link) through restore', () => {
+    const w = midMatch();
+    w.fighters[4]!.moveSeq = 7;
+    w.projectiles[0]!.link = 7;
+    const s = snapshotWorld(w);
+    expect(s.fighters[4]!.moveSeq).toBe(7);
+    expect(s.projectiles[0]!.link).toBe(7);
+    for (const p of s.projectiles.slice(1)) expect(p.link).toBe(-1); // nothing in the fixture is fired by a cancellable basic
+    for (const h of s.helpers) if (h.kind === 'clone') expect(typeof h.body.moveSeq).toBe('number');
+    const r = restoreWorld(JSON.parse(JSON.stringify(s)) as WorldSnapshot, stage, registry);
+    expect(r.fighters[4]!.moveSeq).toBe(7);
+    expect(r.projectiles[0]!.link).toBe(7);
+    expect(snapshotWorld(r)).toEqual(s);
+  });
+
   it('snapshot is a deep copy', () => {
     const w = midMatch();
     const s = snapshotWorld(w);

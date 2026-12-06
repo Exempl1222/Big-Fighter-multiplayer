@@ -164,6 +164,7 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
       { name: 'Point Blank', desc: 'Second shot, then forward + Attack: a heavy arrow at point-blank range that pushes foes back.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
       { name: 'Hook Trip', desc: 'Second shot, then down + Attack: a low bow hook that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
       { name: 'Bow Upper', desc: 'First shot, then up + Attack: a bow bash that launches; Jump right after chases with a jump attack.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a shot hits (or is blocked), a special cancels it: Volley after either shot, Snare Arrow or Retreat Shot after the second.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
     ],
     moves: {
       volley: { name: 'Volley', desc: 'Fan of three arrows. Tap again to repeat.' },
@@ -182,9 +183,9 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
       { name: 'Cancel', desc: 'Once a punch or swing connects, a special cancels it: Wrench Toss after either, Steam Vent after the second hit.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
     ],
     moves: {
-      deployTurret: { name: 'Deploy Turret', desc: 'Place a turret that shoots the nearest foe. One at a time.' },
-      overclock: { name: 'Overclock', desc: 'Haste for 4 seconds: faster moves and attacks, and a faster turret.' },
-      recall: { name: 'Recall', desc: 'Pick your turret back up and get 40 MP back. Needs a turret.' },
+      deployTurret: { name: 'Deploy Turret', desc: 'A turret that shoots the nearest foe. Up to two; a third replaces the oldest.' },
+      overclock: { name: 'Overclock', desc: 'Haste for 4 seconds: faster moves and attacks, and faster turrets.' },
+      recall: { name: 'Recall', desc: 'Pick your turrets back up and get 40 MP back for each. Needs a turret.' },
       wrenchToss: { name: 'Wrench Toss', desc: 'Throw a wrench in an arc. Tap again to repeat.' },
       steamVent: { name: 'Steam Vent', desc: 'Steam burst around you that knocks foes back.' },
       empBurst: { name: 'EMP Burst', desc: 'Wipes nearby enemy shots and helpers and briefly stuns foes.' },

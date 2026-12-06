@@ -15,6 +15,9 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  *   charge-scaled shots and charge-scaled cuts (hitbox chargeScale) count at mid charge;
  * - burn refreshes rather than stacks: the longest burn on the move counts once (BURN_DAMAGE per BURN_EVERY ticks);
  * - turrets land half their bolts; afterimages and clones replay one basic combo at their damage multiplier;
+ *   a turret def with maxActive > 1 (Rook: 2) is still priced per cast: each cast places one turret that lives its full ttl
+ *   (a second cast no longer cuts the first short, and a cast past maxActive replaces the oldest), so maxActive adds nothing to
+ *   one cast's EV; Overclock and Recall act on every live turret but stay exempt utility (no hit of their own);
  * - a hit that applies a mark (Night Mark) adds MARK_PAYOFF x the fighter's best basic hit for the x1.5 payoff, and the move
  *   counts as control (the payoff silences);
  * - playback counts its fallback bolt (what it fires with nothing sampled);
@@ -191,5 +194,15 @@ describe('damage budget: specials vs punches and kicks', () => {
     expect(cancelRoute(sable, 'attack2', 'iaido', C('sable'))).toBe(25 + 30 + 65); // charge rule: priced uncharged, = 1.2 C
     expect(cancelRoute(echo, 'attack2', 'bassDrop', C('echo'))).toBe(25 + 30 + 40);
     expect(cancelRoute(echo, 'attack2', 'playback', C('echo'))).toBe(25 + 30 + 40); // nothing sampled: the Feedback bolt
+    // turrets (Rook, maxActive 2): one cast = one turret's full life, half its bolts land: 0.5 x (300 / 20) x 16 = 120 = C
+    const rook = char('rook');
+    expect(rook.turret!.maxActive).toBe(2);
+    expect(expectedDamage(rook, 'deployTurret', C('rook'))).toBe(0.5 * 15 * 16);
+    // Wren's bow-shot cancels (a linked shot's hit opens the cancel): Volley arrow 25 -> 21 so attack2 into Volley fits 1.2 C
+    const wren = char('wren');
+    expect(cancelRoute(wren, 'attack1', 'volley', C('wren'))).toBe(25 + 3 * 21);
+    expect(cancelRoute(wren, 'attack2', 'volley', C('wren'))).toBe(25 + 30 + 3 * 21); // 118 <= 1.2 C = 120
+    expect(cancelRoute(wren, 'attack2', 'snareArrow', C('wren'))).toBe(25 + 30 + 40);
+    expect(cancelRoute(wren, 'attack2', 'retreatShot', C('wren'))).toBe(25 + 30 + 55);
   });
 });

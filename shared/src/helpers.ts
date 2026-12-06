@@ -59,7 +59,7 @@ export function spawnClone(w: World, owner: Fighter): void {
     id: cloneBodyId(id), team: owner.team,
     x, y: 0, z, vx: 0, vy: 0, vz: 0, facing: foe ? (side > 0 ? -1 : 1) : owner.facing,
     hp: def.hp, mp: owner.mp, fall: 0, stun: 0, state: 'idle', stateTick: 0,
-    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
+    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, moveSeq: 0, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: { frames: [], used: [] },
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks: 1, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
@@ -98,23 +98,29 @@ function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
   for (const p of w.projectiles) {
     if (p.id < before || p.ownerId !== v.id) continue;
     p.ownerId = owner.id; p.creditId = owner.id;
+    p.link = -1; // a clone's arrow never opens its owner's cancel window
     if (p.defFrom === v.id) p.defFrom = owner.id;
     p.damageMult *= h.damageMult;
   }
   storeClone(h, v);
 }
 
-const ownerTurret = (w: World, ownerId: number): Helper | undefined =>
-  w.helpers.find((h) => h.kind === 'turret' && h.ownerId === ownerId);
+type Turret = Extract<Helper, { kind: 'turret' }>;
 
-/** True when `owner` has a live turret (gate for Overclock / Recall). */
-export const hasTurret = (w: World, owner: Fighter): boolean => ownerTurret(w, owner.id) !== undefined;
+/** The owner's live turrets, oldest first (helpers are kept in id order). */
+const ownerTurrets = (w: World, ownerId: number): Turret[] =>
+  w.helpers.filter((h): h is Turret => h.kind === 'turret' && h.ownerId === ownerId);
 
-/** Place a turret in front of the owner; one per owner, a new deploy replaces the old. */
+/** True when `owner` has a live turret (gate for Recall). */
+export const hasTurret = (w: World, owner: Fighter): boolean => ownerTurrets(w, owner.id).length > 0;
+
+/** Place a turret in front of the owner. At most `turret.maxActive` (default 1) per owner: one more removes the oldest. */
 export function deployTurret(w: World, owner: Fighter): void {
   const def = owner.def.turret;
   if (!def) return;
-  w.helpers = w.helpers.filter((h) => !(h.kind === 'turret' && h.ownerId === owner.id));
+  const mine = ownerTurrets(w, owner.id);
+  const drop = new Set<Helper>(mine.slice(0, Math.max(0, mine.length - (def.maxActive ?? 1) + 1)));
+  if (drop.size > 0) w.helpers = w.helpers.filter((h) => !drop.has(h));
   w.helpers.push({
     id: w.nextId++, kind: 'turret', ownerId: owner.id, team: owner.team,
     x: Math.min(Math.max(owner.x + TURRET_OFFSET * owner.facing, 0), w.stage.width), z: owner.z,
@@ -122,18 +128,19 @@ export function deployTurret(w: World, owner: Fighter): void {
   });
 }
 
-/** Refresh (not stack) the overclock timer of the owner's turret. */
+/** Refresh (not stack) the overclock timer of every one of the owner's turrets. */
 export function overclockTurret(w: World, owner: Fighter): void {
-  const t = ownerTurret(w, owner.id);
-  if (t && t.kind === 'turret' && owner.def.turret) t.overclockLeft = owner.def.turret.overclockTicks;
+  const def = owner.def.turret;
+  if (!def) return;
+  for (const t of ownerTurrets(w, owner.id)) t.overclockLeft = def.overclockTicks;
 }
 
-/** Remove the owner's turret and refund MP (capped at MP_MAX). */
+/** Remove every one of the owner's turrets and refund `refundMp` per turret (capped at MP_MAX). */
 export function recallTurret(w: World, owner: Fighter, refundMp: number): void {
-  const t = ownerTurret(w, owner.id);
-  if (!t) return;
-  w.helpers = w.helpers.filter((h) => h !== t);
-  owner.mp = Math.min(MP_MAX, owner.mp + refundMp);
+  const mine = new Set<Helper>(ownerTurrets(w, owner.id));
+  if (mine.size === 0) return;
+  w.helpers = w.helpers.filter((h) => !mine.has(h));
+  owner.mp = Math.min(MP_MAX, owner.mp + refundMp * mine.size);
 }
 
 /** Snapshot the owner's recent history as a tape to replay. */
@@ -159,7 +166,7 @@ function fireTurret(w: World, t: Extract<Helper, { kind: 'turret' }>): void {
     id: w.nextId++, ownerId: owner.id, creditId: owner.id, defFrom: owner.id, team: owner.team, defKey: owner.def.turret!.projectile, def,
     x: t.x, y: def.spawn?.y ?? DEFAULT_SPAWN.y, z: t.z, vx: def.speed * dir, vy: def.vy ?? 0, vz: 0,
     age: 0, facing: dir, hitsLeft: def.stationary ? 0 : (def.pierce ?? 1), hitTargets: [], damageMult: 1,
-    speed: def.speed, armed: true, delayLeft: 0, landed: false,
+    speed: def.speed, armed: true, delayLeft: 0, landed: false, link: -1,
   };
   w.projectiles.push(p);
 }

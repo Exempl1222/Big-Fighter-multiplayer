@@ -6,7 +6,7 @@ const proj = (element: string, def: Partial<Projectile['def']> = {}, p: Partial<
   id: 1, ownerId: 0, creditId: 0, defFrom: 0, team: 0, defKey: 'k',
   def: { w: 20, h: 20, speed: 5, ttl: 30, element, ...def },
   x: 0, y: 0, z: 0, vx: 5, vy: 0, vz: 0, age: 0, facing: 1, hitsLeft: 1, hitTargets: [], damageMult: 1,
-  speed: 5, armed: true, delayLeft: 0, landed: false, ...p,
+  speed: 5, armed: true, delayLeft: 0, landed: false, link: -1, ...p,
 });
 const st = (kind: Status['kind'], ticks = 10, amount = 0): Status => ({ kind, ticks, amount });
 

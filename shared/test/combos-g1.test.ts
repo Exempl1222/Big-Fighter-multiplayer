@@ -298,7 +298,7 @@ describe('Wren basic strings', () => {
   });
 
   const W = 'wren';
-  it('data: branches and the juggle starter as specced; the bow basics have no cancel window (see the note below)', () => {
+  it('data: branches, the juggle starter and the bow-shot cancel windows as specced', () => {
     const d = char(W);
     expect(d.moves.attack1!.branches).toEqual([{ dir: 'up', to: 'bowUpper' }]);
     expect(d.moves.attack2!.branches).toEqual([{ dir: 'forward', to: 'pointBlank' }, { dir: 'down', to: 'hookTrip' }]);
@@ -308,9 +308,10 @@ describe('Wren basic strings', () => {
     expect(hit('bowUpper')).toMatchObject({ damage: 30, knockback: [3, 8], fall: 60 });
     expect(d.moves.bowUpper!.frames[2]!.ticks).toBe(3);
     expect(d.moves.bowUpper!.cancel).toEqual({ from: 1, into: [], jump: true });
-    // A cancel needs `hitTargets` on the fighter, and a bow shot is a projectile: it never fills it. Wren's attack1 / attack2
-    // therefore cannot cancel into Volley / Snare Arrow / Retreat Shot without an engine change (reported, not built).
-    for (const id of ['attack1', 'attack2', 'attack3', 'pointBlank', 'hookTrip']) expect(d.moves[id]!.cancel, id).toBeUndefined();
+    // A bow shot fired by a basic with a cancel window is linked to that move: its hit opens the cancel (wren-cancels.test.ts)
+    expect(d.moves.attack1!.cancel).toEqual({ from: 1, into: ['volley'] });
+    expect(d.moves.attack2!.cancel).toEqual({ from: 1, into: ['volley', 'snareArrow', 'retreatShot'] });
+    for (const id of ['attack3', 'pointBlank', 'hookTrip']) expect(d.moves[id]!.cancel, id).toBeUndefined();
   });
 
   it('default A A A: snap, quick and power shot (25 + 30 + 45)', () => {

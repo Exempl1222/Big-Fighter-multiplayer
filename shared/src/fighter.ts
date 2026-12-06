@@ -274,6 +274,7 @@ export function startMove(f: Fighter, moveId: string, state: StateId = 'move'): 
   setState(f, state);
   f.stateTick = 0;
   f.moveId = moveId;
+  f.moveSeq++;
   f.frameIndex = 0;
   f.frameTick = 0;
   f.chainQueued = false;

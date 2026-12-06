@@ -76,7 +76,12 @@ function empBurst(w: World, f: Fighter, range: number): void {
 export function applyFrameEffects(w: World, f: Fighter): void {
   const frame = currentFrame(f);
   if (!frame) return;
-  if (frame.spawn) spawnProjectiles(w, f, frame.spawn);
+  if (frame.spawn) {
+    // a basic (no MP cost) with a cancel window links its shots to this move instance: their hits open the cancel (combat.ts)
+    const move = f.moveId === null ? undefined : moveOf(f, f.moveId);
+    const link = move?.cancel && !(move.mpCost ?? 0) ? f.moveSeq : -1;
+    spawnProjectiles(w, f, frame.spawn, f, link);
+  }
 
   const hp = frame.helper;
   if (hp) {

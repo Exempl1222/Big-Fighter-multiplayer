@@ -50,6 +50,8 @@ interface Hit {
   /** forced px shove and its direction (sign) */ push: number; pushDir: number;
   /** Fighter hits remember their victim so a move hits each target once; crate hits have no such memory. */
   source: Fighter | null;
+  /** a linked projectile's owner, still in the basic that fired it: the hit is remembered in its hitTargets too (opens the cancel) */
+  linked?: Fighter;
   status?: StatusApply; element: string;
   /** Night Mark: ticks of the mark this hit applies to an undefended target (amount = attacker id) */ mark?: number;
   /** extra damage against a burning, undefended target; consumes the burn */ ignite?: number;
@@ -263,6 +265,9 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
     const forward = !p.def.stationary && p.vx !== 0 ? Math.sign(p.vx) : 0;
     const key = (t: Fighter): [number, number] =>
       forward !== 0 ? [(t.x - p.x) * forward, 0] : [Math.abs(t.x - p.x), Math.abs(t.z - p.z)];
+    // a bow-shot basic: the owner still playing the very move instance that fired this shot (not a later move, not a reflect)
+    const owner = p.link >= 0 ? w.fighters[p.ownerId] : undefined;
+    const linked = owner && owner.moveId !== null && owner.moveSeq === p.link && owner.team === p.team ? owner : undefined;
     const candidates = bodies.filter((t) => t.team !== p.team && !isInvulnerable(t) && projectileHits(p, t))
       .sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || a.id - b.id);
     for (const t of candidates) {
@@ -278,6 +283,7 @@ function collectProjectileHits(w: World, hits: Hit[], clones: Map<Fighter, Clone
       hits.push({
         attackerId: p.creditId, target: t, damage: Math.round(spec.damage * p.damageMult), kbx: spec.knockback[0] * dir,
         kby: spec.knockback[1], fall: spec.fall, hitstun: spec.hitstun, defended: isDefending(t, fromX, spec), push: spec.push ?? 0, pushDir: dir, source: null,
+        ...(linked ? { linked } : {}),
         ...(spec.status ? { status: spec.status } : {}), ...(spec.mark ? { mark: spec.mark } : {}), ...(spec.ignite ? { ignite: spec.ignite } : {}), element: p.def.element, ...impact(t),
         sourceKind: 'projectile', sourceId: p.id, sourceName: p.defKey,
         copy: { kind: 'projectile', from: p.defFrom, key: p.defKey },
@@ -337,9 +343,11 @@ export function resolveHits(w: World): void {
   for (const h of hits) {
     const { attackerId, target: t, damage: rawDamage, kbx: rawKbx, kby, fall, hitstun, defended, source } = h;
     if (t.state === 'ko') continue; // already KO'd by an earlier hit this tick
-    if (source) {
-      const prior = source.hitTargets.find((x) => x.id === t.id);
-      if (prior) prior.at = source.activeTicks; else source.hitTargets.push({ id: t.id, at: source.activeTicks });
+    // remembered before any outcome, like a melee hit: a blocked, parried, caught or countered hit still counts as connected
+    for (const m of [source, h.linked]) {
+      if (!m) continue;
+      const prior = m.hitTargets.find((x) => x.id === t.id);
+      if (prior) prior.at = m.activeTicks; else m.hitTargets.push({ id: t.id, at: m.activeTicks });
     }
     const clone = isClone(t);
     // whoever keeps the sample: the fighter, or a clone's owner (one memory shared with its clone)

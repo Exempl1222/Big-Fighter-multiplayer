@@ -85,7 +85,10 @@ export interface MoveFrame {
   /** self cost on frame entry: this much hp is lost (never below 1; defend and shield do not reduce it) */ selfDamage?: number;
   /** machine-vs-machine burst on frame entry: removes every enemy projectile and helper within `range` (x/z) and stuns enemy fighters there (no silence) */ emp?: { range: number };
 }
-export interface TurretDef { ttl: number; fireEvery: number; projectile: string; overclockTicks: number }
+export interface TurretDef {
+  ttl: number; fireEvery: number; projectile: string; overclockTicks: number;
+  /** at most this many live turrets per owner (default 1): deploying one more removes the owner's oldest */ maxActive?: number;
+}
 export interface AfterimageDef { ticks: number; damageMult: number }
 /** A fighting copy: `hp` to destroy it, lives `ttl` ticks, replays the owner's input `delay` ticks late, mirrored left/right,
  *  and deals `damageMult` of the owner's damage. It cannot use specials. */
@@ -316,6 +319,7 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
     const t = obj(j.turret, 'turret', errors);
     if (t) {
       for (const k of ['ttl', 'fireEvery', 'overclockTicks']) num(t, k, 'turret', errors);
+      if (t.maxActive !== undefined && !(isNum(t.maxActive) && Number.isInteger(t.maxActive) && t.maxActive > 0)) errors.push('turret.maxActive: expected positive integer');
       if (typeof t.projectile !== 'string' || !projectiles || !(t.projectile in projectiles)) {
         errors.push(`turret.projectile: unknown projectile "${String(t.projectile)}"`);
       }

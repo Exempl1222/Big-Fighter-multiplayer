@@ -32,7 +32,7 @@
       "ttl": 50,
       "element": "forest",
       "hit": {
-        "damage": 25,
+        "damage": 21,
         "knockback": [
           3,
           1
@@ -377,6 +377,12 @@
         }
       ],
       "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "volley"
+        ]
+      },
       "branches": [
         {
           "dir": "up",
@@ -403,6 +409,14 @@
         }
       ],
       "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "volley",
+          "snareArrow",
+          "retreatShot"
+        ]
+      },
       "branches": [
         {
           "dir": "forward",

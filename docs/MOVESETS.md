@@ -165,14 +165,15 @@ Travelling projectile specials repeat when you tap their last button again while
 | J J, → J | Point Blank | Second shot, then forward + Attack: a heavy arrow at point-blank range that pushes foes back. |
 | J J, ↓ J | Hook Trip | Second shot, then down + Attack: a low bow hook that trips. |
 | J, ↑ J | Bow Upper | First shot, then up + Attack: a bow bash that launches; Jump right after chases with a jump attack. |
+| J (J), L + special | Cancel | Once a shot hits (or is blocked), a special cancels it: Volley after either shot, Snare Arrow or Retreat Shot after the second. |
 
 ## Rook
 
 | Input | Special | MP | What it does |
 |---|---|---|---|
-| L ↓ J | Deploy Turret **SIGNATURE** | 150 | Place a turret that shoots the nearest foe. One at a time. |
-| L → J | Overclock | 75 | Haste for 4 seconds: faster moves and attacks, and a faster turret. |
-| L ↑ J | Recall | 0 | Pick your turret back up and get 40 MP back. Needs a turret. |
+| L ↓ J | Deploy Turret **SIGNATURE** | 150 | A turret that shoots the nearest foe. Up to two; a third replaces the oldest. |
+| L → J | Overclock | 75 | Haste for 4 seconds: faster moves and attacks, and faster turrets. |
+| L ↑ J | Recall | 0 | Pick your turrets back up and get 40 MP back for each. Needs a turret. |
 | L → K | Wrench Toss | 55 | Throw a wrench in an arc. Tap again to repeat. |
 | L ↓ K | Steam Vent | 80 | Steam burst around you that knocks foes back. |
 | L ↑ K | EMP Burst | 110 | Wipes nearby enemy shots and helpers and briefly stuns foes. |

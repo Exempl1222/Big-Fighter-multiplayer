@@ -81,7 +81,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the forest ranger who fights at bowshot and calls the woods to help.
 - **Verbs:** shoot, keep away, play, lift.
 - **Basics:** **arrow shots.** Snap shot and quick shot chain into a full-draw power shot. Short range (about 150 to 180 px): she wins at bow length and loses if you get inside it.
-- **Specials:** volley, charged shot, snare arrow, retreat shot, **Thornline** (DvJ: a fence of five brambles grows outward in front of her; each snares what touches it), and **Wildsong** (D^J): she plays her flute (a real cast: she is open while playing), then the song pulses for a second and lifts everyone close around her into the air. It's her "get off me" crowd control.
+- **Specials:** volley, charged shot, snare arrow, retreat shot (a connected snap shot cancels into volley; a connected quick shot into volley, snare arrow or retreat shot), **Thornline** (DvJ: a fence of five brambles grows outward in front of her; each snares what touches it), and **Wildsong** (D^J): she plays her flute (a real cast: she is open while playing), then the song pulses for a second and lifts everyone close around her into the air. It's her "get off me" crowd control.
 - **Looks:** leaves swirl with every special. Wildsong sends out green sound rings and music notes. Arrows leave a short trail of leaves.
 - **Sound:** bowstring twangs, a flute phrase on Wildsong.
 
@@ -89,7 +89,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 - **Fantasy:** the tinkerer. Lets the machines do the fighting.
 - **Verbs:** build, ratchet, ram, overclock.
 - **Basics:** wrench tap, two-hit ratchet, gear slam launcher, steam ram, piston drop.
-- **Specials:** turret, **Self-Overclock** (hastes Rook: faster walking and faster moves for 2 seconds, and still overclocks his turret), recall, wrench toss, steam vent, and **EMP burst** (machine-vs-machine: wipes every enemy projectile, turret, afterimage and clone nearby and briefly stuns enemy fighters; no silence).
+- **Specials:** turret (up to two live; a third replaces the oldest), **Self-Overclock** (hastes Rook: faster walking and faster moves for 2 seconds, and still overclocks his turrets), recall (picks up every turret, 40 MP back each), wrench toss, steam vent, and **EMP burst** (machine-vs-machine: wipes every enemy projectile, turret, afterimage and clone nearby and briefly stuns enemy fighters; no silence).
 - **Looks:** spinning gear outlines on strikes, sparks and steam puffs. Brass and yellow.
 - **Sound:** clanks, ratchets, steam hiss.
 

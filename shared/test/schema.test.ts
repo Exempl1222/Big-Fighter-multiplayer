@@ -210,6 +210,15 @@ describe('schema', () => {
       j.turret.projectile = 'nope';
       expect(errs(j)).toContain('turret.projectile: unknown projectile "nope"');
     });
+    it('accepts a positive integer turret.maxActive and rejects anything else', () => {
+      const j = v2Json();
+      j.turret.maxActive = 2;
+      expect(errs(j)).toBe('');
+      for (const bad of [0, -1, 1.5, 'two']) {
+        j.turret.maxActive = bad;
+        expect(errs(j)).toContain('turret.maxActive: expected positive integer');
+      }
+    });
     it('group 4 fields: airJumps, pull, armor, armor status and landing shocks', () => {
       const ok = v2Json();
       ok.stats.airJumps = 1;

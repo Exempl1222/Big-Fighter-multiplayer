@@ -64,7 +64,8 @@
     "ttl": 300,
     "fireEvery": 20,
     "projectile": "bolt",
-    "overclockTicks": 120
+    "overclockTicks": 120,
+    "maxActive": 2
   },
   "moves": {
     "idle": {

@@ -64,12 +64,12 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
 | Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 4-tick sheathe, held on J up to 30 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 65..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
-| Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
+| Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 21 each (was 30, then 25; lowered so attack2 cancel Volley fits 1.2 C), ttl 50 |
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
 | Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |
-| Rook | DvA | Deploy Turret | helper | 150 | max 1 per owner, ttl 240, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 15, hitstun 8), hp none (can't be hit in v1) |
-| Rook | D>A | Self-Overclock | haste status (+ overclocks own turret if any) | 75 | `haste` 120 ticks: walk/run/z speed x1.4, move frames run 1.5x (extra frame tick every other active tick); turret fire interval halved as before; castable with no turret |
-| Rook | D^A | Recall | remove own turret | 0 | refund 40 mp; fails if no turret |
+| Rook | DvA | Deploy Turret | helper | 150 | max 2 per owner (`turret.maxActive`; a third deploy replaces the oldest; was max 1), ttl 300, fires bolt every 20 ticks toward nearest enemy (speed 10, dmg 16, hitstun 8), hp none (can't be hit in v1). Each turret is its own 150-MP cast, so two turrets spend the whole bar |
+| Rook | D>A | Self-Overclock | haste status (+ overclocks own turret if any) | 75 | `haste` 120 ticks: walk/run/z speed x1.4, move frames run 1.5x (extra frame tick every other active tick); fire interval of every live turret halved; castable with no turret |
+| Rook | D^A | Recall | remove own turrets | 0 | removes every live turret, refund 40 mp per turret; fails if no turret |
 | Echo | D^A | Echo Clone | fighting clone helper | 120 | appears 70 px past the nearest foe; plays Echo's input 8 ticks late, mirrored left/right; hp 120, ttl 300, 60% damage. A pure clone: casts her specials too, from its own MP (hers at cast, regenerating), plays back what she holds, and anything it samples goes to her; it cannot clone itself; one per Echo (2026-12-05) |
 | Echo | D>A | Playback | fire the stored sample | 70 | copied projectile (the source's def) or copied strike (box x 10 w 120 h 70, the copied hit); nothing stored: Feedback bolt (speed 9, ttl 25, dmg 40, stun 30) |
 | Echo | D>J | Sample | catch window | 30 | 2-tick wind-up, 16-tick window: a projectile or a special's strike landing in it is nullified and stored. Passive (mimic): any of those that hits her is stored too |
@@ -206,7 +206,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Sable | iaido | 150 | signature | 100 | 2.00 | 1.00 |
 | Sable | risingEdge | 80 | damage | 55 | 1.10 | 0.55 |
 | Sable | severingWave | 70 | damage | 55 | 1.10 | 0.55 |
-| Wren | volley | 75 | damage | 75 | 1.50 | 0.75 |
+| Wren | volley | 75 | damage | 63 | 1.26 | 0.63 |
 | Wren | chargedShot | 90 | damage | 60 | 1.20 | 0.60 |
 | Wren | snareArrow | 70 | control | 40 | 0.80 | 0.40 |
 | Wren | retreatShot | 75 | damage | 55 | 1.10 | 0.55 |
@@ -318,8 +318,10 @@ Basics can branch by direction (`MoveDef.branches`: Attack pressed during the mo
 | Wren | Hook Trip | A A, down + A | `hookTrip`: low bow hook, trips | 25 + 30 + 22 = 77 |
 | Wren | Bow Upper | A, up + A | `bowUpper`: bow bash, kb [3,8], fall 60, 3-tick recovery | 25 + 30 = 55 |
 | Wren | Juggle | A, up + A, Jump, Attack | Bow Upper, jump cancel, jump attack | 25 + 30 + 40 = 95 |
+| Wren | Cancel from A | A, D > A | attack1 into Volley only, once the snap shot connects | 25 + 63 = 88 |
+| Wren | Cancel from A A | A A, then D > A / D v A / D > J | attack2 into Volley, Snare Arrow or Retreat Shot, once the quick shot connects | 118 / 95 / 110 |
 
-Pyra's Ember Volley (ember 20 + burn 60 -> 18 + burn 30) and Inferno Dive (50 + burn 90 -> 46 + burn 60) were lowered so that attack2 + special fits 1.2 C. Wren has no cancel windows: a cancel needs the fighter's own `hitTargets`, which a projectile hit never fills, and her basics are bow shots (an engine change would be needed, see the build report). The finishers (`attack3`, `flareKick`, `cinderSweep`, `wrenchSwing`, `gearTrip`, the launchers) do not cancel into specials.
+Pyra's Ember Volley (ember 20 + burn 60 -> 18 + burn 30) and Inferno Dive (50 + burn 90 -> 46 + burn 60) were lowered so that attack2 + special fits 1.2 C. Wren's cancels use linked shots (2026-12-06): a projectile fired by a basic (no MP cost) that has a `cancel` window carries `link` (the owner's `moveSeq`, counted by `startMove`); while that same move instance is still playing, the shot's hit, blocked or not, is also recorded in the owner's `hitTargets`, exactly like a melee hit, which opens the cancel. A shot landing after its move ended or the chain moved on, a reflected shot, a clone's shot and every special's or turret's shot are never linked (`shared/test/wren-cancels.test.ts`). Volley's arrow went 25 -> 21 so attack2 into Volley fits 1.2 C. The finishers (`attack3`, `flareKick`, `cinderSweep`, `wrenchSwing`, `gearTrip`, the launchers) do not cancel into specials.
 
 **Tide** (C = 100). Water control: slow, then freeze, then shatter.
 

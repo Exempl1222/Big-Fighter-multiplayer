@@ -24,6 +24,7 @@ export interface Fighter {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; facing: 1 | -1;
   hp: number; mp: number; fall: number; /** remaining hitstun ticks while in 'hurt' */ stun: number; state: StateId; stateTick: number;
   moveId: string | null; frameIndex: number; frameTick: number; chainQueued: boolean;
+  /** moves started so far (startMove counts up): names the move instance a linked projectile belongs to (Projectile.link) */ moveSeq: number;
   /** true once this jump's single air attack has been used; reset on each new jump */ airAttackUsed: boolean;
   hitTargets: { id: number; at: number }[]; heldItemId: number | null; input: InputBuffer;
   statuses: Status[];
@@ -166,7 +167,7 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
     x, y: 0, z, vx: 0, vy: 0, vz: 0,
     facing: x < w.stage.width / 2 ? 1 : -1,
     hp: def.stats.hp, mp: MP_MAX, fall: 0, stun: 0, state: 'idle', stateTick: 0,
-    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, airAttackUsed: false,
+    moveId: null, frameIndex: 0, frameTick: 0, chainQueued: false, moveSeq: 0, airAttackUsed: false,
     hitTargets: [], heldItemId: null, input: new InputBuffer(),
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
