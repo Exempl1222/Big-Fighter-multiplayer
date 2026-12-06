@@ -166,7 +166,7 @@ describe('Brakka Mountain Drop: the Avalanche Throw lands with a shockwave', () 
     expect(quake).toMatchObject({ type: 'quake', id: b.id, z: t.z });
     expect(t.landingShock).toBeNull();
     expect(t.state).toBe('lying');
-    expect(t.hp).toBe(5000 - 90); // the throw only
+    expect(t.hp).toBe(5000 - 78); // the throw only
     expect(e.hp).toBe(5000 - 45);
     expect(['fall', 'lying']).toContain(e.state);
     expect(Math.abs(e.x - quake.x)).toBeLessThanOrEqual(120);
@@ -234,7 +234,7 @@ describe('Brakka Avalanche Rush: Attack out of a run grabs for less MP', () => {
     expect(spent).toBeLessThanOrEqual(50);
     const hp = f.hp;
     for (let i = 0; i < 60; i++) step(w, {});
-    expect(hp - f.hp).toBe(90);
+    expect(hp - f.hp).toBe(78);
     expect(['fall', 'lying', 'getUp']).toContain(f.state);
   });
 

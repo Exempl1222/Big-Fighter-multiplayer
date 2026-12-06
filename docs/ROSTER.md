@@ -63,7 +63,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Pyra | DvA | Kindle | short palm push; ignites a burning target | 150 | 4-tick wind-up, 4 active, 14 recovery; x 0 w 110 zRange 30, dmg 55, fall 60; `ignite 90`: a burning, undefended target takes +90 and loses its burn (event `ignite`) |
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
-| Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 4-tick sheathe, held on J up to 30 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 75..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
+| Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 4-tick sheathe, held on J up to 30 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 65..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
 | Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 30 each, ttl 50 |
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
 | Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |
@@ -118,7 +118,7 @@ Every fighter now has at least five specials. The expansion uses only mechanics 
 
 | Fighter | Input | Special | Mechanic | mp | Key numbers |
 |---|---|---|---|---|---|
-| Brakka | D^J (from a run) | Avalanche Grab + **Mountain Drop** | running grab → slam throw, landing shockwave | 90 | lunge vx 10, grab box 50×80, throw dmg 90, kb [8,8], fall 100; landing shock w 240, zRange 60, dmg 45, kb [3,8], hitstun 14, fall 100 |
+| Brakka | D^J (from a run) | Avalanche Grab + **Mountain Drop** | running grab → slam throw, landing shockwave | 90 | lunge vx 10, grab box 50×80, throw dmg 78, kb [8,8], fall 100; landing shock w 240, zRange 60, dmg 45, kb [3,8], hitstun 14, fall 100 |
 | Kael | DvJ | Tornado (replaced Repulse Gale) | slow pulling vortex, lifts and juggles | 80 | 5-tick crouch, cast, 10 recovery; w 70 h 120 at 40 px, speed 3, ttl 75, pierce 99, rehit 12, zRange 40, pull 3 within 160; dmg 12, kb [0,6], hitstun 10, fall 30 (the third hit lifts, then it juggles: 6 hits on a caught target) |
 | Kael | (passive) | Tempest Step | air jump | 0 | 1 air jump per airtime, vy 0.85 x 13, steered at walkX; the air attack comes back |
 | Morrow | D>J | Force Wave | force push wave, reflects | 90 | speed 7, ttl 45, pierce 4, z ±30, dmg 15, push 180, unblockable |
@@ -178,7 +178,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Brakka | faultLine | 100 | damage | 70 | 1.17 | 0.58 |
 | Brakka | seismicUppercut | 90 | damage | 75 | 1.25 | 0.62 |
 | Brakka | stoneSkin | 90 | utility | - | - | - |
-| Brakka | avalancheGrab | 90 | damage | 90 | 1.50 | 0.75 |
+| Brakka | avalancheGrab | 90 | damage | 78 | 1.30 | 0.65 |
 | Morrow | seekerOrbs | 80 | damage | 56 | 1.12 | 0.56 |
 | Morrow | starfall | 150 | signature | 100 | 2.00 | 1.00 |
 | Morrow | glyphTrap | 60 | damage | 55 | 1.10 | 0.55 |
@@ -203,7 +203,7 @@ Changes on 2026-12-04: 29 specials raised to their floor, 3 lowered (Ember Volle
 | Pyra | detonation | 120 | damage (net of 30 HP self cost) | 77 | 1.54 | 0.77 |
 | Sable | crescentSlash | 75 | damage | 55 | 1.10 | 0.55 |
 | Sable | riposte | 75 | damage | 80 | 1.60 | 0.80 |
-| Sable | iaido | 150 | signature | 105 | 2.10 | 1.05 |
+| Sable | iaido | 150 | signature | 100 | 2.00 | 1.00 |
 | Sable | risingEdge | 80 | damage | 55 | 1.10 | 0.55 |
 | Sable | severingWave | 70 | damage | 55 | 1.10 | 0.55 |
 | Wren | volley | 75 | damage | 75 | 1.50 | 0.75 |
@@ -359,6 +359,45 @@ Pyra's Ember Volley (ember 20 + burn 60 -> 18 + burn 30) and Inferno Dive (50 + 
 | Cross-up | A, D > J, then A | Shade Step cancels to behind the target (invulnerable, faces back), the next hit lands from the other side | 20 + 20 |
 
 The finishers (`attack3` and every branch move) never cancel into specials. Jump cancels (Spout, Staff Lift, Rising Claw): a Jump press right after the hit connects leaves the move for a jump. Budget note: a cancel into the 150-MP signature (Tide's Ice Pillars) is held to the signature band (1.0 C to 1.6 C) instead of the 1.2 C route cap, because any 150-MP special is at least 1.0 C, so basic plus special can never fit under 1.2 C; every other cancel route is at most 1.2 C and every branch route at most C.
+
+**Brakka** (C = 120, heavy). Branch routes: forward is the way he faces. No juggle role: grab, throw and landing shock replace it. The payoff cancel sits exactly at the 1.2 x C cap, so the throw deals 78 (was 90).
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | push, punch, ground-punch launch (kb [6,8], fall 60) | 30 + 36 + 54 = 120 |
+| Shoulder Charge | A A, then forward + A | `shoulderCharge`: 12-tick armored advance (super armor), kb [5,1], fall 25; closes space | 30 + 36 + 40 = 106 |
+| Headbutt | A, then up + A | `headbutt`: stun 20 ticks, no knockdown; sets up the grab | 30 + 25 = 55 |
+| Stomp | A A, then down + A | `stomp`: low box (y 0, h 20), kb [2,3], fall 60 (trips) | 30 + 36 + 30 = 96 |
+| Cancel from A A | A A, then D > J | attack2 into Avalanche Grab (the payoff, 90 MP): grab, throw, landing shock | 30 + 36 + 78 = 144 |
+
+`attack1`, `attack3` and the three branch moves do not cancel. Bots do not use cancels or branches yet.
+
+**Sable** (C = 100). Juggle role: Rising Edge or Rising Slash launches, then a jump attack.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | thrust, slash, long thrust (kb [9,3], fall 60) | 25 + 30 + 45 = 100 |
+| Lunge | A A, then forward + A | `lungeThrust`: 3-tick wind-up, long reach (x 10 w 100), vx 4, kb [5,1], fall 30, 4-tick recovery; pusher | 25 + 30 + 35 = 90 |
+| Rising Slash | A, then up + A | `risingSlash`: 6-tick wind-up, kb [3,8], fall 60, 3-tick recovery, jump cancel; juggle starter | 25 + 40 = 65 |
+| Ankle Cut | A A, then down + A | `ankleCut`: low box (y 0, h 20), kb [2,3], fall 60 (trips) | 25 + 30 + 28 = 83 |
+| Cancel from A | A, D > A | attack1 into Crescent Slash only | 25 + 55 = 80 (75 MP) |
+| Cancel from A A | A A, then D > A / D ^ A / D > J | attack2 into Crescent Slash, Rising Edge, or Iaido (the payoff, 150 MP, instant cut) | 110 / 110 / 120 |
+| Juggle | A, up + A, jump (cancel), Attack | Rising Slash launches, the jump cancel chases, jump slash connects | 25 + 40 + 40 = 105 |
+
+Budget rule for the Iaido cancel: a cancelled charge special is priced uncharged (a held charge outlasts the victim's hitstun), so Iaido's damage range is 65..135 (was 75..135; the mid-charge EV stays the signature floor, 100).
+
+**Echo** (C = 100). Juggle role: Playback of the copied move is the ender.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | jab, two glitch hits, spread-arms launch (kb [6,6], fall 60) | 25 + 30 + 45 = 100 |
+| Glitch Jab | A A, then forward + A | `glitchJab`: kb [4,1], fall 20; pusher | 25 + 30 + 30 = 85 |
+| Static Sweep | A A, then down + A | `staticSweep`: low box (y 0, h 20), kb [2,3], fall 60 (trips) | 25 + 30 + 22 = 77 |
+| Skip | A, then up + A | `skip`: 5-tick wind-up, kb [3,8], fall 60, 3-tick recovery, jump cancel; juggle starter | 25 + 35 = 60 |
+| Cancel from A | A, D > J | attack1 into Sample only (30 MP, cheap catch) | 25 + 0 = 25 |
+| Cancel from A A | A A, then D > J / D > A / D v A | attack2 into Sample, Playback (the payoff, 70 MP) or Bass Drop | 55 / 55 + copy / 95 |
+| Empty Playback | A A, D > A with nothing stored | fires the Feedback bolt (40, stun 30) | 25 + 30 + 40 = 95 |
+| Juggle | A, up + A, jump (cancel), Attack | Skip launches, the jump cancel chases, jump kick connects | 25 + 35 + 40 = 100 |
 
 ## 4. Hit feel (all hits)
 - **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).

@@ -304,11 +304,11 @@ const rows: Row[] = [
     check: ({ a, move, dummies, hits, dealt, x0 }) => {
       expect(move.frames[0]!.charge).toEqual({ maxTicks: 30 });
       const h = frameWithHitbox(move)[0]!;
-      expect(h).toMatchObject({ x: 0, h: 70, zRange: 20, chargeScale: { w: [180, 420], damage: [75, 135] }, knockback: [-8, 6], hitstun: 16, fall: 100 }); // knocked back the way she came: they fall behind the cut
+      expect(h).toMatchObject({ x: 0, h: 70, zRange: 20, chargeScale: { w: [180, 420], damage: [65, 135] }, knockback: [-8, 6], hitstun: 16, fall: 100 }); // knocked back the way she came: they fall behind the cut
       expect(invulnTicks(move)).toBe(2);
       expect(hits).toBe(1);
-      expect(dealt).toBe(75);
-      expect(hpLoss(dummies[0]!)).toBe(75);
+      expect(dealt).toBe(65);
+      expect(hpLoss(dummies[0]!)).toBe(65);
       expect(['fall', 'lying']).toContain(dummies[0]!.state);
       expect(a.x).toBeGreaterThan(dummies[0]!.x); // cut through
       expect(a.x - x0).toBeGreaterThanOrEqual(180);
@@ -557,8 +557,8 @@ const rows: Row[] = [
   { label: 'Brakka D>J Avalanche Grab (grab + throw from standing)', fighter: 'brakka', cmd: 'D>J', moveId: 'avalancheGrab', mp: 90, spots: [{ dx: 70 }], ticks: 50,
     check: ({ def, dummies, a }) => {
       expect(def.moves.avalancheGrab!.frames[0]!.requires).toBeUndefined();
-      expect(def.moves.avalancheThrow!.frames.find((f) => f.release)!.release).toMatchObject({ damage: 90, fall: 100 });
-      expect(hpLoss(dummies[0]!)).toBe(90);
+      expect(def.moves.avalancheThrow!.frames.find((f) => f.release)!.release).toMatchObject({ damage: 78, fall: 100 });
+      expect(hpLoss(dummies[0]!)).toBe(78);
       expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
       expect(a.grabbedId).toBeNull();
     } },
@@ -922,7 +922,7 @@ describe('kits: stats, basics and data validation', () => {
 
   it('retired moves are gone: Kael dashPalm, Brakka shoulderCharge', () => {
     expect(char('kael').moves.dashPalm).toBeUndefined();
-    expect(char('brakka').moves.shoulderCharge).toBeUndefined();
+    expect(Object.values(char('brakka').commands)).not.toContain('shoulderCharge'); // now a basic-string branch (combos spec), not a special
     expect(char('kael').moves.repulseGale).toBeUndefined();
     expect(char('kael').projectiles!.repulse).toBeUndefined();
     expect(char('kael').commands).toEqual({ 'D>A': 'galeShot', 'D^A': 'spinKick', 'D>J': 'cyclone', 'DvA': 'downburst', 'D^J': 'tempestLeap', 'DvJ': 'tornado' });

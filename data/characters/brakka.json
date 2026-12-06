@@ -193,7 +193,13 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "branches": [
+        {
+          "dir": "up",
+          "to": "headbutt"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -223,7 +229,23 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "avalancheGrab"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "shoulderCharge"
+        },
+        {
+          "dir": "down",
+          "to": "stomp"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -499,7 +521,7 @@
           "ticks": 4,
           "pose": "slam",
           "release": {
-            "damage": 90,
+            "damage": 78,
             "knockback": [
               8,
               8
@@ -522,6 +544,101 @@
         {
           "ticks": 14,
           "pose": "crouch"
+        }
+      ]
+    },
+    "shoulderCharge": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "dash",
+          "vx": 3,
+          "armor": true
+        },
+        {
+          "ticks": 6,
+          "pose": "lunge",
+          "vx": 5,
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 55,
+            "h": 60,
+            "damage": 40,
+            "knockback": [
+              5,
+              1
+            ],
+            "hitstun": 14,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "headbutt": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "lunge",
+          "hitbox": {
+            "x": 15,
+            "y": 55,
+            "w": 40,
+            "h": 30,
+            "damage": 25,
+            "knockback": [
+              1,
+              0
+            ],
+            "hitstun": 14,
+            "fall": 0,
+            "status": {
+              "kind": "stun",
+              "ticks": 20
+            }
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "stomp": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "stomp"
+        },
+        {
+          "ticks": 4,
+          "pose": "stomp",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 20,
+            "damage": 30,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 9,
+          "pose": "idle"
         }
       ]
     }

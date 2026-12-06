@@ -129,7 +129,7 @@ describe('basic strings', () => {
     expect(rows.map((r) => [r.input, r.name])).toEqual([
       ['J J, → J', 'Gale Kick'], ['J J, ↓ J', 'Sweep'], ['J, ↑ J', 'Rising Knee'], ['J (J), L + special', 'Cancel'],
     ]);
-    expect(stringRows(byId('brakka'), P1)).toEqual([]);
+    expect(stringRows({ ...byId('kael'), id: 'nobody' }, P1)).toEqual([]); // no guide entry, no strings (fighters gain strings one by one)
   });
 });
 
