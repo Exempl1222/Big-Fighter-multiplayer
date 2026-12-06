@@ -47,6 +47,12 @@ describe('projectile specials repeat on the last button of their command', () =>
     expect(cast('brakka', J, A, 300, 'faultLine', 60, Button.Down).shots).toBe(1);
   });
 
+  it('Wren D>J Retreat Shot repeats on Jump even though it is a hop (a move may repeat while airborne)', () => {
+    expect(cast('wren', J, 0, 300, 'retreatArrow', 90).shots).toBe(1);
+    // 75 MP each, 0.5/tick regen, ~15-tick move: a full bar fires at least 3 arrows, each a fresh hop
+    expect(cast('wren', J, J, 300, 'retreatArrow', 90).shots).toBeGreaterThanOrEqual(3);
+  });
+
   it('only travelling projectile specials repeat: no melee, fields, walls or sky strikes', () => {
     const rep = (name: string, moveId: string) => { const c = char(name); return repeatButton({ def: c } as never, moveId, c.moves[moveId]!); };
     expect(rep('kael', 'galeShot')).toBe(A);

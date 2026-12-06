@@ -532,7 +532,7 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 4,
           "pose": "jump"
         }
       ]

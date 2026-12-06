@@ -428,7 +428,7 @@ export function applyFrame(w: World, f: Fighter, held = false): void {
 
 function endMove(w: World, f: Fighter, move: MoveDef | null): void {
   const moveId = f.moveId;
-  if (move && moveId !== null && f.chainQueued && f.state === 'move' && f.y <= 0 && canRepeat(w, f, moveId, move)) {
+  if (move && moveId !== null && f.chainQueued && f.state === 'move' && canRepeat(w, f, moveId, move)) {
     // projectile special repeated by tapping its last button: costs MP again, stops when MP runs out
     f.mp -= move.mpCost ?? 0;
     startMove(f, moveId);
