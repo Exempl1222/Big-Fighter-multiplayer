@@ -1,4 +1,4 @@
-import { validateCharacter, validateRig, type CharacterDef, type RigDef } from '@bf/shared';
+import { validateBoss, validateCharacter, validateRig, type CharacterDef, type RigDef } from '@bf/shared';
 import rigJson from '../../data/rigs/humanoid.json';
 import kael from '../../data/characters/kael.json';
 import brakka from '../../data/characters/brakka.json';
@@ -40,3 +40,16 @@ const npcJson = import.meta.glob<unknown>('../../data/npcs/*.json', { eager: tru
 export const NPCS: CharacterDef[] = Object.values(npcJson)
   .map((j) => load(validateCharacter(j, RIG), `npc ${(j as { id: string }).id}`))
   .sort((a, b) => a.id.localeCompare(b.id));
+
+// Campaign bosses (data/bosses): the base def plus one def per phase. Pickable in local versus for testing only.
+const bossJson = import.meta.glob<unknown>('../../data/bosses/*.json', { eager: true, import: 'default' });
+
+/** Every boss def (base and phase defs), by id order. Phase defs are swapped in mid-fight, so a world needs them all. */
+export const BOSS_DEFS: CharacterDef[] = Object.values(bossJson)
+  .flatMap((j) => load(validateBoss(j, RIG), `boss ${(j as { id: string }).id}`))
+  .sort((a, b) => a.id.localeCompare(b.id));
+
+/** The bosses as picked (base defs): Malcor, then Solstice. */
+export const BOSSES: CharacterDef[] = ['malcor', 'solstice']
+  .map((id) => BOSS_DEFS.find((d) => d.id === id))
+  .filter((d): d is CharacterDef => d !== undefined);

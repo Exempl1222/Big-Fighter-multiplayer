@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { addFighter, createWorld, step, validateCharacter, validateRig, validateStage, type CharacterDef } from '../src';
+import { readdirSync } from 'node:fs';
+import { addFighter, createWorld, step, validateBoss, validateCharacter, validateRig, validateStage, type CharacterDef, type CharacterRegistry } from '../src';
 import { applyFrame, startMove } from '../src/fighter';
 import { testChar } from './fixtures';
 
@@ -23,10 +24,22 @@ const char = (name: string): CharacterDef => {
   if (!r.ok) throw new Error(r.errors.join('\n'));
   return r.value;
 };
+// bosses: every phase def is swept too; the world gets them and the NPCs, so phases and Royal Decree's summons resolve
+const BOSS_DEFS: CharacterDef[] = readdirSync(new URL('../../data/bosses/', import.meta.url)).sort().flatMap((f) => {
+  const r = validateBoss(load(`../../data/bosses/${f}`), rig);
+  if (!r.ok) throw new Error(r.errors.join('\n'));
+  return r.value;
+});
+const NPC_DEFS: CharacterDef[] = readdirSync(new URL('../../data/npcs/', import.meta.url)).sort().map((f) => {
+  const r = validateCharacter(load(`../../data/npcs/${f}`), rig);
+  if (!r.ok) throw new Error(r.errors.join('\n'));
+  return r.value;
+});
+const REG: CharacterRegistry = Object.fromEntries([...BOSS_DEFS, ...NPC_DEFS].map((d) => [d.id, d]));
 
 describe('move sweep: every move of every fighter', () => {
-  for (const id of IDS) {
-    const def = char(id);
+  for (const def of [...IDS.map(char), ...BOSS_DEFS]) {
+    const id = def.id;
     // a grab's follow-up (avalancheThrow) needs a held foe: the grab move that reaches it is swept instead
     const grabFollowUps = new Set(Object.values(def.moves).flatMap((m) => m.frames.flatMap((f) => (f.grab ? [f.grab.move] : []))));
     for (const [moveId, move] of Object.entries(def.moves)) {
@@ -36,7 +49,7 @@ describe('move sweep: every move of every fighter', () => {
         const acts = move.frames.some((f) => f.hitbox || f.spawn || f.grab || f.release);
         let didSomething = !acts;
         for (const dx of [50, 130, 260]) {
-          const w = createWorld(stage, 7);
+          const w = createWorld(stage, 7, undefined, REG);
           const me = addFighter(w, def, 0, 0);
           const foe = addFighter(w, testChar({ stats: { hp: 99999 } }), 1, 1);
           me.x = 300; me.z = 100; me.facing = 1; me.mp = 999;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
   RollbackClient, ServerMatch, botInput, botLivesLeft, onKo, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
-  validateCampaign, validateCharacter, validateRig, validateStage,
+  validateBoss, validateCampaign, validateCharacter, validateRig, validateStage,
   type BotMind, type CampaignDef, type MatchStart, type CharacterDef, type CharacterRegistry, type Difficulty, type StageDef, type World,
 } from '../src';
 
@@ -16,7 +16,12 @@ const chars = (dir: string): CharacterDef[] => readdirSync(new URL(`../../data/$
 });
 const roster = chars('characters');
 const npcs = chars('npcs');
-const base: CharacterRegistry = Object.fromEntries([...roster, ...npcs].map((c) => [c.id, c]));
+const bosses: CharacterDef[] = readdirSync(new URL('../../data/bosses/', import.meta.url)).sort().flatMap((n) => {
+  const r = validateBoss(load(`../../data/bosses/${n}`), rigR.value);
+  if (!r.ok) throw new Error(`bosses/${n}: ${r.errors.join('; ')}`);
+  return r.value;
+});
+const base: CharacterRegistry = Object.fromEntries([...roster, ...npcs, ...bosses].map((c) => [c.id, c]));
 const stages: StageDef[] = readdirSync(new URL('../../data/stages/', import.meta.url)).map((n) => {
   const r = validateStage(load(`../../data/stages/${n}`));
   if (!r.ok) throw new Error(n);

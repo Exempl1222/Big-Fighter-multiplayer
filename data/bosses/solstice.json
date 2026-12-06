@@ -1,0 +1,939 @@
+{
+  "id": "solstice",
+  "name": "Solstice",
+  "rig": "humanoid",
+  "rigScale": 1.2,
+  "theme": {
+    "element": "fire",
+    "tint": 14706219,
+    "accent": 8377599
+  },
+  "stats": {
+    "hp": 1000,
+    "walkX": 4.4,
+    "walkZ": 2.8,
+    "runX": 10,
+    "jumpVy": 13.5,
+    "weight": 1.3,
+    "hurtbox": {
+      "w": 40,
+      "h": 100
+    },
+    "juggleMax": 2,
+    "mpRegen": 0.75
+  },
+  "projectiles": {
+    "frostBolt": {
+      "w": 26,
+      "h": 22,
+      "speed": 12,
+      "ttl": 45,
+      "element": "water",
+      "hit": {
+        "damage": 28,
+        "knockback": [
+          2,
+          1
+        ],
+        "hitstun": 11,
+        "fall": 5,
+        "status": {
+          "kind": "slow",
+          "ticks": 45
+        }
+      }
+    },
+    "fireBolt": {
+      "w": 26,
+      "h": 22,
+      "speed": 12,
+      "ttl": 45,
+      "element": "fire",
+      "hit": {
+        "damage": 32,
+        "knockback": [
+          2,
+          1
+        ],
+        "hitstun": 11,
+        "fall": 5,
+        "status": {
+          "kind": "burn",
+          "ticks": 45
+        }
+      }
+    },
+    "ashPillar": {
+      "w": 90,
+      "h": 130,
+      "speed": 0,
+      "ttl": 20,
+      "element": "fire",
+      "stationary": true,
+      "rehit": 10,
+      "spawn": {
+        "x": 90,
+        "y": 0
+      },
+      "zRange": 30,
+      "hit": {
+        "damage": 60,
+        "knockback": [
+          0,
+          11
+        ],
+        "hitstun": 15,
+        "fall": 60,
+        "status": {
+          "kind": "burn",
+          "ticks": 60
+        }
+      }
+    },
+    "icePillar": {
+      "w": 44,
+      "h": 110,
+      "speed": 0,
+      "ttl": 26,
+      "element": "water",
+      "stationary": true,
+      "zRange": 34,
+      "spawn": {
+        "x": 70,
+        "y": 0
+      },
+      "hit": {
+        "damage": 35,
+        "knockback": [
+          0,
+          0
+        ],
+        "hitstun": 10,
+        "fall": 0,
+        "status": {
+          "kind": "freeze",
+          "ticks": 45
+        }
+      }
+    },
+    "flamePillar": {
+      "w": 44,
+      "h": 120,
+      "speed": 0,
+      "ttl": 20,
+      "element": "fire",
+      "stationary": true,
+      "zRange": 34,
+      "spawn": {
+        "x": 70,
+        "y": 0
+      },
+      "hit": {
+        "damage": 70,
+        "knockback": [
+          2,
+          8
+        ],
+        "hitstun": 15,
+        "fall": 60,
+        "status": {
+          "kind": "burn",
+          "ticks": 60
+        }
+      }
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 45,
+            "w": 45,
+            "h": 20,
+            "damage": 35,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 11,
+            "fall": 20,
+            "status": {
+              "kind": "slow",
+              "ticks": 30
+            }
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "frostfireBolts"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "steamRise"
+        }
+      ]
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 40,
+            "w": 50,
+            "h": 25,
+            "damage": 40,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 13,
+            "fall": 25,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3",
+      "cancel": {
+        "from": 1
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "rimeLock"
+        },
+        {
+          "dir": "down",
+          "to": "cinderSweep"
+        }
+      ]
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind",
+          "armor": true
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 50,
+            "h": 60,
+            "damage": 55,
+            "knockback": [
+              4,
+              10
+            ],
+            "hitstun": 15,
+            "fall": 60,
+            "ignite": 15
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "pillarOfAsh"
+        ],
+        "jump": true
+      }
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "dash",
+          "vx": 7
+        },
+        {
+          "ticks": 4,
+          "pose": "lunge",
+          "vx": 8,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 55,
+            "h": 45,
+            "damage": 60,
+            "knockback": [
+              6,
+              6
+            ],
+            "hitstun": 15,
+            "fall": 60,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 2,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 7,
+          "pose": "dive",
+          "vx": 5,
+          "vy": -5,
+          "hitbox": {
+            "x": 5,
+            "y": -5,
+            "w": 50,
+            "h": 50,
+            "damage": 50,
+            "knockback": [
+              4,
+              5
+            ],
+            "hitstun": 13,
+            "fall": 60,
+            "status": {
+              "kind": "burn",
+              "ticks": 45
+            }
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "jump"
+        }
+      ]
+    },
+    "rimeLock": {
+      "frames": [
+        {
+          "ticks": 8,
+          "pose": "pushGather"
+        },
+        {
+          "ticks": 4,
+          "pose": "pushPalms",
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 55,
+            "h": 50,
+            "damage": 25,
+            "knockback": [
+              0,
+              0
+            ],
+            "hitstun": 10,
+            "fall": 0,
+            "status": {
+              "kind": "freeze",
+              "ticks": 40
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "flareStep",
+          "pillarOfAsh"
+        ]
+      }
+    },
+    "steamRise": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "armor": true
+        },
+        {
+          "ticks": 4,
+          "pose": "risingSpin",
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 45,
+            "h": 60,
+            "damage": 35,
+            "knockback": [
+              3,
+              9
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "pillarOfAsh"
+        ],
+        "jump": true
+      }
+    },
+    "cinderSweep": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "sweepKick",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 20,
+            "damage": 35,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ]
+    },
+    "phaseRoar": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "powerBurst",
+          "invuln": true,
+          "selfStatus": {
+            "kind": "haste",
+            "ticks": 150
+          }
+        },
+        {
+          "ticks": 20,
+          "pose": "armsRaised",
+          "invuln": true
+        }
+      ]
+    },
+    "frostfireBolts": {
+      "mpCost": 70,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "windPalm",
+          "spawn": {
+            "projectile": "frostBolt"
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "cast",
+          "spawn": {
+            "projectile": "fireBolt"
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "flareStep": {
+      "mpCost": 60,
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 6,
+          "pose": "dash",
+          "vx": 14,
+          "hitbox": {
+            "x": 0,
+            "y": 10,
+            "w": 70,
+            "h": 70,
+            "damage": 50,
+            "knockback": [
+              6,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 60,
+            "status": {
+              "kind": "burn",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
+    },
+    "pillarOfAsh": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "castUp",
+          "spawn": {
+            "projectile": "ashPillar"
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "jumpOut": {
+        "until": 1
+      }
+    },
+    "rimeRing": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "spreadArms",
+          "areaStatus": {
+            "status": {
+              "kind": "slow",
+              "ticks": 60
+            },
+            "range": 160
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "groundRaise",
+          "hitbox": {
+            "x": -130,
+            "y": 0,
+            "w": 260,
+            "h": 70,
+            "damage": 45,
+            "knockback": [
+              0,
+              0
+            ],
+            "hitstun": 10,
+            "fall": 0,
+            "zRange": 60,
+            "status": {
+              "kind": "freeze",
+              "ticks": 40
+            }
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 9,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
+    },
+    "twinAura": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "powerFlex",
+          "selfStatus": {
+            "kind": "armor",
+            "ticks": 150
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "armsRaised",
+          "selfStatus": {
+            "kind": "haste",
+            "ticks": 150
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "equinox": {
+      "mpCost": 150,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "castUp"
+        },
+        {
+          "ticks": 4,
+          "pose": "groundRaise",
+          "spawn": {
+            "projectile": "icePillar",
+            "count": 4,
+            "xStep": 70
+          }
+        },
+        {
+          "ticks": 20,
+          "pose": "groundRaise"
+        },
+        {
+          "ticks": 4,
+          "pose": "powerBurst",
+          "spawn": {
+            "projectile": "flamePillar",
+            "count": 4,
+            "xStep": 70
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 11,
+          "pose": "idle"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "D>A": "frostfireBolts",
+    "D>J": "flareStep",
+    "D^A": "pillarOfAsh",
+    "DvA": "rimeRing",
+    "D^J": "twinAura",
+    "DvJ": "equinox"
+  },
+  "phases": [
+    {
+      "below": 0.4,
+      "def": "solstice@2",
+      "transition": "phaseRoar"
+    }
+  ],
+  "phaseKits": {
+    "solstice@2": {
+      "name": "Solstice",
+      "stats": {
+        "mpRegen": 1.0
+      },
+      "moves": {
+        "frostfireBolts": {
+          "mpCost": 70,
+          "frames": [
+            {
+              "ticks": 3,
+              "pose": "windPalm",
+              "spawn": {
+                "projectile": "frostBolt"
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "cast",
+              "spawn": {
+                "projectile": "fireBolt"
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "windPalm",
+              "spawn": {
+                "projectile": "frostBolt"
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "cast",
+              "spawn": {
+                "projectile": "fireBolt"
+              }
+            },
+            {
+              "ticks": 8,
+              "pose": "idle"
+            }
+          ]
+        },
+        "twinAura": {
+          "mpCost": 90,
+          "frames": [
+            {
+              "ticks": 6,
+              "pose": "powerFlex",
+              "selfStatus": {
+                "kind": "armor",
+                "ticks": 240
+              }
+            },
+            {
+              "ticks": 6,
+              "pose": "armsRaised",
+              "selfStatus": {
+                "kind": "haste",
+                "ticks": 240
+              }
+            },
+            {
+              "ticks": 6,
+              "pose": "idle"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -67,6 +67,7 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
     case 'summon': return [{ key: 'teleport', volume: 0.9 }];
     case 'vanish': return [{ key: 'teleport', volume: 0.5, rate: 0.8 }];
     case 'wave': return [{ key: 'ui_select' }];
+    case 'phase': return [{ key: 'thud', rate: 0.7 }, { key: 'cast_arcane', volume: 0.9, rate: 0.6, delay: 80 }];
     case 'boss': return [{ key: 'vo_fight', volume: 0.8, delay: 200 }];
     case 'stageClear': return [{ key: 'vo_winner' }];
     default: return [];

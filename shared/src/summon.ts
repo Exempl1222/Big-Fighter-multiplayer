@@ -11,7 +11,7 @@ export const SUMMON_PROFILE: Readonly<BotProfile> = { ...BOT_PROFILES.normal };
 
 /** Characters a scroll can summon: every roster fighter in the world's registry (NPC and Hollowed defs excluded), by id. */
 export function summonPool(w: World): string[] {
-  return Object.keys(w.defs).filter((id) => !id.startsWith('npc-') && !id.startsWith('hollow-')).sort();
+  return Object.keys(w.defs).filter((id) => !id.startsWith('npc-') && !id.startsWith('hollow-') && !w.defs[id]!.boss).sort();
 }
 
 /** Read a scroll: a random roster hero (world RNG) appears beside the reader on its team, for SUMMON_TICKS. */

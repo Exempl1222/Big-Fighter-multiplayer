@@ -14,6 +14,7 @@ import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
 import { CLASSIC_RULES, type ArenaRules } from './rules';
 import { updateArena, type MatchResult } from './arena';
+import { updatePhases } from './bosses';
 
 export type StateId =
   | 'idle' | 'walk' | 'run' | 'jump' | 'move' | 'defend' | 'hurt' | 'fall' | 'lying' | 'getUp' | 'ko'
@@ -51,6 +52,7 @@ export interface Fighter {
   /** directional branch (move id) picked by the Attack press that queued the chain, else null; reset with chainQueued */
   chainBranch: string | null;
   /** hits taken while airborne since the last landing (juggle cap); 0 on landing (lying), KO and respawn */ juggle: number;
+  /** boss phases entered so far (CharacterDef.phases); 0 = the base def, reset on respawn */ phase: number;
 }
 
 /** A landing shock waiting on its thrown fighter; `by` is the thrower (credited), `landed` is set on the landing tick. */
@@ -125,7 +127,9 @@ export type SimEvent =
   /** fighter `id` took a hit on super armor (armored frame or armor status) and kept going */
   | { type: 'armor'; id: number }
   /** a thrown fighter landed with a landing shock: ground quake at x/z, thrown by fighter `id` */
-  | { type: 'quake'; id: number; x: number; z: number };
+  | { type: 'quake'; id: number; x: number; z: number }
+  /** boss `id` entered phase `phase` (1 = its first phase def) */
+  | { type: 'phase'; id: number; phase: number };
 
 export interface World {
   tick: number; stage: StageDef;
@@ -172,7 +176,7 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
     statuses: [], hitstop: 0, activeTicks: 0, chargeTicks: 0, heldBy: null, grabbedId: null, shove: 0, history: [],
     stocks, respawnAt: -1, respawnInvuln: 0, outAt: -1, stats: { kos: 0, falls: 0, damageDealt: 0, lastHitBy: null },
     ai, summonedBy: null, expiresAt: -1, sample: null, airJumpsLeft: def.stats.airJumps ?? 0, landingShock: null,
-    chainBranch: null, juggle: 0,
+    chainBranch: null, juggle: 0, phase: 0,
   };
   w.fighters.push(f);
   return f;
@@ -216,13 +220,14 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   resolveHits(w);
   tickStatuses(w);
   updateArena(w);
+  updatePhases(w);
   if (w.campaign) updateCampaign(w);
   else if (w.rules.items && !w.over && w.tick > 0 && w.tick % ITEM_DROP_EVERY === 0) dropRandomItem(w);
 
   for (const f of w.fighters) {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
-    f.mp = Math.min(MP_MAX, f.mp + MP_REGEN_PER_TICK);
+    f.mp = Math.min(MP_MAX, f.mp + (f.def.stats.mpRegen ?? MP_REGEN_PER_TICK));
     f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks, hp: f.hp });
     if (f.history.length > HISTORY_LEN) f.history.shift();
   }

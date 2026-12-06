@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Button } from '@bf/shared';
 import {
-  RANDOM_TILE, TILE_COUNT, moveCursor, newSelect, applyInput, pressedBits, parsePicks, bootPicks, resolveDefs, selectionComplete,
+  BOSS_TILE0, RANDOM_TILE, TILE_COUNT, isBossTile, tileDef, moveCursor, newSelect, applyInput, pressedBits, parsePicks, bootPicks, resolveDefs, selectionComplete,
 } from '../src/select';
 import { ROSTER } from '../src/roster';
 
@@ -22,11 +22,32 @@ describe('moveCursor (5x2 grid + random tile)', () => {
     expect(moveCursor(2, 'up')).toBe(RANDOM_TILE);
     expect(moveCursor(0, 'down')).toBe(5);
   });
-  it('left/right on the random tile stays put', () => {
-    expect(moveCursor(RANDOM_TILE, 'left')).toBe(RANDOM_TILE);
-    expect(moveCursor(RANDOM_TILE, 'right')).toBe(RANDOM_TILE);
+  it('left/right on the bottom row cycles boss 1, random, boss 2', () => {
+    expect(moveCursor(RANDOM_TILE, 'left')).toBe(BOSS_TILE0);
+    expect(moveCursor(RANDOM_TILE, 'right')).toBe(BOSS_TILE0 + 1);
+    expect(moveCursor(BOSS_TILE0 + 1, 'right')).toBe(BOSS_TILE0);
+    expect(moveCursor(BOSS_TILE0, 'left')).toBe(BOSS_TILE0 + 1);
   });
-  it('has 11 tiles', () => expect(TILE_COUNT).toBe(11));
+  it('the boss tiles sit under grid columns 1 and 3', () => {
+    expect(moveCursor(6, 'down')).toBe(BOSS_TILE0);
+    expect(moveCursor(8, 'down')).toBe(BOSS_TILE0 + 1);
+    expect(moveCursor(5, 'down')).toBe(RANDOM_TILE);
+    expect(moveCursor(BOSS_TILE0, 'down')).toBe(1);
+    expect(moveCursor(BOSS_TILE0 + 1, 'up')).toBe(8);
+  });
+  it('has 13 tiles: 10 fighters, random, 2 bosses', () => expect(TILE_COUNT).toBe(13));
+  it('bosses can be picked by tile and by ?p1=, never by random', () => {
+    expect(tileDef(BOSS_TILE0)!.id).toBe('malcor');
+    expect(tileDef(BOSS_TILE0 + 1)!.id).toBe('solstice');
+    expect(parsePicks('?p1=malcor&p2=solstice')).toEqual([BOSS_TILE0, BOSS_TILE0 + 1]);
+    expect(resolveDefs([BOSS_TILE0, 0]).map((d) => d.id)).toEqual(['malcor', 'kael']);
+    for (let i = 0; i < 50; i++) {
+      const s = newSelect();
+      s.cursor[0] = RANDOM_TILE;
+      applyInput(s, 0, Button.Attack, () => i / 50);
+      expect(isBossTile(s.locked[0]!)).toBe(false);
+    }
+  });
 });
 
 describe('pressedBits', () => {

@@ -222,6 +222,17 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
         { kind: 'particles', style: 'rock', x: e.x, y: 0, z: e.z, count: 16, color: QUAKE_COLOR },
         { kind: 'particles', style: 'puff', x: e.x, y: 0, z: e.z, count: 12, color: DUST_COLOR },
       ];
+    case 'phase': { // a boss enters its next phase: flash, a heavy shake and a ring of its colour
+      const p = ctx.position(e.id);
+      const y = p.y + ctx.bodyHeight(e.id) / 2;
+      const color = ctx.accentOf(e.id) ?? NEUTRAL_COLOR;
+      return [
+        { kind: 'flash', fighter: e.id, frames: FLASH_FRAMES * 2 },
+        { kind: 'shake', px: 10, ms: 400 },
+        { kind: 'burst', x: p.x, y, z: p.z, color, size: 3 },
+        { kind: 'particles', style: 'puff', x: p.x, y, z: p.z, count: 18, color },
+      ];
+    }
     case 'cloneGone':
       return [{ kind: 'particles', style: 'pixel', x: e.x, y: 40, z: e.z, count: 16, color: ctx.accentOf(e.owner) ?? NEUTRAL_COLOR }];
     case 'grab': {

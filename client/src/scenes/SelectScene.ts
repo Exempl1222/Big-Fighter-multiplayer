@@ -6,9 +6,10 @@ import { RigView } from '../render/RigView';
 import { skinFor } from '../render/skins';
 import { viewExtras } from '../render/aura';
 import { AUDIO } from '../audio/audio';
-import { ARCHETYPES, RIG, ROSTER } from '../roster';
+import { ARCHETYPES, BOSSES, RIG, ROSTER } from '../roster';
 import {
-  applyInput, GRID_COLS, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, type SelectState,
+  applyInput, BOSS_TILE0, GRID_COLS, colOf, isBossTile, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, tileDef,
+  type SelectState,
 } from '../select';
 
 const TILE_W = 140;
@@ -25,7 +26,7 @@ declare global {
 }
 
 function tileRect(i: number): { x: number; y: number; w: number; h: number } {
-  if (i === RANDOM_TILE) return { x: 480 - TILE_W / 2, y: ROW_Y[2]!, w: TILE_W, h: 64 };
+  if (i >= RANDOM_TILE) return { x: GRID_X + colOf(i) * (TILE_W + GAP), y: ROW_Y[2]!, w: TILE_W, h: 64 };
   return { x: GRID_X + (i % GRID_COLS) * (TILE_W + GAP), y: ROW_Y[Math.floor(i / GRID_COLS)]!, w: TILE_W, h: TILE_H };
 }
 
@@ -84,6 +85,17 @@ export class SelectScene extends Phaser.Scene {
       this.add.text(r.x + r.w / 2, r.y + 114, def.name.toUpperCase(), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(r.x + r.w / 2, r.y + 132, ARCHETYPES[i]!, { fontSize: '12px', color: '#b8b8d0' }).setOrigin(0.5, 0);
     });
+    // bosses (testing): a small figure and the name on a dark red tile beside Random
+    BOSSES.forEach((def, k) => {
+      const r = tileRect(BOSS_TILE0 + k);
+      g.fillStyle(0x4a2230, 1).fillRect(r.x, r.y, r.w, r.h);
+      const view = new RigView(this, RIG, def.theme.tint, def.rigScale * 0.5, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
+      const drawTile = () => view.draw(RIG.poses['idle']!, 1, r.x + 30, r.y + r.h - 4, 1);
+      drawTile();
+      this.tileDraws.push(drawTile);
+      this.add.text(r.x + 58, r.y + 14, def.name.toUpperCase(), { fontSize: '15px', color: '#ffffff' });
+      this.add.text(r.x + 58, r.y + 36, 'BOSS', { fontSize: '12px', color: '#ff9a9a' });
+    });
     const rr = tileRect(RANDOM_TILE);
     g.fillStyle(0x34344a, 1).fillRect(rr.x, rr.y, rr.w, rr.h);
     this.add.text(rr.x + rr.w / 2, rr.y + rr.h / 2, '?', { fontSize: '44px', color: '#ffffff' }).setOrigin(0.5);
@@ -132,7 +144,7 @@ export class SelectScene extends Phaser.Scene {
       if (locked) g.fillStyle(P_COLORS[p]!, 0.18).fillRect(r.x + inset, r.y + inset, r.w - 2 * inset, r.h - 2 * inset);
       const lock = this.state.locked[p];
       const idx = lock ?? this.state.cursor[p];
-      const label = idx === RANDOM_TILE ? 'RANDOM' : `${ROSTER[idx]!.name.toUpperCase()} - ${ARCHETYPES[idx]}`;
+      const label = idx === RANDOM_TILE ? 'RANDOM' : `${tileDef(idx)!.name.toUpperCase()} - ${isBossTile(idx) ? 'Boss (testing)' : ARCHETYPES[idx]}`;
       this.info[p]!.setText(`P${p + 1}${lock !== null ? ' LOCKED' : ''}\n${label}`).setColor(p === 0 ? '#ff8a8a' : '#8ac4ff');
     }
   }

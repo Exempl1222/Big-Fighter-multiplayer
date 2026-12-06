@@ -48,3 +48,10 @@ branch by one builder, then reviewed and merged. Numbers here are starting value
 
 Groups run in parallel, so expect small conflicts in shared lists (`STATUS_KINDS`, `SimEvent` union, `keyOf`,
 `kits.test.ts` count). Keep additions in their own lines and append rather than reorder, so merges stay trivial.
+
+## Later specs
+
+| Spec | Scope | Builder |
+|---|---|---|
+| `combos-kael.md`, `combos-roster.md` | Combo system and the roster's strings | Opus (engine), Sonnet (data) |
+| `bosses.md` | Campaign bosses Malcor and Solstice: phases, boss knobs, kits, art | Opus (Part A engine), Sonnet (Parts B to D) |

@@ -11,7 +11,7 @@
     "npc-marksman": { "tier": 3, "attackPeriod": 8, "specialMin": 50, "specialSpread": 40, "keepAway": 260 },
     "npc-lancer": { "tier": 3, "attackPeriod": 8, "specialMin": 90, "specialSpread": 90 }
   },
-  "boss": { "tier": 5, "attackPeriod": 5, "specialMin": 50, "specialSpread": 50 },
+  "boss": { "tier": 5, "attackPeriod": 5, "specialMin": 50, "specialSpread": 50, "branchChance": 0.7, "cancelChance": 0.75, "chaseChance": 0.75 },
   "hollowHp": 1.5,
   "groupHp": 0.7,
   "stages": [
@@ -40,6 +40,26 @@
         { "enemies": [["npc-marksman", 2], ["npc-scrapper", 3]], "items": [{ "kind": "shuriken", "x": 700, "z": 60 }, { "kind": "milk", "x": 1100, "z": 140 }] },
         { "enemies": [["npc-lancer", 2], ["npc-duelist", 1], ["npc-marksman", 1], ["npc-bruiser", 1]], "items": [{ "kind": "boomerang", "x": 900, "z": 100 }] },
         { "bosses": ["sable", "wren"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] }
+      ]
+    },
+    {
+      "id": "c4", "stage": "ember-shrine", "name": "Stage 4: Ember Shrine",
+      "waves": [
+        { "enemies": [["npc-duelist", 2], ["npc-marksman", 2], ["npc-scrapper", 2]], "items": [{ "kind": "potion", "x": 700, "z": 100 }] },
+        { "enemies": [["npc-lancer", 2], ["npc-bruiser", 2], ["npc-marksman", 2]], "items": [{ "kind": "spear", "x": 900, "z": 60 }] },
+        { "enemies": [["npc-duelist", 2], ["npc-lancer", 2], ["npc-marksman", 2], ["npc-bruiser", 1]], "items": [{ "kind": "beer", "x": 800, "z": 140 }] },
+        { "bosses": ["morrow"], "items": [{ "kind": "milk", "x": 700, "z": 100 }] },
+        { "bosses": ["solstice"], "items": [{ "kind": "potion", "x": 900, "z": 100 }] }
+      ]
+    },
+    {
+      "id": "c5", "stage": "hollow-keep", "name": "Stage 5: Hollow Keep",
+      "waves": [
+        { "enemies": [["npc-duelist", 3], ["npc-lancer", 2], ["npc-marksman", 2]], "items": [{ "kind": "potion", "x": 800, "z": 100 }] },
+        { "enemies": [["npc-bruiser", 3], ["npc-duelist", 2], ["npc-marksman", 3]], "items": [{ "kind": "boomerang", "x": 900, "z": 60 }] },
+        { "enemies": [["npc-lancer", 3], ["npc-duelist", 3], ["npc-marksman", 2], ["npc-bruiser", 2]], "items": [{ "kind": "milk", "x": 1000, "z": 140 }] },
+        { "bosses": ["vesh", "echo"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] },
+        { "bosses": ["malcor"], "items": [{ "kind": "potion", "x": 900, "z": 100 }, { "kind": "beer", "x": 600, "z": 60 }] }
       ]
     }
   ]

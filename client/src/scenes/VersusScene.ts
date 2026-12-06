@@ -4,7 +4,7 @@ import {
   resolveStage, CLASSIC_RULES, newItem, type ItemKind,
   type CharacterDef, type RigDef, type StageDef, type World,
 } from '@bf/shared';
-import { REGISTRY, STAGE_IDS, loadStage } from '../gameData';
+import { LOCAL_REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
@@ -82,7 +82,7 @@ export class VersusScene extends Phaser.Scene {
     // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero.
     // A fresh seed per match so drops and scroll summons vary; ?test=1 keeps seed 1 for repeatable runs.
     const seed = new URLSearchParams(location.search).get('test') === '1' ? 1 : (Date.now() >>> 0) || 1;
-    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true }, REGISTRY);
+    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true }, LOCAL_REGISTRY);
     addFighter(this.world, this.chars[0], 0, 0);
     addFighter(this.world, this.chars[1], 1, 1);
     this.view = new MatchView(this, this.rig, this.stage, this.world);

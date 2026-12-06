@@ -1,0 +1,978 @@
+{
+  "id": "malcor",
+  "name": "Malcor",
+  "rig": "humanoid",
+  "rigScale": 1.3,
+  "theme": {
+    "element": "shadow",
+    "tint": 9067720,
+    "accent": 14727242
+  },
+  "stats": {
+    "hp": 1480,
+    "walkX": 4.0,
+    "walkZ": 2.6,
+    "runX": 9,
+    "jumpVy": 13,
+    "weight": 1.5,
+    "hurtbox": {
+      "w": 46,
+      "h": 112
+    },
+    "juggleMax": 2,
+    "mpRegen": 0.75
+  },
+  "weapon": {
+    "kind": "staff",
+    "length": 70
+  },
+  "afterimage": {
+    "ticks": 45,
+    "damageMult": 0.5
+  },
+  "projectiles": {
+    "crownLance": {
+      "w": 30,
+      "h": 14,
+      "speed": 10,
+      "ttl": 70,
+      "element": "arcane",
+      "homing": 0.3,
+      "hit": {
+        "damage": 30,
+        "knockback": [
+          3,
+          3
+        ],
+        "hitstun": 12,
+        "fall": 25
+      }
+    },
+    "grasp": {
+      "w": 40,
+      "h": 40,
+      "speed": 5,
+      "ttl": 80,
+      "element": "shadow",
+      "pull": 3,
+      "pullRange": 220,
+      "hit": {
+        "damage": 45,
+        "knockback": [
+          -4,
+          1
+        ],
+        "hitstun": 12,
+        "fall": 10,
+        "status": {
+          "kind": "snare",
+          "ticks": 45
+        }
+      }
+    }
+  },
+  "moves": {
+    "idle": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "idle"
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "walk1"
+        },
+        {
+          "ticks": 5,
+          "pose": "walk2"
+        }
+      ],
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "run1"
+        },
+        {
+          "ticks": 4,
+          "pose": "run2"
+        }
+      ],
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "jump"
+        },
+        {
+          "ticks": 8,
+          "pose": "jump"
+        }
+      ]
+    },
+    "defend": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "defend"
+        }
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "hurt"
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "fallBack"
+        }
+      ],
+      "loop": true
+    },
+    "lying": {
+      "frames": [
+        {
+          "ticks": 1,
+          "pose": "lying"
+        }
+      ],
+      "loop": true
+    },
+    "getUp": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRoll": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": 9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "getUpRollBack": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "crouch",
+          "vx": -9
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ]
+    },
+    "pick": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "holdOverhead"
+        }
+      ]
+    },
+    "throw": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "holdOverhead"
+        },
+        {
+          "ticks": 5,
+          "pose": "throwRelease"
+        }
+      ]
+    },
+    "attack1": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "punchHit",
+          "hitbox": {
+            "x": 10,
+            "y": 45,
+            "w": 45,
+            "h": 20,
+            "damage": 35,
+            "knockback": [
+              2,
+              0
+            ],
+            "hitstun": 12,
+            "fall": 20
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "crownLances"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "exile"
+        }
+      ]
+    },
+    "attack2": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 3,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 10,
+            "y": 30,
+            "w": 55,
+            "h": 40,
+            "damage": 40,
+            "knockback": [
+              3,
+              0
+            ],
+            "hitstun": 14,
+            "fall": 25
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "chain": "attack3",
+      "cancel": {
+        "from": 1
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "sceptreDrive"
+        },
+        {
+          "dir": "down",
+          "to": "gravemark"
+        }
+      ]
+    },
+    "attack3": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "holdOverhead",
+          "armor": true
+        },
+        {
+          "ticks": 4,
+          "pose": "slam",
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 70,
+            "damage": 55,
+            "knockback": [
+              5,
+              9
+            ],
+            "hitstun": 16,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "crownLances",
+          "sovereignStep"
+        ],
+        "jump": true
+      }
+    },
+    "runAttack": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "dash",
+          "vx": 6,
+          "armor": true
+        },
+        {
+          "ticks": 4,
+          "pose": "lunge",
+          "vx": 7,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 60,
+            "h": 50,
+            "damage": 60,
+            "knockback": [
+              7,
+              5
+            ],
+            "hitstun": 15,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "jumpAttack": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "punchWind"
+        },
+        {
+          "ticks": 7,
+          "pose": "dive",
+          "vx": 4,
+          "vy": -6,
+          "hitbox": {
+            "x": 5,
+            "y": -5,
+            "w": 55,
+            "h": 55,
+            "damage": 50,
+            "knockback": [
+              4,
+              6
+            ],
+            "hitstun": 13,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 5,
+          "pose": "jump"
+        }
+      ]
+    },
+    "sceptreDrive": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "punchWind",
+          "armor": true
+        },
+        {
+          "ticks": 5,
+          "pose": "lunge",
+          "vx": 6,
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 25,
+            "w": 60,
+            "h": 45,
+            "damage": 45,
+            "knockback": [
+              5,
+              2
+            ],
+            "hitstun": 14,
+            "fall": 30,
+            "push": 80
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "crownLances"
+        ]
+      }
+    },
+    "exile": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "armor": true
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "armor": true,
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 50,
+            "h": 70,
+            "damage": 40,
+            "knockback": [
+              3,
+              9
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [
+          "sovereignStep",
+          "crownLances"
+        ],
+        "jump": true
+      }
+    },
+    "gravemark": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "sweepKick",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 65,
+            "h": 20,
+            "damage": 38,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ]
+    },
+    "phaseRoar": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "powerBurst",
+          "invuln": true
+        },
+        {
+          "ticks": 20,
+          "pose": "armsRaised",
+          "invuln": true
+        }
+      ]
+    },
+    "phaseRoar3": {
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "powerBurst",
+          "invuln": true,
+          "selfStatus": {
+            "kind": "armor",
+            "ticks": 240
+          }
+        },
+        {
+          "ticks": 20,
+          "pose": "armsRaised",
+          "invuln": true
+        }
+      ]
+    },
+    "crownLances": {
+      "mpCost": 75,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "castUp"
+        },
+        {
+          "ticks": 4,
+          "pose": "cast",
+          "spawn": {
+            "projectile": "crownLance",
+            "count": 3,
+            "vzSpread": 1.2
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
+          "pose": "idle"
+        }
+      ],
+      "jumpOut": {
+        "until": 1
+      }
+    },
+    "sovereignStep": {
+      "mpCost": 60,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "crouch",
+          "invuln": true,
+          "requires": "target"
+        },
+        {
+          "ticks": 1,
+          "pose": "dash",
+          "invuln": true,
+          "teleport": {
+            "to": "behindFarthest"
+          }
+        },
+        {
+          "ticks": 4,
+          "pose": "slashWide",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 45,
+            "knockback": [
+              5,
+              4
+            ],
+            "hitstun": 14,
+            "fall": 40
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 2,
+        "into": [],
+        "jump": true
+      }
+    },
+    "crownRise": {
+      "mpCost": 80,
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 6,
+          "pose": "uppercutHit",
+          "armor": true,
+          "hitbox": {
+            "x": 0,
+            "y": 0,
+            "w": 80,
+            "h": 120,
+            "damage": 65,
+            "knockback": [
+              3,
+              11
+            ],
+            "hitstun": 15,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      },
+      "jumpOut": {
+        "until": 1
+      }
+    }
+  },
+  "commands": {
+    "D>A": "crownLances",
+    "D>J": "sovereignStep",
+    "D^A": "crownRise"
+  },
+  "phases": [
+    {
+      "below": 0.66,
+      "def": "malcor@2",
+      "transition": "phaseRoar"
+    },
+    {
+      "below": 0.33,
+      "def": "malcor@3",
+      "transition": "phaseRoar3"
+    }
+  ],
+  "phaseKits": {
+    "malcor@2": {
+      "moves": {
+        "sovereignStep": {
+          "mpCost": 60,
+          "frames": [
+            {
+              "ticks": 1,
+              "pose": "crouch",
+              "invuln": true,
+              "requires": "target",
+              "helper": {
+                "kind": "afterimage"
+              }
+            },
+            {
+              "ticks": 5,
+              "pose": "crouch",
+              "invuln": true
+            },
+            {
+              "ticks": 1,
+              "pose": "dash",
+              "invuln": true,
+              "teleport": {
+                "to": "behindFarthest"
+              }
+            },
+            {
+              "ticks": 4,
+              "pose": "slashWide",
+              "hitbox": {
+                "x": 10,
+                "y": 20,
+                "w": 60,
+                "h": 60,
+                "damage": 45,
+                "knockback": [
+                  5,
+                  4
+                ],
+                "hitstun": 14,
+                "fall": 40
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 5,
+              "pose": "idle"
+            }
+          ],
+          "cancel": {
+            "from": 3,
+            "into": [],
+            "jump": true
+          }
+        },
+        "hollowGrasp": {
+          "mpCost": 90,
+          "frames": [
+            {
+              "ticks": 6,
+              "pose": "grabReach"
+            },
+            {
+              "ticks": 4,
+              "pose": "palmPull",
+              "spawn": {
+                "projectile": "grasp"
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 7,
+              "pose": "idle"
+            }
+          ],
+          "jumpOut": {
+            "until": 1
+          }
+        },
+        "royalDecree": {
+          "mpCost": 100,
+          "frames": [
+            {
+              "ticks": 10,
+              "pose": "castUp"
+            },
+            {
+              "ticks": 6,
+              "pose": "armsRaised",
+              "summon": {
+                "def": "npc-scrapper",
+                "count": 2,
+                "max": 2,
+                "ttl": 600
+              }
+            },
+            {
+              "ticks": 8,
+              "pose": "idle"
+            }
+          ]
+        }
+      },
+      "commands": {
+        "DvA": "hollowGrasp",
+        "D^J": "royalDecree"
+      }
+    },
+    "malcor@3": {
+      "moves": {
+        "sovereignStep": {
+          "mpCost": 60,
+          "frames": [
+            {
+              "ticks": 1,
+              "pose": "crouch",
+              "invuln": true,
+              "requires": "target",
+              "helper": {
+                "kind": "afterimage"
+              }
+            },
+            {
+              "ticks": 5,
+              "pose": "crouch",
+              "invuln": true
+            },
+            {
+              "ticks": 1,
+              "pose": "dash",
+              "invuln": true,
+              "teleport": {
+                "to": "behindFarthest"
+              }
+            },
+            {
+              "ticks": 4,
+              "pose": "slashWide",
+              "hitbox": {
+                "x": 10,
+                "y": 20,
+                "w": 60,
+                "h": 60,
+                "damage": 45,
+                "knockback": [
+                  5,
+                  4
+                ],
+                "hitstun": 14,
+                "fall": 40
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 5,
+              "pose": "idle"
+            }
+          ],
+          "cancel": {
+            "from": 3,
+            "into": [],
+            "jump": true
+          }
+        },
+        "hollowGrasp": {
+          "mpCost": 90,
+          "frames": [
+            {
+              "ticks": 6,
+              "pose": "grabReach"
+            },
+            {
+              "ticks": 4,
+              "pose": "palmPull",
+              "spawn": {
+                "projectile": "grasp"
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 7,
+              "pose": "idle"
+            }
+          ],
+          "jumpOut": {
+            "until": 1
+          }
+        },
+        "royalDecree": {
+          "mpCost": 100,
+          "frames": [
+            {
+              "ticks": 10,
+              "pose": "castUp"
+            },
+            {
+              "ticks": 6,
+              "pose": "armsRaised",
+              "summon": {
+                "def": "npc-scrapper",
+                "count": 2,
+                "max": 2,
+                "ttl": 600
+              }
+            },
+            {
+              "ticks": 8,
+              "pose": "idle"
+            }
+          ]
+        },
+        "collapse": {
+          "mpCost": 150,
+          "frames": [
+            {
+              "ticks": 30,
+              "pose": "groundRaise",
+              "armor": true
+            },
+            {
+              "ticks": 4,
+              "pose": "stompDown",
+              "hitbox": {
+                "x": 0,
+                "y": 0,
+                "w": 10,
+                "h": 20,
+                "damage": 80,
+                "knockback": [
+                  3,
+                  8
+                ],
+                "hitstun": 16,
+                "fall": 100,
+                "stageWide": true,
+                "zRange": 999,
+                "unblockable": true
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverLow"
+            },
+            {
+              "ticks": 37,
+              "pose": "crouch"
+            }
+          ]
+        }
+      },
+      "commands": {
+        "DvA": "hollowGrasp",
+        "D^J": "royalDecree",
+        "DvJ": "collapse"
+      },
+      "stats": {
+        "mpRegen": 1.0
+      }
+    }
+  }
+}

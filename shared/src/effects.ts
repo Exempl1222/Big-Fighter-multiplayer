@@ -6,9 +6,21 @@ import { applyStatus } from './status';
 import type { Fighter, World } from './world';
 import { chargedHitbox, currentFrame, enterStun, isInvulnerable } from './fighter';
 import { moveOf } from './moves';
+import { summonAllies } from './bosses';
 
 const BEHIND_TARGET_DIST = 40;
 const EMP_STUN_TICKS = 20;
+
+/** The enemy farthest from `f` (x/z distance; ties go to the lower id), or null. */
+function farthestEnemy(w: World, f: Fighter): Fighter | null {
+  let best: Fighter | null = null, bd = -1;
+  for (const t of w.fighters) {
+    if (t.team === f.team || t.state === 'ko') continue;
+    const d = dist(t.x - f.x, t.z - f.z);
+    if (d > bd) { bd = d; best = t; }
+  }
+  return best;
+}
 
 function giveStatus(w: World, target: Fighter, s: StatusApply): void {
   applyStatus(target, s);
@@ -94,6 +106,9 @@ export function applyFrameEffects(w: World, f: Fighter): void {
     else recallTurret(w, f, frame.refundMp ?? 0);
   }
 
+  // Summon (Royal Decree): AI allies join the caster's team. Clone bodies (negative ids) never summon.
+  if (frame.summon && f.id >= 0) summonAllies(w, f, frame.summon);
+
   // Playback: fire the copied projectile (from the character it was copied from), or the own fallback when nothing is
   // stored. A copied strike is not fired here: combat turns it into this frame's hitbox.
   const pb = frame.playback;
@@ -120,8 +135,8 @@ export function applyFrameEffects(w: World, f: Fighter): void {
     let moved = false;
     if (tp.to === 'forward') { f.x += f.facing * (tp.dist ?? 0); moved = true; }
     else if (tp.to === 'cut') { cutThrough(w, f); moved = true; }
-    else if (tp.to === 'behindTarget') {
-      const e = nearestEnemy(w, f);
+    else if (tp.to === 'behindTarget' || tp.to === 'behindFarthest') {
+      const e = tp.to === 'behindTarget' ? nearestEnemy(w, f) : farthestEnemy(w, f);
       if (e) { f.x = e.x - BEHIND_TARGET_DIST * e.facing; f.z = e.z; f.facing = e.facing; moved = true; }
     } else {
       const h = f.history;
