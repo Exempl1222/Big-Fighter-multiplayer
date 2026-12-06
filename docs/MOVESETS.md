@@ -63,6 +63,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↓ J | Arcane Nova | 100 | Blast around you that knocks foes down and stuns them. |
 | L ↑ K | Ward | 100 | Shield on you or a near ally: absorbs 80 damage for 5 seconds. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Arc Bolt | Second hit, then forward + Attack: a small straight bolt that keeps foes at range. |
+| J J, ↓ J | Rune Trip | Second hit, then down + Attack: a low staff sweep that trips. |
+| J, ↑ J | Staff Lift | First hit, then up + Attack: a quick launcher. Cast Seeker Orbs while they are airborne. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Seeker Orbs after either hit; Force Wave and Glyph Trap after the second. |
+
 ## Vesh
 
 | Input | Special | MP | What it does |
@@ -74,6 +81,14 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↓ J | Shadow Bind | 65 | Short strike that snares the foe: no walking for 1.5 seconds. |
 | L ↑ K | Night Mark | 90 | Mark a foe: your next hit on them deals 1.5x and silences them. |
 
+| Basic string | Move | What it does |
+|---|---|---|
+| J, → J | Shadow Lunge | First hit, then forward + Attack: a dashing claw that closes the gap. |
+| J, ↑ J | Rising Claw | First hit, then up + Attack: a quick launcher. |
+| J J, → J | Wraith Rake | Second hit, then forward + Attack: three quick rakes. |
+| J J, ↓ J | Low Claw | Second hit, then down + Attack: a low claw that trips. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Umbral Claw after either, Shade Step (cross-up) after the first, Night Mark and Shadow Bind after the second. |
+
 ## Tide
 
 | Input | Special | MP | What it does |
@@ -83,6 +98,13 @@ Travelling projectile specials repeat when you tap their last button again while
 | L ↓ K | Ice Wall | 75 | Raise a wall that blocks enemy projectiles. |
 | L → K | Tidal Wave | 90 | Wave that carries foes along, hitting repeatedly. Tap to repeat. |
 | L ↑ J | Geyser | 85 | A geyser erupts ahead and launches foes. |
+
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Tide Push | Second hit, then forward + Attack: a heavy slowing push. |
+| J J, ↓ J | Splash Sweep | Second hit, then down + Attack: a low slowing sweep that trips. |
+| J, ↑ J | Spout | First hit, then up + Attack: a short launcher. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Undertow after either; Ice Wall and Ice Pillars after the second. Any hit shatters frozen foes. |
 
 ## Pyra
 

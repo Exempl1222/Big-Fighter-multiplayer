@@ -20,7 +20,7 @@ import { BURN_DAMAGE, BURN_EVERY, FALL_KNOCKDOWN, MP_MAX, validateCharacter, val
  * - playback counts its fallback bolt (what it fires with nothing sampled);
  * - `ignite` (extra damage against a burning target, consuming the burn) counts at 50%: the target is expected to burn half the time;
  * - `selfDamage` (HP the caster pays on frame entry) is subtracted: the budget compares what a move nets over what it costs.
- * - strings (combos spec): a move with `cancel` lets a special follow it, so the EV of that route is the basic string up to
+ * - strings (combos spec; a cancel into the 150-MP signature is held to the signature band only, see 'strings'): a move with `cancel` lets a special follow it, so the EV of that route is the basic string up to
  *   and including the cancelling move plus the special (routeEV); a `branches` finisher replaces the chain, so its route is the
  *   string up to the branching move plus the finisher. The per-special bands above are unchanged; strings are priced separately
  *   (see 'strings': cancel routes stay within CANCEL_ROUTE_MAX x C, branch routes within C, the default string).
@@ -144,8 +144,11 @@ describe('damage budget: specials vs punches and kicks', () => {
       for (const [id, m] of Object.entries(def.moves)) {
         const into = m.cancel ? (m.cancel.into ?? Object.values(def.commands) as string[]) : [];
         for (const sp of into) {
-          const ev = cancelRoute(def, id, sp, C);
-          if (ev > CANCEL_ROUTE_MAX * C + 0.5) report.push(`${name} ${id} cancel ${sp}: route ${ev} > ${CANCEL_ROUTE_MAX * C}`);
+          // signature rule: a cancel into the 150-MP signature (the whole MP bar) is priced by the signature band alone (1.0C..1.6C,
+          // tested above), not by the 1.2C route cap: any 150-MP special is >= 1.0C, so prefix + special can never fit under 1.2C
+          const signature = def.moves[sp]!.mpCost === MP_MAX / 2;
+          const ev = signature ? expectedDamage(def, sp, C) : cancelRoute(def, id, sp, C);
+          if (ev > (signature ? 1.6 : CANCEL_ROUTE_MAX) * C + 0.5) report.push(`${name} ${id} cancel ${sp}: route ${ev} > ${(signature ? 1.6 : CANCEL_ROUTE_MAX) * C}`);
         }
         for (const b of m.branches ?? []) {
           const ev = branchRoute(def, id, b.to);

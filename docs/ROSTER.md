@@ -321,6 +321,45 @@ Basics can branch by direction (`MoveDef.branches`: Attack pressed during the mo
 
 Pyra's Ember Volley (ember 20 + burn 60 -> 18 + burn 30) and Inferno Dive (50 + burn 90 -> 46 + burn 60) were lowered so that attack2 + special fits 1.2 C. Wren has no cancel windows: a cancel needs the fighter's own `hitTargets`, which a projectile hit never fills, and her basics are bow shots (an engine change would be needed, see the build report). The finishers (`attack3`, `flareKick`, `cinderSweep`, `wrenchSwing`, `gearTrip`, the launchers) do not cancel into specials.
 
+**Tide** (C = 100). Water control: slow, then freeze, then shatter.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | palm, kick (slow 30), push launch (kb [10,3]) | 25 + 30 + 45 = 100 |
+| Tide Push | A A, then forward + A | `tidePush`: 30 dmg, kb [8,1], slow 60; pusher | 25 + 30 + 30 = 85 |
+| Splash Sweep | A A, then down + A | `splashSweep`: low box, slow 30, kb [2,3], fall 60 (trips) | 25 + 30 + 22 = 77 |
+| Spout | A, then up + A | `spout`: 6-tick wind-up, kb [2,8], fall 60, 3-tick recovery, jump cancel; short launcher | 25 + 30 = 55 |
+| Cancel from A | A, D > A | attack1 into Undertow only | 25 + 40 = 65 (75 MP) |
+| Cancel from A A | A A, then D > A / D v J / D v A | attack2 into Undertow, Ice Wall or Ice Pillars | 95 / 55 / 175 (75 / 75 / 150 MP) |
+| Freeze, then shatter | A A, D v A, then any basic | Ice Pillars freezes; the next undefended hit shatters it (+30, knockdown) | 55 + 30 per pillar + (25 + 30) = 140 on one pillar |
+
+**Morrow** (C = 100). Poke, then orbs. Fragile (420 HP), so the routes are short.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | lunge, slash, orb toss launch | 25 + 30 + 45 = 100 |
+| Arc Bolt | A A, then forward + A | `arcBolt`: a small straight bolt (speed 10, kb [3,0]); spacing | 25 + 30 + 18 = 73 |
+| Rune Trip | A A, then down + A | `runeTrip`: low staff sweep, kb [2,3], fall 60 (trips) | 25 + 30 + 22 = 77 |
+| Staff Lift | A, then up + A | `staffLift`: 5-tick wind-up, kb [1,8], fall 60, 3-tick recovery, jump cancel; launcher | 25 + 30 = 55 |
+| Cancel from A | A, D > A | attack1 into Seeker Orbs only | 25 + 56 = 81 (80 MP) |
+| Cancel from A A | A A, then D > A / D > J / D v J | attack2 into Seeker Orbs, Force Wave or Glyph Trap | 111 / 95 / 110 (80 / 90 / 60 MP) |
+| Juggle | A, up + A, then D > A | Staff Lift launches, Seeker Orbs hit the airborne target (3 juggle hits, the cap is 4) | 25 + 30 + 56 = 111 |
+
+**Vesh** (C = 100). Rushdown, four routes. His basics are fast, so the strings are short and cheap.
+
+| Route | Input | Result | Damage |
+|---|---|---|---|
+| Default | A A A | claw, double slash, spin launch | 20 + 30 + 50 = 100 |
+| Shadow Lunge | A, then forward + A | `shadowLunge`: 4-tick dash claw (vx 7); closes space | 20 + 22 = 42 |
+| Rising Claw | A, then up + A | `risingClaw`: 3-tick wind-up, kb [3,8], fall 60, 3-tick recovery, jump cancel; launcher | 20 + 30 = 50 |
+| Wraith Rake | A A, then forward + A | `wraithRake`: three rakes of 10 (rehit 2); pressure | 20 + 30 + 30 = 80 |
+| Low Claw | A A, then down + A | `lowClaw`: low box, kb [2,3], fall 60 (trips) | 20 + 30 + 18 = 68 |
+| Cancel from A | A, D > A / D > J | attack1 into Umbral Claw or Shade Step | 77 / 20 (70 / 80 MP) |
+| Cancel from A A | A A, then D > A / D ^ J / D v A | attack2 into Umbral Claw, Night Mark or Shadow Bind | 107 / 70 (+ the x1.5 payoff) / 90 (70 / 90 / 65 MP) |
+| Cross-up | A, D > J, then A | Shade Step cancels to behind the target (invulnerable, faces back), the next hit lands from the other side | 20 + 20 |
+
+The finishers (`attack3` and every branch move) never cancel into specials. Jump cancels (Spout, Staff Lift, Rising Claw): a Jump press right after the hit connects leaves the move for a jump. Budget note: a cancel into the 150-MP signature (Tide's Ice Pillars) is held to the signature band (1.0 C to 1.6 C) instead of the 1.2 C route cap, because any 150-MP special is at least 1.0 C, so basic plus special can never fit under 1.2 C; every other cancel route is at most 1.2 C and every branch route at most C.
+
 ## 4. Hit feel (all hits)
 - **Hit-stop:** attacker and target freeze for 3 ticks on a normal hit, 6 on a knockdown hit, 1 on a defended hit (sim-side, deterministic).
 - **Client only:** white flash on the target (2 frames), screen shake on knockdown hits, 6-10 particles in the attacker's theme accent colour, element-specific particles for burn/slow/snare.

@@ -110,6 +110,22 @@
         "hitstun": 14,
         "fall": 100
       }
+    },
+    "arcBolt": {
+      "w": 18,
+      "h": 12,
+      "speed": 10,
+      "ttl": 40,
+      "element": "arcane",
+      "hit": {
+        "damage": 18,
+        "knockback": [
+          3,
+          0
+        ],
+        "hitstun": 10,
+        "fall": 10
+      }
     }
   },
   "moves": {
@@ -285,7 +301,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "seekerOrbs"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "staffLift"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -315,7 +343,25 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "seekerOrbs",
+          "forceWave",
+          "glyphTrap"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "arcBolt"
+        },
+        {
+          "dir": "down",
+          "to": "runeTrip"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -537,6 +583,88 @@
         },
         {
           "ticks": 10,
+          "pose": "idle"
+        }
+      ]
+    },
+    "staffLift": {
+      "frames": [
+        {
+          "ticks": 5,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "uppercutHit",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 40,
+            "h": 60,
+            "damage": 30,
+            "knockback": [
+              1,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
+    },
+    "arcBolt": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "cast"
+        },
+        {
+          "ticks": 2,
+          "pose": "orbToss",
+          "spawn": {
+            "projectile": "arcBolt"
+          }
+        },
+        {
+          "ticks": 6,
+          "pose": "idle"
+        }
+      ]
+    },
+    "runeTrip": {
+      "frames": [
+        {
+          "ticks": 4,
+          "pose": "crouch"
+        },
+        {
+          "ticks": 4,
+          "pose": "crouch",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 65,
+            "h": 20,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 8,
           "pose": "idle"
         }
       ]
