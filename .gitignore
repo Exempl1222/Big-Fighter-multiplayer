@@ -5,3 +5,4 @@ dist
 __pycache__/
 smoke-coop-fail.png
 smoke-online-fail.png
+tools/balance-out.json
