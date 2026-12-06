@@ -222,7 +222,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -282,7 +286,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -330,7 +338,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -361,7 +373,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -425,7 +441,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -569,7 +589,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ]
@@ -598,7 +622,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]

@@ -319,7 +319,7 @@ describe('validator', () => {
   const errs = (j: any): string => { const r = validateCharacter(j, rig); return r.ok ? '' : r.errors.join('\n'); };
   it('accepts the hooked-up Kael', () => expect(errs(kaelJson())).toBe(''));
   it('rejects a bad cancel.from', () => {
-    for (const bad of [-1, 3, 1.5, 'x']) {
+    for (const bad of [-1, 99, 1.5, 'x']) {
       const j = kaelJson(); j.moves.attack2.cancel.from = bad;
       expect(errs(j)).toContain('moves.attack2.cancel.from');
     }

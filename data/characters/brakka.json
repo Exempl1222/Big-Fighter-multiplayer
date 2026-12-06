@@ -189,7 +189,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -225,7 +229,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ],
@@ -271,7 +279,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ]
@@ -302,7 +314,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -367,7 +383,10 @@
           "ticks": 12,
           "pose": "crouch"
         }
-      ]
+      ],
+      "jumpOut": {
+        "until": 1
+      }
     },
     "boulderToss": {
       "mpCost": 75,
@@ -385,10 +404,17 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
-      ]
+      ],
+      "jumpOut": {
+        "until": 1
+      }
     },
     "faultLine": {
       "mpCost": 100,
@@ -406,7 +432,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -437,10 +467,17 @@
           }
         },
         {
-          "ticks": 12,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 9,
           "pose": "idle"
         }
-      ]
+      ],
+      "jumpOut": {
+        "until": 1
+      }
     },
     "stoneSkin": {
       "mpCost": 90,
@@ -480,7 +517,11 @@
           }
         },
         {
-          "ticks": 12,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -506,7 +547,11 @@
           }
         },
         {
-          "ticks": 12,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 9,
           "pose": "idle"
         }
       ]
@@ -557,7 +602,7 @@
         },
         {
           "ticks": 6,
-          "pose": "lunge",
+          "pose": "shoulderLean",
           "vx": 5,
           "armor": true,
           "hitbox": {
@@ -575,7 +620,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -588,7 +637,7 @@
         },
         {
           "ticks": 3,
-          "pose": "lunge",
+          "pose": "headLunge",
           "hitbox": {
             "x": 15,
             "y": 55,
@@ -608,7 +657,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -621,7 +674,7 @@
         },
         {
           "ticks": 4,
-          "pose": "stomp",
+          "pose": "stompDown",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -637,7 +690,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ]

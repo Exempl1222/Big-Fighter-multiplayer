@@ -211,7 +211,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -253,7 +257,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ],
@@ -304,7 +312,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -339,7 +351,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -404,7 +420,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -474,7 +494,11 @@
           }
         },
         {
-          "ticks": 14,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 11,
           "pose": "idle"
         }
       ]
@@ -508,10 +532,19 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     },
     "detonation": {
       "mpCost": 120,
@@ -522,7 +555,7 @@
         },
         {
           "ticks": 5,
-          "pose": "castUp",
+          "pose": "powerBurst",
           "selfDamage": 30,
           "hitbox": {
             "x": -170,
@@ -577,7 +610,11 @@
           }
         },
         {
-          "ticks": 7,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 4,
           "pose": "idle"
         }
       ]
@@ -590,7 +627,7 @@
         },
         {
           "ticks": 4,
-          "pose": "crouch",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -607,7 +644,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]

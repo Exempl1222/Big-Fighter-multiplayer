@@ -362,6 +362,18 @@ function heldBranch(f: Fighter, branches: MoveBranch[]): string | null {
   return null;
 }
 
+/** Leave the current move for a ground jump (steered by the held direction), with the air jump and air attack refreshed. */
+function jumpOutOfMove(f: Fighter): void {
+  const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
+  f.moveId = null; f.chainQueued = false; f.chainBranch = null;
+  f.vx = dx * f.def.stats.walkX * speedMult(f);
+  f.vz = 0;
+  f.vy = f.def.stats.jumpVy;
+  f.airAttackUsed = false;
+  f.airJumpsLeft = f.def.stats.airJumps ?? 0;
+  setState(f, 'jump');
+}
+
 /**
  * Cancel window (H1): from the move's `cancel.from` frame on, a matched special command cancels the move into its special
  * once the move has connected (hitTargets not empty; blocked hits count), paying MP as usual. Inside the window the command
@@ -370,18 +382,17 @@ function heldBranch(f: Fighter, branches: MoveBranch[]): string | null {
  */
 export function tryCancel(w: World, f: Fighter): boolean {
   if (f.state !== 'move' || f.moveId === null) return false;
-  const c = moveOf(f, f.moveId)?.cancel;
+  const move = moveOf(f, f.moveId);
+  // wind-up jump out (a feint): before the move's first active frame a Jump press on the ground leaves it; the MP is not refunded
+  if (move?.jumpOut && f.frameIndex < move.jumpOut.until && f.y <= 0 && f.input.pressed(Button.Jump)) {
+    jumpOutOfMove(f);
+    return true;
+  }
+  const c = move?.cancel;
   if (!c || f.frameIndex < c.from) return false;
   // jump cancel: once the move connected, a Jump press on the ground leaves the move for a jump (the chase after a launcher)
   if (c.jump && f.hitTargets.length > 0 && f.y <= 0 && f.input.pressed(Button.Jump)) {
-    const dx = (f.input.held(Button.Right) ? 1 : 0) - (f.input.held(Button.Left) ? 1 : 0);
-    f.moveId = null; f.chainQueued = false; f.chainBranch = null;
-    f.vx = dx * f.def.stats.walkX * speedMult(f);
-    f.vz = 0;
-    f.vy = f.def.stats.jumpVy;
-    f.airAttackUsed = false;
-    f.airJumpsLeft = f.def.stats.airJumps ?? 0;
-    setState(f, 'jump');
+    jumpOutOfMove(f);
     return true;
   }
   const cmd = f.input.matchCommand(f.facing);

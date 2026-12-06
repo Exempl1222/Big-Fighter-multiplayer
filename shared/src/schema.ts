@@ -105,12 +105,17 @@ export interface CloneDef { hp: number; ttl: number; delay: number; damageMult: 
 export type BranchDir = 'up' | 'down' | 'forward';
 export interface MoveBranch { dir: BranchDir; to: string }
 /** Cancel window: from frame `from` on, once the move connected (a blocked hit counts), a special command cancels into
- *  its special (MP paid as usual). `into` limits the targets (move ids); omitted = any special (`[]` = none). Specials never cancel.
+ *  its special (MP paid as usual). `into` limits the targets (move ids); omitted = any special (`[]` = none). Specials never cancel
+ *  into a special; they may carry a jump cancel only.
  *  `jump`: in the same window, a Jump press on the ground cancels the move into a jump (a launcher's chase). */
 export interface MoveCancel { from: number; into?: string[]; jump?: boolean }
+/** Wind-up jump out (a feint): while the move is on a frame before `until`, a Jump press on the ground leaves the move for a
+ *  jump. The MP stays spent and nothing of the move has fired (frames before `until` carry no hitbox, spawn, grab, teleport
+ *  or other effect, and no charge), so it is a bluff and an escape, never free frame advantage. */
+export interface MoveJumpOut { until: number }
 export interface MoveDef {
   frames: MoveFrame[]; loop?: boolean; next?: string; chain?: string; mpCost?: number;
-  cancel?: MoveCancel; branches?: MoveBranch[];
+  cancel?: MoveCancel; branches?: MoveBranch[]; jumpOut?: MoveJumpOut;
 }
 export type CommandId = 'D>A' | 'DvA' | 'D^A' | 'D>J' | 'DvJ' | 'D^J';
 export interface CharacterDef {
@@ -168,6 +173,8 @@ export const REQUIRED_MOVES: readonly string[] = [
 const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste',
   'armor', 'ward'];
 const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
+/** Frame keys that make something happen: none may sit in the frames a wind-up jump out can cancel. */
+const JUMP_OUT_FORBIDDEN: readonly string[] = ['hitbox', 'spawn', 'grab', 'release', 'teleport', 'helper', 'selfDamage', 'areaStatus', 'allyStatus', 'emp', 'rewind', 'playback', 'charge', 'counter', 'invuln', 'selfStatus', 'refundMp', 'summon'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'behindFarthest', 'history', 'cut'];
 
 const COMMAND_IDS: readonly string[] = ['D>A', 'DvA', 'D^A', 'D>J', 'DvJ', 'D^J'];
@@ -552,6 +559,18 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
         if (c && c.into !== undefined && !Array.isArray(c.into)) errors.push(`${mp}.cancel.into: expected array`);
         if (c && c.jump !== undefined && typeof c.jump !== 'boolean') errors.push(`${mp}.cancel.jump: expected boolean`);
       }
+      if (m.jumpOut !== undefined) {
+        const j = obj(m.jumpOut, `${mp}.jumpOut`, errors);
+        const fr = Array.isArray(m.frames) ? (m.frames as Record<string, unknown>[]) : [];
+        if (j && !(Number.isInteger(j.until) && (j.until as number) >= 1 && (j.until as number) < fr.length)) {
+          errors.push(`${mp}.jumpOut.until: expected a frame index 1..${fr.length - 1}`);
+        } else if (j) {
+          for (let i = 0; i < (j.until as number); i++) {
+            const bad = JUMP_OUT_FORBIDDEN.filter((k) => fr[i] && fr[i]![k] !== undefined);
+            if (bad.length) errors.push(`${mp}.jumpOut: frame ${i} carries ${bad.join(', ')}; a wind-up jump out must fire nothing`);
+          }
+        }
+      }
       if (m.loop !== undefined && typeof m.loop !== 'boolean') errors.push(`${mp}.loop: expected boolean`);
       if (m.mpCost !== undefined && !isNum(m.mpCost)) errors.push(`${mp}.mpCost: expected number`);
     }
@@ -570,13 +589,21 @@ export function validateCharacter(json: unknown, rig: RigDef): Result<CharacterD
       }
     }
   }
-  // cancel targets: each `into` id is a move that one command starts; a special (a command target) never cancels
+  // cancel targets: each `into` id is a move that one command starts; a special (a command target) never cancels into another
+  // special, so strings cannot loop, but it may carry a jump cancel (`into: []`, `jump: true`): the chase after it connects
   if (moves) {
     const targets = commands ? Object.values(commands) : [];
     for (const [mn, mv] of Object.entries(moves)) {
+      // a Jump press leaves a wind-up through `jumpOut`, but a Jump-button command buffers its own repeat on that same press
+      if (isObj(mv) && mv.jumpOut !== undefined && commands) {
+        const cmd = Object.keys(commands).find((k) => commands[k] === mn);
+        if (cmd !== undefined && cmd.endsWith('J')) errors.push(`moves.${mn}.jumpOut: not on a Jump-button command (${cmd}), its taps buffer a repeat`);
+      }
       const c = isObj(mv) && isObj(mv.cancel) ? mv.cancel : undefined;
       if (!c) continue;
-      if (targets.includes(mn)) errors.push(`moves.${mn}.cancel: a special (command target) cannot cancel`);
+      if (targets.includes(mn) && (c.jump !== true || !Array.isArray(c.into) || c.into.length > 0)) {
+        errors.push(`moves.${mn}.cancel: a special (command target) cannot cancel into a special; only a jump cancel (into: [], jump: true) is allowed`);
+      }
       if (!Array.isArray(c.into)) continue;
       c.into.forEach((id: unknown, i: number) => {
         const ip = `moves.${mn}.cancel.into[${i}]`;

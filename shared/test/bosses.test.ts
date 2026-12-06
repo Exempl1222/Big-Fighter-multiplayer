@@ -271,6 +271,40 @@ describe('boss knobs', () => {
   });
 });
 
+describe('boss animation cancels (jump cancels and wind-up jump outs, as on the cast)', () => {
+  it('melee specials jump cancel after they connect; Attack-button wind-ups can be jumped out of', () => {
+    const jc = (d: CharacterDef, m: string) => d.moves[m]!.cancel;
+    expect(jc(registry.malcor!, 'crownRise')).toMatchObject({ into: [], jump: true });
+    expect(jc(registry.malcor!, 'sovereignStep')).toMatchObject({ into: [], jump: true });
+    expect(jc(registry['malcor@2']!, 'sovereignStep')).toMatchObject({ into: [], jump: true });
+    expect(jc(registry.solstice!, 'flareStep')).toMatchObject({ into: [], jump: true });
+    expect(jc(registry.solstice!, 'rimeRing')).toMatchObject({ into: [], jump: true });
+    for (const [b, m] of [['malcor', 'crownRise'], ['malcor', 'crownLances'], ['malcor@2', 'hollowGrasp'], ['solstice', 'pillarOfAsh']] as const) {
+      expect(registry[b]!.moves[m]!.jumpOut, `${b}.${m}`).toEqual({ until: 1 });
+    }
+  });
+
+  it('Crown Rise: connect, then Jump chases into the air', () => {
+    const { w, b, t } = duel('malcor');
+    for (const f of cmd(UP, A)) step(w, { 0: f });
+    expect(b.moveId).toBe('crownRise');
+    for (let i = 0; i < 20 && t.hp === t.def.stats.hp; i++) step(w, {});
+    expect(t.hp).toBeLessThan(t.def.stats.hp);
+    for (let i = 0; i < 10 && b.state !== 'jump'; i++) { b.hitstop = 0; step(w, { 0: i % 2 ? 0 : J }); }
+    expect(b.state).toBe('jump');
+  });
+
+  it('Crown Lances: Jump during the wind-up leaves it before any lance fires (a feint)', () => {
+    const { w, b } = duel('malcor');
+    for (const f of cmd(R, A)) step(w, { 0: f });
+    expect(b.moveId).toBe('crownLances');
+    step(w, { 0: J });
+    expect(b.state).toBe('jump');
+    for (let i = 0; i < 10; i++) step(w, {});
+    expect(w.projectiles.length).toBe(0);
+  });
+});
+
 describe('bosses in the campaign', () => {
   const def = load('../../data/campaign/campaign.json') as CampaignDef;
   const stageIds = files('stages').map((f) => f.replace('.json', ''));

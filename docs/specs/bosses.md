@@ -19,6 +19,13 @@ select (testing). Data: `data/bosses/*.json`; engine: `shared/src/bosses.ts`; te
 build differs from the design below, the build notes in each part say so. Not built yet: per-phase AI overrides (Malcor's
 keepAway), the boss Moves-screen page, the clear-rate sim, the Hexer and Captain NPCs.
 
+**Animation cancels (merged with main's motion pass, 2026-12-06):** the bosses follow the cast's rules. Jump cancel after a
+special connects on Malcor `crownRise` and `sovereignStep` (both phases) and Solstice `flareStep` and `rimeRing` (jump in,
+then a fire jump attack shatters the freeze). Wind-up jump outs (`jumpOut`, Attack-button commands only) on Malcor
+`crownRise`, `crownLances` and `hollowGrasp`, and Solstice `pillarOfAsh`. New poses (`sweepKick`, `risingSpin`, `palmPull`,
+`armsRaised`, `powerBurst`, `stompDown`) and `recover*` follow-through frames, with move durations unchanged. Every boss move
+in every phase is in `shared/test/move-sweep.test.ts`.
+
 ## 1. Design goals
 
 1. **Stronger than the cast, but fair.** More HP, harder hits, armour and faster MP. Every big hit has a telegraph you can

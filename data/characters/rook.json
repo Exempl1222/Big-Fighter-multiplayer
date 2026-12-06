@@ -236,7 +236,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -296,7 +300,11 @@
           }
         },
         {
-          "ticks": 5,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 2,
           "pose": "idle"
         }
       ],
@@ -343,7 +351,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ]
@@ -374,7 +386,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -482,7 +498,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -492,11 +512,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "stomp"
+          "pose": "pushGather"
         },
         {
           "ticks": 10,
-          "pose": "slam",
+          "pose": "pushPalms",
           "hitbox": {
             "x": -210,
             "y": 0,
@@ -514,7 +534,11 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
       ]
@@ -564,7 +588,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -577,7 +605,7 @@
         },
         {
           "ticks": 4,
-          "pose": "crouch",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -593,7 +621,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ]

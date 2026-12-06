@@ -282,7 +282,11 @@
           }
         },
         {
-          "ticks": 6,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 3,
           "pose": "idle"
         }
       ],
@@ -327,7 +331,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ],
@@ -367,7 +375,11 @@
           }
         },
         {
-          "ticks": 9,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 6,
           "pose": "idle"
         }
       ]
@@ -431,7 +443,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ],
@@ -489,7 +505,7 @@
         },
         {
           "ticks": 4,
-          "pose": "crouch",
+          "pose": "sweepKick",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -505,7 +521,11 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverLow"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
       ]
@@ -514,12 +534,12 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "powerFlex",
+          "pose": "powerBurst",
           "invuln": true
         },
         {
           "ticks": 20,
-          "pose": "spreadArms",
+          "pose": "armsRaised",
           "invuln": true
         }
       ]
@@ -528,7 +548,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "powerFlex",
+          "pose": "powerBurst",
           "invuln": true,
           "selfStatus": {
             "kind": "armor",
@@ -537,7 +557,7 @@
         },
         {
           "ticks": 20,
-          "pose": "spreadArms",
+          "pose": "armsRaised",
           "invuln": true
         }
       ]
@@ -559,10 +579,17 @@
           }
         },
         {
-          "ticks": 10,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
           "pose": "idle"
         }
-      ]
+      ],
+      "jumpOut": {
+        "until": 1
+      }
     },
     "sovereignStep": {
       "mpCost": 60,
@@ -599,18 +626,26 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 2,
+        "into": [],
+        "jump": true
+      }
     },
     "crownRise": {
       "mpCost": 80,
       "frames": [
         {
           "ticks": 4,
-          "pose": "crouch",
-          "armor": true
+          "pose": "crouch"
         },
         {
           "ticks": 6,
@@ -631,10 +666,22 @@
           }
         },
         {
-          "ticks": 8,
+          "ticks": 3,
+          "pose": "recoverRaise"
+        },
+        {
+          "ticks": 5,
           "pose": "idle"
         }
-      ]
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      },
+      "jumpOut": {
+        "until": 1
+      }
     }
   },
   "commands": {
@@ -700,30 +747,46 @@
               }
             },
             {
-              "ticks": 8,
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 5,
               "pose": "idle"
             }
-          ]
+          ],
+          "cancel": {
+            "from": 3,
+            "into": [],
+            "jump": true
+          }
         },
         "hollowGrasp": {
           "mpCost": 90,
           "frames": [
             {
               "ticks": 6,
-              "pose": "pushGather"
+              "pose": "grabReach"
             },
             {
               "ticks": 4,
-              "pose": "pushPalms",
+              "pose": "palmPull",
               "spawn": {
                 "projectile": "grasp"
               }
             },
             {
-              "ticks": 10,
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 7,
               "pose": "idle"
             }
-          ]
+          ],
+          "jumpOut": {
+            "until": 1
+          }
         },
         "royalDecree": {
           "mpCost": 100,
@@ -734,7 +797,7 @@
             },
             {
               "ticks": 6,
-              "pose": "spreadArms",
+              "pose": "armsRaised",
               "summon": {
                 "def": "npc-scrapper",
                 "count": 2,
@@ -799,30 +862,46 @@
               }
             },
             {
-              "ticks": 8,
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 5,
               "pose": "idle"
             }
-          ]
+          ],
+          "cancel": {
+            "from": 3,
+            "into": [],
+            "jump": true
+          }
         },
         "hollowGrasp": {
           "mpCost": 90,
           "frames": [
             {
               "ticks": 6,
-              "pose": "pushGather"
+              "pose": "grabReach"
             },
             {
               "ticks": 4,
-              "pose": "pushPalms",
+              "pose": "palmPull",
               "spawn": {
                 "projectile": "grasp"
               }
             },
             {
-              "ticks": 10,
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 7,
               "pose": "idle"
             }
-          ]
+          ],
+          "jumpOut": {
+            "until": 1
+          }
         },
         "royalDecree": {
           "mpCost": 100,
@@ -833,7 +912,7 @@
             },
             {
               "ticks": 6,
-              "pose": "spreadArms",
+              "pose": "armsRaised",
               "summon": {
                 "def": "npc-scrapper",
                 "count": 2,
@@ -857,7 +936,7 @@
             },
             {
               "ticks": 4,
-              "pose": "slam",
+              "pose": "stompDown",
               "hitbox": {
                 "x": 0,
                 "y": 0,
@@ -876,7 +955,11 @@
               }
             },
             {
-              "ticks": 40,
+              "ticks": 3,
+              "pose": "recoverLow"
+            },
+            {
+              "ticks": 37,
               "pose": "crouch"
             }
           ]
