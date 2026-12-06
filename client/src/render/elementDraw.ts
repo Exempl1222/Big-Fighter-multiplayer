@@ -47,6 +47,37 @@ export function drawSwoosh(g: G, s: Swoosh, project: Project, time: number): voi
   if (s.launch) risingStreaks(g, b, c1, c2, a, s.progress);
 }
 
+/** Frames (sim ticks) a landed Inferno Dive's splash plays for. */
+export const DIVE_SPLASH_TICKS = 16;
+
+/**
+ * Pyra's Inferno Dive landing: a scorch mark, three shockwave rings sweeping out to the edge of the hitbox's floor
+ * footprint, and fire plumes shooting up around its rim. `age` is 0..1 since the landing. Cosmetic (drawn code, no sprite yet).
+ */
+export function drawDiveSplash(g: G, s: Swoosh, project: Project, age: number): void {
+  if (s.zRange === undefined) return;
+  const [l, gy0] = project(s.x0, 0, s.z - s.zRange);
+  const [r, gy1] = project(s.x1, 0, s.z + s.zRange);
+  const cx = (l + r) / 2, cy = (gy0 + gy1) / 2, rx = (r - l) / 2, ry = (gy1 - gy0) / 2;
+  const fade = 1 - age;
+  g.fillStyle(0x2a1208, 0.3 * fade).fillEllipse(cx, cy, rx * 1.7, ry * 1.7);
+  for (let k = 0; k < 3; k++) {
+    const t = Math.min(1, age * 1.6 - k * 0.18);
+    if (t <= 0) continue;
+    const a = (1 - t) * 0.9;
+    g.lineStyle(5 - k, k === 1 ? 0xffe27a : 0xff7a1a, a).strokeEllipse(cx, cy, rx * 2 * t, ry * 2 * t);
+  }
+  const n = 12, rise = Math.sin(Math.min(1, age * 1.4) * Math.PI) * (1 - age * 0.4);
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2;
+    const x = cx + Math.cos(ang) * rx * 0.85, y = cy + Math.sin(ang) * ry * 0.85;
+    const hh = (46 + 30 * fxHash(i * 3 + 1)) * rise;
+    if (hh < 4) continue;
+    g.fillStyle(0xff7a1a, 0.85 * fade + 0.1).fillTriangle(x - 10, y, x + 10, y, x, y - hh);
+    g.fillStyle(0xffe27a, 0.8 * fade).fillTriangle(x - 4, y, x + 5, y, x, y - hh * 0.7);
+  }
+}
+
 /** White steam columns bursting up across the whole width of a clockwork area attack, as tall as its hitbox and more. */
 function steamJets(g: G, b: Box, a: number, t: number, time: number): void {
   const n = Math.max(4, Math.min(10, Math.round(b.w / 45)));

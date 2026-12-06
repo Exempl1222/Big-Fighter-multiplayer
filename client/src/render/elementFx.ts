@@ -82,6 +82,7 @@ export interface Swoosh {
   /** caster feet x and facing */ fx: number; facing: 1 | -1;
   /** 0..1 through the hitbox frame */ progress: number;
   /** depth reach when wider than a normal hit (area attacks), else undefined */ zRange?: number;
+  /** the move playing, so a signature can get its own extra visual */ moveId?: string;
   /** a launcher (the hit throws mostly upward): the shape rakes upward and rising streaks are added */ launch?: boolean;
 }
 
@@ -106,7 +107,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   return {
     shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : weapon ? 0.7 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
-    fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
+    moveId: f.moveId, fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
     ...(isLaunch(hb.knockback[0], hb.knockback[1]) ? { launch: true } : {}),
   };

@@ -4,8 +4,8 @@ import { fighterPose } from './pose';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, isSpecialSource, startsSpecial, swooshFor } from './elementFx';
-import { drawSwoosh } from './elementDraw';
+import { elementFx, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
+import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
 import { fxKey, skinFor, type FxSprite } from './skins';
@@ -116,6 +116,11 @@ export class MatchView {
   private readonly swooshSprites: SpritePool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
   private prevMove: (string | null)[] = [];
+  /** Inferno Dive: was the caster airborne last tick, and the sim tick it landed on (drives the splash visual) */
+  private diveAir: boolean[] = [];
+  /** the dive's last swoosh seen in the air (its floor footprint) and the splash started from it on landing */
+  private diveLast: (Swoosh | undefined)[] = [];
+  private diveLand: ({ tick: number; s: Swoosh } | undefined)[] = [];
   /** last sim tick element particles were spawned for, so 60 fps rendering of a 30 Hz sim does not double them */
   private lastFxTick = -1;
   private tagTexts: Phaser.GameObjects.Text[] = [];
@@ -323,7 +328,23 @@ export class MatchView {
         const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, f.def.theme.element, proj);
         if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
+      const diving = f.state === 'move' && f.moveId === 'infernoDive';
+      if (s && diving) this.diveLast[f.id] = s;
+      const land = this.diveLand[f.id];
+      if (land && w.tick - land.tick < DIVE_SPLASH_TICKS) {
+        const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
+        drawDiveSplash(g, land.s, proj, (w.tick - land.tick) / DIVE_SPLASH_TICKS);
+      }
       if (!newTick) continue;
+      const last = this.diveLast[f.id];
+      if (this.diveAir[f.id] && f.y <= 0 && last) { // the dive came down (landing ends the move): splash from where it came down
+        this.diveLand[f.id] = { tick: w.tick, s: last };
+        this.applyEffect({ kind: 'shake', px: 5, ms: 160 });
+        this.applyEffect({ kind: 'burst', x: f.x, y: 20, z: f.z, color: 0xff7a1a, size: 3 });
+        this.applyEffect({ kind: 'particles', style: 'ember', x: f.x, y: 10, z: f.z, count: 24, color: 0xffd27a });
+        this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
+      }
+      this.diveAir[f.id] = diving && f.y > 0;
       const el = elementFx(f.def.theme.element);
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
