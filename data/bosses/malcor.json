@@ -169,8 +169,28 @@
     "getUpRoll": {
       "frames": [
         {
-          "ticks": 10,
-          "pose": "crouch",
+          "ticks": 2,
+          "pose": "rollA",
+          "vx": 9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollB",
+          "vx": 9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollC",
+          "vx": 9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollD",
+          "vx": 9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollE",
           "vx": 9
         },
         {
@@ -182,8 +202,28 @@
     "getUpRollBack": {
       "frames": [
         {
-          "ticks": 10,
-          "pose": "crouch",
+          "ticks": 2,
+          "pose": "rollE",
+          "vx": -9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollD",
+          "vx": -9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollC",
+          "vx": -9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollB",
+          "vx": -9
+        },
+        {
+          "ticks": 2,
+          "pose": "rollA",
           "vx": -9
         },
         {

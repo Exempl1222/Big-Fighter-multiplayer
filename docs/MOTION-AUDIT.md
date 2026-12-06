@@ -41,7 +41,7 @@ Poses never change the sim, and the table confirms it (poses only = main). Every
 
 ### Get-up roll (follow-up)
 
-Checked: all 10 fighters' `getUpRoll` and `getUpRollBack` were `crouch` held 10 ticks at vx 9, so the "roll" was a slide. Now five tucked tumble poses (`rollA` to `rollE`) over the same 10 ticks and the same 90 px (back roll plays them in reverse). `lerpPose` now takes the short way round for the root `torso` angle only, so a tumble can pass 360 degrees instead of unwinding; no existing pose pair differs by more than 180 degrees on the torso, so nothing else changes. Same move for every fighter; their skins and gear rotate with the body.
+Checked: all 10 fighters' `getUpRoll` and `getUpRollBack` were `crouch` held 10 ticks at vx 9, so the "roll" was a slide. Now five tucked tumble poses (`rollA` to `rollE`) over the same 10 ticks and the same 90 px (back roll plays them in reverse). `lerpPose` now takes the short way round for the root `torso` angle only, so a tumble can pass 360 degrees instead of unwinding; no existing pose pair differs by more than 180 degrees on the torso, so nothing else changes. Same move for every fighter: the 10 roster fighters, the 5 campaign NPCs and both bosses (Malcor, Solstice); `shared/test/roll.test.ts` fails if any of them goes back to the crouch slide. Skins and gear rotate with the body. The NPCs are round, big-headed shapes, so on them the tumble hovers a little higher above the floor than on Kael.
 
 ### Jump cancels (new, same pass)
 
