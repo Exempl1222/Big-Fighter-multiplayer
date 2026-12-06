@@ -73,6 +73,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     ],
   },
   morrow: {
+    strings: [
+      { name: 'Arc Bolt', desc: 'Second hit, then forward + Attack: a small straight bolt that keeps foes at range.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Rune Trip', desc: 'Second hit, then down + Attack: a low staff sweep that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Staff Lift', desc: 'First hit, then up + Attack: a quick launcher. Cast Seeker Orbs while they are airborne.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Seeker Orbs after either hit; Force Wave and Glyph Trap after the second.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       seekerOrbs: { name: 'Seeker Orbs', desc: 'Two homing orbs chase the nearest foe. Tap again to repeat.' },
       starfall: { name: 'Starfall', desc: 'Marks the nearest foe, then a star crashes down on them.' },
@@ -83,6 +89,13 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   vesh: {
+    strings: [
+      { name: 'Shadow Lunge', desc: 'First hit, then forward + Attack: a dashing claw that closes the gap.', input: (k) => `${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Rising Claw', desc: 'First hit, then up + Attack: a quick launcher.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Wraith Rake', desc: 'Second hit, then forward + Attack: three quick rakes.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Low Claw', desc: 'Second hit, then down + Attack: a low claw that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Umbral Claw after either, Shade Step (cross-up) after the first, Night Mark and Shadow Bind after the second.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       umbralClaw: { name: 'Umbral Claw', desc: 'Lunging claw: three quick hits, the last knocks down.' },
       shadeStep: { name: 'Shade Step', desc: 'Teleport behind the nearest foe, briefly untouchable.' },
@@ -93,6 +106,12 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
     },
   },
   tide: {
+    strings: [
+      { name: 'Tide Push', desc: 'Second hit, then forward + Attack: a heavy slowing push.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Splash Sweep', desc: 'Second hit, then down + Attack: a low slowing sweep that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Spout', desc: 'First hit, then up + Attack: a short launcher.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Undertow after either; Ice Wall and Ice Pillars after the second. Any hit shatters frozen foes.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
     moves: {
       undertow: { name: 'Undertow', desc: 'Water bolt that pulls the foe toward you and slows. Tap to repeat.' },
       icePillars: { name: 'Ice Pillars', desc: 'A row of four ice pillars erupts ahead and freezes foes in place.' },

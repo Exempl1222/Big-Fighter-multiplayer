@@ -296,7 +296,19 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack2"
+      "chain": "attack2",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "undertow"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "up",
+          "to": "spout"
+        }
+      ]
     },
     "attack2": {
       "frames": [
@@ -330,7 +342,25 @@
           "pose": "idle"
         }
       ],
-      "chain": "attack3"
+      "chain": "attack3",
+      "cancel": {
+        "from": 1,
+        "into": [
+          "undertow",
+          "iceWall",
+          "icePillars"
+        ]
+      },
+      "branches": [
+        {
+          "dir": "forward",
+          "to": "tidePush"
+        },
+        {
+          "dir": "down",
+          "to": "splashSweep"
+        }
+      ]
     },
     "attack3": {
       "frames": [
@@ -527,6 +557,106 @@
           "pose": "idle"
         }
       ]
+    },
+    "tidePush": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "pushGather"
+        },
+        {
+          "ticks": 4,
+          "pose": "pushPalms",
+          "hitbox": {
+            "x": 10,
+            "y": 20,
+            "w": 60,
+            "h": 60,
+            "damage": 30,
+            "knockback": [
+              8,
+              1
+            ],
+            "hitstun": 12,
+            "fall": 30,
+            "status": {
+              "kind": "slow",
+              "ticks": 60
+            }
+          }
+        },
+        {
+          "ticks": 7,
+          "pose": "idle"
+        }
+      ]
+    },
+    "splashSweep": {
+      "frames": [
+        {
+          "ticks": 3,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 4,
+          "pose": "kneel",
+          "hitbox": {
+            "x": 10,
+            "y": 0,
+            "w": 60,
+            "h": 20,
+            "damage": 22,
+            "knockback": [
+              2,
+              3
+            ],
+            "hitstun": 12,
+            "fall": 60,
+            "status": {
+              "kind": "slow",
+              "ticks": 30
+            }
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
+    },
+    "spout": {
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "kneel"
+        },
+        {
+          "ticks": 4,
+          "pose": "castUp",
+          "hitbox": {
+            "x": 10,
+            "y": 15,
+            "w": 45,
+            "h": 65,
+            "damage": 30,
+            "knockback": [
+              2,
+              8
+            ],
+            "hitstun": 14,
+            "fall": 60
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "idle"
+        }
+      ],
+      "cancel": {
+        "from": 1,
+        "into": [],
+        "jump": true
+      }
     }
   },
   "commands": {
