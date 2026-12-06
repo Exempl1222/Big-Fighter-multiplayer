@@ -11,7 +11,8 @@ import {
  * STOCKS (1), OUT (tools/balance-out.json). Both sides run the in-sim AI at one fixed profile, both seat orders, training-yard.
  * ROOK_TURRETS (0): scripted upper bound for turret kits; every fighter with a turret def deploys this many turrets for free
  * on tick 0 (capped by its turret.maxActive). The bots deploy turrets rarely on their own (about one every two matches).
- * Limitation: the bots never use cancels, branches or jump cancels, so this measures base kits only.
+ * The bots play the combo layer at their profile (branches, hit-confirm cancels, jump-cancel chases; see bot.ts), so this
+ * measures the kits as the bots use them; PROFILE=easy measures base kits without combos.
  */
 const on = process.env.BALANCE === '1';
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
