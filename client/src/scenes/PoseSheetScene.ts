@@ -24,8 +24,13 @@ export function sheetPoses(): string[] {
   return want.filter((n) => all.includes(n));
 }
 
-/** Rows: the roster, or the campaign NPCs with ?npcs=1. */
-const sheetRows = () => (new URLSearchParams(location.search).has('npcs') ? NPCS : ROSTER);
+/** Rows: the roster (or the NPCs with ?npcs=1), narrowed to one fighter with ?only=<id>. */
+const sheetRows = () => {
+  const q = new URLSearchParams(location.search);
+  const all = q.has('npcs') ? NPCS : ROSTER;
+  const only = q.get('only');
+  return only ? all.filter((d) => d.id === only) : all;
+};
 
 /** Canvas size needed for the grid. */
 export function sheetSize(): { width: number; height: number } {
@@ -47,6 +52,8 @@ export class PoseSheetScene extends Phaser.Scene {
     const { width, height } = sheetSize();
     this.cameras.main.setBackgroundColor('#6a6a70');
     const g = this.add.graphics();
+    const ground = new URLSearchParams(location.search).has('ground');
+    const noGear = new URLSearchParams(location.search).has('nogear'); // ?nogear=1: body only (measures ground clearance without the scarf)
     g.lineStyle(1, 0x000000, 0.15);
     const txt = { fontSize: '12px', color: '#ffffff', fontFamily: 'monospace' };
     poses.forEach((name, c) => {
@@ -58,11 +65,23 @@ export class PoseSheetScene extends Phaser.Scene {
       this.add.text(6, top + CELL_H / 2, def.name ?? def.id, txt).setOrigin(0, 0.5);
       g.lineBetween(0, top, width, top);
       const feetY = top + CELL_H - 22;
+      if (ground) { // ?ground=1: a solid floor below the feet and a standing-height guide, so a pose reads against the ground
+        poses.forEach((_n, c) => {
+          const left = HEAD_W + c * CELL_W + 4;
+          g.fillStyle(0x3b2f26, 1).fillRect(left, feetY, CELL_W - 8, top + CELL_H - feetY - 2);
+          g.lineStyle(3, 0xffd34d, 1).lineBetween(left, feetY, left + CELL_W - 8, feetY);
+          const guide = feetY - 88 * SCALE;
+          g.lineStyle(1, 0xffffff, 0.55);
+          for (let dx = 0; dx < CELL_W - 8; dx += 10) g.lineBetween(left + dx, guide, left + dx + 5, guide);
+        });
+        this.add.text(HEAD_W + 6, feetY + 2, 'ground (y = 0)', { fontSize: '9px', color: '#ffd34d', fontFamily: 'monospace' });
+        this.add.text(HEAD_W + 6, feetY - 88 * SCALE - 11, '88 px standing height', { fontSize: '9px', color: '#ffffff', fontFamily: 'monospace' });
+      }
       poses.forEach((name, c) => {
         const x = HEAD_W + c * CELL_W + CELL_W / 2;
         g.lineStyle(1, 0xffffff, 0.2);
         g.lineBetween(x - CELL_W / 2 + 6, feetY, x + CELL_W / 2 - 6, feetY);
-        const view = new RigView(this, RIG, def.theme.tint, SCALE, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
+        const view = new RigView(this, RIG, def.theme.tint, SCALE, 0, def.weapon, noGear ? (skinFor(def.id) ? { ...skinFor(def.id)!, gear: [] } : undefined) : skinFor(def.id), null, viewExtras(def.theme.element));
         view.draw(RIG.poses[name], 1, x, feetY, r * 100 + c);
       });
       g.lineStyle(1, 0x000000, 0.15);

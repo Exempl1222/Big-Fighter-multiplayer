@@ -928,7 +928,7 @@
    "armFrontLower": 110,
    "legFrontUpper": 115,
    "legFrontLower": -140,
-   "rootY": -22.0
+   "rootY": -10.6
   },
   "rollB": {
    "torso": -122,
@@ -941,7 +941,7 @@
    "armFrontLower": 110,
    "legFrontUpper": 115,
    "legFrontLower": -140,
-   "rootY": -5.1
+   "rootY": 21.4
   },
   "rollC": {
    "torso": -194,
@@ -954,7 +954,7 @@
    "armFrontLower": 110,
    "legFrontUpper": 115,
    "legFrontLower": -140,
-   "rootY": 14.9
+   "rootY": 70.3
   },
   "rollD": {
    "torso": -266,
@@ -967,7 +967,7 @@
    "armFrontLower": 110,
    "legFrontUpper": 115,
    "legFrontLower": -140,
-   "rootY": -26.4
+   "rootY": 2.6
   },
   "rollE": {
    "torso": -338,
@@ -980,7 +980,7 @@
    "armFrontLower": 110,
    "legFrontUpper": 115,
    "legFrontLower": -140,
-   "rootY": -28.0
+   "rootY": -30.8
   }
  }
 }
