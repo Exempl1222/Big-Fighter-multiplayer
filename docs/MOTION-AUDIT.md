@@ -18,11 +18,32 @@ Question: does each move's **body motion** say what the move **does**, and does 
 
 Not done (needs the signature pass): Sable iaido dash and sheathe, Brakka shoulder toss and held-foe render, Vesh shade-step vanish frames, Echo `playback`, Rook `attack3` launch vs ground punch, Wren `thornline` aim.
 
+### Playtest and balance check (same pass)
+
+- **Move sweep** (`shared/test/move-sweep.test.ts`, 140 tests): every move of every fighter is run to the end against a dummy at 50, 130 and 260 px. Each must finish by itself, land, return to idle, use only poses the rig has, and do something (hit, spawn or grab) at one of the ranges. All pass. It catches stuck moves, missing poses and dead hitboxes. It does **not** judge feel.
+- **In-engine captures** (`tools/fx_capture.mjs`): Rook steam vent, Pyra detonation and phoenix rise, Wren wildsong render with the new poses and no console errors.
+- **Bot balance** (`node tools/balance.mjs`, 20 seeds, 2200 matches, normal profile, win % vs the rest):
+
+| | main | poses only | final | note |
+|---|---|---|---|---|
+| brakka | 56.7 | 56.7 | 55.8 | |
+| echo | 35.8 | 35.8 | 36.4 | flagged before this change |
+| kael | 46.7 | 46.7 | 48.6 | |
+| morrow | 44.4 | 44.4 | 43.1 | |
+| pyra | 64.2 | 64.2 | 65.0 | flagged before this change |
+| rook | 39.7 | 39.7 | 39.7 | flagged before this change |
+| sable | 51.9 | 51.9 | 50.6 | |
+| tide | 48.3 | 48.3 | 48.1 | |
+| vesh | 66.1 | 66.1 | 66.9 | flagged before this change; first try with Vesh cancels was 70.3 |
+| wren | 44.4 | 44.4 | 44.2 | |
+
+Poses never change the sim, and the table confirms it (poses only = main). Every shipped change is within 2 points. The four flags (Echo, Pyra, Rook, Vesh) predate this pass and are a separate tuning job. Bots do use the new cancels, which is why the Vesh result moved.
+
 ### Jump cancels (new, same pass)
 
 Existing rule: a launcher basic can jump cancel once it connects (`cancel.jump`). Two additions:
 
-1. **Jump cancel out of specials after they connect.** Data only (`cancel: { from: <hit frame>, into: [], jump: true }`) on Kael `spinKick` and `cyclone`, Pyra `phoenixRise`, Sable `risingEdge`, Vesh `nightfallRise` and `umbralClaw`. A whiff does not cancel, so it is a hit-confirm reward, like Rising Knee. The validator now lets a special carry a jump cancel, but never a cancel into another special, so strings still cannot loop.
+1. **Jump cancel out of specials after they connect.** Data only (`cancel: { from: <hit frame>, into: [], jump: true }`) on Kael `spinKick` and `cyclone`, Pyra `phoenixRise` and Sable `risingEdge`. (Vesh `nightfallRise` and `umbralClaw` were tried and pulled: the bot round-robin moved Vesh from 66% to 70%, and he was already over the band.) A whiff does not cancel, so it is a hit-confirm reward, like Rising Knee. The validator now lets a special carry a jump cancel, but never a cancel into another special, so strings still cannot loop.
 2. **Wind-up jump out (feint)**, a new move field `jumpOut: { until: <frame> }`. While the move is before frame `until`, a Jump press on the ground leaves it for a jump. The MP stays spent and nothing has fired: the validator rejects it if any earlier frame carries a hitbox, spawn, grab, teleport, movement, charge, counter, invulnerability or status. Shipped on Brakka `groundSlam`, `boulderToss` and `seismicUppercut` (12 to 16 tick armored wind-ups: bait, then leave). Rule: Attack-button specials only, because tapping Jump during a Jump-button command (Fault Line, Thornline, ...) buffers its repeat-fire, so the same press would mean two things.
 
 Not shipped on purpose: a jump out of a projectile special's recovery (fire, then jump away). It would erase the recovery that makes zoning punishable. Tell me if you want it behind a cost.

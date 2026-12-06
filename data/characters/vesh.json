@@ -449,12 +449,7 @@
           "ticks": 5,
           "pose": "idle"
         }
-      ],
-      "cancel": {
-        "from": 1,
-        "into": [],
-        "jump": true
-      }
+      ]
     },
     "shadeStep": {
       "mpCost": 80,
@@ -528,12 +523,7 @@
           "ticks": 5,
           "pose": "idle"
         }
-      ],
-      "cancel": {
-        "from": 1,
-        "into": [],
-        "jump": true
-      }
+      ]
     },
     "shadowBind": {
       "mpCost": 65,

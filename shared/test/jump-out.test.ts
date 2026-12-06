@@ -117,13 +117,13 @@ describe('wind-up jump out (feint)', () => {
 
 describe('jump cancel out of specials (after the hit connects)', () => {
   const MOVES: [string, string][] = [
-    ['kael', 'spinKick'], ['kael', 'cyclone'], ['pyra', 'phoenixRise'], ['sable', 'risingEdge'], ['vesh', 'nightfallRise'], ['vesh', 'umbralClaw'],
+    ['kael', 'spinKick'], ['kael', 'cyclone'], ['pyra', 'phoenixRise'], ['sable', 'risingEdge'],
   ];
   const START: Record<string, number[]> = { // command input sequences (facing right)
-    spinKick: cmd(U, A), cyclone: cmd(R, J), phoenixRise: cmd(U, A), risingEdge: cmd(U, A), nightfallRise: cmd(U, A), umbralClaw: cmd(R, A),
+    spinKick: cmd(U, A), cyclone: cmd(R, J), phoenixRise: cmd(U, A), risingEdge: cmd(U, A),
   };
 
-  it('data: the six specials carry a jump-only cancel from their hit frame, and no special cancels into a special', () => {
+  it('data: the four specials carry a jump-only cancel from their hit frame, and no special cancels into a special', () => {
     for (const [n, id] of MOVES) {
       const m = char(n).moves[id]!;
       const hitFrame = m.frames.findIndex((f) => f.hitbox);

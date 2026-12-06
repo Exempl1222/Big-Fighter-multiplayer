@@ -8,6 +8,30 @@ How to use: run it in **three passes** in one Gemini chat so the character stays
 
 ---
 
+## Interpretation latitude (what Nano may change, what it may not)
+
+Let Nano interpret him. The brief locks **identity and function**, not exact drawing.
+
+| Locked (must survive) | Free (let Nano decide) |
+|---|---|
+| Wandering air monk, light and agile, a wind element | Face, hair shape, exact build and age |
+| Teal and pale-white palette, a long pale scarf that trails behind | Tunic cut, trims, wraps, belt, boots, how the scarf is tied |
+| Strict side view facing right, one scale, one ground line | Line weight and shading details inside the style rule |
+| Standing height about 88 game px, body about 36 px wide, drawn at 4x | Head size and limb proportion (within about 20% of the figure above) |
+| The reach points in the hit-reach contract (fist, foot, palm end where the table says) | How the limbs get there |
+| Flat magenta background, no effects, no weapons, no text | Everything else |
+
+If proportions drift, the **art is rescaled to the standing height and hurtbox**, never the other way round. If a drawn fist or foot ends short of the reach point at the hit pose, the pose is redrawn, because the basic hitboxes are shared by every fighter.
+
+## Do the moves need their own sprites? (poses vs effects)
+
+Two layers, and only the first is in this brief:
+
+1. **Body poses (this brief).** 28 for Kael. They carry every move: a special is just a sequence of these poses (wind-up, active, recover), so no move needs its own body art.
+2. **Effects (a second brief, after the body is approved).** Gale Shot spiral, Tornado funnel, wind rings (air jump, spin kick, cyclone trail), crescent and spin arcs, hit sparks and launch burst, wisps. Today these are drawn in code (`elementDraw.ts`, `spriteFx.ts`). They should be redone **after** the body so their colour, line weight and shapes match the final look. Kael's effect list is in `KAEL-PACK.md` section 4.
+
+How a move ties to his identity: the pose says **what the body does** (push, lift, spin), the effect says **what the element does** (wind curls, circles, redirects), and the hit-reach contract keeps both honest against the hitbox. That is why the audit fixed poses first.
+
 ## Pass 1: style lock and model sheet
 
 PROMPT 1 (attach `kael-current-frames.png`):
