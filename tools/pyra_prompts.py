@@ -54,6 +54,7 @@ def line(name: str, floats: bool = True) -> str:
 GROUNDED = {'hurt', 'fallBack', 'lying'}  # no hover: she is hit, airborne from a hit, or down
 OVERRIDE = {  # the rig's numbers for a body turned over are meaningless on a drawing; these are hand-written
     'lying': 'flat on her back on the ground line, head to the left, legs straight to the right, one arm across the chest, the coat spread beneath her, eyes shut',
+    'crouch': 'low hover for picking something up: knees drawn up, torso leaning forward 20 degrees, head up, front hand reaching down and forward toward the ground, back hand trailing, coat hem draped forward, feet 40 px above the line',
     'fallBack': 'knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind her, legs trailing forward and up, coat flaring, eyes shut, about 60 px (not 40) clear of the line',
 }
 
@@ -84,11 +85,17 @@ A = f'''> {COMMON}
 
 B = f'''> {COMMON}
 > {FLOAT} (Hurt and lying frames rest on the ground line.)
-> Draw **two rows**.
-> **Row 1 (8 figures, one pose each, in this order):**
-{numbered(['idle', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'jump', 'holdOverhead'])}
+> Draw **three rows**.
+> **Row 1 (7 figures, one pose each, in this order):**
+{numbered(['idle', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead'])}
 > `hurt`: the numbers are measured from the ground line with her feet on it (she is hit out of the air and her boots touch down).
-> **Row 2, get-up roll (5 figures):** she curls into a tight hovering ball for a forward somersault: knees to chest, arms wrapped round the shins, chin tucked, the coat folded around her. Five different tucked poses of the ball turning forward (five distinct leg and coat arrangements), the centre of the ball {HOVER + 60} px above the line. No rotation of the whole picture: each figure is drawn upright and I will rotate it.'''
+> **Row 2, jumping and rising (7 figures; her hover height is drawn in, the game adds the jump height):**
+> 1) **jump rise**: launching upward, body stretched tall and upright, arms swept down and slightly back, coat tails dragged down below her, hair pulled down, legs together and straight, feet 40 px above the line.
+> 2) **jump apex**: weightless, upright, arms floating out to the sides and slightly up, hands open, coat tails and hair drifting level, legs together, one knee slightly bent.
+> 3) **jump fall**: drifting down, upright, arms raised a little, coat tails and hair streaming upward, legs together and straight, toes pointed.
+> 4) **air jump**: a second push off the air: one knee drawn up, the other leg straight down, both arms flung down and back, coat tails flared out sideways, hair whipped up, chin lifted.
+> 5, 6, 7) **get up, floating**: she lifts off the ground and rights herself. 5) still horizontal, flat on her back but hovering 20 px above the line, head to the left, coat hanging down; 6) tilted about 45 degrees, head raised, arms trailing; 7) upright, 40 px above the line, coat settling, hands open at her sides.
+> **Row 3, get-up roll (5 figures):** she curls into a tight hovering ball for a forward somersault: knees to chest, arms wrapped round the shins, chin tucked, the coat folded around her. Five different tucked poses of the ball turning forward (five distinct leg and coat arrangements), the centre of the ball {HOVER + 60} px above the line. No rotation of the whole picture: each figure is drawn upright and I will rotate it.'''
 
 C = f'''> {COMMON}
 > {FLOAT}
@@ -113,10 +120,27 @@ Design (from the reimagined sheet): short messy dark-green hair with flame tufts
 ## Sheet A: hover and glide (16 figures)
 {A}
 
-## Sheet B: reactions and roll (13 figures)
+## Sheet B: reactions, jumping, rising and roll (19 figures)
 {B}
 
 ## Sheet C: attacks, specials, weapon and item poses (17 figures)
 {C}
+
+## How the basic movements map (what I wire when the art arrives)
+
+| Basic movement | Game state | Art | Wiring |
+|---|---|---|---|
+| Idle | `idle` | Sheet A row 1, 4 hover frames | cycle by tick, small vertical bob, shadow stays on the ground |
+| Walk (4.2 px/tick, also depth) | `walk` | Sheet A row 2, 6 slow-glide frames | cycle; frames show no steps, so feet never plant |
+| Run (9.5 px/tick) | `run` | Sheet A row 3, 6 fast-glide frames | cycle at a faster tick; coat streams back |
+| Jump rise / apex / fall | `jump` (one rig pose today) | Sheet B row 2, frames 1 to 3 | frame chosen by vertical speed (rising, near zero, falling): small client hook |
+| Air jump | `jump` plus the `airJump` event | Sheet B row 2, frame 4 | shown for the few ticks after the event: small client hook |
+| Get up | `getUp` (crouch then idle) | Sheet B row 2, frames 5 to 7 | a per-move override so `getUp` plays the rising frames, not the pickup crouch |
+| Pick up an item | `pick` (crouch then holdOverhead) | Sheet B `crouch` (low hover reach) and `holdOverhead` | by pose name, as Kael |
+| Block, hurt, fall, lying, KO | `defend`, `hurt`, `fall`, `lying`, `ko` | Sheet B row 1 | by pose name; hurt and lying are the only frames on the ground line |
+| Get-up roll | `getUpRoll` | Sheet B row 3, 5 hover tucks | turned through the five roll angles, as Kael |
+| Throw | `throw` | `holdOverhead` then `throwRelease` (Sheets B and C) | by pose name |
+
+Cross-cutting: every frame is anchored to the sheet's **ground line**, not to the figure's lowest pixel, so the 40 px float is kept; the game's shadow stays on the floor under her; hurt and lying frames sit on the line. Not covered, and needing no art: turning (facing flips instantly), landing (she settles into the hover idle), stopping a run (she drifts into idle).
 ''')
 print(OUT, len(A), len(B), len(C))
