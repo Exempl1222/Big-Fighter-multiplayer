@@ -41,7 +41,7 @@ def components(mask: np.ndarray, gap: int) -> list[np.ndarray]:
     h, w = mask.shape
     step = 4
     small = mask[: h // step * step, : w // step * step].reshape(h // step, step, w // step, step).any(axis=(1, 3))
-    r = max(1, gap // step)
+    r = gap // step  # gap < 4 merges only touching pixels
     pad = np.pad(small, r)
     dil = np.zeros_like(small)
     for dy in range(-r, r + 1):

@@ -195,6 +195,54 @@
    ],
    "air": false
   },
+  "wind": {
+   "image": "wind",
+   "size": [
+    231,
+    339
+   ],
+   "anchor": [
+    134.0,
+    339
+   ],
+   "air": false
+  },
+  "jab": {
+   "image": "jab",
+   "size": [
+    262,
+    348
+   ],
+   "anchor": [
+    116.5,
+    348
+   ],
+   "air": false
+  },
+  "palm": {
+   "image": "palm",
+   "size": [
+    247,
+    344
+   ],
+   "anchor": [
+    129.0,
+    344
+   ],
+   "air": false
+  },
+  "reach": {
+   "image": "reach",
+   "size": [
+    259,
+    342
+   ],
+   "anchor": [
+    129.0,
+    342
+   ],
+   "air": false
+  },
   "hurt": {
    "image": "hurt",
    "size": [
@@ -282,13 +330,13 @@
    "frame": "overhead"
   },
   "throwRelease": {
-   "frame": "palms"
+   "frame": "reach"
   },
   "punchWind": {
-   "frame": "guard"
+   "frame": "wind"
   },
   "punchHit": {
-   "frame": "palms"
+   "frame": "jab"
   },
   "recoverHigh": {
    "frame": "guard"
@@ -309,7 +357,7 @@
    "frame": "highkick"
   },
   "windPalm": {
-   "frame": "palms"
+   "frame": "palm"
   },
   "spin": {
    "frame": "arms"
@@ -359,9 +407,6 @@
  },
  "todo": [
   "defend",
-  "throwRelease",
-  "punchWind",
-  "punchHit",
   "palmDown",
   "rollA",
   "rollB",

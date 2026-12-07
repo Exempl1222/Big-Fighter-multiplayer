@@ -26,7 +26,11 @@ OUT = ROOT / 'assets' / 'characters' / 'kael' / 'frames'
 STAND_PX = 350.0  # guard-stance height in frame px; game height 88 -> scale 88/350
 
 # sheet -> scale that brings it to the common scale (sheets 2, 3, 7 were drawn about 1.5x larger than sheet 6)
-SHEET_SCALE = {2: 0.46, 3: 0.46, 6: 0.68, 7: 0.46}
+SHEET_SCALE = {2: 0.46, 3: 0.46, 6: 0.68, 7: 0.46, 8: 0.55}
+# sheets drawn with a black ground line under the figures (it would join them into one blob, so it is cut off)
+GROUND_LINE = {8}
+# sheets whose figures overlap by scarf or hand need a tighter merge distance (px)
+GAP = {8: 0}
 
 # frame name -> (sheet, figure number in slice order, 'ground' | 'air')
 FRAMES: dict[str, tuple[int, int, str]] = {
@@ -35,6 +39,7 @@ FRAMES: dict[str, tuple[int, int, str]] = {
     'fists': (6, 7, 'ground'), 'crouch': (6, 8, 'ground'),
     'sweep': (2, 1, 'ground'), 'knee': (2, 2, 'air'), 'highkick': (2, 3, 'air'), 'palms': (2, 4, 'ground'),
     'sidekick': (3, 1, 'ground'), 'uppercut': (3, 2, 'ground'), 'arms': (3, 3, 'ground'), 'raise': (3, 4, 'ground'),
+    'wind': (8, 1, 'ground'), 'jab': (8, 2, 'ground'), 'palm': (8, 3, 'ground'), 'reach': (8, 5, 'ground'),
     'hurt': (7, 1, 'ground'), 'fallback': (7, 2, 'air'), 'overhead': (7, 3, 'ground'), 'lying': (7, 4, 'ground'),
 }
 
@@ -44,11 +49,11 @@ POSES: dict[str, dict] = {
     'run1': {'frame': 'run1'}, 'run2': {'frame': 'run2'}, 'jump': {'frame': 'jump'},
     'defend': {'frame': 'fists', 'todo': 'a proper block'}, 'hurt': {'frame': 'hurt'},
     'fallBack': {'frame': 'fallback'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
-    'holdOverhead': {'frame': 'overhead'}, 'throwRelease': {'frame': 'palms', 'todo': 'a throw release'},
-    'punchWind': {'frame': 'guard', 'todo': 'jab wind-up'}, 'punchHit': {'frame': 'palms', 'todo': 'jab'},
+    'holdOverhead': {'frame': 'overhead'}, 'throwRelease': {'frame': 'reach'},
+    'punchWind': {'frame': 'wind'}, 'punchHit': {'frame': 'jab'},
     'recoverHigh': {'frame': 'guard'}, 'recoverLow': {'frame': 'guard'}, 'recoverRaise': {'frame': 'guard'},
     'kickHit': {'frame': 'sidekick'}, 'uppercutHit': {'frame': 'uppercut'}, 'risingSpin': {'frame': 'highkick'},
-    'windPalm': {'frame': 'palms'}, 'spin': {'frame': 'arms'}, 'palmDown': {'frame': 'palms', 'todo': 'palm down'},
+    'windPalm': {'frame': 'palm'}, 'spin': {'frame': 'arms'}, 'palmDown': {'frame': 'palms', 'todo': 'palm down'},
     'barrierRaise': {'frame': 'raise'}, 'sweepKick': {'frame': 'sweep'}, 'kneeRise': {'frame': 'knee'},
     # the roll sheet came back in white trousers, so the tumble is the crouch frame turned (angles match rollA..rollE)
     **{f'roll{k}': {'frame': 'crouch', 'rotate': a, 'air': True, 'todo': 'roll art'} for k, a in zip('ABCDE', (50, 122, 194, 266, 338))},
@@ -57,8 +62,14 @@ POSES: dict[str, dict] = {
 
 def figures(sheet: int) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
     rgba = key_image(Image.open(SHEETS / f'sheet-{sheet}.jpg'))
+    if sheet in GROUND_LINE:
+        arr = np.asarray(rgba).copy()
+        dark = (arr[..., :3].max(axis=2) < 70) & (arr[..., 3] > 200)
+        line_y = int(np.argmax(dark.sum(axis=1)))  # the row with the most dark pixels is the line
+        arr[line_y - 3:, :, 3] = 0
+        rgba = Image.fromarray(arr, 'RGBA')
     solid = np.asarray(rgba.getchannel('A')) > 100
-    blobs = [m for m in components(solid, 4) if m.sum() >= 8000]
+    blobs = [m for m in components(solid, GAP.get(sheet, 4)) if m.sum() >= 8000]
     boxes = []
     for m in blobs:
         ys, xs = np.nonzero(m)
