@@ -2,7 +2,7 @@
 // A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
 import type Phaser from 'phaser';
 
-/** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one cannot carry a weapon (the rig is drawn instead). */
+/** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
 export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number] }
 /** A looping cycle played by the state's tick: `ticks` per frame, and a hop of `bob` game px per step. */
 export interface FrameCycle { frames: string[]; ticks: number; bob: number }

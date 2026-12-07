@@ -41,7 +41,7 @@ FRAMES: dict[str, tuple[int, int, str]] = {
     'sidekick': (3, 1, 'ground'), 'uppercut': (3, 2, 'ground'), 'arms': (3, 3, 'ground'), 'raise': (3, 4, 'ground'),
     'wind': (8, 1, 'ground'), 'jab': (8, 2, 'ground'), 'palm': (8, 3, 'ground'), 'reach': (8, 5, 'ground'),
     # sheet 9: a low tuck roll, the 6-frame walk cycle, the 8-frame run cycle, a block and palm down
-    **{f'tuck{i}': (9, i, 'ground') for i in range(1, 7)},
+    **{f'tuck{i}': (9, i, 'air') for i in range(1, 7)},  # anchored at the belt so a roll turns about the body
     **{f'walkc{i}': (9, 6 + i, 'ground') for i in range(1, 7)},
     **{f'runc{i}': (9, 12 + i, 'ground') for i in range(1, 9)},
     'block': (9, 21, 'ground'), 'palmdown': (9, 22, 'ground'),
@@ -68,8 +68,8 @@ POSES: dict[str, dict] = {
     # poses only the generic item moves use (a held sword, spear, boomerang, potion, scroll)
     'lunge': {'frame': 'jab'}, 'slashWide': {'frame': 'uppercut'}, 'dash': {'frame': 'runc1'}, 'dive': {'frame': 'jab'},
     'handsToHead': {'frame': 'guard'}, 'spreadArms': {'frame': 'arms'},
-    # a low tuck roll (the tumble sheet came back as crouched tucks, not a full rotation)
-    **{f'roll{k}': {'frame': f'tuck{n}'} for k, n in zip('ABCDE', (1, 2, 3, 5, 6))},
+    # the tumble: the drawn tucks turned through the five roll angles (the sheet itself had no rotation), resting on the floor
+    **{f'roll{k}': {'frame': f'tuck{n}', 'rotate': a} for k, n, a in zip('ABCDE', (1, 2, 3, 5, 6), (50, 122, 194, 266, 338))},
 }
 
 

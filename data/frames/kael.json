@@ -263,9 +263,9 @@
    ],
    "anchor": [
     25.0,
-    264
+    120.0
    ],
-   "air": false
+   "air": true
   },
   "tuck2": {
    "image": "tuck2",
@@ -275,9 +275,9 @@
    ],
    "anchor": [
     47.0,
-    322
+    134.0
    ],
-   "air": false
+   "air": true
   },
   "tuck3": {
    "image": "tuck3",
@@ -287,9 +287,9 @@
    ],
    "anchor": [
     180.5,
-    313
+    156.5
    ],
-   "air": false
+   "air": true
   },
   "tuck4": {
    "image": "tuck4",
@@ -299,9 +299,9 @@
    ],
    "anchor": [
     19.0,
-    293
+    113.0
    ],
-   "air": false
+   "air": true
   },
   "tuck5": {
    "image": "tuck5",
@@ -311,9 +311,9 @@
    ],
    "anchor": [
     34.0,
-    353
+    160.0
    ],
-   "air": false
+   "air": true
   },
   "tuck6": {
    "image": "tuck6",
@@ -323,9 +323,9 @@
    ],
    "anchor": [
     183.5,
-    333
+    166.5
    ],
-   "air": false
+   "air": true
   },
   "walkc1": {
    "image": "walkc1",
@@ -796,19 +796,29 @@
    "frame": "arms"
   },
   "rollA": {
-   "frame": "tuck1"
+   "frame": "tuck1",
+   "rotate": 50,
+   "lift": 296
   },
   "rollB": {
-   "frame": "tuck2"
+   "frame": "tuck2",
+   "rotate": 122,
+   "lift": 297
   },
   "rollC": {
-   "frame": "tuck3"
+   "frame": "tuck3",
+   "rotate": 194,
+   "lift": 174
   },
   "rollD": {
-   "frame": "tuck5"
+   "frame": "tuck5",
+   "rotate": 266,
+   "lift": 35
   },
   "rollE": {
-   "frame": "tuck6"
+   "frame": "tuck6",
+   "rotate": 338,
+   "lift": 177
   }
  },
  "todo": []
