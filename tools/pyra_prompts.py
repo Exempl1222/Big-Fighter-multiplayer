@@ -81,7 +81,7 @@ A = f'''> {COMMON}
 > Draw **three rows**.
 > **Row 1, hover idle (4 figures):** upright, arms relaxed at her sides with open hands, palms turned slightly up at hip height, feet {HOVER} px above the line, legs together and straight. Frame 1 lowest ({HOVER} px), frame 2 {HOVER + 8} px with the coat hem swaying forward, frame 3 highest ({HOVER + 16} px) with the hem swaying back, frame 4 {HOVER + 8} px. Hair and coat tails move gently, nothing else changes.
 > **Row 2, slow glide (6 figures, replaces the walk):** upright, leaning forward 8 degrees, gliding forward without stepping. Legs together, trailing slightly behind, one knee relaxed alternately, feet {HOVER} px above the line. Arms hang loosely, hands open near the hips. The coat hem and sleeves ripple in a smooth wave across the six frames (a seamless loop).
-> **Row 3, fast glide (6 figures, replaces the run):** leaning forward 30 degrees, flying low, feet {HOVER + 12} px above the line trailing 30 degrees behind the body, legs together. Both arms swept back along the body, hands open, coat tails and sleeves streaming straight behind, hair swept back. The ripple differs across the six frames (a seamless loop).'''
+> **Row 3, fast glide (6 figures, replaces the run, and it is aggressive):** a low, fast, predatory flight. Body pitched forward **55 degrees**, almost horizontal, feet {HOVER + 20} px above the line trailing straight behind at the same angle, legs together. **Lead arm thrust straight forward like a lance, hand open, fingers spread, palm forward; the other arm swept back along the body.** Swap which arm leads on frames 4 to 6. Head up and locked on the target, teeth bared, a furious scowl. Coat tails and sleeves whipping straight back, hair swept flat. The coat and hair ripple differently in every frame (a seamless loop).'''
 
 B = f'''> {COMMON}
 > {FLOAT} (Hurt and lying frames rest on the ground line.)
@@ -89,26 +89,28 @@ B = f'''> {COMMON}
 > **Row 1 (7 figures, one pose each, in this order):**
 {numbered(['idle', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead'])}
 > `hurt`: the numbers are measured from the ground line with her feet on it (she is hit out of the air and her boots touch down).
-> **Row 2, jumping and rising (7 figures; her hover height is drawn in, the game adds the jump height):**
+> **Row 2, jumping and rising (6 figures; her hover height is drawn in, the game adds the jump height):**
 > 1) **jump rise**: launching upward, body stretched tall and upright, arms swept down and slightly back, coat tails dragged down below her, hair pulled down, legs together and straight, feet 40 px above the line.
 > 2) **jump apex**: weightless, upright, arms floating out to the sides and slightly up, hands open, coat tails and hair drifting level, legs together, one knee slightly bent.
 > 3) **jump fall**: drifting down, upright, arms raised a little, coat tails and hair streaming upward, legs together and straight, toes pointed.
-> 4) **air jump**: a second push off the air: one knee drawn up, the other leg straight down, both arms flung down and back, coat tails flared out sideways, hair whipped up, chin lifted.
-> 5, 6, 7) **get up, floating**: she lifts off the ground and rights herself. 5) still horizontal, flat on her back but hovering 20 px above the line, head to the left, coat hanging down; 6) tilted about 45 degrees, head raised, arms trailing; 7) upright, 40 px above the line, coat settling, hands open at her sides.
+> 4, 5, 6) **get up, floating**: she lifts off the ground and rights herself. 4) still horizontal, flat on her back but hovering 20 px above the line, head to the left, coat hanging down; 5) tilted about 45 degrees, head raised, arms trailing; 6) upright, 40 px above the line, coat settling, hands open at her sides.
 > **Row 3, get-up roll (5 figures):** she curls into a tight hovering ball for a forward somersault: knees to chest, arms wrapped round the shins, chin tucked, the coat folded around her. Five different tucked poses of the ball turning forward (five distinct leg and coat arrangements), the centre of the ball {HOVER + 60} px above the line. No rotation of the whole picture: each figure is drawn upright and I will rotate it.'''
 
 C = f'''> {COMMON}
 > {FLOAT}
+> **She is a mage: every attack is a casting gesture, never a punch or a kick.** Hands are open with fingers spread or curled round a gathered flame, palms are the striking surface, and her legs only trail and balance. Her feet never touch the ground.
 > Draw **four rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction she faces.
-> **Row 1, basics:**
-{numbered(['punchWind', 'punchHit', 'kickHit', 'uppercutHit', 'throwRelease'])}
-> **Row 2, fire specials (draw the body only, no flames):**
-{numbered(['windPalm', 'cast', 'pushPalms', 'castUp', 'powerBurst'])}
+> **Row 1, basic attacks (attack 1, 2 and 3 all start from the gather):**
+{numbered(['orbHold', 'windPalm', 'grabReach', 'pushGather', 'pushPalms', 'throwRelease'])}
+> `orbHold`: both hands cupped round an empty ball-shaped space at chest height (the game puts the flame there). `windPalm`: one open palm thrust forward. `grabReach`: both hands clawed forward as if seizing something, body lunged. `pushPalms`: both palms pushed forward together, the finisher blast.
+> **Row 2, charge and fire specials (body only, no flames):**
+{numbered(['cast', 'castUp', 'powerFlex', 'powerBurst', 'palmDown', 'groundRaise', 'kneel'])}
 > **Row 3, movement attacks:**
-{numbered(['dive', 'sweepKick', 'dash', 'lunge', 'slashWide'])}
+{numbered(['flameLash', 'flameSweep', 'dive', 'dash', 'lunge', 'slashWide'])}
+> `flameLash`: a low forward lash of the front arm, body pitched hard forward. `flameSweep`: swept very low, body almost flat, front arm skimming the ground line.
 > **Row 4, items:**
 {numbered(['handsToHead', 'spreadArms'])}
-> For `punchHit`, `windPalm`, `pushPalms` and `lunge` the leading hand must reach the stated forward distance exactly: the game's hitbox is drawn there. For `slashWide`, `lunge` and `dive` the front hand is a loose fist that will hold a weapon, so draw it closed, thumb on top, without the weapon.'''
+> For `windPalm`, `pushPalms`, `grabReach`, `lunge` and `flameLash` the leading hand must reach the stated forward distance exactly: the game's hitbox is drawn there. For `slashWide`, `lunge` and `dive` the front hand holds a weapon in the game: draw it as a loose closed fist, thumb on top, without the weapon.'''
 
 OUT = Path(__file__).resolve().parent.parent / 'docs/art/PYRA-PROMPTS.md'
 OUT.write_text(f'''# Pyra: Gemini prompts (green flame mage who floats)
@@ -120,10 +122,10 @@ Design (from the reimagined sheet): short messy dark-green hair with flame tufts
 ## Sheet A: hover and glide (16 figures)
 {A}
 
-## Sheet B: reactions, jumping, rising and roll (19 figures)
+## Sheet B: reactions, jumping, rising and roll (18 figures)
 {B}
 
-## Sheet C: attacks, specials, weapon and item poses (17 figures)
+## Sheet C: attacks, specials, weapon and item poses (21 figures)
 {C}
 
 ## How the basic movements map (what I wire when the art arrives)
@@ -132,10 +134,9 @@ Design (from the reimagined sheet): short messy dark-green hair with flame tufts
 |---|---|---|---|
 | Idle | `idle` | Sheet A row 1, 4 hover frames | cycle by tick, small vertical bob, shadow stays on the ground |
 | Walk (4.2 px/tick, also depth) | `walk` | Sheet A row 2, 6 slow-glide frames | cycle; frames show no steps, so feet never plant |
-| Run (9.5 px/tick) | `run` | Sheet A row 3, 6 fast-glide frames | cycle at a faster tick; coat streams back |
-| Jump rise / apex / fall | `jump` (one rig pose today) | Sheet B row 2, frames 1 to 3 | frame chosen by vertical speed (rising, near zero, falling): small client hook |
-| Air jump | `jump` plus the `airJump` event | Sheet B row 2, frame 4 | shown for the few ticks after the event: small client hook |
-| Get up | `getUp` (crouch then idle) | Sheet B row 2, frames 5 to 7 | a per-move override so `getUp` plays the rising frames, not the pickup crouch |
+| Run (9.5 px/tick) | `run` | Sheet A row 3, 6 aggressive fast-glide frames (pitched 55 degrees, lead arm like a lance) | cycle at a faster tick; coat streams back |
+| Jump rise / apex / fall | `jump` (one rig pose today) | Sheet B row 2, frames 1 to 3 (no air jump: only Kael has one) | frame chosen by vertical speed (rising, near zero, falling): small client hook |
+| Get up | `getUp` (crouch then idle) | Sheet B row 2, frames 4 to 6 | a per-move override so `getUp` plays the rising frames, not the pickup crouch |
 | Pick up an item | `pick` (crouch then holdOverhead) | Sheet B `crouch` (low hover reach) and `holdOverhead` | by pose name, as Kael |
 | Block, hurt, fall, lying, KO | `defend`, `hurt`, `fall`, `lying`, `ko` | Sheet B row 1 | by pose name; hurt and lying are the only frames on the ground line |
 | Get-up roll | `getUpRoll` | Sheet B row 3, 5 hover tucks | turned through the five roll angles, as Kael |

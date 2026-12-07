@@ -64,7 +64,7 @@ The brief every fighter's moves, effects and sounds should answer to. `ROSTER.md
 ## Pyra, Fire (burst)
 - **Fantasy:** the firebrand. Short fuse, big bang.
 - **Verbs:** rush, ignite, explode.
-- **Basics:** fast jab and knee into a flaming uppercut. Finisher, run and jump attacks all set you burning.
+- **Basics:** a flame flick, a two-handed fire grasp and a double-palm blast finisher, all cast from gathered flame (no punches or kicks). Finisher, run and jump attacks all set you burning.
 - **Specials:** ember volley, inferno dive, phoenix rise, and two signatures: **Kindle** (short palm push that ignites a burning target for a big bonus and consumes the burn; combo it after a burning finisher) and **Detonation** (a huge fire burst both ways that costs Pyra 30 HP and leaves her in a long burnout).
 - **Looks:** flame tongues burst out of every special. Hits throw rising embers. Orange to yellow, flickering.
 - **Sound:** whumps and crackle.
