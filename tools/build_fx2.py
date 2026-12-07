@@ -60,7 +60,11 @@ def main() -> None:
         save(white(lum), name, side)
     for name, (sheet, c, r, cw) in BLENDER.items():
         im = Image.open(V / 'rubberduck-blender-effects' / f'{sheet}.png').convert('RGBA')
-        save(im.crop((c * cw, r * CELL_H, (c + 1) * cw, (r + 1) * CELL_H)), name)
+        cell = im.crop((c * cw, r * CELL_H, (c + 1) * cw, (r + 1) * CELL_H))
+        if name.startswith('fire_'):  # Pyra's flames are green: swap red and green (orange -> lime) so no tint has to muddy them
+            red, green, blue, alpha = cell.split()
+            cell = Image.merge('RGBA', (green, red, blue, alpha))
+        save(cell, name)
     for name, (src, side) in CIRCLE.items():
         dark = ImageChops.invert(Image.open(V / 'summoning-circles' / f'{src}.png').convert('L'))
         # lines only: crush the paper-grey so nothing outside the ink survives

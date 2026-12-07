@@ -66,6 +66,14 @@ Design (from the reimagined sheet): short messy dark-green hair with flame tufts
 > 2) **spreadArms**: upright; front arm level forward then forearm level forward, hand +147 px forward and 315 px above the ground line; back arm level back then forearm level back, hand -132 px forward and 335 px above the ground line; front leg down then shin down, foot +42 px forward and 42 px above the ground line; back leg down, slightly back then shin down, slightly back, foot -82 px forward and 56 px above the ground line.
 > For `windPalm`, `pushPalms`, `grabReach`, `lunge` and `flameLash` the leading hand must reach the stated forward distance exactly: the game's hitbox is drawn there. For `slashWide`, `lunge` and `dive` the front hand holds a weapon in the game: draw it as a loose closed fist, thumb on top, without the weapon.
 
+## Sheet D: defend with the green magic shield (3 figures, one row)
+> Same character as the attached Pyra model sheet: identical face, short messy dark-green hair with green gradient tips and flame-shaped tufts, emerald brocade long coat with gold filigree trim, high stand collar, bell sleeves, slim dark-green trousers, brown ankle boots. Same art style and outline weight, and the **same figure scale as the attached Kael guard-stance reference** (standing height about 350 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no cast shadows. One thin black ground line under the row; equal spacing, nothing touching it.
+> **She floats**: boots hang free of the ground line, **40 px above it**, legs together, toes pointing down.
+> Draw **three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Each is a mage warding, not a boxer guarding: both open palms held out in front, fingers spread, forearms crossed or parallel at chest height, body leaning back 6 degrees, eyes narrowed, coat blown back.
+> The **green magic shield is drawn in the art** this time: a translucent emerald hexagon-patterned energy barrier, a tall vertical oval about 330 px high and 110 px thick, centred **120 px forward of her body centre line**, its near face touching her palms. Glowing pale-green (#C8FFD4) rim, deeper emerald (#2ECC71) core fading to transparent, faint hex-cell lines, a few small green sparks. It must sit on its own colour (no magenta showing through it is fine, but keep it clearly greener and brighter than the background).
+> 1) **raise**: shield half-formed, a thin ring of light about 60 px wide just forming at the palms. 2) **hold**: shield full size and steady, calm glow. 3) **impact**: shield full size and flared bright, ripples spreading from a point at chest height, her sleeves and hair blown back, leaning back 10 degrees.
+> Keep the shield **separate from her silhouette**: no part of her body or coat hidden behind it, so the game can draw her and the shield apart if needed.
+
 ## How the basic movements map (what I wire when the art arrives)
 
 | Basic movement | Game state | Art | Wiring |
@@ -76,7 +84,8 @@ Design (from the reimagined sheet): short messy dark-green hair with flame tufts
 | Jump rise / apex / fall | `jump` (one rig pose today) | Sheet B row 2, frames 1 to 3 (no air jump: only Kael has one) | frame chosen by vertical speed (rising, near zero, falling): small client hook |
 | Get up | `getUp` (crouch then idle) | Sheet B row 2, frames 4 to 6 | a per-move override so `getUp` plays the rising frames, not the pickup crouch |
 | Pick up an item | `pick` (crouch then holdOverhead) | Sheet B `crouch` (low hover reach) and `holdOverhead` | by pose name, as Kael |
-| Block, hurt, fall, lying, KO | `defend`, `hurt`, `fall`, `lying`, `ko` | Sheet B row 1 | by pose name; hurt and lying are the only frames on the ground line |
+| Block | `defend` | Sheet D (raise, hold, impact): replaces Sheet B's defend | raise plays on entering `defend`, hold loops, impact on a blocked hit; the shield is part of the sprite |
+| Hurt, fall, lying, KO | `hurt`, `fall`, `lying`, `ko` | Sheet B row 1 | by pose name; hurt and lying are the only frames on the ground line |
 | Get-up roll | `getUpRoll` | Sheet B row 3, 5 hover tucks | turned through the five roll angles, as Kael |
 | Throw | `throw` | `holdOverhead` then `throwRelease` (Sheets B and C) | by pose name |
 
