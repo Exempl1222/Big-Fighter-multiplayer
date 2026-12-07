@@ -36,7 +36,7 @@ export const CUT_SPRITE: SwooshSprite = { tex: 'lunge', tint: 0xf2f6fa, alpha: 0
 
 /** Area attacks (a swoosh with a depth reach) that get a floor sprite instead of the code footprint's flames: keyed by element. */
 export const AREA_SPRITES: Readonly<Record<string, SwooshSprite>> = {
-  fire: { tex: 'fire_ring', tint: null, alpha: 0.95, add: false },
+  fire: { tex: 'fire_ring', tint: 0x3ddc84, alpha: 0.95, add: false },
 };
 
 /** `?fx=code` switches every sprite off (the before/after sheet, and a debugging aid). */
