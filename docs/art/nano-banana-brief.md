@@ -170,3 +170,24 @@ Then the roll again as its own row (tan trousers this time), and `recoverHigh/Lo
 Walk and run are two near-identical stances today, which reads as a shuffle. The renderer already plays any number of frames (`WALK` / `RUN` in `tools/build_frames.py`), so more art drops straight in. Prompt (attach the guard-stance sheet as the scale and layout reference):
 
 > Same character, outfit and scale as the attached reference, strict side view facing right, one row on flat magenta (#FF00FF) with one thin black ground line, feet on the line. Draw a **6-frame walk cycle** (contact right foot forward, down, passing with legs together, up, contact left foot forward, passing) with arms swinging opposite to the legs and fists loosely closed, then a **separate row with an 8-frame run cycle** (contact, down, push-off, flight, contact on the other foot, down, push-off, flight), torso leaning forward, fists pumping. No text, no effects.
+
+## Tide in rig format (parts sheet, Route A)
+
+Frame-per-pose does not scale to the roster, so Tide is drawn as **parts** and the cutout rig poses them. Every one of the 65 rig poses, every weapon swing and every special then works with no extra art. Exact limb positions for every pose (for frame-per-pose sheets) are in `POSE-SPEC.md`.
+
+Prompt 1, the look (attach the Kael guard-stance sheet for style and line): a model sheet of Tide, the healer who learned that water also drowns. Calm, composed, flowing. Deep blue (#2F7FD0) wrap tunic with wave-pattern trim in pale aqua (#BFE6FF), loose pale trousers, wrapped forearms, soft boots, a long hair braid, a long flowing wave ribbon from the upper back. Smooth curves, never sharp. Side view facing right, front three-quarter, back, same height, flat magenta (#FF00FF).
+
+Prompt 2, the parts sheet (attach Tide's model sheet):
+
+> Same character, outfit, colours, outline weight and shading as the attached Tide model sheet. Draw her as **separate cutout puppet parts**, each upright and large in its own cell of a grid (4 columns x 2 rows, equal cells, 10% empty margin, nothing touching the cell edges) on flat magenta (#FF00FF). No text, no labels, no shadows, no overlap between parts, no cell borders. Every part is drawn **side view, as if the figure faces right**, with flat even lighting so it can rotate without a visible light direction. The same limb piece is used for left and right, so no logos or details on one side only.
+> Cell 1 **head**: hair and braid included, chin at the bottom, **no neck**, face looking right, about as wide as tall.
+> Cell 2 **torso**: from the hem of the tunic at the bottom to the shoulders at the top, side view, **no head, arms, legs or ribbon**, about twice as tall as wide. A rounded shoulder cap at the top-centre where the arm will attach, and the waist at the bottom-centre where the legs attach.
+> Cell 3 **upper arm**: the sleeve from shoulder to elbow, hanging **straight down**, the shoulder joint at the exact top-centre, a rounded end at the elbow, about 3.5 times as tall as wide.
+> Cell 4 **forearm and fist**: elbow at the exact top-centre, wrapped forearm, closed fist at the bottom, hanging **straight down**, about 4 times as tall as wide.
+> Cell 5 **thigh**: the trouser leg from hip to knee, hanging **straight down**, hip joint at the exact top-centre, about 3 times as tall as wide.
+> Cell 6 **lower leg and boot**: knee at the exact top-centre, the shin, and a boot at the bottom with the **toe pointing right**, hanging straight down.
+> Cell 7 **ribbon**: the long wave ribbon, hanging **straight down** from its attachment point at the exact top-centre, smooth S-curves, flat colour, about 8 times as tall as wide.
+> Cell 8 **hand open** (spare): the open palm and fingers, wrist at the exact top-centre, hanging straight down, for palm strikes and casting.
+> Every limb piece extends about 8% past its joint as a rounded cap, so adjoining pieces overlap cleanly when they rotate. Proportions (height to width): head 1:1, torso 2:1, upper arm 3.5:1, forearm 4:1, thigh 3:1.
+
+When it comes back: I key the magenta, split the eight parts, set each pivot to its top-centre, take lengths from the rig proportions, and write `assets/characters/tide/` plus `data/skins/tide.json` in the existing skin format (`build_skins.py` shows it). That builder is not written yet; it needs the sheet to calibrate against.
