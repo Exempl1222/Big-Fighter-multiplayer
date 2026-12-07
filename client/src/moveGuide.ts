@@ -1,4 +1,4 @@
-import type { CharacterDef } from '@bf/shared';
+import { baseDefId, type CharacterDef } from '@bf/shared';
 import type { KeyMap } from './input/mapping';
 import { keyLabel } from './input/bindings';
 
@@ -210,6 +210,47 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
       { name: 'Mimic', desc: 'A special that hits you is stored; Playback fires the last one back.', when: (d) => d.mimic === true },
     ],
   },
+  // Campaign bosses (docs/specs/bosses.md). A phase def (`malcor@2`) reads its base id's entry, so the pause menu works mid-fight.
+  malcor: {
+    strings: [
+      { name: 'Sceptre Drive', desc: 'Second hit, then forward + Attack: an armoured lunge that shoves foes away.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Exile', desc: 'First hit, then up + Attack: an armoured launcher. Jump cancel to chase, or cancel into Lances.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Gravemark', desc: 'Second hit, then down + Attack: a low sweep that trips.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Crown Lances after any hit, Sovereign Step after Exile or the third hit.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
+    moves: {
+      crownLances: { name: 'Crown Lances', desc: 'Three homing lances (five below 50% HP). Tap again to repeat.' },
+      sovereignStep: { name: 'Sovereign Step', desc: 'Teleport behind the farthest foe and strike. Jump cancel to chase.' },
+      crownRise: { name: 'Crown Rise', desc: 'Armoured launcher, the juggle opener for the Lances. Jump cancel to chase.' },
+      hollowGrasp: { name: 'Hollow Grasp', desc: 'Slow shadow orb that drags foes in and snares them. Tap again to repeat.' },
+      royalDecree: { name: 'Royal Decree', desc: 'Summon two Scrappers to fight for him (Bruisers below 50% HP).' },
+      collapse: { name: 'Collapse', desc: 'Below 50% HP only. The floor cracks, then a stage-wide shock: jump it.' },
+    },
+    passives: [
+      { name: 'Boss', desc: 'Takes half damage from the third air hit of a juggle; heavy enders are armoured.' },
+      { name: 'Second phase', desc: 'Below 50% HP: a roar with 8 s of armour, faster MP, Collapse unlocks and every special hits harder (Sovereign Step leaves an afterimage).' },
+    ],
+  },
+  solstice: {
+    strings: [
+      { name: 'Rime Lock', desc: 'Second hit, then forward + Attack: an ice palm that freezes. Cancel into Flare Step to shatter.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Steam Rise', desc: 'First hit, then up + Attack: an armoured launcher. Jump cancel to chase.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
+      { name: 'Cinder Sweep', desc: 'Second hit, then down + Attack: a low trip that burns.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Cancel', desc: 'Once a hit connects, a special cancels it: Bolts after the first hit, Pillar of Ash after the third, any after the second.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
+    ],
+    moves: {
+      frostfireBolts: { name: 'Frostfire Bolts', desc: 'An ice bolt that slows, then a fire bolt that ignites. Tap again to repeat.' },
+      flareStep: { name: 'Flare Step', desc: 'Fire dash that burns and shatters a frozen foe. Jump cancel to chase.' },
+      pillarOfAsh: { name: 'Pillar of Ash', desc: 'Fire geyser ahead that launches, a juggle tool.' },
+      rimeRing: { name: 'Rime Ring', desc: 'Slows foes around her, then ice spikes freeze them. Jump cancel after.' },
+      twinAura: { name: 'Twin Aura', desc: 'Fire and ice aura: armour and haste for 5 seconds (8 below 40% HP).' },
+      equinox: { name: 'Equinox', desc: 'A row of ice pillars freezes, then fire ripples along it and shatters.' },
+    },
+    passives: [
+      { name: 'Boss', desc: 'Takes half damage from the third air hit of a juggle; heavy enders are armoured.' },
+      { name: 'Meltdown', desc: 'Below 40% HP: a roar with 5 s of haste, faster MP, four Frostfire Bolts and a longer Twin Aura.' },
+    ],
+  },
 };
 
 export interface GuideRow { input: string; name: string; mp: number; desc: string; signature: boolean }
@@ -225,7 +266,7 @@ export function commandLabel(cmd: string, keys: KeyMap): string {
 
 /** Specials of `def` in command order (the order of `def.commands`), skipping any move the guide does not know. */
 export function guideRows(def: CharacterDef, keys: KeyMap): GuideRow[] {
-  const entries = MOVE_GUIDE[def.id]?.moves ?? {};
+  const entries = MOVE_GUIDE[baseDefId(def.id)]?.moves ?? {};
   const rows: GuideRow[] = [];
   for (const [cmd, moveId] of Object.entries(def.commands)) {
     const e = entries[moveId];
@@ -237,7 +278,7 @@ export function guideRows(def: CharacterDef, keys: KeyMap): GuideRow[] {
 }
 
 export function guidePassives(def: CharacterDef): { name: string; desc: string }[] {
-  return (MOVE_GUIDE[def.id]?.passives ?? []).filter((p) => !p.when || p.when(def)).map(({ name, desc }) => ({ name, desc }));
+  return (MOVE_GUIDE[baseDefId(def.id)]?.passives ?? []).filter((p) => !p.when || p.when(def)).map(({ name, desc }) => ({ name, desc }));
 }
 
 export interface StringRow { input: string; name: string; desc: string }
@@ -245,7 +286,7 @@ export interface StringRow { input: string; name: string; desc: string }
 /** Extra basic strings of `def` (branches and cancels) with the player's key labels; empty for fighters without any. */
 export function stringRows(def: CharacterDef, keys: KeyMap): StringRow[] {
   const k = { a: keyLabel(keys.attack), d: keyLabel(keys.defend), fwd: '→', up: '↑', down: '↓' };
-  return (MOVE_GUIDE[def.id]?.strings ?? []).map((s) => ({ input: s.input(k), name: s.name, desc: s.desc }));
+  return (MOVE_GUIDE[baseDefId(def.id)]?.strings ?? []).map((s) => ({ input: s.input(k), name: s.name, desc: s.desc }));
 }
 
 export interface BasicRow { input: string; name: string; desc: string }
@@ -292,6 +333,7 @@ export function renderMovesets(roster: readonly CharacterDef[], keys: KeyMap): s
     '',
   ];
   for (const def of roster) {
+    if (def.boss && !out.includes('# Bosses')) out.push('# Bosses', '', 'Campaign bosses, shown with their full kit (the moves of their last phase). Local character select only, for testing.', '');
     out.push(`## ${def.name}`, '', '| Input | Special | MP | What it does |', '|---|---|---|---|');
     for (const r of guideRows(def, keys)) out.push(`| ${r.input} | ${r.name}${r.signature ? ' **SIGNATURE**' : ''} | ${r.mp} | ${r.desc} |`);
     const strings = stringRows(def, keys);

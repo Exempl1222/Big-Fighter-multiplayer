@@ -1,5 +1,5 @@
 import { createAiState, BOT_PROFILES } from './bot';
-import { startMove } from './fighter';
+import { applyFrame, startMove } from './fighter';
 import { validateCharacter, type CharacterDef, type Result, type RigDef, type SummonSpec } from './schema';
 import { spawnFighter, type Fighter, type World } from './world';
 
@@ -73,7 +73,8 @@ export function updatePhases(w: World): void {
     if (!def) continue;
     f.def = def;
     f.phase = next;
-    if (f.grabbedId === null) startMove(f, ph.transition);
+    // like the command path: the roar's first frame fires its effects (armour, haste) on entry
+    if (f.grabbedId === null) { startMove(f, ph.transition); applyFrame(w, f); }
     w.events.push({ type: 'phase', id: f.id, phase: next });
   }
 }

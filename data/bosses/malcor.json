@@ -69,6 +69,28 @@
           "ticks": 45
         }
       }
+    },
+    "grasp2": {
+      "w": 48,
+      "h": 48,
+      "speed": 6,
+      "ttl": 90,
+      "element": "shadow",
+      "pull": 4,
+      "pullRange": 300,
+      "hit": {
+        "damage": 55,
+        "knockback": [
+          -4,
+          1
+        ],
+        "hitstun": 12,
+        "fall": 10,
+        "status": {
+          "kind": "snare",
+          "ticks": 60
+        }
+      }
     }
   },
   "moves": {
@@ -575,20 +597,6 @@
         {
           "ticks": 10,
           "pose": "powerBurst",
-          "invuln": true
-        },
-        {
-          "ticks": 20,
-          "pose": "armsRaised",
-          "invuln": true
-        }
-      ]
-    },
-    "phaseRoar3": {
-      "frames": [
-        {
-          "ticks": 10,
-          "pose": "powerBurst",
           "invuln": true,
           "selfStatus": {
             "kind": "armor",
@@ -722,28 +730,104 @@
       "jumpOut": {
         "until": 1
       }
+    },
+    "hollowGrasp": {
+      "mpCost": 90,
+      "frames": [
+        {
+          "ticks": 6,
+          "pose": "grabReach"
+        },
+        {
+          "ticks": 4,
+          "pose": "palmPull",
+          "spawn": {
+            "projectile": "grasp"
+          }
+        },
+        {
+          "ticks": 3,
+          "pose": "recoverHigh"
+        },
+        {
+          "ticks": 7,
+          "pose": "idle"
+        }
+      ],
+      "jumpOut": {
+        "until": 1
+      }
+    },
+    "royalDecree": {
+      "mpCost": 100,
+      "frames": [
+        {
+          "ticks": 10,
+          "pose": "castUp"
+        },
+        {
+          "ticks": 6,
+          "pose": "armsRaised",
+          "summon": {
+            "def": "npc-scrapper",
+            "count": 2,
+            "max": 2,
+            "ttl": 600
+          }
+        },
+        {
+          "ticks": 8,
+          "pose": "idle"
+        }
+      ]
     }
   },
   "commands": {
     "D>A": "crownLances",
     "D>J": "sovereignStep",
-    "D^A": "crownRise"
+    "D^A": "crownRise",
+    "DvA": "hollowGrasp",
+    "D^J": "royalDecree"
   },
   "phases": [
     {
-      "below": 0.66,
+      "below": 0.5,
       "def": "malcor@2",
       "transition": "phaseRoar"
-    },
-    {
-      "below": 0.33,
-      "def": "malcor@3",
-      "transition": "phaseRoar3"
     }
   ],
   "phaseKits": {
     "malcor@2": {
       "moves": {
+        "crownLances": {
+          "mpCost": 75,
+          "frames": [
+            {
+              "ticks": 6,
+              "pose": "castUp"
+            },
+            {
+              "ticks": 4,
+              "pose": "cast",
+              "spawn": {
+                "projectile": "crownLance",
+                "count": 5,
+                "vzSpread": 1.4
+              }
+            },
+            {
+              "ticks": 3,
+              "pose": "recoverHigh"
+            },
+            {
+              "ticks": 7,
+              "pose": "idle"
+            }
+          ],
+          "jumpOut": {
+            "until": 1
+          }
+        },
         "sovereignStep": {
           "mpCost": 60,
           "frames": [
@@ -775,15 +859,15 @@
               "hitbox": {
                 "x": 10,
                 "y": 20,
-                "w": 60,
-                "h": 60,
-                "damage": 45,
+                "w": 70,
+                "h": 70,
+                "damage": 60,
                 "knockback": [
-                  5,
-                  4
+                  6,
+                  5
                 ],
-                "hitstun": 14,
-                "fall": 40
+                "hitstun": 15,
+                "fall": 60
               }
             },
             {
@@ -801,109 +885,34 @@
             "jump": true
           }
         },
-        "hollowGrasp": {
-          "mpCost": 90,
+        "crownRise": {
+          "mpCost": 80,
           "frames": [
-            {
-              "ticks": 6,
-              "pose": "grabReach"
-            },
             {
               "ticks": 4,
-              "pose": "palmPull",
-              "spawn": {
-                "projectile": "grasp"
-              }
-            },
-            {
-              "ticks": 3,
-              "pose": "recoverHigh"
-            },
-            {
-              "ticks": 7,
-              "pose": "idle"
-            }
-          ],
-          "jumpOut": {
-            "until": 1
-          }
-        },
-        "royalDecree": {
-          "mpCost": 100,
-          "frames": [
-            {
-              "ticks": 10,
-              "pose": "castUp"
+              "pose": "crouch"
             },
             {
               "ticks": 6,
-              "pose": "armsRaised",
-              "summon": {
-                "def": "npc-scrapper",
-                "count": 2,
-                "max": 2,
-                "ttl": 600
-              }
-            },
-            {
-              "ticks": 8,
-              "pose": "idle"
-            }
-          ]
-        }
-      },
-      "commands": {
-        "DvA": "hollowGrasp",
-        "D^J": "royalDecree"
-      }
-    },
-    "malcor@3": {
-      "moves": {
-        "sovereignStep": {
-          "mpCost": 60,
-          "frames": [
-            {
-              "ticks": 1,
-              "pose": "crouch",
-              "invuln": true,
-              "requires": "target",
-              "helper": {
-                "kind": "afterimage"
-              }
-            },
-            {
-              "ticks": 5,
-              "pose": "crouch",
-              "invuln": true
-            },
-            {
-              "ticks": 1,
-              "pose": "dash",
-              "invuln": true,
-              "teleport": {
-                "to": "behindFarthest"
-              }
-            },
-            {
-              "ticks": 4,
-              "pose": "slashWide",
+              "pose": "uppercutHit",
+              "armor": true,
               "hitbox": {
-                "x": 10,
-                "y": 20,
-                "w": 60,
-                "h": 60,
-                "damage": 45,
+                "x": -10,
+                "y": 0,
+                "w": 110,
+                "h": 150,
+                "damage": 85,
                 "knockback": [
-                  5,
-                  4
+                  3,
+                  12
                 ],
-                "hitstun": 14,
-                "fall": 40
+                "hitstun": 16,
+                "fall": 60
               }
             },
             {
               "ticks": 3,
-              "pose": "recoverHigh"
+              "pose": "recoverRaise"
             },
             {
               "ticks": 5,
@@ -911,9 +920,12 @@
             }
           ],
           "cancel": {
-            "from": 3,
+            "from": 1,
             "into": [],
             "jump": true
+          },
+          "jumpOut": {
+            "until": 1
           }
         },
         "hollowGrasp": {
@@ -927,7 +939,7 @@
               "ticks": 4,
               "pose": "palmPull",
               "spawn": {
-                "projectile": "grasp"
+                "projectile": "grasp2"
               }
             },
             {
@@ -954,7 +966,7 @@
               "ticks": 6,
               "pose": "armsRaised",
               "summon": {
-                "def": "npc-scrapper",
+                "def": "npc-bruiser",
                 "count": 2,
                 "max": 2,
                 "ttl": 600
@@ -1006,8 +1018,6 @@
         }
       },
       "commands": {
-        "DvA": "hollowGrasp",
-        "D^J": "royalDecree",
         "DvJ": "collapse"
       },
       "stats": {

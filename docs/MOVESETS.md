@@ -204,3 +204,49 @@ Travelling projectile specials repeat when you tap their last button again while
 | J (J), L + special | Cancel | Once a hit connects, Sample cancels it; after the second hit Playback (the copy is the ender) and Bass Drop too. |
 
 - **Mimic** (passive): A special that hits you is stored; Playback fires the last one back.
+
+# Bosses
+
+Campaign bosses, shown with their full kit (the moves of their last phase). Local character select only, for testing.
+
+## Malcor
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Crown Lances | 75 | Three homing lances (five below 50% HP). Tap again to repeat. |
+| L → K | Sovereign Step | 60 | Teleport behind the farthest foe and strike. Jump cancel to chase. |
+| L ↑ J | Crown Rise | 80 | Armoured launcher, the juggle opener for the Lances. Jump cancel to chase. |
+| L ↓ J | Hollow Grasp | 90 | Slow shadow orb that drags foes in and snares them. Tap again to repeat. |
+| L ↑ K | Royal Decree | 100 | Summon two Scrappers to fight for him (Bruisers below 50% HP). |
+| L ↓ K | Collapse **SIGNATURE** | 150 | Below 50% HP only. The floor cracks, then a stage-wide shock: jump it. |
+
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Sceptre Drive | Second hit, then forward + Attack: an armoured lunge that shoves foes away. |
+| J, ↑ J | Exile | First hit, then up + Attack: an armoured launcher. Jump cancel to chase, or cancel into Lances. |
+| J J, ↓ J | Gravemark | Second hit, then down + Attack: a low sweep that trips. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Crown Lances after any hit, Sovereign Step after Exile or the third hit. |
+
+- **Boss** (passive): Takes half damage from the third air hit of a juggle; heavy enders are armoured.
+- **Second phase** (passive): Below 50% HP: a roar with 8 s of armour, faster MP, Collapse unlocks and every special hits harder (Sovereign Step leaves an afterimage).
+
+## Solstice
+
+| Input | Special | MP | What it does |
+|---|---|---|---|
+| L → J | Frostfire Bolts | 70 | An ice bolt that slows, then a fire bolt that ignites. Tap again to repeat. |
+| L → K | Flare Step | 60 | Fire dash that burns and shatters a frozen foe. Jump cancel to chase. |
+| L ↑ J | Pillar of Ash | 80 | Fire geyser ahead that launches, a juggle tool. |
+| L ↓ J | Rime Ring | 90 | Slows foes around her, then ice spikes freeze them. Jump cancel after. |
+| L ↑ K | Twin Aura | 90 | Fire and ice aura: armour and haste for 5 seconds (8 below 40% HP). |
+| L ↓ K | Equinox **SIGNATURE** | 150 | A row of ice pillars freezes, then fire ripples along it and shatters. |
+
+| Basic string | Move | What it does |
+|---|---|---|
+| J J, → J | Rime Lock | Second hit, then forward + Attack: an ice palm that freezes. Cancel into Flare Step to shatter. |
+| J, ↑ J | Steam Rise | First hit, then up + Attack: an armoured launcher. Jump cancel to chase. |
+| J J, ↓ J | Cinder Sweep | Second hit, then down + Attack: a low trip that burns. |
+| J (J), L + special | Cancel | Once a hit connects, a special cancels it: Bolts after the first hit, Pillar of Ash after the third, any after the second. |
+
+- **Boss** (passive): Takes half damage from the third air hit of a juggle; heavy enders are armoured.
+- **Meltdown** (passive): Below 40% HP: a roar with 5 s of haste, faster MP, four Frostfire Bolts and a longer Twin Aura.

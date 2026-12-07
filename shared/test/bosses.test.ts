@@ -54,7 +54,7 @@ function duel(boss: string, dummyHp = 5000): { w: World; b: ReturnType<typeof ad
 
 describe('boss data', () => {
   it('both bosses validate, with every phase def', () => {
-    expect(bossDefs('malcor').map((d) => d.id)).toEqual(['malcor', 'malcor@2', 'malcor@3']);
+    expect(bossDefs('malcor').map((d) => d.id)).toEqual(['malcor', 'malcor@2']);
     expect(bossDefs('solstice').map((d) => d.id)).toEqual(['solstice', 'solstice@2']);
     for (const d of allBossDefs) {
       expect(d.boss).toBe(true);
@@ -94,8 +94,8 @@ describe('boss data', () => {
   it('the validator rejects broken boss files', () => {
     const bad = (mut: (j: any) => void) => { const j = bossJson('malcor'); mut(j); return validateBoss(j, rig).ok; };
     expect(bad(() => {})).toBe(true);
-    expect(bad((j) => { delete j.phaseKits['malcor@3']; })).toBe(false);
-    expect(bad((j) => { j.phases[1].below = 0.9; })).toBe(false); // not descending
+    expect(bad((j) => { delete j.phaseKits['malcor@2']; })).toBe(false);
+    expect(bad((j) => { j.phases.push({ below: 0.7, def: 'malcor@2', transition: 'phaseRoar' }); })).toBe(false); // not descending
     expect(bad((j) => { j.phases[0].transition = 'nope'; })).toBe(false);
     expect(bad((j) => { j.phases[0].def = 'solstice@2'; })).toBe(false);
     expect(bad((j) => { j.phaseKits.extra = {}; })).toBe(false);
@@ -115,7 +115,10 @@ describe('boss data', () => {
 describe('boss phases', () => {
   it('below a threshold the boss becomes the phase def and roars, invulnerable, HP unchanged', () => {
     const { w, b } = duel('malcor');
-    b.hp = Math.round(b.def.stats.hp * 0.6);
+    b.hp = Math.round(b.def.stats.hp * 0.51);
+    step(w, {});
+    expect(b.def.id).toBe('malcor'); // still above 50%
+    b.hp = Math.round(b.def.stats.hp * 0.49);
     const hp = b.hp;
     step(w, {});
     expect(b.def.id).toBe('malcor@2');
@@ -123,18 +126,24 @@ describe('boss phases', () => {
     expect(b.moveId).toBe('phaseRoar');
     expect(b.hp).toBe(hp);
     expect(w.events).toContainEqual({ type: 'phase', id: 0, phase: 1 });
-    expect(b.def.commands['D^J']).toBe('royalDecree');
     expect(b.def.moves.phaseRoar!.frames.every((f) => f.invuln)).toBe(true);
+    // the roar's first frame fires on entry, like a special: the armour is on the same tick
+    expect(b.statuses.some((x) => x.kind === 'armor')).toBe(true);
+    expect(b.def.stats.mpRegen).toBe(1);
   });
 
-  it('a big hit past two thresholds goes straight to the last phase', () => {
-    const { w, b } = duel('malcor');
-    b.hp = 100;
-    step(w, {});
-    expect(b.def.id).toBe('malcor@3');
-    expect(b.phase).toBe(2);
-    expect(b.moveId).toBe('phaseRoar3');
-    expect(b.def.stats.mpRegen).toBe(1);
+  it('Malcor: 5 specials from the start; below 50% Collapse unlocks and the other five get stronger', () => {
+    const p1 = registry.malcor!, p2 = registry['malcor@2']!;
+    expect(Object.keys(p1.commands).length).toBe(5);
+    expect(p1.commands.DvJ).toBeUndefined();
+    expect(Object.keys(p2.commands).length).toBe(6);
+    expect(p2.commands.DvJ).toBe('collapse');
+    const total = (d: CharacterDef, m: string) => d.moves[m]!.frames.reduce((n, f) => n + (f.hitbox?.damage ?? 0)
+      + (f.spawn ? (d.projectiles![f.spawn.projectile]!.hit?.damage ?? 0) * (f.spawn.count ?? 1) : 0), 0);
+    for (const m of ['crownLances', 'sovereignStep', 'crownRise', 'hollowGrasp']) expect(total(p2, m), m).toBeGreaterThan(total(p1, m));
+    expect(p2.moves.sovereignStep!.frames.some((f) => f.helper)).toBe(true); // afterimage
+    expect(p1.moves.royalDecree!.frames.find((f) => f.summon)!.summon!.def).toBe('npc-scrapper');
+    expect(p2.moves.royalDecree!.frames.find((f) => f.summon)!.summon!.def).toBe('npc-bruiser');
   });
 
   it('waits while the boss is in hitstun, then swaps', () => {
@@ -148,7 +157,7 @@ describe('boss phases', () => {
 
   it('rollback: a snapshot after the swap restores the phase def', () => {
     const { w, b } = duel('malcor');
-    b.hp = 700;
+    b.hp = 600;
     step(w, {});
     const snap = snapshotWorld(w);
     const back = restoreWorld(snap, stage, { ...registry, test: w.fighters[1]!.def });
@@ -164,7 +173,7 @@ describe('boss phases', () => {
     addFighter(w, testChar(), 1, 1);
     b.hp = 100;
     step(w, {});
-    expect(b.def.id).toBe('malcor@3');
+    expect(b.def.id).toBe('malcor@2');
     b.hp = 0; b.state = 'ko'; b.stocks = 2; b.respawnAt = w.tick + 1;
     for (let i = 0; i < 5; i++) step(w, {});
     expect(b.state).not.toBe('ko');
@@ -213,11 +222,8 @@ describe('boss knobs', () => {
     expect(Math.abs(b.z - far.z)).toBeLessThan(5);
   });
 
-  it('Royal Decree summons two Scrappers on his side, never more than two alive', () => {
+  it('Royal Decree (from the start) summons two Scrappers on his side, never more than two alive', () => {
     const { w, b } = duel('malcor');
-    b.hp = 700;
-    step(w, {});
-    for (let i = 0; i < 40 && b.moveId !== null; i++) step(w, {});
     const scrappers = () => w.fighters.filter((f) => f.def.id === 'npc-scrapper' && f.state !== 'ko');
     const decree = () => {
       b.mp = 300;
@@ -234,6 +240,9 @@ describe('boss knobs', () => {
   it('Collapse hits a grounded foe anywhere on the stage and misses a jumping one', () => {
     const run = (y: number) => {
       const { w, b, t } = duel('malcor');
+      for (const f of cmd(DN, J)) step(w, { 0: f });
+      expect(b.moveId).not.toBe('collapse'); // locked above 50% HP
+      for (let i = 0; i < 40 && b.moveId !== null; i++) step(w, {});
       b.hp = 100;
       step(w, {});
       for (let i = 0; i < 40 && b.moveId !== null; i++) step(w, {});
@@ -320,7 +329,6 @@ describe('bosses in the campaign', () => {
     const reg = campaignRegistry(registry, def, 'normal', 2);
     expect(reg.malcor!.stats.hp).toBe(Math.round(1480 * 1.6));
     expect(reg['malcor@2']!.stats.hp).toBe(reg.malcor!.stats.hp);
-    expect(reg['malcor@3']!.stats.hp).toBe(reg.malcor!.stats.hp);
     expect(reg['hollow-malcor']).toBeUndefined();
     const st = def.stages.findIndex((s) => s.waves.some((w) => w.bosses?.includes('malcor')));
     const keep = validateStage(load(`../../data/stages/${def.stages[st]!.stage}.json`));
