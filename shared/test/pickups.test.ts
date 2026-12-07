@@ -46,7 +46,7 @@ describe('drinks', () => {
 });
 
 describe('weapons', () => {
-  it('a held sword swaps attack1 / runAttack / jumpAttack for the generic sword moves', () => {
+  it('a held sword swaps attack1 / jumpAttack for the generic sword moves', () => {
     const { w, a } = setup('sword');
     take(w);
     expect(a.heldItemId).not.toBeNull();
@@ -79,6 +79,20 @@ describe('weapons', () => {
     run(w, 30);
     expect(b.hp).toBe(hp - ITEM_SPECS.spear.hit!.damage);
     expect(item.thrownBy).toBeNull();
+  });
+  it('Attack out of a run with a weapon in hand throws it, so a weapon can be got rid of on the move', () => {
+    for (const kind of ['sword', 'spear', 'boomerang'] as const) {
+      const { w, a, item } = setup(kind, 900);
+      take(w);
+      const R = Button.Right;
+      tick(w, R); tick(w); tick(w, R); // double tap
+      expect(a.state).toBe('run');
+      tick(w, A);
+      expect(a.moveId, kind).toBe('item:toss');
+      run(w, 12);
+      expect(item.thrownBy, kind).toBe(0);
+      expect(a.heldItemId).toBeNull();
+    }
   });
   it('a boomerang loops out and back, and a free-handed thrower catches it', () => {
     const { w, a, item } = setup('boomerang', 1500);

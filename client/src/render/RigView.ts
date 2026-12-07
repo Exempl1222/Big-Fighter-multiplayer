@@ -45,6 +45,8 @@ export class RigView {
   private emitN = 0;
   private lastMs = -1;
   private frameImgs = new Map<string, Phaser.GameObjects.Image>();
+  /** a held weapon drawn from the sprite's hand (grip point), in place of the forearm-hung one */
+  private heldSprite: Phaser.GameObjects.Graphics | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -85,6 +87,7 @@ export class RigView {
     if (frames) {
       this.frameImgs = new Map(Object.values(frames.frames).map((f) => [f.image, scene.add.image(0, 0, frameTextureKey(frames, f.image)).setVisible(false)]));
       if (spriteTint !== null) for (const img of this.frameImgs.values()) img.setTint(spriteTint);
+      this.heldSprite = scene.add.graphics().setVisible(false);
     }
     this.aura = extras.aura && scene.textures.exists(fxKey(extras.aura.tex)) ? extras.aura : null;
     if (this.aura) {
@@ -113,6 +116,7 @@ export class RigView {
     for (const img of this.frameImgs.values()) { applyTint(img, tint); img.setAlpha(alpha); }
     this.weaponGfx?.setAlpha(alpha);
     this.heldGfx.setAlpha(alpha);
+    this.heldSprite?.setAlpha(alpha);
     this.alpha = alpha;
     for (const g of this.gear) {
       if (tint === null) g.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
@@ -167,6 +171,7 @@ export class RigView {
     const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.frameImgs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
     if (this.weaponGfx) out.push(this.weaponGfx);
     out.push(this.heldGfx);
+    if (this.heldSprite) out.push(this.heldSprite);
     return out;
   }
 
@@ -179,6 +184,8 @@ export class RigView {
     this.heldCrack = crack;
     this.heldGfx.clear().setVisible(k !== null);
     this.weaponGfx?.setVisible(k === null);
+    this.heldSprite?.clear();
+    if (k && this.heldSprite) drawHeldWeapon(this.heldSprite, k, 0, this.scale); // grip at the origin, blade along +y
     if (k) {
       drawHeldWeapon(this.heldGfx, k, this.lowerArm, this.scale);
       // on the blade / shaft / bend, a little past the grip
@@ -192,13 +199,17 @@ export class RigView {
    * `poseName`: the rig pose the fighter is in (see fighterPoseRef); with a frame set that has art for it, the sprite is
    * drawn instead of the rig. Ground frames stand on the feet anchor; air frames hang from the hip at the rig's height.
    */
-  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string): void {
-    const fp = poseName && this.frames && !this.heldKind ? this.frames.poses[poseName] : undefined;
-    this.drawSprite(fp ? this.frames!.frames[fp.frame]! : null, fp, pose, facing, screenX, screenY, depth);
+  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0): void {
+    let fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
+    let fi = fp && this.frames ? this.frames.frames[fp.cycle ? fp.cycle.frames[Math.floor(cycleTick / fp.cycle.ticks) % fp.cycle.frames.length]! : fp.frame] : undefined;
+    if (this.heldKind && !fi?.grip) { fp = undefined; fi = undefined; } // a frame with no hand to hold the weapon: the rig draws it
+    this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, cycleTick);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
     for (const o of this.objs.values()) o.setVisible(!spriteMode);
     this.weaponGfx?.setVisible(!spriteMode && this.heldKind === null);
+    this.heldGfx.setVisible(!spriteMode && this.heldKind !== null);
+    if (!spriteMode) this.heldSprite?.setVisible(false);
     for (const g of this.gear) g.img.setVisible(!spriteMode);
     for (const t of solved) {
       const o = this.objs.get(t.name);
@@ -225,7 +236,7 @@ export class RigView {
     if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth);
   }
 
-  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number): void {
+  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, cycleTick: number): void {
     for (const [name, img] of this.frameImgs) {
       if (!f || name !== f.image) img.setVisible(false);
     }
@@ -241,9 +252,21 @@ export class RigView {
       y = sy - (this.frames.hip * this.frames.scale + rootY) * this.scale;
       y = Math.min(y, sy - (f.size[1] - f.anchor[1]) * k); // never below the fighter's feet
     }
+    if (fp.cycle) { // a small hop per step: up at mid-step, down at contact
+      const step = fp.cycle.ticks * Math.max(1, fp.cycle.frames.length / 2);
+      y -= Math.abs(Math.sin((Math.PI * cycleTick) / step)) * fp.cycle.bob * this.scale;
+    }
     img.setVisible(true).setScale(k)
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
       .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
+    if (this.heldKind && f.grip && this.heldSprite) {
+      const [gx, gy, deg] = f.grip;
+      const a = (deg * Math.PI) / 180;
+      const dx = Math.cos(a) * facing, dy = -Math.sin(a); // screen direction the weapon points
+      this.heldSprite.setVisible(true)
+        .setPosition(sx + facing * (gx - f.anchor[0]) * k, y + (gy - f.anchor[1]) * k)
+        .setAngle((Math.atan2(-dx, dy) * 180) / Math.PI).setDepth(depth + 0.06 + this.depthBias);
+    }
   }
 
   /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */
@@ -329,6 +352,7 @@ export class RigView {
   destroy(): void {
     this.weaponGfx?.destroy();
     this.heldGfx.destroy();
+    this.heldSprite?.destroy();
     for (const g of this.gear) g.img.destroy();
     for (const o of [...this.glows, ...this.pool]) o.destroy();
     for (const o of this.objs.values()) o.destroy();

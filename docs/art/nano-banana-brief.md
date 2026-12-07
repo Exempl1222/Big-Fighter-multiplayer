@@ -164,3 +164,9 @@ Round 2 prompt (attach the guard-stance sheet with the ground line as the layout
 > Same character, identical outfit (brown tunic, teal sash, TAN trousers, white scarf), outline and shading, same scale as the attached reference. Draw **one single horizontal row of 5 poses** on flat magenta (#FF00FF), strict side view facing right, every figure standing on one thin black ground line drawn under all of them, feet on the line, same size as the reference. No text, no effects. Poses: 1) `punchWind` rear fist chambered at the hip, front hand guarding; 2) `punchHit` straight jab, fist at shoulder height 88 px (352 px on this sheet) ahead of the body centre; 3) `defend` proper block, both forearms crossed in front of the face, knees bent; 4) `throwRelease` front arm thrown forward and up, rear leg planted; 5) `palmDown` front hand pressed down toward the floor, body leaning forward.
 
 Then the roll again as its own row (tan trousers this time), and `recoverHigh/Low/Raise` stay a blend of existing frames.
+
+## Walk and run cycles (round 3)
+
+Walk and run are two near-identical stances today, which reads as a shuffle. The renderer already plays any number of frames (`WALK` / `RUN` in `tools/build_frames.py`), so more art drops straight in. Prompt (attach the guard-stance sheet as the scale and layout reference):
+
+> Same character, outfit and scale as the attached reference, strict side view facing right, one row on flat magenta (#FF00FF) with one thin black ground line, feet on the line. Draw a **6-frame walk cycle** (contact right foot forward, down, passing with legs together, up, contact left foot forward, passing) with arms swinging opposite to the legs and fists loosely closed, then a **separate row with an 8-frame run cycle** (contact, down, push-off, flight, contact on the other foot, down, push-off, flight), torso leaning forward, fists pumping. No text, no effects.

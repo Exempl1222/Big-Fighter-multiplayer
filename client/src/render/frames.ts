@@ -2,9 +2,12 @@
 // A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
 import type Phaser from 'phaser';
 
-export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean }
+/** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one cannot carry a weapon (the rig is drawn instead). */
+export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number] }
+/** A looping cycle played by the state's tick: `ticks` per frame, and a hop of `bob` game px per step. */
+export interface FrameCycle { frames: string[]; ticks: number; bob: number }
 /** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
-export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number }
+export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle }
 export interface FrameSet {
   id: string;
   /** game px per frame px (the guard stance is 350 frame px tall for 88 game px) */
@@ -28,6 +31,7 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
   for (const [pose, p] of Object.entries(set.poses)) {
     if (!rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
     if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
+    for (const c of p.cycle?.frames ?? []) if (!set.frames[c]) errs.push(`pose ${pose}: cycle frame ${c} unknown`);
   }
   for (const [name, f] of Object.entries(set.frames)) {
     if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`frame ${name}: missing ${f.image}.png`);

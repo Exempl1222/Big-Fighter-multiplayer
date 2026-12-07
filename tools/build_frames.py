@@ -26,7 +26,8 @@ OUT = ROOT / 'assets' / 'characters' / 'kael' / 'frames'
 STAND_PX = 350.0  # guard-stance height in frame px; game height 88 -> scale 88/350
 
 # sheet -> scale that brings it to the common scale (sheets 2, 3, 7 were drawn about 1.5x larger than sheet 6)
-SHEET_SCALE = {2: 0.46, 3: 0.46, 6: 0.68, 7: 0.46, 8: 0.55}
+# measured by equalising the hair blob's size (head size) across sheets, sheet 6 = 0.68 as the reference
+SHEET_SCALE = {2: 0.367, 3: 0.399, 6: 0.68, 7: 0.395, 8: 0.593}
 # sheets drawn with a black ground line under the figures (it would join them into one blob, so it is cut off)
 GROUND_LINE = {8}
 # sheets whose figures overlap by scarf or hand need a tighter merge distance (px)
@@ -43,10 +44,15 @@ FRAMES: dict[str, tuple[int, int, str]] = {
     'hurt': (7, 1, 'ground'), 'fallback': (7, 2, 'air'), 'overhead': (7, 3, 'ground'), 'lying': (7, 4, 'ground'),
 }
 
+WALK = ['walk1', 'walk2']  # add walk3.. here once the cycle sheet is drawn
+RUN = ['run1', 'run2']
+
 # rig pose -> frame (plus optional rotation in degrees, clockwise, about the frame's anchor). Poses marked todo borrow a frame.
 POSES: dict[str, dict] = {
-    'idle': {'frame': 'guard'}, 'walk1': {'frame': 'walk1'}, 'walk2': {'frame': 'walk2'},
-    'run1': {'frame': 'run1'}, 'run2': {'frame': 'run2'}, 'jump': {'frame': 'jump'},
+    'idle': {'frame': 'guard'},
+    # locomotion plays a cycle of frames by the state's tick (any number of frames; more frames = smoother), with a small hop per step
+    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 1.2}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 4, 'bob': 2.2}} for p in ('run1', 'run2')}, 'jump': {'frame': 'jump'},
     'defend': {'frame': 'fists', 'todo': 'a proper block'}, 'hurt': {'frame': 'hurt'},
     'fallBack': {'frame': 'fallback'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
     'holdOverhead': {'frame': 'overhead'}, 'throwRelease': {'frame': 'reach'},
@@ -55,6 +61,9 @@ POSES: dict[str, dict] = {
     'kickHit': {'frame': 'sidekick'}, 'uppercutHit': {'frame': 'uppercut'}, 'risingSpin': {'frame': 'highkick'},
     'windPalm': {'frame': 'palm'}, 'spin': {'frame': 'arms'}, 'palmDown': {'frame': 'palms', 'todo': 'palm down'},
     'barrierRaise': {'frame': 'raise'}, 'sweepKick': {'frame': 'sweep'}, 'kneeRise': {'frame': 'knee'},
+    # poses only the generic item moves use (a held sword, spear, boomerang, potion, scroll)
+    'lunge': {'frame': 'jab'}, 'slashWide': {'frame': 'uppercut'}, 'dash': {'frame': 'run1'}, 'dive': {'frame': 'jab'},
+    'handsToHead': {'frame': 'guard'}, 'spreadArms': {'frame': 'arms'},
     # the roll sheet came back in white trousers, so the tumble is the crouch frame turned (angles match rollA..rollE)
     **{f'roll{k}': {'frame': 'crouch', 'rotate': a, 'air': True, 'todo': 'roll art'} for k, a in zip('ABCDE', (50, 122, 194, 266, 338))},
 }
@@ -93,6 +102,26 @@ def figures(sheet: int) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
     return out
 
 
+# direction a held weapon points in each frame, degrees (0 = forward, 90 = up); frames not listed carry no weapon
+WEAPON_DIR = {
+    'guard': 65, 'wind': 70, 'fists': 65, 'walk1': 60, 'walk2': 60, 'run1': 35, 'run2': 35, 'jump': 40, 'crouch': 45,
+    'jab': 0, 'palm': 0, 'reach': 10, 'uppercut': 80, 'raise': 85, 'palms': 0, 'arms': 20,
+}
+
+
+def grip_point(im: Image.Image, belt_y: float) -> tuple[float, float]:
+    """The leading hand: the right-most opaque pixel above the belt (the scarf and rear arm trail to the left), pulled in to the fist."""
+    a = np.asarray(im).astype(int)
+    solid = a[..., 3] > 200
+    scarf = (a[..., :3].min(axis=2) > 175)  # the pale scarf, never the hand
+    solid &= ~scarf
+    solid[int(belt_y):] = False
+    ys, xs = np.nonzero(solid)
+    xmax = xs.max()
+    sel = xs > xmax - 26
+    return float(xs[sel].max() - 14), float(np.median(ys[sel]))
+
+
 def belt_x(im: Image.Image) -> tuple[float, float]:
     """Centre of the teal sash (the hips), in frame px; falls back to the bounding box centre."""
     a = np.asarray(im).astype(int)
@@ -124,6 +153,9 @@ def main() -> None:
         anchor = [round(bx, 1), round(im.height, 1) if kind == 'ground' else round(by, 1)]
         im.save(OUT / f'{name}.png')
         frames[name] = {'image': name, 'size': [im.width, im.height], 'anchor': anchor, 'air': kind == 'air'}
+        if name in WEAPON_DIR:
+            gx, gy = grip_point(im, by)
+            frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
     poses = {}
     todo = []
     for pose, spec in POSES.items():
@@ -139,6 +171,8 @@ def main() -> None:
             turned = big.rotate(-spec['rotate'], center=(im.width, im.height), resample=Image.BICUBIC)
             bottom = turned.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()[3]
             entry['lift'] = round(bottom - im.height, 1)
+        if 'cycle' in spec:
+            entry['cycle'] = spec['cycle']
         if spec.get('air'):
             entry['air'] = True
         poses[pose] = entry
