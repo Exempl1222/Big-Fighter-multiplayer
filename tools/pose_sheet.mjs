@@ -1,5 +1,5 @@
 // Pose contact sheet screenshot. Usage: node tools/pose_sheet.mjs <url-base> <out.png> [poses]
-// Env: ONLY=<fighter id> (one row), NOGEAR=1 (no scarf/gear, to measure the body), GROUND=1 (solid floor + 88 px standing-height guide), DSF=2 (sharper), NPCS=1.
+// Env: FRAMES=1 (draw sprite frames where a fighter has them), ONLY=<fighter id> (one row), NOGEAR=1 (no scarf/gear, to measure the body), GROUND=1 (solid floor + 88 px standing-height guide), DSF=2 (sharper), NPCS=1.
 // If 'playwright' does not resolve from the repo, run with NODE_PATH=/opt/node-tools/node_modules
 // (this script falls back to that location automatically).
 import { createRequire } from 'node:module';
@@ -16,7 +16,7 @@ if (!base || !out) {
   console.error('usage: node tools/pose_sheet.mjs <url-base> <out.png> [poses]');
   process.exit(2);
 }
-const url = `${base.replace(/\/$/, '')}/?scene=sheet${process.env.NPCS ? '&npcs=1' : ''}${process.env.ONLY ? `&only=${encodeURIComponent(process.env.ONLY)}` : ''}${process.env.GROUND ? '&ground=1' : ''}${process.env.NOGEAR ? '&nogear=1' : ''}${poses ? `&poses=${encodeURIComponent(poses)}` : ''}`;
+const url = `${base.replace(/\/$/, '')}/?scene=sheet${process.env.NPCS ? '&npcs=1' : ''}${process.env.ONLY ? `&only=${encodeURIComponent(process.env.ONLY)}` : ''}${process.env.GROUND ? '&ground=1' : ''}${process.env.NOGEAR ? '&nogear=1' : ''}${process.env.FRAMES ? '&frames=1' : ''}${poses ? `&poses=${encodeURIComponent(poses)}` : ''}`;
 const browser = await chromium.launch();
 let failed = false;
 try {

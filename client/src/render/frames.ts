@@ -1,0 +1,51 @@
+// Sprite frames: a fighter drawn from one image per pose name (Gemini-made art) instead of the cutout rig solve.
+// A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
+import type Phaser from 'phaser';
+
+export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean }
+/** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
+export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number }
+export interface FrameSet {
+  id: string;
+  /** game px per frame px (the guard stance is 350 frame px tall for 88 game px) */
+  scale: number;
+  /** hip height of the guard stance, frame px: where air frames hang their hips above the ground */
+  hip: number;
+  frames: Record<string, FrameImage>;
+  poses: Record<string, FramePose>;
+  /** rig poses that borrow another pose's art until a real frame is drawn */
+  todo: string[];
+}
+
+const json = import.meta.glob<FrameSet>('../../../data/frames/*.json', { eager: true, import: 'default' });
+const urls = import.meta.glob<string>('../../../assets/characters/*/frames/*.png', { eager: true, query: '?url', import: 'default' });
+
+/** Reasons a frame set is unusable (checked in client/test/frames.test.ts); empty = fine. */
+export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: readonly string[]): string[] {
+  const errs: string[] = [];
+  if (!(set.scale > 0)) errs.push('scale');
+  if (!(set.hip > 0)) errs.push('hip');
+  for (const [pose, p] of Object.entries(set.poses)) {
+    if (!rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
+    if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
+  }
+  for (const [name, f] of Object.entries(set.frames)) {
+    if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`frame ${name}: missing ${f.image}.png`);
+    if (f.anchor[0] < 0 || f.anchor[0] > f.size[0] || f.anchor[1] < 0 || f.anchor[1] > f.size[1]) errs.push(`frame ${name}: anchor outside the image`);
+  }
+  for (const pose of used) if (!set.poses[pose]) errs.push(`pose ${pose}: no frame (the rig would draw it)`);
+  return errs;
+}
+
+export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(json).map((s) => [s.id, s]));
+export const framesFor = (fighterId: string): FrameSet | null => FRAME_SETS.get(fighterId) ?? null;
+export const frameTextureKey = (set: FrameSet, image: string): string => `frame:${set.id}:${image}`;
+
+export function preloadFrames(scene: Phaser.Scene): void {
+  for (const set of FRAME_SETS.values()) {
+    for (const f of Object.values(set.frames)) {
+      const key = frameTextureKey(set, f.image);
+      if (!scene.textures.exists(key)) scene.load.image(key, urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]!);
+    }
+  }
+}

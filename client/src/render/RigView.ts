@@ -4,6 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
+import { frameTextureKey, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -43,6 +44,7 @@ export class RigView {
   private emitAcc = 0;
   private emitN = 0;
   private lastMs = -1;
+  private frameImgs = new Map<string, Phaser.GameObjects.Image>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -56,6 +58,8 @@ export class RigView {
     /** Tint multiplied into skin images (afterimages, same-character seats); null keeps the art's colours. */
     spriteTint: number | null = null,
     extras: ViewExtras = { gear: false, aura: null },
+    /** One sprite per pose name (Gemini art); poses it lacks, and held pickups, draw the cutout rig. */
+    private readonly frames: FrameSet | null = null,
   ) {
     this.rig = skin ? skinnedRig(rig, skin) : rig;
     this.curTint = baseTint;
@@ -77,6 +81,10 @@ export class RigView {
         if (spriteTint !== null) img.setTint(spriteTint);
         this.gear.push({ def, img });
       }
+    }
+    if (frames) {
+      this.frameImgs = new Map(Object.values(frames.frames).map((f) => [f.image, scene.add.image(0, 0, frameTextureKey(frames, f.image)).setVisible(false)]));
+      if (spriteTint !== null) for (const img of this.frameImgs.values()) img.setTint(spriteTint);
     }
     this.aura = extras.aura && scene.textures.exists(fxKey(extras.aura.tex)) ? extras.aura : null;
     if (this.aura) {
@@ -102,6 +110,7 @@ export class RigView {
       }
     }
     for (const o of this.objs.values()) o.setAlpha(alpha);
+    for (const img of this.frameImgs.values()) { applyTint(img, tint); img.setAlpha(alpha); }
     this.weaponGfx?.setAlpha(alpha);
     this.heldGfx.setAlpha(alpha);
     this.alpha = alpha;
@@ -155,7 +164,7 @@ export class RigView {
   }
 
   objects(): Phaser.GameObjects.GameObject[] {
-    const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
+    const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.frameImgs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
     if (this.weaponGfx) out.push(this.weaponGfx);
     out.push(this.heldGfx);
     return out;
@@ -179,8 +188,18 @@ export class RigView {
     }
   }
 
-  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number): void {
+  /**
+   * `poseName`: the rig pose the fighter is in (see fighterPoseRef); with a frame set that has art for it, the sprite is
+   * drawn instead of the rig. Ground frames stand on the feet anchor; air frames hang from the hip at the rig's height.
+   */
+  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string): void {
+    const fp = poseName && this.frames && !this.heldKind ? this.frames.poses[poseName] : undefined;
+    this.drawSprite(fp ? this.frames!.frames[fp.frame]! : null, fp, pose, facing, screenX, screenY, depth);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
+    const spriteMode = fp !== undefined;
+    for (const o of this.objs.values()) o.setVisible(!spriteMode);
+    this.weaponGfx?.setVisible(!spriteMode && this.heldKind === null);
+    for (const g of this.gear) g.img.setVisible(!spriteMode);
     for (const t of solved) {
       const o = this.objs.get(t.name);
       if (!o) continue;
@@ -204,6 +223,27 @@ export class RigView {
       }
     }
     if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth);
+  }
+
+  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number): void {
+    for (const [name, img] of this.frameImgs) {
+      if (!f || name !== f.image) img.setVisible(false);
+    }
+    if (!f || !fp || !this.frames) return;
+    const img = this.frameImgs.get(f.image)!;
+    const k = this.frames.scale * this.scale;
+    let y = sy;
+    if (fp.lift !== undefined) {
+      y = sy - fp.lift * k;
+    } else if (f.air || fp.air) {
+      // hang the hips (the anchor) at the standing hip height plus the pose's rootY, as the rig would
+      const rootY = (pose['rootY'] ?? 0) * (this.skin?.rootYScale ?? 1);
+      y = sy - (this.frames.hip * this.frames.scale + rootY) * this.scale;
+      y = Math.min(y, sy - (f.size[1] - f.anchor[1]) * k); // never below the fighter's feet
+    }
+    img.setVisible(true).setScale(k)
+      .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
+      .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
   }
 
   /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */
@@ -292,7 +332,9 @@ export class RigView {
     for (const g of this.gear) g.img.destroy();
     for (const o of [...this.glows, ...this.pool]) o.destroy();
     for (const o of this.objs.values()) o.destroy();
+    for (const o of this.frameImgs.values()) o.destroy();
     this.objs.clear();
+    this.frameImgs.clear();
   }
 }
 

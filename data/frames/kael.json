@@ -1,0 +1,372 @@
+{
+ "id": "kael",
+ "scale": 0.25143,
+ "hip": 152.0,
+ "frames": {
+  "guard": {
+   "image": "guard",
+   "size": [
+    231,
+    350
+   ],
+   "anchor": [
+    116.0,
+    350
+   ],
+   "air": false
+  },
+  "walk1": {
+   "image": "walk1",
+   "size": [
+    231,
+    356
+   ],
+   "anchor": [
+    120.0,
+    356
+   ],
+   "air": false
+  },
+  "walk2": {
+   "image": "walk2",
+   "size": [
+    226,
+    352
+   ],
+   "anchor": [
+    117.0,
+    352
+   ],
+   "air": false
+  },
+  "run1": {
+   "image": "run1",
+   "size": [
+    282,
+    335
+   ],
+   "anchor": [
+    132.0,
+    335
+   ],
+   "air": false
+  },
+  "run2": {
+   "image": "run2",
+   "size": [
+    282,
+    332
+   ],
+   "anchor": [
+    144.0,
+    332
+   ],
+   "air": false
+  },
+  "jump": {
+   "image": "jump",
+   "size": [
+    308,
+    311
+   ],
+   "anchor": [
+    124.0,
+    159.0
+   ],
+   "air": true
+  },
+  "fists": {
+   "image": "fists",
+   "size": [
+    260,
+    341
+   ],
+   "anchor": [
+    138.0,
+    341
+   ],
+   "air": false
+  },
+  "crouch": {
+   "image": "crouch",
+   "size": [
+    230,
+    292
+   ],
+   "anchor": [
+    101.0,
+    292
+   ],
+   "air": false
+  },
+  "sweep": {
+   "image": "sweep",
+   "size": [
+    460,
+    298
+   ],
+   "anchor": [
+    205.0,
+    298
+   ],
+   "air": false
+  },
+  "knee": {
+   "image": "knee",
+   "size": [
+    296,
+    438
+   ],
+   "anchor": [
+    162.0,
+    220.0
+   ],
+   "air": true
+  },
+  "highkick": {
+   "image": "highkick",
+   "size": [
+    401,
+    425
+   ],
+   "anchor": [
+    177.0,
+    207.0
+   ],
+   "air": true
+  },
+  "palms": {
+   "image": "palms",
+   "size": [
+    381,
+    365
+   ],
+   "anchor": [
+    193.0,
+    365
+   ],
+   "air": false
+  },
+  "sidekick": {
+   "image": "sidekick",
+   "size": [
+    429,
+    412
+   ],
+   "anchor": [
+    189.0,
+    412
+   ],
+   "air": false
+  },
+  "uppercut": {
+   "image": "uppercut",
+   "size": [
+    281,
+    437
+   ],
+   "anchor": [
+    161.0,
+    437
+   ],
+   "air": false
+  },
+  "arms": {
+   "image": "arms",
+   "size": [
+    393,
+    432
+   ],
+   "anchor": [
+    161.0,
+    432
+   ],
+   "air": false
+  },
+  "raise": {
+   "image": "raise",
+   "size": [
+    225,
+    434
+   ],
+   "anchor": [
+    152.0,
+    434
+   ],
+   "air": false
+  },
+  "hurt": {
+   "image": "hurt",
+   "size": [
+    276,
+    420
+   ],
+   "anchor": [
+    167.0,
+    420
+   ],
+   "air": false
+  },
+  "fallback": {
+   "image": "fallback",
+   "size": [
+    405,
+    289
+   ],
+   "anchor": [
+    197.5,
+    200.0
+   ],
+   "air": true
+  },
+  "overhead": {
+   "image": "overhead",
+   "size": [
+    200,
+    440
+   ],
+   "anchor": [
+    152.0,
+    440
+   ],
+   "air": false
+  },
+  "lying": {
+   "image": "lying",
+   "size": [
+    428,
+    99
+   ],
+   "anchor": [
+    214.0,
+    99
+   ],
+   "air": false
+  }
+ },
+ "poses": {
+  "idle": {
+   "frame": "guard"
+  },
+  "walk1": {
+   "frame": "walk1"
+  },
+  "walk2": {
+   "frame": "walk2"
+  },
+  "run1": {
+   "frame": "run1"
+  },
+  "run2": {
+   "frame": "run2"
+  },
+  "jump": {
+   "frame": "jump"
+  },
+  "defend": {
+   "frame": "fists"
+  },
+  "hurt": {
+   "frame": "hurt"
+  },
+  "fallBack": {
+   "frame": "fallback"
+  },
+  "lying": {
+   "frame": "lying"
+  },
+  "crouch": {
+   "frame": "crouch"
+  },
+  "holdOverhead": {
+   "frame": "overhead"
+  },
+  "throwRelease": {
+   "frame": "palms"
+  },
+  "punchWind": {
+   "frame": "guard"
+  },
+  "punchHit": {
+   "frame": "palms"
+  },
+  "recoverHigh": {
+   "frame": "guard"
+  },
+  "recoverLow": {
+   "frame": "guard"
+  },
+  "recoverRaise": {
+   "frame": "guard"
+  },
+  "kickHit": {
+   "frame": "sidekick"
+  },
+  "uppercutHit": {
+   "frame": "uppercut"
+  },
+  "risingSpin": {
+   "frame": "highkick"
+  },
+  "windPalm": {
+   "frame": "palms"
+  },
+  "spin": {
+   "frame": "arms"
+  },
+  "palmDown": {
+   "frame": "palms"
+  },
+  "barrierRaise": {
+   "frame": "raise"
+  },
+  "sweepKick": {
+   "frame": "sweep"
+  },
+  "kneeRise": {
+   "frame": "knee"
+  },
+  "rollA": {
+   "frame": "crouch",
+   "rotate": 50,
+   "lift": 71,
+   "air": true
+  },
+  "rollB": {
+   "frame": "crouch",
+   "rotate": 122,
+   "lift": 253,
+   "air": true
+  },
+  "rollC": {
+   "frame": "crouch",
+   "rotate": 194,
+   "lift": 264,
+   "air": true
+  },
+  "rollD": {
+   "frame": "crouch",
+   "rotate": 266,
+   "lift": 113,
+   "air": true
+  },
+  "rollE": {
+   "frame": "crouch",
+   "rotate": 338,
+   "lift": 10,
+   "air": true
+  }
+ },
+ "todo": [
+  "defend",
+  "throwRelease",
+  "punchWind",
+  "punchHit",
+  "palmDown",
+  "rollA",
+  "rollB",
+  "rollC",
+  "rollD",
+  "rollE"
+ ]
+}

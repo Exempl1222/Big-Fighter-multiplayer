@@ -152,3 +152,15 @@ If 1 and 3 fail, stop: the style is wrong, not the execution. If 4 or 5 fail, it
 - It does not reliably hit exact grid alignment or exact limb angles. The script normalises placement; limb angles come from the words, so expect to iterate on the attack poses.
 - Spin and fast moves lose their motion feel as stills. That is why `recover` and smear overlays are in the plan.
 - 28 stills for Kael, and the roster's shared poses plus a few per-fighter ones (headLunge, shoulderLean, armsRaised, palmPull, powerBurst, stompDown) come to roughly 250 stills. Pilot Kael first and cost it before committing.
+
+## Status of the Kael sprite pilot, and the next Gemini round
+
+Live in the game now (`data/frames/kael.json`): guard/idle, walk x2, run x2, jump, hurt, fall back, lying, crouch, hold overhead, side kick, uppercut, high spin kick, palm lunge, arms-out spin, arm-raise (barrier), low sweep, knee. Everything else Kael uses borrows the nearest frame (the `todo` list in the JSON), and the get-up roll is the crouch frame turned. Other fighters keep the cutout rig (frame-per-pose does not scale to the roster).
+
+Layout drift seen in round 1: Gemini scattered figures on a big canvas, mixed scales between sheets (sheets 2, 3, 7 were about 1.5x sheet 6) and drew the roll in white trousers. `tools/slice_sheet.py` copes with scatter; scale is fixed per sheet in `tools/build_frames.py` (`SHEET_SCALE`).
+
+Round 2 prompt (attach the guard-stance sheet with the ground line as the layout and scale reference):
+
+> Same character, identical outfit (brown tunic, teal sash, TAN trousers, white scarf), outline and shading, same scale as the attached reference. Draw **one single horizontal row of 5 poses** on flat magenta (#FF00FF), strict side view facing right, every figure standing on one thin black ground line drawn under all of them, feet on the line, same size as the reference. No text, no effects. Poses: 1) `punchWind` rear fist chambered at the hip, front hand guarding; 2) `punchHit` straight jab, fist at shoulder height 88 px (352 px on this sheet) ahead of the body centre; 3) `defend` proper block, both forearms crossed in front of the face, knees bent; 4) `throwRelease` front arm thrown forward and up, rear leg planted; 5) `palmDown` front hand pressed down toward the floor, body leaning forward.
+
+Then the roll again as its own row (tan trousers this time), and `recoverHigh/Low/Raise` stay a blend of existing frames.

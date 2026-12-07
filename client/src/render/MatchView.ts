@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
-import { fighterPose } from './pose';
+import { fighterPose, fighterPoseRef } from './pose';
+import { framesFor } from './frames';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
@@ -177,7 +178,7 @@ export class MatchView {
       const tint = this.tints?.[f.id] ?? (hollow ? HOLLOW_TINT : f.def.theme.tint);
       // skinned fighters keep their art colours unless a seat override (or the Hollowed curse) tints them
       const skin = skinFor(hollow ? f.def.id.slice('hollow-'.length) : f.def.id);
-      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element));
+      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), hollow ? null : framesFor(f.def.id));
       const st = new StatusView(this.scene);
       this.views.push(v);
       this.statusViews.push(st);
@@ -460,7 +461,7 @@ export class MatchView {
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
-      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z);
+      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fighterPoseRef(f).cur);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }

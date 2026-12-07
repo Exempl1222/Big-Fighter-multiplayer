@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import rigJson from '../../../data/rigs/humanoid.json';
 import { RigView } from '../render/RigView';
 import { preloadArt, skinFor } from '../render/skins';
+import { framesFor } from '../render/frames';
 import { viewExtras } from '../render/aura';
 import { NPCS, RIG, ROSTER } from '../roster';
 
@@ -81,8 +82,8 @@ export class PoseSheetScene extends Phaser.Scene {
         const x = HEAD_W + c * CELL_W + CELL_W / 2;
         g.lineStyle(1, 0xffffff, 0.2);
         g.lineBetween(x - CELL_W / 2 + 6, feetY, x + CELL_W / 2 - 6, feetY);
-        const view = new RigView(this, RIG, def.theme.tint, SCALE, 0, def.weapon, noGear ? (skinFor(def.id) ? { ...skinFor(def.id)!, gear: [] } : undefined) : skinFor(def.id), null, viewExtras(def.theme.element));
-        view.draw(RIG.poses[name], 1, x, feetY, r * 100 + c);
+        const view = new RigView(this, RIG, def.theme.tint, SCALE, 0, def.weapon, noGear ? (skinFor(def.id) ? { ...skinFor(def.id)!, gear: [] } : undefined) : skinFor(def.id), null, viewExtras(def.theme.element), new URLSearchParams(location.search).get('frames') === '1' ? framesFor(def.id) : null);
+        view.draw(RIG.poses[name], 1, x, feetY, r * 100 + c, name);
       });
       g.lineStyle(1, 0x000000, 0.15);
     });

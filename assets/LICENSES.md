@@ -22,6 +22,7 @@
 | `vendor/sound/kenney-voiceover-fighter/` (5 announcer lines) | Kenney, Voiceover Pack: Fighter, https://opengameart.org/content/voiceover-pack-fighter-40-taunts | CC0 1.0 (see `License.txt`) |
 | `vendor/sound/junkala-chiptunes/` (3 tracks; `level_1.ogg` re-encoded from the WAV) | Juhani Junkala, 5 Chiptunes (Action) https://opengameart.org/content/5-chiptunes-action and 4 Chiptunes (Adventure) https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (see `INFO.txt`) |
 | `stages/*/` (backdrop layers and select thumbnails drawn in code by `tools/build_stages.py` and `tools/stages/*.py`) | Self-made for this project | CC0 1.0 |
+| `vendor/gemini-kael/` (pose sheets) and `characters/kael/frames/` (sliced by `tools/build_frames.py`) | Generated for this project with Gemini (Nano Banana) from the project's own brief; no third-party art as input. Whether AI output counts as self-made is the project owner's call (see `docs/art/nano-banana-brief.md`) | Owner to confirm |
 | `sfx/`, `music/` (trimmed, levelled, mp3, built by `tools/build_sfx.py`) | Derived from `vendor/sound/` | CC0 1.0 |
 
 Credit is not required by CC0, but we give it: art and many sounds by Kenney (www.kenney.nl); campaign enemy art by Raphael Gonçalves (rgsdev); music by Juhani Junkala; sounds by qubodup, artisticdude, rubberduck and StarNinjas; effect sprites by Kenney, rubberduck, peteris963 and the 4 summoning circles author (OpenGameArt).

@@ -41,6 +41,7 @@ data/characters/brakka.json  Brakka frame data
 data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
+data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by tools/build_frames.py); a fighter or pose without one draws the rig
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
 data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
@@ -80,6 +81,7 @@ client/src/render/itemDraw.ts               every item kind drawn in code
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves)
+client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
@@ -104,6 +106,8 @@ tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&fx=co
 tools/build_stages.py        offline: draws stage backdrop layers + thumbnails + data/backdrops (needs Pillow); one module per stage in tools/stages/
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
+tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
+tools/build_frames.py        offline: slice the Kael sheets, normalise scale, write assets/characters/kael/frames + data/frames/kael.json
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```
