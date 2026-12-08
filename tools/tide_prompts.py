@@ -100,6 +100,15 @@ C = f'''> {COMMON}
 > 5) **wallRaise** (UPDATED, Ice Wall, replaces the shared ground raise): both palms held up and out in front like pressing a wall of ice upward: forearms vertical, palms facing forward, knees bent, stance set, the ribbon lifting. {line('wallRaise')}.
 > For `waveSweep`, `tideKick`, `ribbonPush`, `pushPalms` and `palmPull` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is drawn there. Palms are open and face the way the limb points.'''
 
+R = f'''> {COMMON}
+> **Outfit lock (the previous attempt drifted, match the attached finished sheets exactly):** long deep-blue tunic that reaches mid-thigh with the pale-aqua wave pattern along the hem, white fur collar and cuffs, pale blue-white loose trousers (**not tan, not cream**), **grey** soft boots (**not brown**), grey-green sash with one small brown pouch on the hip, wrapped forearms, one long black braid over the shoulder, long pale-aqua ribbon from the upper back. Black hair, same face as the attached sheets. Same line weight as the attached sheets. **No glow, halo or soft edge around the figures: crisp outlines straight onto the flat magenta.**
+> Draw **two rows**, one thin black ground line under each, feet on it unless a pose says otherwise. Standing height about 360 px (every number below is in pixels at that scale); the attached sheets are drawn larger, so scale them down to this.
+> **Row 1, reactions and carry (7 figures, in this order):**
+{numbered(['defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'throwRelease'])}
+> **Row 2, two redraws (2 figures):**
+> 1) **tideKick**: a flowing kick, the whole body one S-curve: torso leaning back, kicking leg lifted forward with the shin at **waist height, not higher**, foot flicking up at the end like a wave breaking, back arm swinging out behind. **Open palms, no fists.** {line('tideKick')}.
+> 2) **wallRaise**: both palms lifted high and out in front as if pressing a wall of ice upward: **forearms vertical, palms facing forward at head height, hands higher than her shoulders**, knees bent, stance set wide, the ribbon lifting. It must look clearly different from a plain two-palm push at chest height. {line('wallRaise')}.'''
+
 OUT = Path(__file__).resolve().parent.parent / 'docs/art/TIDE-PROMPTS.md'
 OUT.write_text(f'''# Tide: Gemini prompts (water healer, grounded)
 
@@ -121,6 +130,10 @@ Her set uses 36 distinct poses plus the cycles and roll. Four are Tide-only afte
 
 ## Sheet C: attacks and specials, with four updated Tide poses (18 figures)
 {C}
+
+## Re-roll prompt (one image: sheet B row 1 plus `tideKick` and `wallRaise`)
+Attach: Tide's model sheet, the finished Sheet A and Sheet C, and the Kael scale reference.
+{R}
 
 ## How the basic movements map (what I wire when the art arrives)
 
