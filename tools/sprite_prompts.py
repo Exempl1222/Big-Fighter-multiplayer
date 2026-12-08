@@ -36,7 +36,8 @@ FIGHTERS: dict[str, dict] = {
         look='an old sage with a long white beard and moustache, a wide conical straw-gold hat with a violet crown and a thin gold ring with a small hexagon glyph floating above it, layered violet and blue robes with teal and gold geometric trim, a teal sash, a brown belt with a scroll case and pouch, a wooden staff, brown shoes, slightly stooped',
         free='face, hair under the hat, glyph patterns on the trim, how the robe is layered',
         build='upright and precise, economical movement, robe sleeves hang straight',
-        hands='open casting hands with fingers spread; the front hand grips a staff in the game (draw a loose closed fist, thumb on top, no staff) on staff poses',
+        hands='the back hand open for casting with fingers spread; the front hand grips the staff',
+        arms=dict(held='his long wooden staff from the lineup, about {L} px long, gripped in the front fist about a third of the way down, the long end running along the forearm and out past the fist', stow='strapped diagonally across his back, the top end over the back shoulder', extra=()),
         block='front hand raised open-palmed with fingers spread, back hand braced at the chest, a calm warding pose',
         block_fx='a flat violet glyph circle (#7b5cd6 core, #d9ccff rim) seen edge-on, about 300 px tall and 40 px thick, 110 px in front of his body centre, '
                  'faint runes on it; raise = a small ring forming at the palm, hold = full and steady, impact = flared bright with a ripple',
@@ -65,7 +66,8 @@ FIGHTERS: dict[str, dict] = {
         look='a duelist with brown hair in a low bun, a navy-blue frock coat with gold trim and gold buttons, a white lace cravat, white gloves, a navy tricorn hat with a white feather plume, dark trousers, tall black heeled boots',
         free='face, coat cut, trim pattern, scabbard decoration',
         build='upright and balanced, narrow side-on fencing stance, small precise steps',
-        hands='the front hand holds her sword in the game: draw a loose closed fist, thumb on top, NO sword; the back hand open and relaxed',
+        hands='the front hand grips the rapier, the back hand open and relaxed',
+        arms=dict(held='her rapier from the lineup: a thin straight steel blade with a silver cup hilt, about {L} px from hilt to tip, held in the front fist, the blade continuing straight along the forearm out past the fist; the empty scabbard stays at her back hip', stow='sheathed in the scabbard at her back hip, only the cup hilt showing', extra=()),
         block='side-on parry stance: front fist raised at face height as if holding a blade vertical, back hand behind her, knees bent',
     ),
     'wren': dict(
@@ -73,7 +75,8 @@ FIGHTERS: dict[str, dict] = {
         look='a young ranger with tousled brown hair and pointed ears, a green hooded short cloak, a green tunic over a cream long-sleeved shirt, brown leather straps, belt and pouches, leather bracers, olive trousers, tall brown boots, a quiver with arrows and a short bow on the back, a wooden flute',
         free='face, hood up or down, leaf details, the quiver and braid',
         build='light and springy, weight on the back foot, ready to step away',
-        hands='archer hands: the front hand holds a bow in the game, so draw a loose closed fist, thumb up, NO bow; the back hand pinches an invisible string (thumb and two fingers) on draw poses',
+        hands='archer hands: the front fist holds the bow, the back hand pinches the string (thumb and two fingers) on draw poses',
+        arms=dict(held='his short wooden bow from the lineup, about {L} px tall, held upright in the front fist at right angles to the forearm; on draw and release poses the string runs from both bow tips to the back hand, with an arrow nocked on draw poses; the flute stays on his belt', stow='slung across his back beside the quiver, as in the lineup', extra=('armsRaised',)),
         block='turned slightly away, front forearm raised to shield the face, back hand low, weight on the back foot',
     ),
     'rook': dict(
@@ -81,7 +84,8 @@ FIGHTERS: dict[str, dict] = {
         look='a gold-brass clockwork automaton: round head with two round amber lens eyes, a riveted round chest plate with a central lens, exposed gears at the shoulders and hips, segmented brass arms and legs, brass hands, a brass boiler pack with two chimney pipes on the back',
         free='face under the visor, hair, the tools on the belt, patch and rivet layout',
         build='solid and square, feet shoulder-width, movements mechanical and deliberate',
-        hands='gloved fists; the front hand grips a wrench in the game on weapon poses (draw a loose closed fist, thumb on top, NO wrench)',
+        hands='brass fists; the front fist grips the wrench',
+        arms=dict(held='a heavy brass wrench, about {L} px long, held in the front fist near the end of the handle, the jaw end running along the forearm and out past the fist', stow='hung from a hook on his back hip', extra=()),
         block='both gloved forearms raised in front of the face, visor down, shoulders hunched, feet planted',
     ),
     'echo': dict(
@@ -120,6 +124,7 @@ OVERRIDE = {
     'fallBack': 'knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind {him}, legs trailing forward and up, eyes shut, about 40 px clear of the line',
     'crouch': 'deep coil: torso forward and low, both knees bent deeply, feet planted, front hand reaching down toward the ground, back arm tucked',
 }
+STOWED = {'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms', 'grabReach', 'suplexArch'}  # two-handed or tumbling: the signature weapon is put away
 REACH = {'punchHit', 'kickHit', 'windPalm', 'pushPalms', 'grabReach', 'lunge', 'flameLash', 'uppercutHit', 'bowRelease', 'bowFullDraw', 'headLunge', 'palmPull'}
 
 
@@ -185,18 +190,39 @@ def build(fid: str) -> str:
     items = [p for p in ITEM_POSES if p not in combat]
     weapon = c.get('weapon', {}).get('kind') if c.get('weapon') else None
 
-    common = (
-        f'Same character as the attached {name} model sheet: {f["look"]}. Same art style, outline weight and shading, and the '
-        f'**same figure scale as the attached reference** (standing height about {height} px). Strict side view facing right, {bg} '
-        f'background, no text, no labels, no numbers, no cast shadows. **No weapons, no effects, no glow, no sparks** (the game adds them). '
-        f'Hands: {f["hands"]}. {f.get("note", "")} "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
-        f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). '
-        f'Crisp edges, no glow or halo around the figures.'
-    )
+    arms = f.get('arms') if weapon else None
+    if arms:
+        L = round(c['weapon']['length'] * 4 * k)
+        held, stow = arms['held'].format(L=L), arms['stow']
+    stowed = STOWED | set(arms['extra'] if arms else ())
 
-    def numbered(names: list[str]) -> str:
-        return '\n'.join(f'{i}) **{n}**{" *(special)*" if n in special_poses else ""}: {OVERRIDE[n].format(**sub) if n in OVERRIDE else line(n, k)}.'
-                         for i, n in enumerate(names, 1))
+    def common_for(mode: str) -> str:
+        if mode == 'held':
+            wpn = (f'**Signature weapon in the art:** {name} holds {held}. Same size and design in every figure, never cropped, the outline kept '
+                   f'separate from the body except at the grip. On attack poses the weapon tip, not the fist, is the striking point. '
+                   f'Poses marked *(weapon stowed)* show it put away: {stow}. No other weapons, no effects, no glow, no sparks (the game adds them). ')
+            hands = f['hands']
+        elif mode == 'stowed':
+            wpn = (f'**Carrying a picked-up weapon:** {name}\'s own weapon is put away in every figure: {stow}. The front hand is an **empty loose fist, '
+                   f'thumb on top**: the game draws the picked-up sword, spear or boomerang there. No other weapons, no effects, no glow, no sparks. ')
+            hands = 'the front hand an empty loose fist, thumb on top; the back hand relaxed'
+        else:
+            wpn = '**No weapons, no effects, no glow, no sparks** (the game adds them). '
+            hands = f['hands']
+        return (
+            f'Same character as the attached {name} model sheet: {f["look"]}. Same art style, outline weight and shading, and the '
+            f'**same figure scale as the attached reference** (standing height about {height} px). Strict side view facing right, {bg} '
+            f'background, no text, no labels, no numbers, no cast shadows. {wpn}'
+            f'Hands: {hands}. {f.get("note", "")} "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
+            f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). '
+            f'Crisp edges, no glow or halo around the figures.'
+        )
+
+    common = common_for('held' if arms else 'plain')
+
+    def numbered(names: list[str], mark: bool = True) -> str:
+        return '\n'.join(f'{i}) **{n}**{" *(special)*" if n in special_poses else ""}{" *(weapon stowed)*" if mark and arms and n in stowed else ""}: '
+                         f'{OVERRIDE[n].format(**sub) if n in OVERRIDE else line(n, k)}.' for i, n in enumerate(names, 1))
 
     sheets: list[tuple[str, str, str, str]] = []  # (id, title, file, prompt)
 
@@ -206,7 +232,7 @@ def build(fid: str) -> str:
 Look (for reference): {f["look"]}.
 Body language: {f["build"]}.
 Same art style as the lineup: hand-painted 2D game sprite, bold clean dark outline, flat cel shading with 3 tones per material, crisp edges, no glow.
-Show {him} in a neutral fighting-idle pose from three views side by side: **strict side view facing right**, front three-quarter, back. Same height in all three, standing height about {height} px. No weapon in the hands. {bg[0].upper() + bg[1:]} background, no ground shadow, no text, no labels. Do not use the background colour anywhere on the character.'''))
+Show {him} in a neutral fighting-idle pose from three views side by side: **strict side view facing right**, front three-quarter, back. Same height in all three, standing height about {height} px. {f"In all three {he} holds " + held + ". Add a fourth figure, side view, with the weapon " + stow + " and the front hand an empty fist." if arms else "No weapon in the hands."} {bg[0].upper() + bg[1:]} background, no ground shadow, no text, no labels. Do not use the background colour anywhere on the character.'''))
     else:
       sheets.append(('0', 'Model sheet (identity lock, do this first)', 'model-sheet.jpg', f'''Create a character model sheet for an original 2D side-scrolling brawler. Character: **{name}**, {f["title"]}.
 Look (locked): {f["look"]}.
@@ -231,7 +257,7 @@ Draw **three rows**.
 2) **jump apex**: airborne tuck, knees up (front knee higher), arms out for balance.
 3) **jump fall**: dropping, legs reaching down for the landing, arms raised a little.
 4, 5, 6) **get up**: 4) lying on {his} back pushing up on one elbow, 5) sitting up with one knee drawn in and a hand on the ground, 6) on one knee rising, the other foot planted.
-**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.'''))
+**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.''' + (' Get-up (row 2, 4 to 6) and roll (row 3): weapon stowed.' if arms else '')))
 
     rows = chunks(combat, 7)
     body = '\n'.join(f'**Row {i}:**\n{numbered(r)}' for i, r in enumerate(rows, 1))
@@ -242,7 +268,23 @@ Draw **{len(rows)} rows**, one pose per figure, in this order. Numbers are sheet
 {body}
 ''' + (f'For {", ".join(f"`{p}`" for p in reach)} the leading hand or foot must reach the stated forward distance exactly: the game\'s hitbox is there.' if reach else '')))
 
-    sheets.append(('D', f'Item poses ({len(items)} figures)' if items else 'Item poses', 'sheet-d-items.jpg', f'''{common}
+    if arms:
+        acts = ['punchWind', 'punchHit', 'lunge', 'slashWide', 'dive']
+        sheets.append(('D', f'Carrying a pickup: attacks and reactions ({len(acts) + 5 + len([p for p in items if p not in acts])} figures)', 'sheet-d-carry-actions.jpg', f'''{common_for('stowed')}
+Draw **{'three' if [p for p in items if p not in acts] else 'two'} rows**, one pose per figure, in this order.
+**Row 1, swinging a picked-up weapon (the fist is where the weapon's grip sits):**
+{numbered(acts, mark=False)}
+**Row 2, holding a picked-up weapon:**
+1) **jump rise**, 2) **jump apex**, 3) **jump fall**: the same three jump poses as Sheet B, {round(160 * k)} px above the line, the front fist closed round an empty grip.
+4) **hurt**: as Sheet B's hurt, front fist still closed.
+5) **defend**: {f['block']}, front fist still closed.
+''' + (f'''**Row 3, items (weapon stowed, both hands busy):**
+{numbered([p for p in items if p not in acts], mark=False)}
+`handsToHead`: drinking from a bottle (no bottle). `spreadArms`: reading a scroll held open with both hands (no scroll).''' if [p for p in items if p not in acts] else '')))
+        sheets.append(('F', 'Carrying a pickup: locomotion (18 figures)', 'sheet-f-carry-locomotion.jpg', f'''{common_for('stowed')}
+Draw the **same three rows as Sheet A** (idle breathing 4, walk 6, run 8, same phases and spacing), with the only change that the signature weapon is stowed and the front fist is closed round an empty grip, held a little forward as if carrying a weapon.'''))
+    else:
+      sheets.append(('D', f'Item poses ({len(items)} figures)' if items else 'Item poses', 'sheet-d-items.jpg', f'''{common}
 Draw **one row**, one pose per figure, in this order (these are the poses every fighter uses with picked-up weapons and potions):
 {numbered(items)}
 For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up weapon in the game: draw a loose closed fist, thumb on top, without the weapon. `handsToHead`: drinking from a bottle (no bottle). `spreadArms`: reading a scroll held open with both hands (no scroll).''' if items else ''))
@@ -252,7 +294,7 @@ For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up
 Draw **one row of three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Pose: {f["block"]}. Impact: pushed back 10 px, hair and cloth blown back, eyes narrowed.
 ''' + (f'**This sheet only:** draw the block effect in the art: {fx}. Keep it separate from the silhouette (nothing of the body hidden behind it).' if fx else 'No effect: the block is the body pose alone.')))
 
-    sheets = [s for s in sheets if s[3]]
+    sheets = sorted((s for s in sheets if s[3]), key=lambda s: '0ABCDEF'.index(s[0]))
     file_rows = '\n'.join(f'| {sid} | {t} | `assets/vendor/gemini-{fid}/{fn}` |' for sid, t, fn, _ in sheets)
     blocks = '\n\n'.join(f'## Sheet {sid}: {t}\nSave as `assets/vendor/gemini-{fid}/{fn}`.\n\n```text\n{p.strip()}\n```' for sid, t, fn, p in sheets)
     poses_list = ', '.join(f'`{p}`' for p in used)
@@ -289,7 +331,11 @@ Poses {name}'s moves use: {poses_list}.
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_{fid}.py` from `tools/build_frames.py` (grounded),
 then `python3 tools/pack_check.py {fid}` must report 0 failures before commit.
-'''
+''' + (f'''
+**Weapon wiring (engine hook, not built yet):** the default frames carry the {weapon} in the art, so the code-drawn signature weapon stays hidden in sprite mode (as today).
+Sheets D and F become a `heldPoses` map in `data/frames/{fid}.json` (pose to frame, used while the fighter holds a picked-up sword, spear or boomerang; any pose without one falls back to the default frame).
+Every D and F frame needs a `grip` (the empty fist and the weapon direction); default frames need none. A knockdown drops the pickup, so tumbles never need a carrying variant.
+''' if arms else '')
 
 
 STYLE_REFS = ('assets/vendor/gemini-kael/sheet-8.jpg', 'assets/vendor/gemini-pyra/sheet-a-idle.jpg')
