@@ -1,4 +1,4 @@
-# Sprite lessons (Kael and Pyra)
+# Sprite lessons (Kael, Pyra and Tide)
 
 The step-by-step flow is `docs/art/SPRITE-PIPELINE.md`; the gate is `python3 tools/pack_check.py <fighter>`.
 
@@ -14,6 +14,16 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Pink or magenta drift between sheets broke the key | Gemini does not hold one background colour | sample the real background from the sheet corners | `slice_sheet.sample_key` |
 | Frames hover on some sheets and sit on the line on others | Gemini ignores a hover height in the prompt | ignore it in the prompt; the build pads each frame so the anchor (floor) is HOVER under the lowest pixel | `build_frames_pyra.py` |
 | Same character, different face on one sheet (Pyra's shield frames: anime eyes, brighter hair) | each sheet is a separate generation | attach the model sheet every time; re-prompt a figure whose face drifts | art, not code |
+| Fighter looked like a famous animated character | the brief was loose (a water healer), so Gemini filled in its favourite design: fur collar, wave trim, braid, water pouch | check the first model sheet for lookalikes, strip tell-tale details before drawing more, log the owner's decision in `LICENSES.md` (Tide: accepted, known risk) | art and `assets/LICENSES.md` |
+| Same fighter, different trousers and boots between sheets (cream vs pale blue-white, warm vs neutral grey) | each sheet is a fresh generation | outfit lock with NOT lists in every prompt; recolour the drifted frames in the builder; `pack_check` warns on leg colour | `build_tide_frames.py` `recolour_trousers`, `pack_check` |
+| Pink halo around figures on one sheet | the model glowed the outline | say "crisp outlines, no glow or halo" in the prompt; not reliably measurable after resizing, check by eye | prompt, `head_sheet` |
+| Tumble frames played backward (head went left and down first) | Gemini drew the roll counter-clockwise; the game's forward roll is clockwise | reverse the figure order when mapping `rollA..E` (Tide: sheet figures 5,4,3,2,1) | builder `FRAMES` |
+| Tumble drawn already rotated although "upright, I will rotate it" was asked | Gemini ignores the instruction | use the frames as drawn, no `rotate` | builder, prompt |
+| Fighter's basics looked like Kael in another outfit | all moves used generic poses shared with 3+ fighters | add 3 to 4 own poses per fighter and retire unused ones before drawing | `data/rigs/humanoid.json`, `pack_check` |
+| Old poses drawn although no move uses them (palmDown, kickHit after the update) | the prompt still listed them | retire poses first, regenerate the prompt, say "do not draw X" | `tools/<fighter>_prompts.py` |
+| A caster's kick came back with fists and a foot at shoulder height | the prompt said palms and waist height once, in prose | repeat "open palms, no fists" and the height in the pose line and the redraw prompt; re-roll that pose | art |
+| Figure order mixed up when one figure (lying) sat lower than its row | slice order by row centre | order by ground-line row, then x (`pyra_slice` does) | `pyra_slice.slice_sheet` |
+| Unlabelled extra images (two stray figures) cost a guess | no sheet and row names | name each image by sheet and row when sending it back | process |
 
 ## Rules for the next fighter
 
@@ -22,3 +32,7 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 3. Run `python3 tools/head_check.py <fighter>` after every build: anything off by more than 5 percent that is not a tumble or lying frame is a bug.
 4. Look at `tools/head_sheet.py` output and four consecutive in-game frames of every cycle before shipping. Numbers miss what the eye sees.
 5. Never judge scale on one pose; compare the same pose across sheets.
+6. Pose-share check before drawing: the fighter needs 3 to 4 poses of their own; retire the generic ones nobody uses.
+7. Start every prompt with an outfit lock (what it is and is not) and "crisp outlines, no glow". Re-roll wrong poses in one combined image; fix colour in the builder.
+8. Check the first model sheet for a lookalike of a famous character before drawing anything else.
+9. Playtest in a real match (`tools/sprite_playtest.mjs`): idle, walk, run, jump, basics, every special, the roll. The jump uses the pseudo poses `jump:rise` and `jump:fall` (`spritePose` in `client/src/render/pose.ts`).

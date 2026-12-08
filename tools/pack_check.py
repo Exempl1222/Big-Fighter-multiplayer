@@ -5,7 +5,9 @@ Run after every build_frames run and before shipping new or changed sprites. Exi
   2. every rig pose the fighter's own moves use has art (the generic item-weapon poses are listed as a warning);
   3. head size: every frame within 7 percent of the reference frame (10 inside a cycle; 5 percent warns) (tumbles and lying are exempt: the hair is hidden);
   4. cycles (walk, run, glide, idle): head held still (offset spread <= 3 frame px) and height steady (spread <= 3 percent);
-  5. the art is in the licence log and its vendor folder exists.
+  5. the art is in the licence log and its vendor folder exists;
+  6. warnings from the Tide pass: leg colour drifting from idle (cream vs pale trousers), the fighter's own poses (a pack made only of generic
+     poses looks generic), frames no pose draws, the `todo` list, attack frames that cannot hold a weapon, short walk or run cycles.
 The lessons behind each check are in docs/art/SPRITE-LESSONS.md; the whole flow is docs/art/SPRITE-PIPELINE.md.
 """
 from __future__ import annotations
@@ -95,6 +97,50 @@ def main() -> int:
             errors.append(f'cycle {pose}: the head wanders {max(offs) - min(offs):.1f} frame px across the cycle (stabilise it)')
         if (max(hts) - min(hts)) / np.median(hts) > 0.12 and pose.startswith(('walk', 'run')):
             warns.append(f'cycle {pose}: height varies {(max(hts) - min(hts)) / np.median(hts):.0%} across the cycle')
+
+    # 6. the Tide pass (warnings): outfit drift, unique poses, orphan frames, todo, weapons, cycle length
+    idle_pose = d['poses'].get('idle', {}).get('frame')
+    if idle_pose in d['frames'] and not errors:
+        def legs(name: str) -> float | None:
+            a = np.asarray(Image.open(fdir / f"{d['frames'][name]['image']}.png").convert('RGBA')).astype(float)
+            reg = a[int(a.shape[0] * 0.55):int(a.shape[0] * 0.80)]
+            px = reg[..., :3][reg[..., 3] > 200]
+            px = px[px.max(axis=1) / 255 > 0.7]
+            return float((px[:, 2] - px[:, 0]).mean()) if len(px) >= 80 else None
+        ref_legs = legs(idle_pose)
+        drift = []
+        for n, f in d['frames'].items():
+            if n.startswith(EXEMPT) or f.get('air') or any(k in n.lower() for k in ('crouch', 'kneel', 'sweep', 'fall', 'getup', 'jump', 'glide', 'fast', 'hurt')):
+                continue
+            v = legs(n) if ref_legs is not None else None
+            if v is not None and abs(v - ref_legs) > 25:
+                drift.append(n)
+        if drift:
+            warns.append(f'outfit drift: leg colour differs from idle on {", ".join(drift)} (cream vs pale trousers? fix in the builder, see SPRITE-LESSONS)')
+    used_frames = {p['frame'] for p in d['poses'].values()} | {n for p in d['poses'].values() for n in p.get('cycle', {}).get('frames', [])}
+    orphan = sorted(set(d['frames']) - used_frames)
+    if orphan:
+        warns.append(f'frames no pose draws: {", ".join(orphan)}')
+    if d.get('todo'):
+        warns.append(f'todo (borrowed or placeholder art): {", ".join(d["todo"])}')
+    others: dict[str, set[str]] = {}
+    for cf in (ROOT / 'data' / 'characters').glob('*.json'):
+        c = json.loads(cf.read_text())
+        if c['id'] != who:
+            for m in c['moves'].values():
+                for fr in m['frames']:
+                    others.setdefault(fr['pose'], set()).add(c['name'])
+    mine = sorted(p for p in own if len(others.get(p, ())) <= 1 and not p.startswith(('walk', 'run', 'roll')))
+    if len(mine) < 3:
+        warns.append(f'only {len(mine)} poses of its own ({", ".join(mine) or "none"}): give the fighter 3 to 4 unique poses before drawing')
+    nogrip = sorted(p for p in own if p in d['poses'] and d['poses'][p]['frame'] in d['frames'] and not d['frames'][d['poses'][p]['frame']].get('grip')
+                    and any(m.startswith(('attack', 'runAttack', 'jumpAttack')) and any(fr['pose'] == p for fr in char['moves'][m]['frames']) for m in char['moves']))
+    if nogrip:
+        warns.append(f'attack poses whose frame has no grip (a held weapon draws the rig): {", ".join(nogrip)}')
+    for pose in ('walk1', 'run1'):
+        n = len(d['poses'].get(pose, {}).get('cycle', {}).get('frames', []))
+        if pose in d['poses'] and n < 4:
+            warns.append(f'{pose}: {n or 1} cycle frame(s) (reads as a shuffle)')
 
     # 5. licence log
     lic = (ROOT / 'assets' / 'LICENSES.md').read_text()

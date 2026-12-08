@@ -112,8 +112,15 @@ tools/build_frames.py        offline: slice the Kael sheets, normalise scale, wr
 tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
 tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
 tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
-tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, licence); see docs/art/SPRITE-PIPELINE.md
+tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence); see docs/art/SPRITE-PIPELINE.md
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
+tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
+tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
+tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
+tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
+tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
+.claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
+docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```

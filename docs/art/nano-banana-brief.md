@@ -173,7 +173,9 @@ Walk and run are two near-identical stances today, which reads as a shuffle. The
 
 > Same character, outfit and scale as the attached reference, strict side view facing right, one row on flat magenta (#FF00FF) with one thin black ground line, feet on the line. Draw a **6-frame walk cycle** (contact right foot forward, down, passing with legs together, up, contact left foot forward, passing) with arms swinging opposite to the legs and fists loosely closed, then a **separate row with an 8-frame run cycle** (contact, down, push-off, flight, contact on the other foot, down, push-off, flight), torso leaning forward, fists pumping. No text, no effects.
 
-## Tide in rig format (parts sheet, Route A)
+## Tide in rig format (parts sheet, Route A) — SUPERSEDED
+
+> Tide shipped as frame-per-pose sheets instead (see `TIDE-PROMPTS.md` and `SPRITE-PIPELINE.md`). Kept for fighters that use the parts-rig route.
 
 Frame-per-pose does not scale to the roster, so Tide is drawn as **parts** and the cutout rig poses them. Every one of the 65 rig poses, every weapon swing and every special then works with no extra art. Exact limb positions for every pose (for frame-per-pose sheets) are in `POSE-SPEC.md`.
 

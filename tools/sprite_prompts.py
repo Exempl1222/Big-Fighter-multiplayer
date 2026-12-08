@@ -371,7 +371,7 @@ Poses {name}'s moves use: {poses_list}.
 ## After the art arrives (Claude)
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_{fid}.py` from `tools/build_frames.py` (grounded),
-then `python3 tools/pack_check.py {fid}` must report 0 failures before commit.
+then `python3 tools/pack_check.py {fid}` must report 0 failures and the `sprite-check` skill must say go before commit.
 ''' + ('\n**Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/' + fid + '.json`, ticks and hitboxes unchanged).\n' if sig else '') + (f'''
 **Weapon wiring (engine hook, not built yet):** the default frames carry the {weapon} in the art, so the code-drawn signature weapon stays hidden in sprite mode (as today).
 Sheets D and F become a `heldPoses` map in `data/frames/{fid}.json` (pose to frame, used while the fighter holds a picked-up sword, spear or boomerang; any pose without one falls back to the default frame).

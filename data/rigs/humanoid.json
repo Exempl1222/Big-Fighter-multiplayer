@@ -839,6 +839,57 @@
    "armFrontLower": 125,
    "rootY": -0.7
   },
+  "waveSweep": {
+   "torso": -12,
+   "head": 8,
+   "armBackUpper": -55,
+   "armBackLower": -15,
+   "legBackUpper": -38,
+   "legBackLower": 22,
+   "legFrontUpper": 34,
+   "legFrontLower": -26,
+   "armFrontUpper": 62,
+   "armFrontLower": 38,
+   "rootY": -0.8
+  },
+  "tideKick": {
+   "torso": 18,
+   "head": -6,
+   "armBackUpper": -72,
+   "armBackLower": 40,
+   "legBackUpper": -14,
+   "legBackLower": -26,
+   "legFrontUpper": 78,
+   "legFrontLower": 12,
+   "armFrontUpper": 68,
+   "armFrontLower": -28
+  },
+  "ribbonPush": {
+   "torso": -22,
+   "head": 10,
+   "armBackUpper": 142,
+   "armBackLower": -34,
+   "legBackUpper": -42,
+   "legBackLower": -8,
+   "legFrontUpper": 38,
+   "legFrontLower": -26,
+   "armFrontUpper": 96,
+   "armFrontLower": -4,
+   "rootY": -0.4
+  },
+  "wallRaise": {
+   "torso": -8,
+   "head": 4,
+   "armBackUpper": 66,
+   "armBackLower": 96,
+   "legBackUpper": -34,
+   "legBackLower": -12,
+   "legFrontUpper": 30,
+   "legFrontLower": -24,
+   "armFrontUpper": 80,
+   "armFrontLower": 92,
+   "rootY": -2
+  },
   "headLunge": {
    "torso": -28,
    "head": -10,

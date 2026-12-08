@@ -7,7 +7,10 @@ export interface FrameImage { image: string; size: [number, number]; anchor: [nu
 /** A looping cycle played by the state's tick: `ticks` per frame, and a hop of `bob` game px per step. */
 export interface FrameCycle { frames: string[]; ticks: number; bob: number; /** play once and hold the last frame (a shield that rises, then holds) */ once?: boolean }
 /** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
-export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle }
+/** `byVy`: an airborne pose drawn from three frames chosen by the fighter's vertical speed (rising above `VY_AIR`, falling below -`VY_AIR`, else the apex); `frame` is the fallback when the speed is unknown (previews). */
+export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle; byVy?: { rise: string; apex: string; fall: string } }
+/** px per tick of vertical speed beyond which a jump counts as rising or falling */
+export const VY_AIR = 3;
 export interface FrameSet {
   id: string;
   /** game px per frame px (the guard stance is 350 frame px tall for 88 game px) */
@@ -32,6 +35,7 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
     if (!pose.includes(':') && !rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
     if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
     for (const c of p.cycle?.frames ?? []) if (!set.frames[c]) errs.push(`pose ${pose}: cycle frame ${c} unknown`);
+    for (const c of p.byVy ? Object.values(p.byVy) : []) if (!set.frames[c]) errs.push(`pose ${pose}: byVy frame ${c} unknown`);
   }
   for (const [name, f] of Object.entries(set.frames)) {
     if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`frame ${name}: missing ${f.image}.png`);

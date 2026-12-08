@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = {'kael': 'guard', 'pyra': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
-THRESH = {'kael': 75, 'pyra': 95}  # max channel below this counts as hair (or pass --thresh)
+REF = {'kael': 'guard', 'pyra': 'idle1', 'tide': 'idle'}  # a new fighter: add its upright idle frame here (or pass --ref)
+THRESH = {'kael': 75, 'pyra': 95, 'tide': 95}  # max channel below this counts as hair (or pass --thresh)
 
 
 def head_height(path: Path, thresh: int) -> float:

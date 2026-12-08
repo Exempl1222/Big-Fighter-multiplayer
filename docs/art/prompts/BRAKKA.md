@@ -152,6 +152,6 @@ Draw **3 rows**, one pose per figure, numbered left to right across the rows. Po
 ## After the art arrives (Claude)
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_brakka.py` from `tools/build_frames.py` (grounded),
-then `python3 tools/pack_check.py brakka` must report 0 failures before commit.
+then `python3 tools/pack_check.py brakka` must report 0 failures and the `sprite-check` skill must say go before commit.
 
 **Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/brakka.json`, ticks and hitboxes unchanged).
