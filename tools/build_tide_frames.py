@@ -80,6 +80,46 @@ for p in ('fallBack',):
     POSES[p]['air'] = True
 
 
+def recolour_trousers(im: Image.Image) -> Image.Image:
+    """Gemini drew her trousers cream (and the boots warm grey) on sheets 4 and 5 instead of pale blue-white and neutral grey.
+    Below the tunic hem: light cream becomes pale blue-white, mid cream shading becomes blue-grey shading (brightness kept so the
+    folds stay), and in the boot zone (the lowest 16% of the frame) warm grey is desaturated to neutral. Skin, hair, pouch, sash,
+    fur, ribbon and tunic are outside every hue/saturation band, so they pass through; frames already pale blue are unchanged."""
+    a = np.asarray(im).astype(float)
+    rgb = a[..., :3] / 255.0
+    mx, mn = rgb.max(axis=2), rgb.min(axis=2)
+    v, d = mx, mx - mn
+    s = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.where(d == 0, 0, np.where(mx == r, ((g - b) / np.maximum(d, 1e-6)) % 6, np.where(mx == g, (b - r) / np.maximum(d, 1e-6) + 2, (r - g) / np.maximum(d, 1e-6) + 4))) * 60
+    h = a.shape[0]
+    ys = np.arange(h)[:, None]
+    solid = a[..., 3] > 0
+    warm = (hue <= 70) | (hue >= 340)
+    low = solid & (ys > 0.40 * h) & (s >= 0.03) & (s <= 0.20)  # the brown pouch (sat 0.25+) stays
+    light = low & warm & (v >= 0.78) & (s >= 0.05)
+    mid = low & warm & (v >= 0.40) & (v < 0.78) & (ys < 0.84 * h)
+    boots = low & (hue >= 15) & (hue <= 65) & (s >= 0.08) & (v < 0.78) & (ys >= 0.84 * h)
+    if not (light.any() or mid.any() or boots.any()):
+        return im
+
+    def hsv_to_rgb(hh: np.ndarray, ss: np.ndarray, vv: np.ndarray) -> np.ndarray:
+        c = vv * ss
+        x = c * (1 - abs((hh / 60.0) % 2 - 1))
+        z = np.zeros_like(c)
+        sector = (hh // 60).astype(int) % 6
+        rr = np.choose(sector, [c, x, z, z, x, c]); gg = np.choose(sector, [x, c, c, x, z, z]); bb = np.choose(sector, [z, z, x, c, c, x])
+        return np.stack([rr + (vv - c), gg + (vv - c), bb + (vv - c)], axis=-1) * 255
+    out = a.copy()
+    blue = hsv_to_rgb(np.full_like(v, 218.0), np.clip(s * 0.9 + 0.03, 0.08, 0.2), v)
+    out[..., :3] = np.where(light[..., None], blue, out[..., :3])
+    shade = hsv_to_rgb(np.full_like(v, 220.0), np.full_like(v, 0.20), np.minimum(1.0, v + 0.14))
+    out[..., :3] = np.where(mid[..., None], shade, out[..., :3])
+    grey = hsv_to_rgb(hue, np.full_like(v, 0.03), v)
+    out[..., :3] = np.where(boots[..., None], grey, out[..., :3])
+    return Image.fromarray(np.clip(out, 0, 255).astype('uint8'), 'RGBA')
+
+
 def row_order(figs: list) -> list:
     """Sheet 8: the lying figure sits lower than the rest of row 1, so slice order mixes the rows; sort row 1 by x, then row 2 by x."""
     split = max(f[1][3] for f in figs) * 0.55  # row 2 figures' tops are below this line; row 1 feet end above it
@@ -100,6 +140,8 @@ def main() -> None:
         im, _ = cache[sheet][n - 1]
         k = SHEET_SCALE[sheet]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+        if sheet in (4, 5):
+            im = recolour_trousers(im)
         bx, by = bf.belt_x(im)
         if name == 'lying' or name in ROLL:
             bx = im.width / 2
