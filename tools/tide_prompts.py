@@ -82,16 +82,23 @@ B = f'''> {COMMON}
 > **Row 2, get-up roll (5 figures):** she curls into a tight ball for a forward somersault: knees to chest, arms wrapped round the shins, chin tucked, the ribbon folded round her. Five different tucked poses of the ball turning forward, the centre of the ball about 100 px above the line, nothing below the line. No rotation of the whole picture: each figure is drawn upright and I will rotate it. Keep the ribbon on the same side in all five.'''
 
 C = f'''> {COMMON}
+> **This is an update to Tide's sprites.** Four of her poses are now Tide-only (they replace the generic brawler poses she shared with other fighters): `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`. Redraw those four in her flowing style; everything else on this sheet is the pose she already uses. The new four are marked **UPDATED**.
 > Draw **four rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction she faces.
 > **Row 1, basics:**
-{numbered(['punchWind', 'palmDown', 'kickHit', 'recoverHigh', 'recoverLow'])}
+{numbered(['punchWind'])}
+> 2) **waveSweep** (UPDATED, replaces the generic palm strike): her first strike is one flowing wave: front palm sweeping up and forward in a smooth rising arc, back arm trailing behind like the tail of the wave, torso swept forward, wide soft stance. {line('waveSweep')}.
+> 3) **tideKick** (UPDATED, replaces the generic front kick): a curved kick, the whole body drawn as one S-curve: torso leaning back, kicking leg lifted with the foot flicking up at the end like a wave breaking, back arm swinging out behind. {line('tideKick')}.
+> 4) **ribbonPush** (UPDATED, replaces the shared two-palm push): the finisher is a rolling crest: front palm driven forward at chest height, back arm raised high and curling forward overhead like a wave about to break, deep forward stance, the ribbon whipping forward. {line('ribbonPush')}.
+> 5) **recoverHigh**: {line('recoverHigh')}.
+> 6) **recoverLow**: {line('recoverLow')}.
 > **Row 2, movement attacks:**
 {numbered(['dash', 'lunge', 'sweepKick'])}
 > **Row 3, control specials (body only, no water or ice):**
 {numbered(['grabReach', 'palmPull', 'pushGather', 'pushPalms'])}
 > **Row 4, ground and sky specials:**
 {numbered(['kneel', 'groundRaise', 'castUp', 'recoverRaise'])}
-> For `palmDown`, `kickHit`, `pushPalms`, `lunge` and `palmPull` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is drawn there. Palms are open and face the way the limb points.'''
+> 5) **wallRaise** (UPDATED, Ice Wall, replaces the shared ground raise): both palms held up and out in front like pressing a wall of ice upward: forearms vertical, palms facing forward, knees bent, stance set, the ribbon lifting. {line('wallRaise')}.
+> For `waveSweep`, `tideKick`, `ribbonPush`, `pushPalms` and `palmPull` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is drawn there. Palms are open and face the way the limb points.'''
 
 OUT = Path(__file__).resolve().parent.parent / 'docs/art/TIDE-PROMPTS.md'
 OUT.write_text(f'''# Tide: Gemini prompts (water healer, grounded)
@@ -104,7 +111,7 @@ pale-aqua (#BFE6FF) wave trim, loose pale trousers, wrapped forearms, soft boots
 Keep the best side view as the anchor. Tide is 90 px tall in game, so about 360 px on a sheet (Kael's reference is 350 px: close enough,
 the build script normalises scale per sheet). Blue on blue stages are the risk: check the water-heavy backdrops first.
 
-Her unarmed set uses 33 distinct poses plus the cycles and roll. Poses with no art borrow the nearest frame (`todo` in the data file).
+Her set uses 37 distinct poses plus the cycles and roll. Four are Tide-only after the update (`waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`); they replace the generic `palmDown`, `kickHit`, `pushPalms` and `groundRaise` in her basics and Ice Wall. Poses with no art borrow the nearest frame (`todo` in the data file).
 
 ## Sheet A: idle, jump, walk and run (18 figures)
 {A}
@@ -112,7 +119,7 @@ Her unarmed set uses 33 distinct poses plus the cycles and roll. Poses with no a
 ## Sheet B: reactions, carry and roll (12 figures)
 {B}
 
-## Sheet C: attacks and specials (16 figures)
+## Sheet C: attacks and specials, with four updated Tide poses (18 figures)
 {C}
 
 ## How the basic movements map (what I wire when the art arrives)
@@ -128,8 +135,8 @@ Her unarmed set uses 33 distinct poses plus the cycles and roll. Poses with no a
 | Pick up an item | `pick` | `crouch` then `holdOverhead` | by pose name |
 | Throw | `throw` | `holdOverhead` then `throwRelease` | by pose name |
 | Get-up roll | `getUpRoll` | Sheet B row 2, 5 tucks | turned through the five roll angles, as Kael |
-| Basics | `attack1` to `attack3`, `runAttack`, `jumpAttack` | Sheet C rows 1, 2, 3 | by pose name (`palmDown`, `kickHit`, `pushPalms`, `lunge`, `dash`) |
-| Specials | undertow, icePillars, iceWall, tidalWave, geyser | Sheet C rows 3, 4 | by pose name; water and ice are separate effect sprites |
+| Basics | `attack1` to `attack3`, `runAttack`, `jumpAttack` | Sheet C rows 1, 2, 3 | by pose name (`waveSweep`, `tideKick`, `ribbonPush`, `lunge`, `dash`) |
+| Specials | undertow, icePillars, iceWall (`wallRaise`), tidalWave, geyser | Sheet C rows 3, 4 | by pose name; water and ice are separate effect sprites |
 
 Cross-cutting: every frame is anchored to the sheet's **ground line**; the game's shadow stays on the floor; `lying` and the roll sit on the line.
 Not covered, and needing no art: turning (facing flips), landing, stopping a run.
