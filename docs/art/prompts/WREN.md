@@ -63,8 +63,8 @@ Draw **three rows**.
 1) **idle**: upright; front arm down, slightly forward then forearm level forward, hand +90 px forward and 187 px above the ground line; back arm down, slightly back then forearm down, hand -13 px forward and 145 px above the ground line; front leg down then shin down, foot +11 px forward and on the ground line; back leg down then shin down, slightly back, foot -49 px forward and on the ground line.
 2) **defend**: leaning forward 10 deg; front arm down-forward then forearm straight up, hand +99 px forward and 310 px above the ground line; back arm down-forward then forearm straight up, hand +86 px forward and 300 px above the ground line; front leg down then shin down, slightly back, foot -7 px forward and on the ground line; back leg down, slightly back then shin down-back, foot -132 px forward and 60 px above the ground line.
 3) **hurt**: leaning back 14 deg; front arm down-back then forearm down, slightly back, hand -89 px forward and 163 px above the ground line; back arm down, slightly back then forearm down, hand -55 px forward and 144 px above the ground line; front leg down, slightly forward then shin down, slightly forward, foot +72 px forward and 15 px above the ground line; back leg down then shin down, foot -24 px forward and on the ground line.
-4) **fallBack** *(weapon stowed)*: knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind him, legs trailing forward and up, eyes shut, about 40 px clear of the line.
-5) **lying** *(weapon stowed)*: flat on his back on the ground line, head to the left, legs straight to the right, arms loose above the head, eyes shut.
+4) **fallBack**: knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind him, legs trailing forward and up, eyes shut, about 40 px clear of the line.
+5) **lying**: flat on his back on the ground line, head to the left, legs straight to the right, arms loose above the head, eyes shut.
 6) **crouch**: deep coil: torso forward and low, both knees bent deeply, feet planted, front hand reaching down toward the ground, back arm tucked.
 7) **holdOverhead** *(weapon stowed)*: upright; front arm straight up then forearm straight up, hand +8 px forward and 407 px above the ground line; back arm straight up then forearm straight up, hand +0 px forward and 407 px above the ground line; front leg down then shin down, foot +32 px forward and on the ground line; back leg down then shin down, slightly back, foot -44 px forward and on the ground line.
 **Row 2, jumping and rising (6 figures; draw the jump frames 157 px above the line, the game adds the real height):**
@@ -72,7 +72,7 @@ Draw **three rows**.
 2) **jump apex**: airborne tuck, knees up (front knee higher), arms out for balance.
 3) **jump fall**: dropping, legs reaching down for the landing, arms raised a little.
 4, 5, 6) **get up**: 4) lying on his back pushing up on one elbow, 5) sitting up with one knee drawn in and a hand on the ground, 6) on one knee rising, the other foot planted.
-**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre 98 px above the line. Get-up (row 2, 4 to 6) and roll (row 3): weapon stowed.
+**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre 98 px above the line. Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.
 ```
 
 ## Sheet C: Attacks and specials (14 figures)

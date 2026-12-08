@@ -124,7 +124,7 @@ OVERRIDE = {
     'fallBack': 'knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind {him}, legs trailing forward and up, eyes shut, about 40 px clear of the line',
     'crouch': 'deep coil: torso forward and low, both knees bent deeply, feet planted, front hand reaching down toward the ground, back arm tucked',
 }
-STOWED = {'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms', 'grabReach', 'suplexArch'}  # two-handed or tumbling: the signature weapon is put away
+STOWED = {'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms', 'grabReach', 'suplexArch'}  # two-handed poses: the signature weapon is put away (falls, lying, get-up and rolls keep it in hand)
 REACH = {'punchHit', 'kickHit', 'windPalm', 'pushPalms', 'grabReach', 'lunge', 'flameLash', 'uppercutHit', 'bowRelease', 'bowFullDraw', 'headLunge', 'palmPull'}
 
 
@@ -257,7 +257,7 @@ Draw **three rows**.
 2) **jump apex**: airborne tuck, knees up (front knee higher), arms out for balance.
 3) **jump fall**: dropping, legs reaching down for the landing, arms raised a little.
 4, 5, 6) **get up**: 4) lying on {his} back pushing up on one elbow, 5) sitting up with one knee drawn in and a hand on the ground, 6) on one knee rising, the other foot planted.
-**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.''' + (' Get-up (row 2, 4 to 6) and roll (row 3): weapon stowed.' if arms else '')))
+**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.''' + (' Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.' if arms else '')))
 
     rows = chunks(combat, 7)
     body = '\n'.join(f'**Row {i}:**\n{numbered(r)}' for i, r in enumerate(rows, 1))
