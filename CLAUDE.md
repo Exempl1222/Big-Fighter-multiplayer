@@ -110,6 +110,8 @@ tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet in
 tools/build_frames.py        offline: slice the Kael sheets, normalise scale, write assets/characters/kael/frames + data/frames/kael.json
 tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
 tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
+tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
+tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```

@@ -23,6 +23,51 @@ def _head_x(im: Image.Image) -> float:
     return float(xs[sel].mean())
 
 
+def head_size(im: Image.Image, thresh: int) -> float:
+    """Size proxy for the head: sqrt of the area of the biggest dark blob (the hair) in the figure's top quarter. Rotation-proof."""
+    from slice_sheet import components
+
+    a = np.asarray(im.convert('RGBA')).astype(int)
+    solid = a[..., 3] > 200
+    ys, _ = np.nonzero(solid)
+    top, bot = ys.min(), ys.max()
+    dark = solid & (a[..., :3].max(axis=2) < thresh)
+    dark[int(top + 0.25 * (bot - top)):] = False
+    blobs = components(dark, 0)
+    return float(max(b.sum() for b in blobs)) ** 0.5 if blobs else 0.0
+
+
+def rescale(out: Path, frames: dict[str, dict], name: str, s: float) -> None:
+    f = frames[name]
+    im = Image.open(out / f"{f['image']}.png")
+    im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    f['anchor'] = [round(f['anchor'][0] * s, 1), min(round(f['anchor'][1] * s, 1), float(im.height))]
+    f['size'] = [im.width, im.height]
+    if 'grip' in f:
+        f['grip'] = [round(f['grip'][0] * s, 1), round(f['grip'][1] * s, 1), f['grip'][2]]
+    im.save(out / f"{f['image']}.png")
+
+
+def match_heads(out: Path, frames: dict[str, dict], ref: str, thresh: int, cycles: list[list[str]],
+                skip: tuple[str, ...] = ('tuck', 'lying'), tol: float = 0.05, lo: float = 0.7, hi: float = 1.3) -> dict[str, float]:
+    """Resize every frame so its head matches the reference frame's (a sprite change must not make her grow or shrink).
+    Frames of one cycle share one factor (their median). Skipped: tumbles and lying (hair hidden). Returns the factors applied."""
+    sizes = {n: head_size(Image.open(out / f"{f['image']}.png"), thresh) for n, f in frames.items()}
+    fac = {n: (sizes[ref] / v if v else 1.0) for n, v in sizes.items()}
+    for cyc in cycles:
+        m = statistics.median(fac[n] for n in cyc)
+        for n in cyc:
+            fac[n] = m
+    done: dict[str, float] = {}
+    for n, k in fac.items():
+        if n.startswith(skip) or abs(k - 1) <= tol:
+            continue
+        k = min(hi, max(lo, k))
+        rescale(out, frames, n, k)
+        done[n] = round(k, 3)
+    return done
+
+
 def stabilise(out: Path, frames: dict[str, dict], names: list[str], scale_norm: bool) -> None:
     ims = {n: Image.open(out / f"{frames[n]['image']}.png") for n in names}
     if scale_norm:

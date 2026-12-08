@@ -19,7 +19,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components, key_image  # noqa: E402
-from cycle_fix import stabilise  # noqa: E402
+from cycle_fix import match_heads, stabilise  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / 'assets' / 'vendor' / 'gemini-kael'
@@ -33,9 +33,6 @@ SHEET_SCALE = {2: 0.367, 3: 0.399, 6: 0.68, 7: 0.395, 8: 0.593, 9: 1.55}
 GROUND_LINE = {8, 9}
 # sheets whose figures overlap by scarf or hand need a tighter merge distance (px)
 GAP = {8: 0, 9: 0}
-
-# per-frame correction after the sheet scale, from measuring the hair height against the guard (68 px): walk frames were 12% large
-HEAD_FIX = {'walkc': 0.90, 'block': 0.93, 'overhead': 0.93, 'raise': 0.93, 'uppercut': 0.93}
 
 # frame name -> (sheet, figure number in slice order, 'ground' | 'air')
 FRAMES: dict[str, tuple[int, int, str]] = {
@@ -155,7 +152,7 @@ def main() -> None:
             cache[sheet] = figures(sheet)
         figs = cache[sheet]
         im, _ = figs[n - 1]
-        k = SHEET_SCALE[sheet] * next((v for pre, v in HEAD_FIX.items() if name.startswith(pre)), 1.0)
+        k = SHEET_SCALE[sheet]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
         bx, by = belt_x(im)
         if name == 'lying':
@@ -168,6 +165,10 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
+    # every frame's head is brought to the guard's size (measured by the hair), then the cycles are steadied
+    fixed = match_heads(OUT, frames, 'guard', 75, [WALK, RUN])
+    fixed.update(match_heads(OUT, frames, 'guard', 75, [WALK, RUN]))  # second pass: resizing shifts the measure a little
+    print('head size matched:', fixed)
     stabilise(OUT, frames, WALK, True)
     stabilise(OUT, frames, RUN, True)
     poses = {}

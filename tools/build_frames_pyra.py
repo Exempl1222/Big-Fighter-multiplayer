@@ -16,7 +16,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pyra_slice import slice_sheet  # noqa: E402
-from cycle_fix import stabilise  # noqa: E402
+from cycle_fix import match_heads, stabilise  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'assets' / 'characters' / 'pyra' / 'frames'
@@ -135,6 +135,9 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
+    fixed = match_heads(OUT, frames, 'idle1', 95, [WALK, RUN, IDLE])
+    fixed.update(match_heads(OUT, frames, 'idle1', 95, [WALK, RUN, IDLE]))
+    print('head size matched:', fixed)
     stabilise(OUT, frames, WALK, False)
     stabilise(OUT, frames, RUN, False)
     stabilise(OUT, frames, IDLE, False)

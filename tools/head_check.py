@@ -1,0 +1,56 @@
+"""Consistency check: how big is each frame's head next to the fighter's reference frame? python3 tools/head_check.py [kael|pyra]
+
+The head is the hair: the largest dark blob in the top quarter of the figure. The square root of its area is a rotation-proof size proxy
+(the hair does not change with an arm swing). Prints each frame's ratio to the reference (1.00 = same size) and flags frames
+more than 5 percent off, which would pop when the sprite changes. Frames whose hair is hidden or tilted (lying, rolls) are marked ~.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from slice_sheet import components  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+REF = {'kael': 'guard', 'pyra': 'idle1'}
+THRESH = {'kael': 75, 'pyra': 95}  # max channel below this counts as hair
+
+
+def head_height(path: Path, thresh: int) -> int:
+    im = np.asarray(Image.open(path).convert('RGBA')).astype(int)
+    a = im[..., 3] > 200
+    ys, xs = np.nonzero(a)
+    top, bot = ys.min(), ys.max()
+    dark = a & (im[..., :3].max(axis=2) < thresh)
+    dark[int(top + 0.25 * (bot - top)):] = False
+    blobs = components(dark, 0)
+    if not blobs:
+        return 0
+    m = max(blobs, key=lambda b: b.sum())
+    return int(round(float(m.sum()) ** 0.5))  # sqrt of the hair's area: unchanged when the head tilts or leans
+
+
+def main() -> None:
+    who = sys.argv[1] if len(sys.argv) > 1 else 'kael'
+    d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
+    d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who]) for n, f in d['frames'].items()}
+    ref = sizes[REF[who]]
+    print(f'{who}: reference {REF[who]} head {ref}px')
+    bad = []
+    for n, v in sizes.items():
+        r = v / ref
+        flag = ' <-- off' if abs(r - 1) > 0.05 else ''
+        if flag:
+            bad.append(n)
+        print(f'  {n:14s} {v:4d} {r:5.2f}{flag}')
+    print('off by more than 5%:', ', '.join(bad) or 'none')
+
+
+if __name__ == '__main__':
+    main()
