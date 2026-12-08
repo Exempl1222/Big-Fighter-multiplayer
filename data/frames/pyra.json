@@ -410,6 +410,42 @@
    ],
    "air": true
   },
+  "getup1": {
+   "image": "getup1",
+   "size": [
+    335,
+    107
+   ],
+   "anchor": [
+    155.9,
+    107.0
+   ],
+   "air": false
+  },
+  "getup2": {
+   "image": "getup2",
+   "size": [
+    163,
+    306
+   ],
+   "anchor": [
+    74.3,
+    176.0
+   ],
+   "air": true
+  },
+  "getup3": {
+   "image": "getup3",
+   "size": [
+    145,
+    379
+   ],
+   "anchor": [
+    73.2,
+    379.0
+   ],
+   "air": false
+  },
   "tuck1": {
    "image": "tuck1",
    "size": [
@@ -915,6 +951,28 @@
   },
   "jump": {
    "frame": "jumpapex"
+  },
+  "jump:rise": {
+   "frame": "jumprise"
+  },
+  "jump:fall": {
+   "frame": "jumpfall"
+  },
+  "getUp:rise": {
+   "frame": "getup1",
+   "cycle": {
+    "frames": [
+     "getup1",
+     "getup2",
+     "getup3"
+    ],
+    "ticks": 3,
+    "bob": 0,
+    "once": true
+   }
+  },
+  "defend:hit": {
+   "frame": "shieldimpact"
   },
   "defend": {
    "frame": "shieldraise",

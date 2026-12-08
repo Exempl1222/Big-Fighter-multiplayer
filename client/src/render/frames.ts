@@ -29,7 +29,7 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
   if (!(set.scale > 0)) errs.push('scale');
   if (!(set.hip > 0)) errs.push('hip');
   for (const [pose, p] of Object.entries(set.poses)) {
-    if (!rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
+    if (!pose.includes(':') && !rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
     if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
     for (const c of p.cycle?.frames ?? []) if (!set.frames[c]) errs.push(`pose ${pose}: cycle frame ${c} unknown`);
   }

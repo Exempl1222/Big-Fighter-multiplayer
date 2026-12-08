@@ -33,6 +33,7 @@ FRAMES: dict[str, tuple[str, int, str]] = {
     **{f'fast{i}': ('sheet-a-fast', i, F) for i in range(1, 7)},
     'hurt': ('sheet-b', 4, 'floor'), 'fallback': ('sheet-b', 5, 'air'), 'lying': ('sheet-b', 6, 'floor'), 'crouch': ('sheet-b', 7, F),
     'overhead': ('sheet-b', 8, F), 'jumprise': ('sheet-b', 9, 'air'), 'jumpapex': ('sheet-b', 10, 'air'), 'jumpfall': ('sheet-b', 11, 'air'),
+    'getup1': ('sheet-b', 12, 'floor'), 'getup2': ('sheet-b', 13, 'air'), 'getup3': ('sheet-b', 14, F),
     **{f'tuck{i}': ('sheet-b', 14 + i, 'air') for i in range(1, 6)},
     **{n: ('sheet-c', i, F) for i, n in enumerate(
         ['orbhold', 'windpalm', 'grabreach', 'pushgather', 'pushpalms', 'throwrelease', 'cast', 'castup', 'powerflex', 'powerburst',
@@ -56,6 +57,10 @@ POSES: dict[str, dict] = {
     **{p: {'frame': 'glide1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 0}} for p in ('walk1', 'walk2')},
     **{p: {'frame': 'fast3', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 0}} for p in ('run1', 'run2')},
     'jump': {'frame': 'jumpapex'},
+    # pseudo poses the client picks (spritePose in pose.ts): jump by vertical speed, the wake-up rise, the shield flaring when a hit is blocked
+    'jump:rise': {'frame': 'jumprise'}, 'jump:fall': {'frame': 'jumpfall'},
+    'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+    'defend:hit': {'frame': 'shieldimpact'},
     # the shield rises, then holds for as long as she blocks
     'defend': {'frame': 'shieldraise', 'cycle': {'frames': ['shieldraise', 'shieldraise', 'shieldhold'], 'ticks': 3, 'bob': 0, 'once': True}},
     'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallback'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},

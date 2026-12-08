@@ -18,3 +18,24 @@ describe('sprite frames', () => {
     });
   }
 });
+
+import { spritePose } from '../src/render/pose';
+import type { Fighter } from '@bf/shared';
+
+describe('spritePose (pseudo poses)', () => {
+  const has = (p: string) => ['jump:rise', 'jump:fall', 'getUp:rise', 'defend:hit'].includes(p);
+  const f = (o: Partial<Fighter>) => o as Fighter;
+  it('jump by vertical speed', () => {
+    expect(spritePose(f({ state: 'jump', vy: 8 }), 'jump', has)).toBe('jump:rise');
+    expect(spritePose(f({ state: 'jump', vy: -8 }), 'jump', has)).toBe('jump:fall');
+    expect(spritePose(f({ state: 'jump', vy: 0 }), 'jump', has)).toBe('jump');
+  });
+  it('plain wake-up and blocked hit', () => {
+    expect(spritePose(f({ state: 'getUp', moveId: 'getUp' }), 'crouch', has)).toBe('getUp:rise');
+    expect(spritePose(f({ state: 'getUp', moveId: 'getUpRoll' }), 'rollA', has)).toBe('rollA');
+    expect(spritePose(f({ state: 'defend', hitstop: 3 }), 'defend', has)).toBe('defend:hit');
+  });
+  it('falls back to the rig pose when the set has no art for it', () => {
+    expect(spritePose(f({ state: 'jump', vy: 8 }), 'jump', () => false)).toBe('jump');
+  });
+});
