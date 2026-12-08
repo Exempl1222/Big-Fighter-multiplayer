@@ -461,7 +461,7 @@ export class MatchView {
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
-      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fighterPoseRef(f).cur, f.stateTick);
+      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fighterPoseRef(f).cur, f.stateTick, f.vy);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }

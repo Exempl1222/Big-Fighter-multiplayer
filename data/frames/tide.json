@@ -815,7 +815,12 @@
   },
   "jump": {
    "frame": "jumpApex",
-   "air": true
+   "air": true,
+   "byVy": {
+    "rise": "jumpRise",
+    "apex": "jumpApex",
+    "fall": "jumpFall"
+   }
   },
   "defend": {
    "frame": "defend"
@@ -922,7 +927,6 @@
   }
  },
  "todo": [
-  "jump",
   "tideKick"
  ]
 }

@@ -4,7 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { frameTextureKey, type FrameSet } from './frames';
+import { frameTextureKey, VY_AIR, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -199,9 +199,11 @@ export class RigView {
    * `poseName`: the rig pose the fighter is in (see fighterPoseRef); with a frame set that has art for it, the sprite is
    * drawn instead of the rig. Ground frames stand on the feet anchor; air frames hang from the hip at the rig's height.
    */
-  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0): void {
+  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0, vy?: number): void {
     let fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
-    let fi = fp && this.frames ? this.frames.frames[fp.cycle ? fp.cycle.frames[Math.floor(cycleTick / fp.cycle.ticks) % fp.cycle.frames.length]! : fp.frame] : undefined;
+    let frameName = fp ? (fp.cycle ? fp.cycle.frames[Math.floor(cycleTick / fp.cycle.ticks) % fp.cycle.frames.length]! : fp.frame) : undefined;
+    if (fp?.byVy && vy !== undefined) frameName = vy > VY_AIR ? fp.byVy.rise : vy < -VY_AIR ? fp.byVy.fall : fp.byVy.apex; // a jump: by vertical speed
+    let fi = fp && this.frames && frameName ? this.frames.frames[frameName] : undefined;
     if (this.heldKind && !fi?.grip) { fp = undefined; fi = undefined; } // a frame with no hand to hold the weapon: the rig draws it
     this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, cycleTick);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);

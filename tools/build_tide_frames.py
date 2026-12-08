@@ -50,7 +50,6 @@ FRAMES: dict[str, tuple[int, int, str]] = {
 }
 ROLL = {f'roll{k}' for k in 'ABCDE'}
 TODO = {  # pose -> reason, listed in data/frames/tide.json
-    'jump': 'jump rise/fall frames need a client hook (vertical speed); apex shown',
     'tideKick': 'fists drawn, prompt asked for open palms: optional redraw',
 }
 WALK = [f'walk{i}' for i in range(1, 7)]
@@ -67,7 +66,7 @@ POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
     **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 1.2}} for p in ('walk1', 'walk2')},
     **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 2.0}} for p in ('run1', 'run2')},
-    'jump': {'frame': 'jumpApex', 'air': True},
+    'jump': {'frame': 'jumpApex', 'air': True, 'byVy': {'rise': 'jumpRise', 'apex': 'jumpApex', 'fall': 'jumpFall'}},  # the client picks by vertical speed
     **{p: {'frame': p} for p in (
         'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'throwRelease', 'punchWind', 'waveSweep', 'tideKick',
         'ribbonPush', 'recoverHigh', 'recoverLow', 'recoverRaise', 'dash', 'lunge', 'sweepKick', 'grabReach', 'palmPull',
@@ -156,7 +155,7 @@ def main() -> None:
     poses, todo = {}, []
     for pose, spec in POSES.items():
         entry = {'frame': spec['frame']}
-        for key in ('cycle', 'air'):
+        for key in ('cycle', 'air', 'byVy'):
             if key in spec:
                 entry[key] = spec[key]
         poses[pose] = entry
