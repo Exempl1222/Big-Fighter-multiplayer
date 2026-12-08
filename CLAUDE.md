@@ -109,5 +109,11 @@ tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music
 tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
 tools/build_frames.py        offline: slice the Kael sheets, normalise scale, write assets/characters/kael/frames + data/frames/kael.json
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
+tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
+tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
+tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
+tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
+tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
+docs/art/SPRITE-PIPELINE.md  sprite pipeline learnings and per-fighter checklist (read before starting the next fighter)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```

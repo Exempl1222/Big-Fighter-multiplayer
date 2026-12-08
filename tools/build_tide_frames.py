@@ -46,7 +46,9 @@ FRAMES: dict[str, tuple[int, int, str]] = {
     'crouch': (8, 5, 'ground'), 'holdOverhead': (8, 6, 'ground'), 'throwRelease': (8, 7, 'ground'),
     'tideKick': (8, 8, 'ground'), 'wallRaise': (8, 9, 'ground'),
     # the get-up roll, drawn already tumbling (sits on the ground line)
-    **{f'roll{k}': (7, i, 'ground') for i, k in enumerate('ABCDE', 1)},
+    # Gemini drew the tumble counter-clockwise (head goes left and down first); the game's forward roll is clockwise (rollA..E, as Kael's
+    # 50..338 degrees), so sheet 7's figures are used in reverse order
+    **{f'roll{k}': (7, i, 'ground') for k, i in zip('ABCDE', (5, 4, 3, 2, 1))},
 }
 ROLL = {f'roll{k}' for k in 'ABCDE'}
 TODO = {  # pose -> reason, listed in data/frames/tide.json

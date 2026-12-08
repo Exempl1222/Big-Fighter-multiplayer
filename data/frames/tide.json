@@ -687,24 +687,24 @@
   "rollA": {
    "image": "rollA",
    "size": [
-    248,
-    237
+    230,
+    244
    ],
    "anchor": [
-    124.0,
-    237
+    115.0,
+    244
    ],
    "air": false
   },
   "rollB": {
    "image": "rollB",
    "size": [
-    246,
-    259
+    260,
+    236
    ],
    "anchor": [
-    123.0,
-    259
+    130.0,
+    236
    ],
    "air": false
   },
@@ -723,24 +723,24 @@
   "rollD": {
    "image": "rollD",
    "size": [
-    260,
-    236
+    246,
+    259
    ],
    "anchor": [
-    130.0,
-    236
+    123.0,
+    259
    ],
    "air": false
   },
   "rollE": {
    "image": "rollE",
    "size": [
-    230,
-    244
+    248,
+    237
    ],
    "anchor": [
-    115.0,
-    244
+    124.0,
+    237
    ],
    "air": false
   }
