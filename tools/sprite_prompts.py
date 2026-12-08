@@ -1,0 +1,289 @@
+"""Write docs/art/prompts/<FIGHTER>.md: one self-contained Gemini brief per grounded fighter (model sheet + every pose sheet).
+
+Offline tool (stdlib only):  python3 tools/sprite_prompts.py [fighter ...]   (default: every fighter without a frame pack)
+
+Same method as tools/pyra_prompts.py, generalised: identity and look per fighter live in FIGHTERS below; every combat pose
+the fighter's own moves use (plus the item poses every fighter can reach) is written with exact limb positions from the rig
+(tools/pose_spec.py maths), in sheet pixels (game px x 4 x rigScale). Locomotion, jump, get-up and roll are hand-written cycles.
+Each sheet is one fenced block so a person can paste it, or a script can send it.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pose_spec as ps  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTDIR = ROOT / 'docs/art/prompts'
+KAEL_REF = 'assets/vendor/gemini-kael/sheet-8.jpg'
+
+# Look and feel per fighter. `look` is the locked identity line repeated in every sheet; `free` is what Gemini may invent.
+FIGHTERS: dict[str, dict] = {
+    'brakka': dict(
+        title='earth grappler, the mountain that walks', she=False,
+        look='a huge broad-shouldered earth brawler, barrel chest, thick arms and legs, close-cropped dark hair and a short beard, '
+             'ochre-brown sleeveless jerkin (#8a6a3b) with sand-gold trim (#d9c08c), a rough stone pauldron on the front shoulder, '
+             'wide leather belt, wrapped forearms, dark trousers, heavy boots',
+        free='face, beard shape, scars, the exact cut of the jerkin and how the stone pauldron is strapped on',
+        build='heavy and rooted: wide stance, low centre of gravity, knees bent, he never looks light on his feet',
+        hands='fists and open grappling hands', block='forearms crossed in front of the face, chin tucked, feet planted wide, he does not step back',
+    ),
+    'morrow': dict(
+        title='arcane mage, the scholar who solved fighting as geometry', she=False,
+        look='a tall lean scholar-mage, pale grey-violet skin, narrow face, violet robe (#7b5cd6) over a high-collared tunic, '
+             'pale lavender trim (#d9ccff) with small geometric glyphs, a tall pointed wizard hat with a lavender band and a star, '
+             'a satchel of scrolls at the hip, soft dark boots',
+        free='face, hair under the hat, glyph patterns on the trim, how the robe is layered',
+        build='upright and precise, economical movement, robe sleeves hang straight',
+        hands='open casting hands with fingers spread; the front hand grips a staff in the game (draw a loose closed fist, thumb on top, no staff) on staff poses',
+        block='front hand raised open-palmed with fingers spread, back hand braced at the chest, a calm warding pose',
+        block_fx='a flat violet glyph circle (#7b5cd6 core, #d9ccff rim) seen edge-on, about 300 px tall and 40 px thick, 110 px in front of his body centre, '
+                 'faint runes on it; raise = a small ring forming at the palm, hold = full and steady, impact = flared bright with a ripple',
+    ),
+    'vesh': dict(
+        title='shadow rushdown, the knife in the dark', she=False,
+        look='a lean wiry shadow assassin, dark slate bodysuit (#3a3a52) with violet accents (#9c7bd6), a cloth ninja mask over the lower face '
+             'with two long tails trailing behind, wrapped forearms and shins, split-toe soft boots, sharp narrow eyes',
+        free='hair, eye colour, wraps and straps, where the violet accents sit',
+        build='low and coiled, weight on the balls of the feet, always leaning slightly forward',
+        hands='clawed hands with fingers hooked like claws on strikes, fists otherwise',
+        block='crouched low, forearms crossed in an X in front of the face, mask tails swept back',
+    ),
+    'tide': dict(
+        title='water control, the healer who learned water also drowns', she=True,
+        look='a calm healer-fighter, long dark-blue hair tied back in a flowing tail, deep-blue wrap top and wide trousers (#2f7fd0) '
+             'with pale sky-blue trim (#bfe6ff), a light flowing water-blue cape from the shoulders, cloth sash, barefoot-style wrapped feet',
+        free='face, hair ornaments, the cape shape, wave patterns on the trim',
+        build='fluid and grounded, knees soft, arms move in curves, never stiff or sharp',
+        hands='open flowing palms, fingers together',
+        block='both palms raised and turned outward in front of the chest, forearms parallel, weight sunk back',
+        block_fx='a curved sheet of clear water (#bfe6ff rim, #2f7fd0 core, translucent) about 320 px tall and 60 px thick, 110 px in front of her body centre, '
+                 'droplets at its edge; raise = a low ripple rising from the palms, hold = a full steady wall, impact = the sheet splashes outward from chest height',
+    ),
+    'sable': dict(
+        title='steel swordswoman, the duelist', she=True,
+        look='a poised duelist, black hair in a high topknot, steel-grey fitted coat (#9aa3ad) with white-silver trim (#e9eef2), '
+             'a dark scabbard worn at the back hip angled behind her, fitted dark trousers, knee boots, leather bracers',
+        free='face, coat cut, trim pattern, scabbard decoration',
+        build='upright and balanced, narrow side-on fencing stance, small precise steps',
+        hands='the front hand holds her sword in the game: draw a loose closed fist, thumb on top, NO sword; the back hand open and relaxed',
+        block='side-on parry stance: front fist raised at face height as if holding a blade vertical, back hand behind her, knees bent',
+    ),
+    'wren': dict(
+        title='forest archer, the ranger who fights at bowshot', she=True,
+        look='a light-footed forest ranger, auburn hair in a loose braid with a leaf clip, moss-green hooded tunic (#4f8a3c) with straw-gold trim (#d8c58a), '
+             'a quiver of arrows on her back, fingerless leather gloves, brown leggings, soft leather boots',
+        free='face, hood up or down, leaf details, the quiver and braid',
+        build='light and springy, weight on the back foot, ready to step away',
+        hands='archer hands: the front hand holds a bow in the game, so draw a loose closed fist, thumb up, NO bow; the back hand pinches an invisible string (thumb and two fingers) on draw poses',
+        block='turned slightly away, front forearm raised to shield the face, back hand low, weight on the back foot',
+    ),
+    'rook': dict(
+        title='clockwork tinkerer, lets the machines do the fighting', she=False,
+        look='a stocky tinkerer, brass-plated work vest (#b5862e) over a dark brown shirt (#5e4a2a), leather apron with tool loops, '
+             'a tinted visor over the eyes with brass rivets, thick gloves, rolled sleeves, heavy work boots, small gears and a pressure gauge on the belt',
+        free='face under the visor, hair, the tools on the belt, patch and rivet layout',
+        build='solid and square, feet shoulder-width, movements mechanical and deliberate',
+        hands='gloved fists; the front hand grips a wrench in the game on weapon poses (draw a loose closed fist, thumb on top, NO wrench)',
+        block='both gloved forearms raised in front of the face, visor down, shoulders hunched, feet planted',
+    ),
+    'echo': dict(
+        title='glitch mimic, the bug in the system', she=True,
+        look='a wiry street performer, asymmetric bob haircut in hot pink (#d64fa3) with cyan tips (#6ff0e6), a cropped jacket in pink with cyan panels, '
+             'big over-ear headphones round the neck, a black top, cargo shorts over black leggings, chunky trainers',
+        free='face, jacket patches and pixel patterns, the headphone design',
+        build='twitchy and loose, shoulders rolling, hips off-centre, never smooth or symmetrical',
+        hands='fists on strikes, open splayed hands on casts',
+        block='forearms raised in front of the face, one hand open and one in a fist, knees bent, head turned slightly away',
+        bg='flat chroma green (#00B140)',  # her hot pink is too close to a magenta key
+    ),
+}
+
+ITEM_POSES = ['punchWind', 'punchHit', 'lunge', 'slashWide', 'dive', 'handsToHead', 'spreadArms']
+SHEET_A_B = {'idle', 'walk1', 'walk2', 'run1', 'run2', 'jump', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead',
+             'rollA', 'rollB', 'rollC', 'rollD', 'rollE'}
+OVERRIDE = {
+    'lying': '{flat} on {his} back on the ground line, head to the left, legs straight to the right, arms loose above the head, eyes shut',
+    'fallBack': 'knocked backwards through the air, body tilted back about 50 degrees, both arms thrown out behind {him}, legs trailing forward and up, eyes shut, about 40 px clear of the line',
+    'crouch': 'deep coil: torso forward and low, both knees bent deeply, feet planted, front hand reaching down toward the ground, back arm tucked',
+}
+REACH = {'punchHit', 'kickHit', 'windPalm', 'pushPalms', 'grabReach', 'lunge', 'flameLash', 'uppercutHit', 'bowRelease', 'bowFullDraw', 'headLunge', 'palmPull'}
+
+
+def short_dir(a: float) -> str:
+    a = ps.norm(a)
+    s, side = abs(a), ('forward' if a >= 0 else 'back')
+    if s <= 15: return 'down'
+    if s <= 40: return f'down, slightly {side}'
+    if s <= 70: return f'down-{side}'
+    if s <= 110: return f'level {side}'
+    if s <= 140: return f'up-{side}'
+    if s <= 165: return f'steep up-{side}'
+    return 'straight up'
+
+
+def line(name: str, k: float) -> str:
+    pose = ps.rig['poses'][name]
+    w = ps.solve(pose)
+    t = ps.norm(pose.get('torso', 0))
+    lean = 'upright' if abs(t) < 5 else (f'leaning forward {abs(round(t))} deg' if t < 0 else f'leaning back {abs(round(t))} deg') if abs(t) <= 100 else f'rotated {abs(round(t))} deg'
+
+    def px(v: float) -> int:
+        return round(v * 4 * k)
+
+    parts = [lean]
+    for label, up, low in (('front', 'armFrontUpper', 'armFrontLower'), ('back', 'armBackUpper', 'armBackLower')):
+        x, y = ps.tip(w, low)
+        parts.append(f'{label} arm {short_dir(w[up][2])} then forearm {short_dir(w[low][2])}, hand {px(x):+d} px forward and {max(px(y), 0)} px above the ground line')
+    for label, up, low in (('front', 'legFrontUpper', 'legFrontLower'), ('back', 'legBackUpper', 'legBackLower')):
+        x, y = ps.tip(w, low)
+        lift = max(px(y), 0)
+        parts.append(f'{label} leg {short_dir(w[up][2])} then shin {short_dir(w[low][2])}, foot {px(x):+d} px forward and ' + ('on the ground line' if lift < 12 else f'{lift} px above the ground line'))
+    return '; '.join(parts)
+
+
+def chunks(xs: list[str], n: int) -> list[list[str]]:
+    rows = (len(xs) + n - 1) // n
+    size = (len(xs) + rows - 1) // rows if rows else n  # balanced rows
+    return [xs[i:i + size] for i in range(0, len(xs), size)]
+
+
+def build(fid: str) -> str:
+    f = FIGHTERS[fid]
+    c = json.loads((ROOT / f'data/characters/{fid}.json').read_text())
+    name, k = c['name'], c.get('rigScale', 1.0)
+    he, him, his = ('she', 'her', 'her') if f['she'] else ('he', 'him', 'his')
+    He = he.capitalize()
+    height = round(350 * k)
+    bg = f.get('bg', 'flat magenta (#FF00FF)')
+    sub = dict(him=him, his=his, flat='flat')
+
+    used: list[str] = []
+    specials = set(c['commands'].values())
+    special_poses: set[str] = set()
+    basic_poses: set[str] = set()
+    for mid, m in c['moves'].items():
+        for fr in m['frames']:
+            if fr['pose'] not in used:
+                used.append(fr['pose'])
+            (special_poses if mid in specials else basic_poses).add(fr['pose'])
+    special_poses -= basic_poses | SHEET_A_B  # mark only the silhouettes that exist for a special alone
+    combat = [p for p in used if p not in SHEET_A_B]
+    items = [p for p in ITEM_POSES if p not in combat]
+    weapon = c.get('weapon', {}).get('kind') if c.get('weapon') else None
+
+    common = (
+        f'Same character as the attached {name} model sheet: {f["look"]}. Same art style, outline weight and shading, and the '
+        f'**same figure scale as the attached reference** (standing height about {height} px). Strict side view facing right, {bg} '
+        f'background, no text, no labels, no numbers, no cast shadows. **No weapons, no effects, no glow, no sparks** (the game adds them). '
+        f'Hands: {f["hands"]}. "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
+        f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). '
+        f'Crisp edges, no glow or halo around the figures.'
+    )
+
+    def numbered(names: list[str]) -> str:
+        return '\n'.join(f'{i}) **{n}**{" *(special)*" if n in special_poses else ""}: {OVERRIDE[n].format(**sub) if n in OVERRIDE else line(n, k)}.'
+                         for i, n in enumerate(names, 1))
+
+    sheets: list[tuple[str, str, str, str]] = []  # (id, title, file, prompt)
+
+    sheets.append(('0', 'Model sheet (identity lock, do this first)', 'model-sheet.jpg', f'''Create a character model sheet for an original 2D side-scrolling brawler. Character: **{name}**, {f["title"]}.
+Look (locked): {f["look"]}.
+You may invent: {f["free"]}. The design must be original: no tell-tale details of any existing game, film or animated character.
+Body language: {f["build"]}.
+Art style: **match the attached reference exactly**: hand-painted 2D game sprite, bold clean dark outline (slightly thicker on the outer silhouette), flat cel shading with 3 tones per material (base, shadow, highlight), a thin warm rim light from the upper right, slightly exaggerated proportions (head about one quarter of body height, large readable hands and feet), no gradients, no texture noise.
+Show {him} in a neutral fighting-idle pose from three views side by side: **strict side view facing right**, front three-quarter, back. Same height in all three, standing height about {height} px. {bg[0].upper() + bg[1:]} background, no ground shadow, no text, no labels. Do not use the background colour anywhere on the character.'''))
+
+    sheets.append(('A', 'Locomotion (18 figures)', 'sheet-a-locomotion.jpg', f'''{common}
+Body language: {f["build"]}.
+Draw **three rows**, every figure standing on its row's ground line.
+**Row 1, idle breathing (4 figures):** relaxed fighting guard: weight even, knees soft, lead fist or hand at chest height, rear hand low. Frame 1 neutral, frame 2 chest slightly raised (breathing in), frame 3 highest, frame 4 back down. Only the chest, shoulders and hair or cloth move; feet stay exactly in place.
+**Row 2, walk cycle (6 figures, a seamless loop):** upright, steady walking stride, arms counter-swinging. 1) right foot forward contact, 2) passing, weight over the planted foot, 3) left foot forward contact, 4) passing, 5) right foot reaching, 6) recoil. Head height stays the same in every frame.
+**Row 3, run cycle (8 figures, a seamless loop):** torso leaning forward 15 degrees, bent arms pumping, long stride, rear leg kicked back and bent. Frames 2 and 6 have both feet off the ground (small bounce, 10 px). Each frame a different stride phase, evenly spaced. Head stays level.'''))
+
+    sheets.append(('B', 'Reactions, jump, get-up and roll (18 figures)', 'sheet-b-reactions.jpg', f'''{common}
+Draw **three rows**.
+**Row 1 (7 figures, one pose each, in this order):**
+{numbered(['idle', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead'])}
+**Row 2, jumping and rising (6 figures; draw the jump frames {round(160 * k)} px above the line, the game adds the real height):**
+1) **jump rise**: launching up, body stretched, arms swept down and back, legs straight and together.
+2) **jump apex**: airborne tuck, knees up (front knee higher), arms out for balance.
+3) **jump fall**: dropping, legs reaching down for the landing, arms raised a little.
+4, 5, 6) **get up**: 4) lying on {his} back pushing up on one elbow, 5) sitting up with one knee drawn in and a hand on the ground, 6) on one knee rising, the other foot planted.
+**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.'''))
+
+    rows = chunks(combat, 7)
+    body = '\n'.join(f'**Row {i}:**\n{numbered(r)}' for i, r in enumerate(rows, 1))
+    reach = [p for p in combat if p in REACH]
+    sheets.append(('C', f'Attacks and specials ({len(combat)} figures)', 'sheet-c-attacks.jpg', f'''{common}
+Body language: {f["build"]}.
+Draw **{len(rows)} rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction {he} faces. Poses marked *(special)* are signature silhouettes: keep them wide, high, low or long; never soften them toward a neutral stance.
+{body}
+''' + (f'For {", ".join(f"`{p}`" for p in reach)} the leading hand or foot must reach the stated forward distance exactly: the game\'s hitbox is there.' if reach else '')))
+
+    sheets.append(('D', f'Item poses ({len(items)} figures)' if items else 'Item poses', 'sheet-d-items.jpg', f'''{common}
+Draw **one row**, one pose per figure, in this order (these are the poses every fighter uses with picked-up weapons and potions):
+{numbered(items)}
+For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up weapon in the game: draw a loose closed fist, thumb on top, without the weapon. `handsToHead`: drinking from a bottle (no bottle). `spreadArms`: reading a scroll held open with both hands (no scroll).''' if items else ''))
+
+    fx = f.get('block_fx')
+    sheets.append(('E', 'Block (3 figures)', 'sheet-e-block.jpg', f'''{common}
+Draw **one row of three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Pose: {f["block"]}. Impact: pushed back 10 px, hair and cloth blown back, eyes narrowed.
+''' + (f'**This sheet only:** draw the block effect in the art: {fx}. Keep it separate from the silhouette (nothing of the body hidden behind it).' if fx else 'No effect: the block is the body pose alone.')))
+
+    sheets = [s for s in sheets if s[3]]
+    file_rows = '\n'.join(f'| {sid} | {t} | `assets/vendor/gemini-{fid}/{fn}` |' for sid, t, fn, _ in sheets)
+    blocks = '\n\n'.join(f'## Sheet {sid}: {t}\nSave as `assets/vendor/gemini-{fid}/{fn}`.\n\n```text\n{p.strip()}\n```' for sid, t, fn, p in sheets)
+    poses_list = ', '.join(f'`{p}`' for p in used)
+
+    return f'''# {name}: Gemini sprite brief (one file, every sheet)
+
+Generated by `python3 tools/sprite_prompts.py {fid}` from the rig and `data/characters/{fid}.json`. Do not edit by hand; change the generator.
+Flow and gate: `docs/art/SPRITE-PIPELINE.md`, `docs/art/SPRITE-LESSONS.md`. Route: frame per pose, grounded ({name} does not float).
+
+## How to run it
+
+1. Open **one** Gemini chat (image model). Paste the **orchestrator** block below together with **this whole file**, and attach `{KAEL_REF}` (style and scale reference).
+2. Gemini makes Sheet 0 first and stops. Check the side view is a true profile and the face reads; re-roll until it does.
+3. Reply `next`. From Sheet A on, Gemini uses its own Sheet 0 as the identity reference (attach it again if a face drifts).
+4. Save each image under the name in the table. Check every face against Sheet 0 before accepting (each sheet is a fresh generation).
+
+```text
+ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: {", ".join(s[0] for s in sheets)}.
+Rules: make exactly one image per turn, for the next sheet only, following that sheet's text block word for word. After each image, write one line: "Sheet <id> done. Reply next." and stop.
+Use the attached reference for art style and scale. From Sheet A on, the character must be identical to your Sheet 0 (face, hair, outfit, colours, proportions).
+If I reply "redo <id>: <note>", regenerate that sheet with the note applied, then continue.
+```
+
+| Sheet | Contents | Save as |
+|---|---|---|
+{file_rows}
+
+Poses {name}'s moves use: {poses_list}.
+
+{blocks}
+
+## After the art arrives (Claude)
+
+Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_{fid}.py` from `tools/build_frames.py` (grounded),
+then `python3 tools/pack_check.py {fid}` must report 0 failures before commit.
+'''
+
+
+def main() -> None:
+    done_elsewhere = {'tide'}  # full pack on branch ccr-c23ac369-eypegh (tools/tide_prompts.py), not on main yet
+    names = sys.argv[1:] or [f for f in FIGHTERS if f not in done_elsewhere and not (ROOT / f'data/frames/{f}.json').exists()]
+    OUTDIR.mkdir(parents=True, exist_ok=True)
+    for fid in names:
+        md = build(fid)
+        out = OUTDIR / f'{fid.upper()}.md'
+        out.write_text(md)
+        print(out.relative_to(ROOT), len(md), 'chars', len(re.findall(r'^## Sheet', md, re.M)), 'sheets')
+
+
+if __name__ == '__main__':
+    main()

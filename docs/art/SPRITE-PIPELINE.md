@@ -16,7 +16,7 @@ Frame-per-pose does not scale to every fighter; pick it for the ones that need i
 
 1. List the rig poses the fighter's own moves use (`python3 tools/pose_spec.py`, plus the item poses in `shared/src/moves.ts`).
 2. Group them into sheets of 6 to 8 figures, one row per ground line: **locomotion** (idle, walk or glide, run), **reactions** (hurt, fall, lying, crouch, jump rise/apex/fall, get-up, tuck roll), **attacks and specials**, **block** (with any signature effect drawn in), **items** (hands to head, spread arms).
-3. Copy `tools/pyra_prompts.py` to `tools/<fighter>_prompts.py` and rewrite it for the fighter: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
+3. Grounded fighters: `python3 tools/sprite_prompts.py <fighter>` writes `docs/art/prompts/<FIGHTER>.md` (one file, every sheet). A floating or unusual body: copy `tools/pyra_prompts.py` to `tools/<fighter>_prompts.py` and rewrite it: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
 4. Say what is special about the body (Pyra floats: no walk, glide cycles; no air jump unless `airJumps` is set).
 
 ## 2. Generate (the owner, in Gemini)
