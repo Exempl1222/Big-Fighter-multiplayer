@@ -5,9 +5,9 @@ Offline tool (needs Pillow + numpy):  python3 tools/build_tide_frames.py [--prev
 Same pipeline as tools/build_frames.py (Kael): each sheet is keyed and sliced into figures, resized by its sheet scale so every
 sheet lands on one common scale (idle = 360 frame px tall = 90 game px, so scale 0.25), trimmed and written to
 assets/characters/tide/frames/<frame>.png; data/frames/tide.json maps every rig pose Tide's moves use to a frame plus an anchor.
-Poses still waiting on a re-roll borrow a frame and are listed under "todo". Sheets (Gemini image numbers):
-  1 locomotion (idle, jump x3, walk x6, run x8)   3, 4, 5 attacks and specials   7 get-up roll   2 reactions (re-roll pending)
-Sheet 6 (old palmDown / kickHit) is kept in the vendor folder but unused: no Tide move uses those poses any more.
+Poses with a known gap are listed under "todo". Sheets (Gemini image numbers):
+  1 locomotion (idle, jump x3, walk x6, run x8)   3, 4, 5 attacks and specials   7 get-up roll   8 reactions, carry and the tideKick / wallRaise redraws
+The first sheet 2 (outfit drift) and sheet 6 (old palmDown / kickHit) were dropped from the vendor folder: superseded or unused.
 """
 from __future__ import annotations
 
@@ -25,34 +25,33 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'assets' / 'vendor' / 'gemini-tide'
 OUT = ROOT / 'assets' / 'characters' / 'tide' / 'frames'
 STAND_PX = 360.0  # idle height in frame px; Tide is 90 game px tall -> scale 0.25
-GROUND = set(range(1, 8))  # every sheet has a black ground line under each row
+GROUND = set(range(1, 9))  # every sheet has a black ground line under each row
 
 # sheet -> scale that brings it to the common scale (measured from an upright figure on each sheet; tune against --preview)
-SHEET_SCALE = {1: 1.06, 2: 0.95, 3: 0.70, 4: 0.36, 5: 0.75, 7: 0.69}
+SHEET_SCALE = {1: 1.06, 3: 0.70, 4: 0.36, 5: 0.75, 7: 0.69, 8: 0.90}
 
 # frame name -> (sheet, figure number in slice order, 'ground' | 'air'); sheet 2 is numbered left to right
 FRAMES: dict[str, tuple[int, int, str]] = {
     'idle': (1, 1, 'ground'), 'jumpRise': (1, 2, 'air'), 'jumpApex': (1, 3, 'air'), 'jumpFall': (1, 4, 'air'),
     **{f'walk{i}': (1, 4 + i, 'ground') for i in range(1, 7)},
     **{f'run{i}': (1, 10 + i, 'ground') for i in range(1, 9)},
-    'punchWind': (3, 1, 'ground'), 'waveSweep': (3, 2, 'ground'), 'tideKick': (3, 3, 'ground'),
+    'punchWind': (3, 1, 'ground'), 'waveSweep': (3, 2, 'ground'),
     'recoverHigh': (3, 4, 'ground'), 'recoverLow': (3, 5, 'ground'),
     'dash': (3, 6, 'ground'), 'lunge': (3, 7, 'ground'), 'sweepKick': (3, 8, 'ground'),
-    'ribbonPush': (4, 1, 'ground'), 'wallRaise': (4, 2, 'ground'),
+    'ribbonPush': (4, 1, 'ground'),
     'grabReach': (5, 1, 'ground'), 'palmPull': (5, 2, 'ground'), 'pushGather': (5, 3, 'ground'), 'pushPalms': (5, 4, 'ground'),
     'kneel': (5, 5, 'ground'), 'groundRaise': (5, 6, 'ground'), 'castUp': (5, 7, 'ground'), 'recoverRaise': (5, 8, 'ground'),
-    # sheet 2 (re-roll pending: outfit drifted from the other sheets)
-    'defend': (2, 1, 'ground'), 'hurt': (2, 2, 'ground'), 'fallBack': (2, 3, 'air'), 'lying': (2, 4, 'ground'),
-    'crouch': (2, 5, 'ground'), 'holdOverhead': (2, 6, 'ground'), 'throwRelease': (2, 7, 'ground'),
+    # sheet 8, the re-roll (outfit lock): row 1 left to right, then the two redraws on row 2
+    'defend': (8, 1, 'ground'), 'hurt': (8, 2, 'ground'), 'fallBack': (8, 3, 'air'), 'lying': (8, 4, 'ground'),
+    'crouch': (8, 5, 'ground'), 'holdOverhead': (8, 6, 'ground'), 'throwRelease': (8, 7, 'ground'),
+    'tideKick': (8, 8, 'ground'), 'wallRaise': (8, 9, 'ground'),
     # the get-up roll, drawn already tumbling (sits on the ground line)
     **{f'roll{k}': (7, i, 'ground') for i, k in enumerate('ABCDE', 1)},
 }
 ROLL = {f'roll{k}' for k in 'ABCDE'}
 TODO = {  # pose -> reason, listed in data/frames/tide.json
-    'defend': 'sheet 2 re-roll (outfit)', 'hurt': 'sheet 2 re-roll (outfit)', 'fallBack': 'sheet 2 re-roll (outfit)',
-    'lying': 'sheet 2 re-roll (outfit)', 'crouch': 'sheet 2 re-roll (outfit)', 'holdOverhead': 'sheet 2 re-roll (outfit)',
-    'throwRelease': 'sheet 2 re-roll (outfit)', 'tideKick': 'redraw: open palms, waist-height foot', 'wallRaise': 'redraw: palms lifted',
     'jump': 'jump rise/fall frames need a client hook (vertical speed); apex shown',
+    'tideKick': 'fists drawn, prompt asked for open palms: optional redraw',
 }
 WALK = [f'walk{i}' for i in range(1, 7)]
 RUN = [f'run{i}' for i in range(1, 9)]
@@ -81,6 +80,14 @@ for p in ('fallBack',):
     POSES[p]['air'] = True
 
 
+def row_order(figs: list) -> list:
+    """Sheet 8: the lying figure sits lower than the rest of row 1, so slice order mixes the rows; sort row 1 by x, then row 2 by x."""
+    split = max(f[1][3] for f in figs) * 0.55  # row 2 figures' tops are below this line; row 1 feet end above it
+    row1 = sorted((f for f in figs if f[1][1] < split), key=lambda f: f[1][0])
+    row2 = sorted((f for f in figs if f[1][1] >= split), key=lambda f: f[1][0])
+    return row1 + row2
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     cache: dict[int, list] = {}
@@ -89,7 +96,7 @@ def main() -> None:
     for name, (sheet, n, kind) in FRAMES.items():
         if sheet not in cache:
             figs = bf.figures(sheet, SRC, GROUND, {})
-            cache[sheet] = sorted(figs, key=lambda f: f[1][0]) if sheet == 2 else figs
+            cache[sheet] = row_order(figs) if sheet == 8 else figs
         im, _ = cache[sheet][n - 1]
         k = SHEET_SCALE[sheet]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
