@@ -42,3 +42,15 @@ export function fighterPose(rig: RigDef, f: Fighter): Pose {
   const r = fighterPoseRef(f);
   return r.next === null ? poseOf(r.cur) : lerpPose(poseOf(r.cur), poseOf(r.next), r.t);
 }
+
+/**
+ * The name a sprite frame set is asked for: the rig pose, or a pseudo pose when the set has art for the situation
+ * (`jump:rise` / `jump:fall` by vertical speed, `getUp:rise` for the plain wake-up, `defend:hit` while a blocked hit freezes the guard).
+ */
+export function spritePose(f: Fighter, rigPose: string, has: (pose: string) => boolean): string {
+  let name = rigPose;
+  if (f.state === 'jump' && rigPose === 'jump') name = f.vy > 1.5 ? 'jump:rise' : f.vy < -1.5 ? 'jump:fall' : 'jump';
+  else if (f.state === 'getUp' && f.moveId === 'getUp') name = 'getUp:rise';
+  else if (f.state === 'defend' && f.hitstop > 0) name = 'defend:hit';
+  return has(name) ? name : rigPose;
+}

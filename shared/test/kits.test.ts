@@ -862,7 +862,7 @@ describe('kits: stats, basics and data validation', () => {
     morrow: { hp: 420, walkX: 3.6, walkZ: 2.3, runX: 8, jumpVy: 12.5, weight: 0.9, w: 34, h: 86, rigScale: 0.98, tint: 0x7b5cd6, accent: 0xd9ccff, element: 'arcane', weapon: { kind: 'staff', length: 40 } },
     vesh: { hp: 450, walkX: 4.6, walkZ: 2.8, runX: 10.5, jumpVy: 13.5, weight: 0.9, w: 34, h: 86, rigScale: 0.97, tint: 0x3a3a52, accent: 0x9c7bd6, element: 'shadow' },
     tide: { hp: 520, walkX: 3.8, walkZ: 2.4, runX: 8.5, jumpVy: 12.5, weight: 1.05, w: 38, h: 90, rigScale: 1.02, tint: 0x2f7fd0, accent: 0xbfe6ff, element: 'water' },
-    pyra: { hp: 480, walkX: 4.2, walkZ: 2.6, runX: 9.5, jumpVy: 13, weight: 1.0, w: 36, h: 88, rigScale: 1.0, tint: 0xd9542b, accent: 0xffd27a, element: 'fire' },
+    pyra: { hp: 480, walkX: 4.2, walkZ: 2.6, runX: 9.5, jumpVy: 13, weight: 1.0, w: 36, h: 88, rigScale: 1.0, tint: 0x2ecc71, accent: 0xc8ffd4, element: 'fire' },
     sable: { hp: 520, walkX: 4, walkZ: 2.5, runX: 9, jumpVy: 12.5, weight: 1.1, w: 38, h: 90, rigScale: 1.03, tint: 0x9aa3ad, accent: 0xe9eef2, element: 'steel', weapon: { kind: 'blade', length: 44 } },
     wren: { hp: 450, walkX: 4.3, walkZ: 2.7, runX: 9.5, jumpVy: 13.5, weight: 0.95, w: 34, h: 86, rigScale: 0.98, tint: 0x4f8a3c, accent: 0xd8c58a, element: 'forest', weapon: { kind: 'bow', length: 36 } },
     rook: { hp: 540, walkX: 3.6, walkZ: 2.3, runX: 8, jumpVy: 12, weight: 1.2, w: 40, h: 92, rigScale: 1.05, tint: 0xb5862e, accent: 0x5e4a2a, element: 'clockwork', weapon: { kind: 'wrench', length: 26 } },

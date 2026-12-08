@@ -18,11 +18,20 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-KEY = np.array([253, 0, 253], dtype=float)
+_KEY = np.array([253, 0, 253], dtype=float)
 
 
-def key_image(im: Image.Image) -> Image.Image:
+def sample_key(im: Image.Image) -> np.ndarray:
+    """Median colour of the four corner patches: the sheet's real background."""
     a = np.asarray(im.convert('RGB')).astype(float)
+    p = [a[:20, :20], a[:20, -20:], a[-20:, :20], a[-20:, -20:]]
+    return np.median(np.concatenate([x.reshape(-1, 3) for x in p]), axis=0)
+
+
+def key_image(im: Image.Image, key: np.ndarray | None = None) -> Image.Image:
+    """`key` is the background colour; default magenta. Pass sample_key(im) when Gemini drifted to pink."""
+    a = np.asarray(im.convert('RGB')).astype(float)
+    KEY = _KEY if key is None else key
     # distance in a space that ignores overall brightness drift of the JPEG background
     d = np.abs(a - KEY).sum(axis=2)
     alpha = np.clip((d - 110) / 90.0, 0, 1)

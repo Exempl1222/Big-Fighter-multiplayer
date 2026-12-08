@@ -2,10 +2,10 @@
 // A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
 import type Phaser from 'phaser';
 
-/** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one cannot carry a weapon (the rig is drawn instead). */
+/** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
 export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number] }
 /** A looping cycle played by the state's tick: `ticks` per frame, and a hop of `bob` game px per step. */
-export interface FrameCycle { frames: string[]; ticks: number; bob: number }
+export interface FrameCycle { frames: string[]; ticks: number; bob: number; /** play once and hold the last frame (a shield that rises, then holds) */ once?: boolean }
 /** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
 /** `byVy`: an airborne pose drawn from three frames chosen by the fighter's vertical speed (rising above `VY_AIR`, falling below -`VY_AIR`, else the apex); `frame` is the fallback when the speed is unknown (previews). */
 export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle; byVy?: { rise: string; apex: string; fall: string } }
@@ -32,7 +32,7 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
   if (!(set.scale > 0)) errs.push('scale');
   if (!(set.hip > 0)) errs.push('hip');
   for (const [pose, p] of Object.entries(set.poses)) {
-    if (!rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
+    if (!pose.includes(':') && !rigPoses.includes(pose)) errs.push(`pose ${pose}: not a rig pose`);
     if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
     for (const c of p.cycle?.frames ?? []) if (!set.frames[c]) errs.push(`pose ${pose}: cycle frame ${c} unknown`);
     for (const c of p.byVy ? Object.values(p.byVy) : []) if (!set.frames[c]) errs.push(`pose ${pose}: byVy frame ${c} unknown`);
@@ -57,3 +57,9 @@ export function preloadFrames(scene: Phaser.Scene): void {
     }
   }
 }
+
+/** The frame a cycle shows `tick` ticks into its state. */
+export const cycleFrame = (c: FrameCycle, tick: number): string => {
+  const i = Math.floor(tick / c.ticks);
+  return c.frames[c.once ? Math.min(i, c.frames.length - 1) : i % c.frames.length]!;
+};

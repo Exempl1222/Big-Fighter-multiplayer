@@ -13,7 +13,7 @@ Kael also has `airJumps: 1` (Tempest Step, see 3b); every other fighter has none
 | Morrow | Mage | Arcane | 420 | 3.6 | 2.3 | 8 | 12.5 | 0.9 | 34×86 | 0.98 | 0x7b5cd6 | 0xd9ccff | staff (len 40) |
 | Vesh | Rushdown | Shadow | 450 | 4.6 | 2.8 | 10.5 | 13.5 | 0.9 | 34×86 | 0.97 | 0x3a3a52 | 0x9c7bd6 | none |
 | Tide | Control | Water | 520 | 3.8 | 2.4 | 8.5 | 12.5 | 1.05 | 38×90 | 1.02 | 0x2f7fd0 | 0xbfe6ff | none |
-| Pyra | Burst | Fire | 480 | 4.2 | 2.6 | 9.5 | 13 | 1.0 | 36×88 | 1.00 | 0xd9542b | 0xffd27a | none |
+| Pyra | Burst | Fire | 480 | 4.2 | 2.6 | 9.5 | 13 | 1.0 | 36×88 | 1.00 | 0x2ecc71 | 0xc8ffd4 | none |
 | Sable | Swordsman | Steel | 520 | 4 | 2.5 | 9 | 12.5 | 1.1 | 38×90 | 1.03 | 0x9aa3ad | 0xe9eef2 | blade (len 44) |
 | Wren | Archer | Forest | 450 | 4.3 | 2.7 | 9.5 | 13.5 | 0.95 | 34×86 | 0.98 | 0x4f8a3c | 0xd8c58a | bow (len 36) |
 | Rook *(new)* | Summoner | Clockwork | 540 | 3.6 | 2.3 | 8 | 12 | 1.2 | 40×92 | 1.05 | 0xb5862e | 0x5e4a2a | wrench (len 26) |

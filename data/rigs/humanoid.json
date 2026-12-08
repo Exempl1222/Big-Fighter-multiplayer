@@ -1032,6 +1032,32 @@
    "legFrontUpper": 115,
    "legFrontLower": -140,
    "rootY": -30.8
+  },
+  "flameSweep": {
+   "torso": -60,
+   "head": -8,
+   "armBackUpper": -50,
+   "armBackLower": 30,
+   "legBackUpper": -60,
+   "legBackLower": 80,
+   "legFrontUpper": 60,
+   "legFrontLower": -80,
+   "armFrontUpper": 105,
+   "armFrontLower": 5,
+   "rootY": -16
+  },
+  "flameLash": {
+   "torso": -50,
+   "head": -6,
+   "armBackUpper": -60,
+   "armBackLower": 40,
+   "legBackUpper": -42,
+   "legBackLower": -14,
+   "legFrontUpper": 38,
+   "legFrontLower": -14,
+   "armFrontUpper": 100,
+   "armFrontLower": 0,
+   "rootY": -1
   }
  }
 }

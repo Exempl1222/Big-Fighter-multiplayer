@@ -1,63 +1,63 @@
 {
  "id": "tide",
- "scale": 0.2514,
- "hip": 158.0,
+ "scale": 0.26163,
+ "hip": 146.0,
  "frames": {
   "idle": {
    "image": "idle",
    "size": [
     170,
-    358
+    344
    ],
    "anchor": [
-    106.0,
-    358
+    105.0,
+    344
    ],
    "air": false,
    "grip": [
     143.0,
-    123.0,
+    122.0,
     65
    ]
   },
   "jumpRise": {
    "image": "jumpRise",
    "size": [
-    201,
-    371
+    181,
+    332
    ],
    "anchor": [
-    144.0,
-    197.0
+    129.4,
+    176.1
    ],
    "air": true
   },
   "jumpApex": {
    "image": "jumpApex",
    "size": [
-    289,
-    292
+    248,
+    250
    ],
    "anchor": [
-    156.0,
-    168.0
+    133.8,
+    144.1
    ],
    "air": true,
    "grip": [
-    274.0,
-    125.0,
+    235.0,
+    107.2,
     40
    ]
   },
   "jumpFall": {
    "image": "jumpFall",
    "size": [
-    298,
-    319
+    251,
+    269
    ],
    "anchor": [
-    173.0,
-    170.0
+    145.6,
+    143.1
    ],
    "air": true
   },
@@ -68,7 +68,7 @@
     325
    ],
    "anchor": [
-    118.0,
+    117.6,
     325
    ],
    "air": false,
@@ -85,7 +85,7 @@
     316
    ],
    "anchor": [
-    107.0,
+    103.6,
     316
    ],
    "air": false,
@@ -102,7 +102,7 @@
     329
    ],
    "anchor": [
-    98.0,
+    100.2,
     329
    ],
    "air": false,
@@ -119,7 +119,7 @@
     335
    ],
    "anchor": [
-    123.0,
+    118.7,
     335
    ],
    "air": false,
@@ -136,7 +136,7 @@
     324
    ],
    "anchor": [
-    114.0,
+    116.1,
     324
    ],
    "air": false,
@@ -153,7 +153,7 @@
     325
    ],
    "anchor": [
-    105.0,
+    105.4,
     325
    ],
    "air": false,
@@ -166,170 +166,170 @@
   "run1": {
    "image": "run1",
    "size": [
-    246,
-    280
+    239,
+    272
    ],
    "anchor": [
-    128.0,
-    280
+    123.0,
+    271.6
    ],
    "air": false,
    "grip": [
-    231.0,
-    94.0,
+    224.0,
+    91.2,
     35
    ]
   },
   "run2": {
    "image": "run2",
    "size": [
-    216,
-    268
+    209,
+    260
    ],
    "anchor": [
-    111.0,
-    268
+    108.0,
+    259.9
    ],
    "air": false,
    "grip": [
-    201.0,
-    132.0,
+    194.9,
+    128.0,
     35
    ]
   },
   "run3": {
    "image": "run3",
    "size": [
-    217,
-    279
+    210,
+    271
    ],
    "anchor": [
-    111.0,
-    279
+    101.1,
+    270.6
    ],
    "air": false,
    "grip": [
-    202.0,
-    90.0,
+    195.9,
+    87.3,
     35
    ]
   },
   "run4": {
    "image": "run4",
    "size": [
-    235,
-    283
+    228,
+    274
    ],
    "anchor": [
-    110.0,
-    283
+    115.6,
+    274.0
    ],
    "air": false,
    "grip": [
-    220.0,
-    88.0,
+    213.4,
+    85.3,
     35
    ]
   },
   "run5": {
    "image": "run5",
    "size": [
-    232,
-    278
+    225,
+    270
    ],
    "anchor": [
-    113.0,
-    278
+    111.1,
+    269.6
    ],
    "air": false,
    "grip": [
-    217.0,
-    103.0,
+    210.5,
+    99.9,
     35
    ]
   },
   "run6": {
    "image": "run6",
    "size": [
-    184,
-    270
+    178,
+    262
    ],
    "anchor": [
-    101.0,
-    270
+    97.7,
+    261.9
    ],
    "air": false,
    "grip": [
-    168.0,
-    38.0,
+    162.9,
+    36.9,
     35
    ]
   },
   "run7": {
    "image": "run7",
    "size": [
-    227,
-    280
+    220,
+    272
    ],
    "anchor": [
-    116.0,
-    280
+    107.4,
+    271.6
    ],
    "air": false,
    "grip": [
-    212.0,
-    93.0,
+    205.6,
+    90.2,
     35
    ]
   },
   "run8": {
    "image": "run8",
    "size": [
-    233,
-    279
+    226,
+    271
    ],
    "anchor": [
-    110.0,
-    279
+    114.5,
+    270.6
    ],
    "air": false,
    "grip": [
-    215.0,
-    94.0,
+    208.5,
+    91.2,
     35
    ]
   },
   "punchWind": {
    "image": "punchWind",
    "size": [
-    258,
-    356
+    235,
+    313
    ],
    "anchor": [
-    125.0,
-    356
+    112.8,
+    312.8
    ],
    "air": false,
    "grip": [
-    239.0,
-    16.0,
+    217.3,
+    14.5,
     70
    ]
   },
   "waveSweep": {
    "image": "waveSweep",
    "size": [
-    265,
-    346
+    237,
+    299
    ],
    "anchor": [
-    131.0,
-    346
+    117.8,
+    299.0
    ],
    "air": false,
    "grip": [
-    250.0,
-    174.5,
+    223.1,
+    156.2,
     0
    ]
   },
@@ -337,11 +337,11 @@
    "image": "recoverHigh",
    "size": [
     271,
-    354
+    342
    ],
    "anchor": [
-    128.0,
-    354
+    127.0,
+    342
    ],
    "air": false,
    "grip": [
@@ -353,114 +353,114 @@
   "recoverLow": {
    "image": "recoverLow",
    "size": [
-    205,
-    363
+    221,
+    378
    ],
    "anchor": [
-    111.0,
-    363
+    119.8,
+    377.6
    ],
    "air": false,
    "grip": [
-    190.0,
-    180.0,
+    205.0,
+    193.1,
     40
    ]
   },
   "dash": {
    "image": "dash",
    "size": [
-    337,
-    295
+    287,
+    251
    ],
    "anchor": [
-    134.0,
-    295
+    114.0,
+    250.9
    ],
    "air": false,
    "grip": [
-    322.0,
-    85.0,
+    273.8,
+    72.3,
     10
    ]
   },
   "lunge": {
    "image": "lunge",
    "size": [
-    337,
-    283
+    292,
+    239
    ],
    "anchor": [
-    178.0,
-    283
+    156.1,
+    238.5
    ],
    "air": false,
    "grip": [
-    295.0,
-    148.0,
+    254.2,
+    127.5,
     10
    ]
   },
   "sweepKick": {
    "image": "sweepKick",
    "size": [
-    382,
-    237
+    363,
+    218
    ],
    "anchor": [
-    185.0,
-    237
+    174.8,
+    217.5
    ],
    "air": false
   },
   "ribbonPush": {
    "image": "ribbonPush",
    "size": [
-    310,
-    341
+    402,
+    432
    ],
    "anchor": [
-    162.0,
-    341
+    211.5,
+    431.8
    ],
    "air": false,
    "grip": [
-    295.0,
-    101.5,
+    382.9,
+    131.8,
     0
    ]
   },
   "grabReach": {
    "image": "grabReach",
    "size": [
-    314,
-    316
+    286,
+    277
    ],
    "anchor": [
-    141.0,
-    316
+    130.1,
+    276.6
    ],
    "air": false,
    "grip": [
-    299.0,
-    142.0,
+    272.0,
+    129.2,
     10
    ]
   },
   "palmPull": {
    "image": "palmPull",
    "size": [
-    263,
-    350
+    259,
+    329
    ],
    "anchor": [
-    138.0,
-    350
+    132.6,
+    329.0
    ],
    "air": false,
    "grip": [
-    248.0,
-    52.0,
+    243.6,
+    51.0,
     50
    ]
   },
@@ -468,11 +468,11 @@
    "image": "pushGather",
    "size": [
     270,
-    359
+    344
    ],
    "anchor": [
-    125.0,
-    359
+    126.0,
+    344
    ],
    "air": false,
    "grip": [
@@ -484,17 +484,17 @@
   "pushPalms": {
    "image": "pushPalms",
    "size": [
-    302,
-    337
+    289,
+    311
    ],
    "anchor": [
-    150.0,
-    337
+    143.5,
+    311.0
    ],
    "air": false,
    "grip": [
-    287.0,
-    77.0,
+    274.6,
+    73.7,
     0
    ]
   },
@@ -502,50 +502,50 @@
    "image": "kneel",
    "size": [
     303,
-    271
+    259
    ],
    "anchor": [
-    142.0,
-    271
+    141.0,
+    259
    ],
    "air": false,
    "grip": [
-    224.0,
-    115.0,
+    222.0,
+    113.0,
     20
    ]
   },
   "groundRaise": {
    "image": "groundRaise",
    "size": [
-    288,
-    345
+    338,
+    388
    ],
    "anchor": [
-    140.0,
-    345
+    165.2,
+    387.5
    ],
    "air": false,
    "grip": [
-    273.0,
-    27.0,
+    319.9,
+    31.7,
     85
    ]
   },
   "castUp": {
    "image": "castUp",
    "size": [
-    270,
-    371
+    295,
+    386
    ],
    "anchor": [
-    137.0,
-    371
+    146.2,
+    386.0
    ],
    "air": false,
    "grip": [
-    255.0,
-    17.0,
+    278.2,
+    18.5,
     80
    ]
   },
@@ -553,11 +553,11 @@
    "image": "recoverRaise",
    "size": [
     273,
-    365
+    348
    ],
    "anchor": [
-    145.5,
-    365
+    144.0,
+    348
    ],
    "air": false,
    "grip": [
@@ -569,36 +569,36 @@
   "defend": {
    "image": "defend",
    "size": [
-    212,
-    348
+    210,
+    332
    ],
    "anchor": [
-    107.0,
-    348
+    105.5,
+    331.6
    ],
    "air": false
   },
   "hurt": {
    "image": "hurt",
    "size": [
-    230,
-    346
+    250,
+    366
    ],
    "anchor": [
-    115.0,
-    346
+    124.0,
+    365.6
    ],
    "air": false
   },
   "fallBack": {
    "image": "fallBack",
    "size": [
-    320,
-    295
+    359,
+    331
    ],
    "anchor": [
-    150.0,
-    160.0
+    168.4,
+    179.6
    ],
    "air": true
   },
@@ -606,122 +606,122 @@
    "image": "lying",
    "size": [
     362,
-    105
+    60
    ],
    "anchor": [
     181.0,
-    105
+    60
    ],
    "air": false
   },
   "crouch": {
    "image": "crouch",
    "size": [
-    194,
-    230
+    207,
+    235
    ],
    "anchor": [
-    87.0,
-    230
+    94.0,
+    235.0
    ],
    "air": false,
    "grip": [
-    154.0,
-    34.0,
+    164.6,
+    36.3,
     45
    ]
   },
   "holdOverhead": {
    "image": "holdOverhead",
    "size": [
-    159,
-    427
+    188,
+    487
    ],
    "anchor": [
-    90.0,
-    427
+    106.5,
+    486.7
    ],
    "air": false
   },
   "throwRelease": {
    "image": "throwRelease",
    "size": [
-    266,
-    338
+    263,
+    335
    ],
    "anchor": [
-    100.0,
-    338
+    98.9,
+    334.2
    ],
    "air": false
   },
   "tideKick": {
    "image": "tideKick",
    "size": [
-    337,
-    361
+    313,
+    335
    ],
    "anchor": [
-    143.0,
-    361
+    132.9,
+    335.0
    ],
    "air": false,
    "grip": [
-    322.0,
-    153.0,
+    299.2,
+    142.2,
     40
    ]
   },
   "wallRaise": {
    "image": "wallRaise",
    "size": [
-    293,
-    367
+    274,
+    344
    ],
    "anchor": [
-    144.0,
-    367
+    135.1,
+    344.0
    ],
    "air": false
   },
-  "rollA": {
-   "image": "rollA",
+  "tuck1": {
+   "image": "tuck1",
    "size": [
     230,
-    244
+    243
    ],
    "anchor": [
     115.0,
-    244
+    243
    ],
    "air": false
   },
-  "rollB": {
-   "image": "rollB",
+  "tuck2": {
+   "image": "tuck2",
    "size": [
-    260,
-    236
+    259,
+    235
    ],
    "anchor": [
-    130.0,
-    236
+    129.5,
+    235
    ],
    "air": false
   },
-  "rollC": {
-   "image": "rollC",
+  "tuck3": {
+   "image": "tuck3",
    "size": [
     250,
-    247
+    246
    ],
    "anchor": [
     125.0,
-    247
+    246
    ],
    "air": false
   },
-  "rollD": {
-   "image": "rollD",
+  "tuck4": {
+   "image": "tuck4",
    "size": [
     246,
     259
@@ -732,15 +732,15 @@
    ],
    "air": false
   },
-  "rollE": {
-   "image": "rollE",
+  "tuck5": {
+   "image": "tuck5",
    "size": [
     248,
-    237
+    236
    ],
    "anchor": [
     124.0,
-    237
+    236
    ],
    "air": false
   }
@@ -815,12 +815,15 @@
   },
   "jump": {
    "frame": "jumpApex",
-   "air": true,
-   "byVy": {
-    "rise": "jumpRise",
-    "apex": "jumpApex",
-    "fall": "jumpFall"
-   }
+   "air": true
+  },
+  "jump:rise": {
+   "frame": "jumpRise",
+   "air": true
+  },
+  "jump:fall": {
+   "frame": "jumpFall",
+   "air": true
   },
   "defend": {
    "frame": "defend"
@@ -911,19 +914,19 @@
    "frame": "lunge"
   },
   "rollA": {
-   "frame": "rollA"
+   "frame": "tuck1"
   },
   "rollB": {
-   "frame": "rollB"
+   "frame": "tuck2"
   },
   "rollC": {
-   "frame": "rollC"
+   "frame": "tuck3"
   },
   "rollD": {
-   "frame": "rollD"
+   "frame": "tuck4"
   },
   "rollE": {
-   "frame": "rollE"
+   "frame": "tuck5"
   }
  },
  "todo": [

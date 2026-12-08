@@ -1,5 +1,7 @@
 # Nano Banana brief: Kael sprite set (pilot)
 
+> **Start with `docs/art/SPRITE-PIPELINE.md`** (the full flow) and `docs/art/SPRITE-LESSONS.md` (what went wrong the first time). This brief holds the base prompt and per-round prompts.
+
 How to use: run it in **three passes** in one Gemini chat so the character stays consistent. Attach `kael-current-frames.png` (identity and pose reference) to pass 1. Copy the blocks marked PROMPT. Everything else is notes for you.
 
 **Why pose-per-cell sheets:** the game already names every frame by pose (`punchHit`, `uppercutHit`, ...). One image per pose name replaces the cutout puppet one for one, so combat timing, hitboxes and facing do not change. Kael needs 28 poses (21 original, 7 new, see `KAEL-PACK.md`). `palmDown` already existed in the rig but Kael did not use it until now.
@@ -171,7 +173,9 @@ Walk and run are two near-identical stances today, which reads as a shuffle. The
 
 > Same character, outfit and scale as the attached reference, strict side view facing right, one row on flat magenta (#FF00FF) with one thin black ground line, feet on the line. Draw a **6-frame walk cycle** (contact right foot forward, down, passing with legs together, up, contact left foot forward, passing) with arms swinging opposite to the legs and fists loosely closed, then a **separate row with an 8-frame run cycle** (contact, down, push-off, flight, contact on the other foot, down, push-off, flight), torso leaning forward, fists pumping. No text, no effects.
 
-## Tide in rig format (parts sheet, Route A)
+## Tide in rig format (parts sheet, Route A) — SUPERSEDED
+
+> Tide shipped as frame-per-pose sheets instead (see `TIDE-PROMPTS.md` and `SPRITE-PIPELINE.md`). Kept for fighters that use the parts-rig route.
 
 Frame-per-pose does not scale to the roster, so Tide is drawn as **parts** and the cutout rig poses them. Every one of the 65 rig poses, every weapon swing and every special then works with no extra art. Exact limb positions for every pose (for frame-per-pose sheets) are in `POSE-SPEC.md`.
 

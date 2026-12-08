@@ -125,8 +125,8 @@ Travelling projectile specials repeat when you tap their last button again while
 
 | Basic string | Move | What it does |
 |---|---|---|
-| J J, → J | Flare Kick | Second hit, then forward + Attack: a kick that sets the foe burning. |
-| J J, ↓ J | Cinder Sweep | Second hit, then down + Attack: a low sweep that trips; on a burning foe it ignites the burn for bonus damage. |
+| J J, → J | Flare Lash | Second hit, then forward + Attack: a low whip of flame that sets the foe burning. |
+| J J, ↓ J | Cinder Sweep | Second hit, then down + Attack: a low sweep of flame that trips; on a burning foe it ignites the burn for bonus damage. |
 | J, ↑ J | Rising Flare | First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack. |
 | J (J), L + special | Cancel | Once a punch or kick connects, a special cancels it: Ember Volley after either, Inferno Dive after the kick. |
 

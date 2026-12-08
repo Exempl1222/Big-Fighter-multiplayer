@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
-import { fighterPose, fighterPoseRef } from './pose';
+import { fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor } from './frames';
 import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
 import { Hud } from '../hud';
@@ -341,8 +341,8 @@ export class MatchView {
       if (this.diveAir[f.id] && f.y <= 0 && last) { // the dive came down (landing ends the move): splash from where it came down
         this.diveLand[f.id] = { tick: w.tick, s: last };
         this.applyEffect({ kind: 'shake', px: 5, ms: 160 });
-        this.applyEffect({ kind: 'burst', x: f.x, y: 20, z: f.z, color: 0xff7a1a, size: 3 });
-        this.applyEffect({ kind: 'particles', style: 'ember', x: f.x, y: 10, z: f.z, count: 24, color: 0xffd27a });
+        this.applyEffect({ kind: 'burst', x: f.x, y: 20, z: f.z, color: 0x2ecc71, size: 3 });
+        this.applyEffect({ kind: 'particles', style: 'ember', x: f.x, y: 10, z: f.z, count: 24, color: 0xc8ffd4 });
         this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
       }
       this.diveAir[f.id] = diving && f.y > 0;
@@ -461,7 +461,8 @@ export class MatchView {
       view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
-      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fighterPoseRef(f).cur, f.stateTick, f.vy);
+      const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
+      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fset ? spritePose(f, fighterPoseRef(f).cur, (p) => p in fset.poses) : fighterPoseRef(f).cur, f.stateTick);
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }

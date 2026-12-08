@@ -1,73 +1,65 @@
-# Sprite pipeline: what we learned (Kael, Pyra, Tide)
+# Sprite pack pipeline: from a character to shipped Gemini frames
 
-How a fighter goes from rig poses to Gemini sprites to the game, and the traps we hit. Read this before starting the next fighter.
-Worked examples: Kael (`nano-banana-brief.md`, `tools/build_frames.py`), Pyra (`PYRA-PROMPTS.md`, branch `ccr-42ef5a23-u9zstv`), Tide (`TIDE-PROMPTS.md`, `tools/build_tide_frames.py`).
+The flow that produced Kael, Pyra and Tide, with the lessons built in. `docs/art/SPRITE-LESSONS.md` says why each step exists;
+`docs/art/POSE-SPEC.md` and `docs/art/nano-banana-brief.md` hold the pose numbers and the base prompt.
 
-## The loop (about 6 steps)
+## 0. Decide the route
 
-1. **Decide the pose set first.** Run a "who shares this pose" check over `data/characters/*.json`. A fighter whose basics and specials all use the generic brawler poses will look like Kael in a different outfit. Give each new fighter 3 to 4 poses of their own (Pyra: `flameLash`, `flameSweep`; Tide: `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`) in `data/rigs/humanoid.json`, point their moves at them, and retire any old pose no move uses (do not ask Gemini to draw it). Poses are visual only: the basic hitbox is shared and `validateCharacter` overwrites it.
-2. **Generate the prompts from the rig, not by hand.** `python3 tools/pose_spec.py` writes `POSE-SPEC.md` (exact hand and foot positions per pose); `tools/<fighter>_prompts.py` (copy `tide_prompts.py` for a grounded fighter, `pyra_prompts.py` for a floater) turns those into numbered prompt lines. Hand-written pose descriptions drift; numbers do not.
-3. **Gemini in this order:** model sheet (anchor), then locomotion, then reactions, then attacks and specials, then the roll. Attach the anchor, the Kael guard-stance reference (scale) and every finished sheet of this fighter to each prompt.
-4. **Slice and build.** Vendor the images to `assets/vendor/gemini-<fighter>/sheet-N.jpg`, write `tools/build_<fighter>_frames.py` (copy Tide's), run it with `--preview out.png` and check the contact sheet before anything else.
-5. **Fix cheap things in the builder, re-roll the expensive ones.** See "Fix in code vs re-roll".
-6. **Playtest in a real match** with `node tools/sprite_playtest.mjs <fighter> <outdir>`, then update `assets/LICENSES.md` and commit.
-
-## Prompt rules that worked
-
-- Start every prompt with an **outfit lock** that says what the outfit is and what it is not ("pale blue-white trousers, NOT tan, NOT cream; GREY boots, NOT brown"). Image models fall back on their favourite design (or a famous one) when the brief is loose; negative lists stop it.
-- Say "**crisp outlines straight onto flat magenta, no glow, halo or soft edge**". Without it some sheets came back with a pink halo that fringes after keying.
-- State the standing height ("about 360 px") and say the numbers are at that scale; the attached sheets are usually drawn larger and Gemini copies their scale otherwise.
-- Ask for open palms (casters) explicitly in every pose that matters, and name the exceptions. One kick still came back with fists.
-- Number the poses and say "draw N figures in this order". Name each sheet and row when you send images back: unlabeled images (we got two stray figures) cost a guess.
-- A re-roll prompt should attach only the failing poses plus the finished sheets and say "keep the outfit exactly as the attached sheets".
-
-## Gemini behaviours to expect
-
-| What happens | Why it matters | What we do |
+| Route | When | Cost |
 |---|---|---|
-| Looks like an existing character (fur collar, pouch, braid, wave trim read as a famous animated character) | `CLAUDE.md` rule: assets must be CC0 or self-made; IP risk before any public release | Check the first model sheet for lookalikes and remove tell-tale details (pouch, fur) before drawing more. Tide shipped accepted by the owner; logged in `LICENSES.md` |
-| Outfit colours drift between sheets (cream vs pale-blue trousers, brown vs grey boots) | Her sprites look like two characters | Outfit lock; recolour in the builder (below) |
-| Roll frames drawn already rotated, not "upright for me to rotate" | We do not add a rotation | Use them as drawn; check the rotation direction |
-| Roll tumble drawn counter-clockwise | The game's forward roll is clockwise (rollA..E, Kael: 50 to 338 degrees) | Reverse the figure order (Tide uses sheet 7 figures 5,4,3,2,1) |
-| Figure heights differ per sheet and per row (about 1.5x, sometimes 2.5x) | Frames would pop in size | Per-sheet `SHEET_SCALE` from an upright figure, tuned against the `--preview` contact sheet |
-| Duplicate or extra poses (old versions of redrawn poses) | Wasted figures, wrong figure numbering | Drop them from the vendor folder, list unused sheets in the builder docstring |
-| The lying figure sits lower than its row | Slice order (by row centre) mixes rows | Order by x within a row (`row_order` in the Tide builder) |
-| Ground lines join figures into one blob | Slicer sees one figure | `bf.figures` cuts every ground-line row (one per row of figures) |
+| **Frame per pose** (Kael, Pyra, Tide) | a hero worth a hand-made look | about 40 to 60 figures, 5 to 8 Gemini sheets, a builder script |
+| **Parts rig** (the others for now) | many fighters, cheap | one parts sheet; `tools/build_skins.py` style (the old "Tide in rig format" prompt in `nano-banana-brief.md` is for this route; Tide took the frame route instead) |
 
-## Fix in code vs re-roll
+Frame-per-pose does not scale to every fighter; pick it for the ones that need it. The rig stays as the fallback for any pose a pack lacks.
 
-- **Code (cheap, survives rebuilds):** trouser and boot colour (`recolour_trousers`: hue/saturation bands with brightness kept, so skin, hair, pouch and trim pass through), figure order, per-sheet scale, anchors, roll order, borrowing a frame for rarely used poses.
-- **Re-roll (needs art):** a wrong pose (fists, foot too high), a different face or outfit shape, a halo. Combine all re-rolls into one image with an outfit lock.
+## 1. Plan the sheets (the lead model)
 
-## Game-side facts
+0. **Pose-share check first.** Which of the fighter's poses do 3 or more other fighters also use? A fighter made only of generic brawler poses looks like Kael in a different outfit. Give each new fighter 3 to 4 poses of their own in `data/rigs/humanoid.json` (Pyra: `flameLash`, `flameSweep`; Tide: `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`), point their moves at them, and retire any old pose no move uses: do not ask Gemini to draw it. Poses are visual only, the basic hitbox is shared. `pack_check` warns when a fighter has fewer than 3 poses of their own.
+1. List the rig poses the fighter's own moves use (`python3 tools/pose_spec.py`, plus the item poses in `shared/src/moves.ts`).
+2. Group them into sheets of 6 to 8 figures, one row per ground line: **locomotion** (idle, walk or glide, run), **reactions** (hurt, fall, lying, crouch, jump rise/apex/fall, get-up, tuck roll), **attacks and specials**, **block** (with any signature effect drawn in), **items** (hands to head, spread arms).
+3. Copy `tools/tide_prompts.py` (grounded) or `tools/pyra_prompts.py` (floating) to `tools/<fighter>_prompts.py` and rewrite it for the fighter: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
+4. Say what is special about the body (Pyra floats: no walk, glide cycles; no air jump unless `airJumps` is set).
 
-- A frame set is `data/frames/<fighter>.json`; any fighter with one draws sprites for poses it maps; poses it does not map draw the rig. `client/test/frames.test.ts` fails if a pose the fighter's moves use has no art.
-- `FramePose.byVy` picks rise, apex or fall frames for a jump by vertical speed (above 3 px per tick up, below -3 down). Pyra and any floater can use it too.
-- Frames without a `grip` cannot carry a held weapon (the rig is drawn); set `WEAPON_DIR` for the frames that matter.
-- Ground frames anchor at the feet, air frames at the hips; roll frames sit on the ground line and use the frame centre as the x anchor.
-- Sprites do not replace effects: water, ice, flames, projectiles are separate (today code-drawn, see "Next").
+## 2. Generate (the owner, in Gemini)
 
-## Playtest results (Tide, 2026-12-08)
+For **every** sheet attach: the character model sheet, and one finished frame of the same fighter (the guard or idle) as a size and face reference.
+Ask for a strict side view facing right on flat magenta, one thin black ground line under each row, nothing touching it. Do **not** ask for a hover height.
+Check the faces before accepting a sheet: each sheet is a fresh generation and the face can drift (Pyra's shield sheet did).
+Also (Tide): start every prompt with an **outfit lock** that says what the outfit is and is not ("pale blue-white trousers, NOT tan, NOT cream; GREY boots, NOT brown"), say "crisp outlines onto flat magenta, no glow or halo", state the standing height the numbers assume, and label each image you send back with its sheet and row. Check the **first model sheet for a lookalike** of a famous character (Tide's fur collar plus water pouch read as one) and strip the tell-tale details before drawing more: `CLAUDE.md` requires CC0 or self-made assets. Tumbles come back drawn already rotated, usually counter-clockwise: use them as drawn and reverse the order (the game's forward roll is clockwise). Fix colour drift and ordering in the builder, re-roll only for wrong poses, faces and outfit shape, and combine all re-rolls in one image.
 
-Boot with `node tools/sprite_playtest.mjs tide <dir>` after `npm run build`; it types each D-command (L, direction, attack or jump) and saves frames. Findings:
+## 3. Vendor and slice
 
-- Idle, walk, run, jump (rise, apex, fall follow vy), basic chain and all five specials (Undertow, Ice Pillars, Ice Wall, Tidal Wave, Geyser) fire and show her sprites with no console errors.
-- The wind-up poses read well (the kneel for pillars, the push for the wave).
-- Effects are the weak spot: Tidal Wave is a code-drawn blue wedge, Ice Wall a pale flat rectangle, Geyser mostly a floor ring in the early frames. They do not match the sprite art yet.
-- Screenshots are slower than the 30 Hz sim, so a roll (about 10 ticks) gives only 2 or 3 frames; judge the roll direction from the frame order, not from the shots.
+1. Save the untouched sheets to `assets/vendor/gemini-<fighter>/` (names like `sheet-a-idle.jpg`).
+2. Copy `tools/pyra_slice.py` logic (it samples the sheet's real background, cuts ground lines, assigns figures to their line, reports each figure's hover gap). `python3 tools/pyra_slice.py <sheet>` prints every figure so you can number them.
+3. Add the licence line to `assets/LICENSES.md` (Gemini output, owner to confirm).
 
-## Next
+## 4. Build the pack
 
-- Effects brief for Tide (wave ribbon, ice, droplets) after the body art is final, as for Kael.
-- Wire Pyra's frames (sheets are vendored on `ccr-42ef5a23-u9zstv`); she needs the same builder and the `byVy` hook for her float.
-- Open: `tideKick` still has closed fists (optional redraw); merge the shared tooling (`pose_spec.py`, `slice_sheet.py`, builders) to main so every fighter session starts from it.
+Copy `tools/build_frames_pyra.py` (floating, hover padded in), `tools/build_tide_frames.py` (grounded, uses `pyra_slice` and `cycle_fix`, has a `--preview` contact sheet and `recolour_trousers`) or `tools/build_frames.py` (Kael, older) to `tools/build_<fighter>_frames.py` and fill in:
 
-## Per-fighter checklist
+- `SCALE` per sheet (first guess from the idle figure; the head match below corrects it),
+- `FRAMES`: frame name to (sheet, figure number, kind: `float`, `floor` or `air`),
+- `WEAPON_DIR`: the direction a held weapon points per frame (frames not listed draw without the weapon, the sprite is never swapped out),
+- `POSES`: rig pose to frame, with `cycle` for locomotion (`once: true` for a play-once rise) and pseudo poses `jump:rise`, `jump:fall`, `getUp:rise`, `defend:hit` where the art exists.
 
-- [ ] Pose-share check, unique poses added, unused poses retired
-- [ ] `*_prompts.py` run, prompts saved in `docs/art/<FIGHTER>-PROMPTS.md`
-- [ ] Model sheet has no lookalike details; anchor chosen
-- [ ] Sheets labelled, vendored, licence log updated
-- [ ] Builder run with `--preview`; scales, order and colours checked
-- [ ] `npm test`, `npm run build`, `npm run smoke`
-- [ ] `sprite_playtest.mjs` run; specials, roll and jump checked
+Name the tumble frames `tuck1..5` and the floor frame `lying` (those are exempt from the head match). The builder ends with `match_heads` (head size to the reference frame) and `stabilise` (head held still across each cycle); keep both. Fix cheap colour drift in the builder (`recolour_trousers` maps cream to pale blue and warm grey boots to neutral, brightness kept) instead of re-rolling.
+
+## 5. Gate: `python3 tools/pack_check.py <fighter> [--ref=<idle frame>] [--thresh=<hair brightness>]`
+
+Fails on: a missing frame or anchor outside it, a pose the fighter's moves use with no art, a frame whose head is more than 7 percent off the reference
+(10 inside a cycle), a loop cycle whose head wanders more than 3 frame px, a missing licence entry or vendor folder. Warns on weaker drift and missing item poses.
+It also warns on leg colour that drifts from idle (the cream-trousers problem), frames no pose draws, the `todo` list, attack frames with no weapon grip, short walk or run cycles, and fewer than 3 poses of the fighter's own.
+Then **look**: `python3 tools/head_sheet.py <fighter> out.png` (every head side by side) and four consecutive in-game frames of walk and run.
+
+## 5b. Playtest
+
+`npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>`: a local match that captures idle, walk, run, jump (rise, apex, fall), the basic chain, every special typed as its D-command and the get-up roll. Montage the shots and look. Screenshots are slower than the 30 Hz sim, so a roll gives 2 or 3 frames: judge its direction from the frame order. Sprites carry the body only; effects that clash with them (Tide's code-drawn wave and wall) are a separate effects brief. The project skill `sprite-check` runs steps 5 and 5b and the eye checklist and reports go, go with fixes or no-go.
+
+## 6. Ship
+
+`npm test` (frames.test.ts checks every frame resolves and every used pose has art), `npm run build`, `npm run smoke`, then the CLAUDE.md shipping checklist.
+Sprite data changes the client data hash only for characters, not frames, but a changed character JSON needs the server redeployed.
+
+## Open questions for the owner
+
+Licence status of Gemini output (see `assets/LICENSES.md`), which fighters earn a frame pack versus staying on the rig, and whether a lookalike (Tide) is acceptable before any public release.

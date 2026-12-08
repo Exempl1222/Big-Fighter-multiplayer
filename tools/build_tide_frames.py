@@ -19,13 +19,15 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_frames as bf  # noqa: E402
+import build_frames as bf  # noqa: E402  (belt_x, grip_point)
+import pyra_slice  # noqa: E402  (slices a sheet: samples the real background, cuts every ground line, orders figures by row then x)
+from cycle_fix import match_heads, stabilise  # noqa: E402  (head size matched to idle, head held still across a cycle)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'assets' / 'vendor' / 'gemini-tide'
+pyra_slice.VENDOR = SRC
 OUT = ROOT / 'assets' / 'characters' / 'tide' / 'frames'
-STAND_PX = 360.0  # idle height in frame px; Tide is 90 game px tall -> scale 0.25
-GROUND = set(range(1, 9))  # every sheet has a black ground line under each row
+HAIR = 95  # max channel below this counts as hair (black) for the head-size match
 
 # sheet -> scale that brings it to the common scale (measured from an upright figure on each sheet; tune against --preview)
 SHEET_SCALE = {1: 1.06, 3: 0.70, 4: 0.36, 5: 0.75, 7: 0.69, 8: 0.90}
@@ -48,9 +50,9 @@ FRAMES: dict[str, tuple[int, int, str]] = {
     # the get-up roll, drawn already tumbling (sits on the ground line)
     # Gemini drew the tumble counter-clockwise (head goes left and down first); the game's forward roll is clockwise (rollA..E, as Kael's
     # 50..338 degrees), so sheet 7's figures are used in reverse order
-    **{f'roll{k}': (7, i, 'ground') for k, i in zip('ABCDE', (5, 4, 3, 2, 1))},
+    **{f'tuck{i}': (7, j, 'ground') for i, j in zip(range(1, 6), (5, 4, 3, 2, 1))},
 }
-ROLL = {f'roll{k}' for k in 'ABCDE'}
+ROLL = {f'tuck{i}' for i in range(1, 6)}
 TODO = {  # pose -> reason, listed in data/frames/tide.json
     'tideKick': 'fists drawn, prompt asked for open palms: optional redraw',
 }
@@ -68,14 +70,15 @@ POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
     **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 1.2}} for p in ('walk1', 'walk2')},
     **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 2.0}} for p in ('run1', 'run2')},
-    'jump': {'frame': 'jumpApex', 'air': True, 'byVy': {'rise': 'jumpRise', 'apex': 'jumpApex', 'fall': 'jumpFall'}},  # the client picks by vertical speed
+    # a jump: the client asks for jump:rise / jump:fall by vertical speed (spritePose in client/src/render/pose.ts), else plain jump
+    'jump': {'frame': 'jumpApex', 'air': True}, 'jump:rise': {'frame': 'jumpRise', 'air': True}, 'jump:fall': {'frame': 'jumpFall', 'air': True},
     **{p: {'frame': p} for p in (
         'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'throwRelease', 'punchWind', 'waveSweep', 'tideKick',
         'ribbonPush', 'recoverHigh', 'recoverLow', 'recoverRaise', 'dash', 'lunge', 'sweepKick', 'grabReach', 'palmPull',
         'pushGather', 'pushPalms', 'kneel', 'groundRaise', 'castUp', 'wallRaise')},
     # poses only the generic item moves use (a held sword, spear, boomerang, potion, scroll) borrow the nearest frame
     'slashWide': {'frame': 'waveSweep'}, 'handsToHead': {'frame': 'idle'}, 'spreadArms': {'frame': 'idle'}, 'dive': {'frame': 'lunge'},
-    **{p: {'frame': p} for p in sorted(ROLL)},
+    **{f'roll{k}': {'frame': f'tuck{i}'} for i, k in enumerate('ABCDE', 1)},
 }
 for p in ('fallBack',):
     POSES[p]['air'] = True
@@ -121,24 +124,17 @@ def recolour_trousers(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(out, 0, 255).astype('uint8'), 'RGBA')
 
 
-def row_order(figs: list) -> list:
-    """Sheet 8: the lying figure sits lower than the rest of row 1, so slice order mixes the rows; sort row 1 by x, then row 2 by x."""
-    split = max(f[1][3] for f in figs) * 0.55  # row 2 figures' tops are below this line; row 1 feet end above it
-    row1 = sorted((f for f in figs if f[1][1] < split), key=lambda f: f[1][0])
-    row2 = sorted((f for f in figs if f[1][1] >= split), key=lambda f: f[1][0])
-    return row1 + row2
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob('*.png'):
+        old.unlink()  # frames renamed or dropped since the last build must not linger
     cache: dict[int, list] = {}
     frames: dict[str, dict] = {}
     hip = 0.0
     for name, (sheet, n, kind) in FRAMES.items():
         if sheet not in cache:
-            figs = bf.figures(sheet, SRC, GROUND, {})
-            cache[sheet] = row_order(figs) if sheet == 8 else figs
-        im, _ = cache[sheet][n - 1]
+            cache[sheet] = pyra_slice.slice_sheet(f'sheet-{sheet}')  # figures ordered by ground-line row, then left to right
+        im = cache[sheet][n - 1].img
         k = SHEET_SCALE[sheet]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
         if sheet in (4, 5):
@@ -154,10 +150,20 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = bf.grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
+    # head size matched to the idle frame (sheets were drawn at different sizes), then the head held still across each cycle
+    fixed: dict[str, float] = {}
+    for _ in range(4):  # resizing shifts the measure a little, so repeat until nothing is left to correct
+        step = match_heads(OUT, frames, 'idle', HAIR, [WALK, RUN])
+        if not step:
+            break
+        fixed.update(step)
+    print('head size matched:', fixed)
+    stabilise(OUT, frames, WALK, False)
+    stabilise(OUT, frames, RUN, False)
     poses, todo = {}, []
     for pose, spec in POSES.items():
         entry = {'frame': spec['frame']}
-        for key in ('cycle', 'air', 'byVy'):
+        for key in ('cycle', 'air'):
             if key in spec:
                 entry[key] = spec[key]
         poses[pose] = entry

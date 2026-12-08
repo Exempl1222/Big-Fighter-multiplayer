@@ -65,7 +65,7 @@ export function drawDiveSplash(g: G, s: Swoosh, project: Project, age: number): 
     const t = Math.min(1, age * 1.6 - k * 0.18);
     if (t <= 0) continue;
     const a = (1 - t) * 0.9;
-    g.lineStyle(5 - k, k === 1 ? 0xffe27a : 0xff7a1a, a).strokeEllipse(cx, cy, rx * 2 * t, ry * 2 * t);
+    g.lineStyle(5 - k, k === 1 ? 0xc8ffd4 : 0x2ecc71, a).strokeEllipse(cx, cy, rx * 2 * t, ry * 2 * t);
   }
   const n = 12, rise = Math.sin(Math.min(1, age * 1.4) * Math.PI) * (1 - age * 0.4);
   for (let i = 0; i < n; i++) {
@@ -73,8 +73,8 @@ export function drawDiveSplash(g: G, s: Swoosh, project: Project, age: number): 
     const x = cx + Math.cos(ang) * rx * 0.85, y = cy + Math.sin(ang) * ry * 0.85;
     const hh = (46 + 30 * fxHash(i * 3 + 1)) * rise;
     if (hh < 4) continue;
-    g.fillStyle(0xff7a1a, 0.85 * fade + 0.1).fillTriangle(x - 10, y, x + 10, y, x, y - hh);
-    g.fillStyle(0xffe27a, 0.8 * fade).fillTriangle(x - 4, y, x + 5, y, x, y - hh * 0.7);
+    g.fillStyle(0x2ecc71, 0.85 * fade + 0.1).fillTriangle(x - 10, y, x + 10, y, x, y - hh);
+    g.fillStyle(0xc8ffd4, 0.8 * fade).fillTriangle(x - 4, y, x + 5, y, x, y - hh * 0.7);
   }
 }
 

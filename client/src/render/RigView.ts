@@ -4,7 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { frameTextureKey, VY_AIR, type FrameSet } from './frames';
+import { cycleFrame, frameTextureKey, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -199,12 +199,9 @@ export class RigView {
    * `poseName`: the rig pose the fighter is in (see fighterPoseRef); with a frame set that has art for it, the sprite is
    * drawn instead of the rig. Ground frames stand on the feet anchor; air frames hang from the hip at the rig's height.
    */
-  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0, vy?: number): void {
-    let fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
-    let frameName = fp ? (fp.cycle ? fp.cycle.frames[Math.floor(cycleTick / fp.cycle.ticks) % fp.cycle.frames.length]! : fp.frame) : undefined;
-    if (fp?.byVy && vy !== undefined) frameName = vy > VY_AIR ? fp.byVy.rise : vy < -VY_AIR ? fp.byVy.fall : fp.byVy.apex; // a jump: by vertical speed
-    let fi = fp && this.frames && frameName ? this.frames.frames[frameName] : undefined;
-    if (this.heldKind && !fi?.grip) { fp = undefined; fi = undefined; } // a frame with no hand to hold the weapon: the rig draws it
+  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0): void {
+    const fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
+    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, cycleTick) : fp.frame] : undefined;
     this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, cycleTick);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
@@ -261,6 +258,8 @@ export class RigView {
     img.setVisible(true).setScale(k)
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
       .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
+    // a frame with no grip point (kicks, rolls) is drawn without the weapon: the sprite is never swapped for the rig
+    this.heldSprite?.setVisible(false);
     if (this.heldKind && f.grip && this.heldSprite) {
       const [gx, gy, deg] = f.grip;
       const a = (deg * Math.PI) / 180;
