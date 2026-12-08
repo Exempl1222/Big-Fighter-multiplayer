@@ -20,23 +20,20 @@ import pose_spec as ps  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUTDIR = ROOT / 'docs/art/prompts'
 KAEL_REF = 'assets/vendor/gemini-kael/sheet-8.jpg'
+LINEUP_REF = 'assets/vendor/gemini-roster/lineup-v1.jpg'  # approved roster designs, left to right: Kael, Pyra, Brakka, Morrow, Vesh, Sable, Wren, Rook, Echo
 
 # Look and feel per fighter. `look` is the locked identity line repeated in every sheet; `free` is what Gemini may invent.
 FIGHTERS: dict[str, dict] = {
     'brakka': dict(
-        title='earth grappler, the mountain that walks', she=False,
-        look='a huge broad-shouldered earth brawler, barrel chest, thick arms and legs, close-cropped dark hair and a short beard, '
-             'ochre-brown sleeveless jerkin (#8a6a3b) with sand-gold trim (#d9c08c), a rough stone pauldron on the front shoulder, '
-             'wide leather belt, wrapped forearms, dark trousers, heavy boots',
+        title='earth grappler, the mountain that walks', she=False, pos=3, approved=True,
+        look='a towering living stone golem: a body of cracked grey-brown stone blocks, bald stone head with a heavy brow and a scowl, huge stone fists, a ragged brown cloth kilt with a torn hem held by a thick knotted rope belt, bare stone feet',
         free='face, beard shape, scars, the exact cut of the jerkin and how the stone pauldron is strapped on',
         build='heavy and rooted: wide stance, low centre of gravity, knees bent, he never looks light on his feet',
         hands='fists and open grappling hands', block='forearms crossed in front of the face, chin tucked, feet planted wide, he does not step back',
     ),
     'morrow': dict(
-        title='arcane mage, the scholar who solved fighting as geometry', she=False,
-        look='a tall lean scholar-mage, pale grey-violet skin, narrow face, violet robe (#7b5cd6) over a high-collared tunic, '
-             'pale lavender trim (#d9ccff) with small geometric glyphs, a tall pointed wizard hat with a lavender band and a star, '
-             'a satchel of scrolls at the hip, soft dark boots',
+        title='arcane mage, the scholar who solved fighting as geometry', she=False, pos=4, approved=True,
+        look='an old sage with a long white beard and moustache, a wide conical straw-gold hat with a violet crown and a thin gold ring with a small hexagon glyph floating above it, layered violet and blue robes with teal and gold geometric trim, a teal sash, a brown belt with a scroll case and pouch, a wooden staff, brown shoes, slightly stooped',
         free='face, hair under the hat, glyph patterns on the trim, how the robe is layered',
         build='upright and precise, economical movement, robe sleeves hang straight',
         hands='open casting hands with fingers spread; the front hand grips a staff in the game (draw a loose closed fist, thumb on top, no staff) on staff poses',
@@ -45,9 +42,8 @@ FIGHTERS: dict[str, dict] = {
                  'faint runes on it; raise = a small ring forming at the palm, hold = full and steady, impact = flared bright with a ripple',
     ),
     'vesh': dict(
-        title='shadow rushdown, the knife in the dark', she=False,
-        look='a lean wiry shadow assassin, dark slate bodysuit (#3a3a52) with violet accents (#9c7bd6), a cloth ninja mask over the lower face '
-             'with two long tails trailing behind, wrapped forearms and shins, split-toe soft boots, sharp narrow eyes',
+        title='shadow rushdown, the knife in the dark', she=False, pos=5, approved=True,
+        look='a hooded black ninja: dark hood and face mask showing only the eyes, a metal forehead plate, black wrap jacket and baggy trousers, grey-wrapped forearms and shins, long torn black scarf tails streaming behind like smoke, split-toe black shoes',
         free='hair, eye colour, wraps and straps, where the violet accents sit',
         build='low and coiled, weight on the balls of the feet, always leaning slightly forward',
         hands='clawed hands with fingers hooked like claws on strikes, fists otherwise',
@@ -65,41 +61,38 @@ FIGHTERS: dict[str, dict] = {
                  'droplets at its edge; raise = a low ripple rising from the palms, hold = a full steady wall, impact = the sheet splashes outward from chest height',
     ),
     'sable': dict(
-        title='steel swordswoman, the duelist', she=True,
-        look='a poised duelist, black hair in a high topknot, steel-grey fitted coat (#9aa3ad) with white-silver trim (#e9eef2), '
-             'a dark scabbard worn at the back hip angled behind her, fitted dark trousers, knee boots, leather bracers',
+        title='steel swordswoman, the duelist', she=True, pos=6, approved=True,
+        look='a duelist with brown hair in a low bun, a navy-blue frock coat with gold trim and gold buttons, a white lace cravat, white gloves, a navy tricorn hat with a white feather plume, dark trousers, tall black heeled boots',
         free='face, coat cut, trim pattern, scabbard decoration',
         build='upright and balanced, narrow side-on fencing stance, small precise steps',
         hands='the front hand holds her sword in the game: draw a loose closed fist, thumb on top, NO sword; the back hand open and relaxed',
         block='side-on parry stance: front fist raised at face height as if holding a blade vertical, back hand behind her, knees bent',
     ),
     'wren': dict(
-        title='forest archer, the ranger who fights at bowshot', she=True,
-        look='a light-footed forest ranger, auburn hair in a loose braid with a leaf clip, moss-green hooded tunic (#4f8a3c) with straw-gold trim (#d8c58a), '
-             'a quiver of arrows on her back, fingerless leather gloves, brown leggings, soft leather boots',
+        title='forest archer, the ranger who fights at bowshot', she=False, pos=7, approved=True,
+        look='a young ranger with tousled brown hair and pointed ears, a green hooded short cloak, a green tunic over a cream long-sleeved shirt, brown leather straps, belt and pouches, leather bracers, olive trousers, tall brown boots, a quiver with arrows and a short bow on the back, a wooden flute',
         free='face, hood up or down, leaf details, the quiver and braid',
         build='light and springy, weight on the back foot, ready to step away',
         hands='archer hands: the front hand holds a bow in the game, so draw a loose closed fist, thumb up, NO bow; the back hand pinches an invisible string (thumb and two fingers) on draw poses',
         block='turned slightly away, front forearm raised to shield the face, back hand low, weight on the back foot',
     ),
     'rook': dict(
-        title='clockwork tinkerer, lets the machines do the fighting', she=False,
-        look='a stocky tinkerer, brass-plated work vest (#b5862e) over a dark brown shirt (#5e4a2a), leather apron with tool loops, '
-             'a tinted visor over the eyes with brass rivets, thick gloves, rolled sleeves, heavy work boots, small gears and a pressure gauge on the belt',
+        title='clockwork tinkerer, lets the machines do the fighting', she=False, pos=8, approved=True,
+        look='a gold-brass clockwork automaton: round head with two round amber lens eyes, a riveted round chest plate with a central lens, exposed gears at the shoulders and hips, segmented brass arms and legs, brass hands, a brass boiler pack with two chimney pipes on the back',
         free='face under the visor, hair, the tools on the belt, patch and rivet layout',
         build='solid and square, feet shoulder-width, movements mechanical and deliberate',
         hands='gloved fists; the front hand grips a wrench in the game on weapon poses (draw a loose closed fist, thumb on top, NO wrench)',
         block='both gloved forearms raised in front of the face, visor down, shoulders hunched, feet planted',
     ),
     'echo': dict(
-        title='glitch mimic, the bug in the system', she=True,
-        look='a wiry street performer, asymmetric bob haircut in hot pink (#d64fa3) with cyan tips (#6ff0e6), a cropped jacket in pink with cyan panels, '
-             'big over-ear headphones round the neck, a black top, cargo shorts over black leggings, chunky trainers',
+        title='glitch mimic, the bug in the system', she=False, pos=9, approved=True,
+        look='a slim young glitch performer with spiky purple-to-cyan hair, cyan over-ear headphones, a dark hoodie with a pink, cyan and purple pixel-glitch pattern, dark cargo joggers with purple stripes and a hanging chain, white and grey high-top trainers, small pixel squares breaking off the outline',
         free='face, jacket patches and pixel patterns, the headphone design',
         build='twitchy and loose, shoulders rolling, hips off-centre, never smooth or symmetrical',
         hands='fists on strikes, open splayed hands on casts',
         block='forearms raised in front of the face, one hand open and one in a fist, knees bent, head turned slightly away',
-        bg='flat chroma green (#00B140)',  # her hot pink is too close to a magenta key
+        bg='flat chroma green (#00B140)',
+        note='The pixel squares stay touching the outline (none floating free), so each figure is one shape.',
     ),
 }
 
@@ -196,7 +189,7 @@ def build(fid: str) -> str:
         f'Same character as the attached {name} model sheet: {f["look"]}. Same art style, outline weight and shading, and the '
         f'**same figure scale as the attached reference** (standing height about {height} px). Strict side view facing right, {bg} '
         f'background, no text, no labels, no numbers, no cast shadows. **No weapons, no effects, no glow, no sparks** (the game adds them). '
-        f'Hands: {f["hands"]}. "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
+        f'Hands: {f["hands"]}. {f.get("note", "")} "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
         f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). '
         f'Crisp edges, no glow or halo around the figures.'
     )
@@ -207,7 +200,15 @@ def build(fid: str) -> str:
 
     sheets: list[tuple[str, str, str, str]] = []  # (id, title, file, prompt)
 
-    sheets.append(('0', 'Model sheet (identity lock, do this first)', 'model-sheet.jpg', f'''Create a character model sheet for an original 2D side-scrolling brawler. Character: **{name}**, {f["title"]}.
+    ordinal = {3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth'}.get(f.get('pos', 0), '')
+    if f.get('approved'):
+        sheets.append(('0', 'Model sheet from the approved lineup (do this first)', 'model-sheet.jpg', f'''The attached roster lineup shows the approved designs. Take the **{ordinal} character from the left ({name})** and draw their character model sheet: **identical** face, hair, outfit, colours, gear and proportions to the lineup; change nothing.
+Look (for reference): {f["look"]}.
+Body language: {f["build"]}.
+Same art style as the lineup: hand-painted 2D game sprite, bold clean dark outline, flat cel shading with 3 tones per material, crisp edges, no glow.
+Show {him} in a neutral fighting-idle pose from three views side by side: **strict side view facing right**, front three-quarter, back. Same height in all three, standing height about {height} px. No weapon in the hands. {bg[0].upper() + bg[1:]} background, no ground shadow, no text, no labels. Do not use the background colour anywhere on the character.'''))
+    else:
+      sheets.append(('0', 'Model sheet (identity lock, do this first)', 'model-sheet.jpg', f'''Create a character model sheet for an original 2D side-scrolling brawler. Character: **{name}**, {f["title"]}.
 Look (locked): {f["look"]}.
 You may invent: {f["free"]}. The design must be original: no tell-tale details of any existing game, film or animated character.
 Body language: {f["build"]}.
@@ -264,7 +265,7 @@ Flow and gate: `docs/art/SPRITE-PIPELINE.md`, `docs/art/SPRITE-LESSONS.md`. Rout
 
 ## How to run it
 
-1. Open **one** Gemini chat (image model). Paste the **orchestrator** block below together with **this whole file**, and attach `{KAEL_REF}` (style and scale reference).
+1. Open **one** Gemini chat (image model). Paste the **orchestrator** block below together with **this whole file**, and attach `{LINEUP_REF if f.get('approved') else KAEL_REF}` ({'the approved roster lineup' if f.get('approved') else 'style and scale reference'}).
 2. Gemini makes Sheet 0 first and stops. Check the side view is a true profile and the face reads; re-roll until it does.
 3. Reply `next`. From Sheet A on, Gemini uses its own Sheet 0 as the identity reference (attach it again if a face drifts).
 4. Save each image under the name in the table. Check every face against Sheet 0 before accepting (each sheet is a fresh generation).
