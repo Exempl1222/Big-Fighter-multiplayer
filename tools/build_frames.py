@@ -69,16 +69,24 @@ POSES: dict[str, dict] = {
 }
 
 
-def figures(sheet: int) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
-    rgba = key_image(Image.open(SHEETS / f'sheet-{sheet}.jpg'))
-    if sheet in GROUND_LINE:
+def figures(sheet: int, src: Path | None = None, ground: set[int] | None = None, gap: dict[int, int] | None = None) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
+    """Slice sheet-<n>.jpg into figures (src/ground/gap default to Kael's SHEETS, GROUND_LINE and GAP; tools/build_tide_frames.py passes its own)."""
+    rgba = key_image(Image.open((src or SHEETS) / f'sheet-{sheet}.jpg'))
+    if sheet in (GROUND_LINE if ground is None else ground):
         arr = np.asarray(rgba).copy()
         dark = (arr[..., :3].max(axis=2) < 70) & (arr[..., 3] > 200)
-        line_y = int(np.argmax(dark.sum(axis=1)))  # the row with the most dark pixels is the line
-        arr[line_y - 3:, :, 3] = 0
+        counts = dark.sum(axis=1)
+        # every row that is mostly dark is a ground line (a sheet may have one per row of figures); cut from just above each line down
+        # to its bottom edge, so the line never joins figures into one blob
+        lines = np.nonzero(counts > 0.4 * arr.shape[1])[0]
+        if len(lines) == 0:
+            lines = np.array([int(np.argmax(counts))])
+        for y in sorted(set(int(v) for v in lines)):
+            if y == 0 or y - 1 not in set(int(v) for v in lines):
+                arr[max(0, y - 3):y + 6, :, 3] = 0  # line pixels plus a small margin; feet standing on it lose 3 px at most
         rgba = Image.fromarray(arr, 'RGBA')
     solid = np.asarray(rgba.getchannel('A')) > 100
-    blobs = [m for m in components(solid, GAP.get(sheet, 4)) if m.sum() >= 8000]
+    blobs = [m for m in components(solid, (GAP if gap is None else gap).get(sheet, 4)) if m.sum() >= 8000]
     boxes = []
     for m in blobs:
         ys, xs = np.nonzero(m)
