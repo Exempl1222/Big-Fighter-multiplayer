@@ -12,7 +12,7 @@ Flow and gate: `docs/art/SPRITE-PIPELINE.md`, `docs/art/SPRITE-LESSONS.md`. Rout
 4. Save each image under the name in the table. Check every face against Sheet 0 before accepting (each sheet is a fresh generation).
 
 ```text
-ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E, F.
+ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E, F, G.
 Rules: make exactly one image per turn, for the next sheet only, following that sheet's text block word for word. After each image, write one line: "Sheet <id> done. Reply next." and stop.
 Use the attached reference for art style and scale. From Sheet A on, the character must be identical to your Sheet 0 (face, hair, outfit, colours, proportions).
 If I reply "redo <id>: <note>", regenerate that sheet with the note applied, then continue.
@@ -23,12 +23,13 @@ If I reply "redo <id>: <note>", regenerate that sheet with the note applied, the
 | 0 | Model sheet from the approved lineup (do this first) | `assets/vendor/gemini-sable/model-sheet.jpg` |
 | A | Locomotion (18 figures) | `assets/vendor/gemini-sable/sheet-a-locomotion.jpg` |
 | B | Reactions, jump, get-up and roll (18 figures) | `assets/vendor/gemini-sable/sheet-b-reactions.jpg` |
-| C | Attacks and specials (10 figures) | `assets/vendor/gemini-sable/sheet-c-attacks.jpg` |
+| C | Attacks and specials (6 figures) | `assets/vendor/gemini-sable/sheet-c-attacks.jpg` |
 | D | Carrying a pickup: attacks and reactions (12 figures) | `assets/vendor/gemini-sable/sheet-d-carry-actions.jpg` |
 | E | Block (3 figures) | `assets/vendor/gemini-sable/sheet-e-block.jpg` |
 | F | Carrying a pickup: locomotion (18 figures) | `assets/vendor/gemini-sable/sheet-f-carry-locomotion.jpg` |
+| G | Signature combos and specials (13 figures) | `assets/vendor/gemini-sable/sheet-g-signature.jpg` |
 
-Poses Sable's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `punchWind`, `lunge`, `recoverHigh`, `slashWide`, `dash`, `counterStance`, `slam`, `sweepKick`, `recoverLow`.
+Poses Sable's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `recoverHigh`, `punchWind`, `dash`, `counterStance`, `recoverLow`.
 
 ## Sheet 0: Model sheet from the approved lineup (do this first)
 Save as `assets/vendor/gemini-sable/model-sheet.jpg`.
@@ -75,26 +76,20 @@ Draw **three rows**.
 **Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre 103 px above the line. Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.
 ```
 
-## Sheet C: Attacks and specials (10 figures)
+## Sheet C: Attacks and specials (6 figures)
 Save as `assets/vendor/gemini-sable/sheet-c-attacks.jpg`.
 
 ```text
 Same character as the attached Sable model sheet: a duelist with brown hair in a low bun, a navy-blue frock coat with gold trim and gold buttons, a white lace cravat, white gloves, a navy tricorn hat with a white feather plume, dark trousers, tall black heeled boots. Same art style, outline weight and shading, and the **same figure scale as the attached reference** (standing height about 360 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no numbers, no cast shadows. **Signature weapon in the art:** Sable holds her rapier from the lineup: a thin straight steel blade with a silver cup hilt, about 181 px from hilt to tip, held in the front fist, the blade continuing straight along the forearm out past the fist; the empty scabbard stays at her back hip. Same size and design in every figure, never cropped, the outline kept separate from the body except at the grip. On attack poses the weapon tip, not the fist, is the striking point. Poses marked *(weapon stowed)* show it put away: sheathed in the scabbard at her back hip, only the cup hilt showing. No other weapons, no effects, no glow, no sparks (the game adds them). Hands: the front hand grips the rapier, the back hand open and relaxed.  "Forward" is the direction she faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. **Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). Crisp edges, no glow or halo around the figures.
 Body language: upright and balanced, narrow side-on fencing stance, small precise steps.
-Draw **2 rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction she faces. Poses marked *(special)* are signature silhouettes: keep them wide, high, low or long; never soften them toward a neutral stance.
+Draw **1 rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction she faces. Poses marked *(special)* are signature silhouettes: keep them wide, high, low or long; never soften them toward a neutral stance.
 **Row 1:**
 1) **throwRelease** *(weapon stowed)*: leaning forward 16 deg; front arm level forward then forearm level forward, hand +173 px forward and 274 px above the ground line; back arm level forward then forearm level forward, hand +164 px forward and 307 px above the ground line; front leg down then shin down, foot +20 px forward and on the ground line; back leg down-back then shin down-back, foot -148 px forward and 70 px above the ground line.
-2) **punchWind**: leaning back 8 deg; front arm down-back then forearm down-forward, hand -13 px forward and 207 px above the ground line; back arm down-forward then forearm steep up-forward, hand +71 px forward and 293 px above the ground line; front leg down, slightly forward then shin down, foot +71 px forward and 14 px above the ground line; back leg down then shin down, slightly back, foot -68 px forward and on the ground line.
-3) **lunge**: leaning forward 25 deg; front arm down-forward then forearm down, slightly forward, hand +144 px forward and 174 px above the ground line; back arm down-back then forearm down, slightly back, hand -57 px forward and 184 px above the ground line; front leg down then shin down, foot +39 px forward and on the ground line; back leg down-back then shin level back, foot -183 px forward and 146 px above the ground line.
-4) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +136 px forward and 222 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +19 px forward and 171 px above the ground line; front leg down then shin down, foot +21 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -100 px forward and 29 px above the ground line.
-5) **slashWide**: leaning forward 14 deg; front arm level back then forearm level back, hand -108 px forward and 305 px above the ground line; back arm level back then forearm down-back, hand -103 px forward and 227 px above the ground line; front leg down, slightly forward then shin down, foot +35 px forward and on the ground line; back leg down-back then shin down-back, foot -144 px forward and 65 px above the ground line.
-**Row 2:**
-1) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +189 px forward and 224 px above the ground line; back arm level back then forearm level back, hand -88 px forward and 278 px above the ground line; front leg down then shin down, slightly back, foot -22 px forward and on the ground line; back leg level back then shin level back, foot -187 px forward and 201 px above the ground line.
-2) **counterStance** *(special)*: leaning forward 8 deg; front arm down-forward then forearm straight up, hand +102 px forward and 322 px above the ground line; back arm down-forward then forearm steep up-forward, hand +90 px forward and 305 px above the ground line; front leg down then shin down, foot +0 px forward and on the ground line; back leg down, slightly back then shin down-back, foot -118 px forward and 42 px above the ground line.
-3) **slam** *(special)*: leaning forward 35 deg; front arm down-forward then forearm down-forward, hand +168 px forward and 172 px above the ground line; back arm down-forward then forearm down-forward, hand +165 px forward and 181 px above the ground line; front leg down then shin down, slightly back, foot -32 px forward and on the ground line; back leg down-back then shin level back, foot -179 px forward and 140 px above the ground line.
-4) **sweepKick**: leaning back 22 deg; front arm down, slightly back then forearm down, hand -80 px forward and 119 px above the ground line; back arm down-forward then forearm down-forward, hand +82 px forward and 184 px above the ground line; front leg level forward then shin level forward, foot +183 px forward and 193 px above the ground line; back leg down, slightly back then shin down, slightly forward, foot -10 px forward and on the ground line.
-5) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +104 px forward and 225 px above the ground line; back arm down, slightly back then forearm down, hand -31 px forward and 160 px above the ground line; front leg down-forward then shin down-forward, foot +147 px forward and 67 px above the ground line; back leg down then shin down, foot -28 px forward and on the ground line.
-For `lunge` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is there.
+2) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +136 px forward and 222 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +19 px forward and 171 px above the ground line; front leg down then shin down, foot +21 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -100 px forward and 29 px above the ground line.
+3) **punchWind**: leaning back 8 deg; front arm down-back then forearm down-forward, hand -13 px forward and 207 px above the ground line; back arm down-forward then forearm steep up-forward, hand +71 px forward and 293 px above the ground line; front leg down, slightly forward then shin down, foot +71 px forward and 14 px above the ground line; back leg down then shin down, slightly back, foot -68 px forward and on the ground line.
+4) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +189 px forward and 224 px above the ground line; back arm level back then forearm level back, hand -88 px forward and 278 px above the ground line; front leg down then shin down, slightly back, foot -22 px forward and on the ground line; back leg level back then shin level back, foot -187 px forward and 201 px above the ground line.
+5) **counterStance** *(special)*: leaning forward 8 deg; front arm down-forward then forearm straight up, hand +102 px forward and 322 px above the ground line; back arm down-forward then forearm steep up-forward, hand +90 px forward and 305 px above the ground line; front leg down then shin down, foot +0 px forward and on the ground line; back leg down, slightly back then shin down-back, foot -118 px forward and 42 px above the ground line.
+6) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +104 px forward and 225 px above the ground line; back arm down, slightly back then forearm down, hand -31 px forward and 160 px above the ground line; front leg down-forward then shin down-forward, foot +147 px forward and 67 px above the ground line; back leg down then shin down, foot -28 px forward and on the ground line.
 ```
 
 ## Sheet D: Carrying a pickup: attacks and reactions (12 figures)
@@ -136,10 +131,38 @@ Same character as the attached Sable model sheet: a duelist with brown hair in a
 Draw the **same three rows as Sheet A** (idle breathing 4, walk 6, run 8, same phases and spacing), with the only change that the signature weapon is stowed and the front fist is closed round an empty grip, held a little forward as if carrying a weapon.
 ```
 
+## Sheet G: Signature combos and specials (13 figures)
+Save as `assets/vendor/gemini-sable/sheet-g-signature.jpg`.
+
+```text
+Same character as the attached Sable model sheet: a duelist with brown hair in a low bun, a navy-blue frock coat with gold trim and gold buttons, a white lace cravat, white gloves, a navy tricorn hat with a white feather plume, dark trousers, tall black heeled boots. Same art style, outline weight and shading, and the **same figure scale as the attached reference** (standing height about 360 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no numbers, no cast shadows. **Signature weapon in the art:** Sable holds her rapier from the lineup: a thin straight steel blade with a silver cup hilt, about 181 px from hilt to tip, held in the front fist, the blade continuing straight along the forearm out past the fist; the empty scabbard stays at her back hip. Same size and design in every figure, never cropped, the outline kept separate from the body except at the grip. On attack poses the weapon tip, not the fist, is the striking point. Poses marked *(weapon stowed)* show it put away: sheathed in the scabbard at her back hip, only the cup hilt showing. No other weapons, no effects, no glow, no sparks (the game adds them). Hands: the front hand grips the rapier, the back hand open and relaxed.  "Forward" is the direction she faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. **Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). Crisp edges, no glow or halo around the figures.
+Body language: upright and balanced, narrow side-on fencing stance, small precise steps.
+These are Sable's **own** poses for the combo strings and specials: they must look like nobody else in the roster. Exaggerate the silhouette (wider, lower, longer or higher than a generic punch or kick), keep the body language above, and make each figure readable as one clear action.
+Draw **3 rows**, one pose per figure, numbered left to right across the rows. Positions are sheet pixels from the body centre line and the ground line; "forward" is the direction she faces.
+**Row 1:**
+1) **sableEnGarde** (used by attack1, attack3, lungeThrust): fencing en garde: blade forward at chest height, back arm raised and curled behind the head, knees bent, side-on.
+2) **sableQuickThrust** (used by attack1): short quick thrust, front knee bent, blade straight out at chest height, back arm still raised. **Strike lands in:** +41 to +276 px forward, 165 to 268 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+3) **sableRisingArc** (used by attack2, risingSlash): blade swept from low to high in front, ending above the head, body rising onto the front foot. **Strike lands in:** +41 to +297 px forward, 82 to 227 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+4) **sableFlecheLunge** (used by attack3, lungeThrust, riposteStrike): full fencing lunge: back leg straight, front knee deep, blade and front arm in one straight line at chest height. **Strike lands in:** +21 to +317 px forward, 82 to 288 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+5) **sableDashThrust** (used by runAttack): running fleche: blade fully extended, back foot off the ground, body leaning hard forward. **Strike lands in:** +41 to +317 px forward, 62 to 247 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+**Row 2:**
+6) **sableDownArc** (used by jumpAttack): airborne downward cut: blade swept from overhead down to the front, knees tucked. **Strike lands in:** +0 to +297 px forward, 0 to 206 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+7) **sableCrescent** (used by crescentSlash, riposteStrike): wide horizontal sweep finished: blade swept round behind, front arm across the body, back foot pivoted. **Strike lands in:** +41 to +783 px forward, 62 to 391 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+8) **sableSheathedDraw** (used by iaido): iaido stance: crouched low, blade sheathed at the back hip, front hand on the hilt, back hand on the scabbard, eyes closed.
+9) **sableIaidoCut** (used by iaido): after the draw cut, past the target: very low, blade extended straight behind, back to the opponent side. **Strike lands in:** +0 to +742 px forward, 82 to 371 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+10) **sableRisingEdge** (used by risingEdge): leaping upward cut: blade straight up, feet leaving the ground, body stretched. **Strike lands in:** +0 to +412 px forward, 0 to 494 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+**Row 3:**
+11) **sableOverheadRaise** (used by severingWave): blade raised overhead in both hands, rear foot planted wide.
+12) **sableSeveringCut** (used by severingWave): two-handed downward cut finished at the ground in front, knees deep.
+13) **sableAnkleCut** (used by ankleCut): crouched very low, blade swept flat along the floor at ankle height. **Strike lands in:** +41 to +371 px forward, 0 to 82 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+```
+
 ## After the art arrives (Claude)
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_sable.py` from `tools/build_frames.py` (grounded),
 then `python3 tools/pack_check.py sable` must report 0 failures before commit.
+
+**Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/sable.json`, ticks and hitboxes unchanged).
 
 **Weapon wiring (engine hook, not built yet):** the default frames carry the blade in the art, so the code-drawn signature weapon stays hidden in sprite mode (as today).
 Sheets D and F become a `heldPoses` map in `data/frames/sable.json` (pose to frame, used while the fighter holds a picked-up sword, spear or boomerang; any pose without one falls back to the default frame).

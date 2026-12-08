@@ -12,7 +12,7 @@ Flow and gate: `docs/art/SPRITE-PIPELINE.md`, `docs/art/SPRITE-LESSONS.md`. Rout
 4. Save each image under the name in the table. Check every face against Sheet 0 before accepting (each sheet is a fresh generation).
 
 ```text
-ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E.
+ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E, G.
 Rules: make exactly one image per turn, for the next sheet only, following that sheet's text block word for word. After each image, write one line: "Sheet <id> done. Reply next." and stop.
 Use the attached reference for art style and scale. From Sheet A on, the character must be identical to your Sheet 0 (face, hair, outfit, colours, proportions).
 If I reply "redo <id>: <note>", regenerate that sheet with the note applied, then continue.
@@ -23,11 +23,12 @@ If I reply "redo <id>: <note>", regenerate that sheet with the note applied, the
 | 0 | Model sheet from the approved lineup (do this first) | `assets/vendor/gemini-vesh/model-sheet.jpg` |
 | A | Locomotion (18 figures) | `assets/vendor/gemini-vesh/sheet-a-locomotion.jpg` |
 | B | Reactions, jump, get-up and roll (18 figures) | `assets/vendor/gemini-vesh/sheet-b-reactions.jpg` |
-| C | Attacks and specials (14 figures) | `assets/vendor/gemini-vesh/sheet-c-attacks.jpg` |
-| D | Item poses (2 figures) | `assets/vendor/gemini-vesh/sheet-d-items.jpg` |
+| C | Attacks and specials (8 figures) | `assets/vendor/gemini-vesh/sheet-c-attacks.jpg` |
+| D | Item poses (5 figures) | `assets/vendor/gemini-vesh/sheet-d-items.jpg` |
 | E | Block (3 figures) | `assets/vendor/gemini-vesh/sheet-e-block.jpg` |
+| G | Signature combos and specials (13 figures) | `assets/vendor/gemini-vesh/sheet-g-signature.jpg` |
 
-Poses Vesh's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `punchWind`, `punchHit`, `slashWide`, `risingSpin`, `recoverRaise`, `dash`, `dive`, `recoverLow`, `lunge`, `recoverHigh`, `uppercutHit`, `palmDown`, `sweepKick`.
+Poses Vesh's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `punchWind`, `recoverRaise`, `dash`, `recoverLow`, `recoverHigh`, `sweepKick`, `slashWide`.
 
 ## Sheet 0: Model sheet from the approved lineup (do this first)
 Save as `assets/vendor/gemini-vesh/model-sheet.jpg`.
@@ -74,7 +75,7 @@ Draw **three rows**.
 **Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre 97 px above the line.
 ```
 
-## Sheet C: Attacks and specials (14 figures)
+## Sheet C: Attacks and specials (8 figures)
 Save as `assets/vendor/gemini-vesh/sheet-c-attacks.jpg`.
 
 ```text
@@ -84,30 +85,26 @@ Draw **2 rows**, one pose per figure, in this order. Numbers are sheet pixels me
 **Row 1:**
 1) **throwRelease**: leaning forward 16 deg; front arm level forward then forearm level forward, hand +163 px forward and 258 px above the ground line; back arm level forward then forearm level forward, hand +154 px forward and 289 px above the ground line; front leg down then shin down, foot +19 px forward and on the ground line; back leg down-back then shin down-back, foot -140 px forward and 66 px above the ground line.
 2) **punchWind**: leaning back 8 deg; front arm down-back then forearm down-forward, hand -13 px forward and 195 px above the ground line; back arm down-forward then forearm steep up-forward, hand +67 px forward and 276 px above the ground line; front leg down, slightly forward then shin down, foot +67 px forward and 13 px above the ground line; back leg down then shin down, slightly back, foot -64 px forward and on the ground line.
-3) **punchHit**: leaning forward 12 deg; front arm level forward then forearm level forward, hand +154 px forward and 241 px above the ground line; back arm down, slightly back then forearm down-forward, hand +38 px forward and 188 px above the ground line; front leg down then shin down, foot +28 px forward and on the ground line; back leg down-back then shin down-back, foot -132 px forward and 56 px above the ground line.
-4) **slashWide**: leaning forward 14 deg; front arm level back then forearm level back, hand -102 px forward and 288 px above the ground line; back arm level back then forearm down-back, hand -97 px forward and 214 px above the ground line; front leg down, slightly forward then shin down, foot +33 px forward and on the ground line; back leg down-back then shin down-back, foot -136 px forward and 61 px above the ground line.
-5) **risingSpin**: leaning back 28 deg; front arm steep up-forward then forearm steep up-forward, hand +31 px forward and 401 px above the ground line; back arm level back then forearm level back, hand -182 px forward and 283 px above the ground line; front leg steep up-forward then shin steep up-forward, foot +99 px forward and 348 px above the ground line; back leg down then shin down, slightly back, foot -55 px forward and 41 px above the ground line.
-6) **recoverRaise**: upright; front arm level forward then forearm up-forward, hand +123 px forward and 304 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +5 px forward and 152 px above the ground line; front leg down, slightly forward then shin down, foot +40 px forward and on the ground line; back leg down then shin down, slightly back, foot -73 px forward and on the ground line.
-7) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +178 px forward and 211 px above the ground line; back arm level back then forearm level back, hand -83 px forward and 261 px above the ground line; front leg down then shin down, slightly back, foot -21 px forward and on the ground line; back leg level back then shin level back, foot -176 px forward and 189 px above the ground line.
+3) **recoverRaise**: upright; front arm level forward then forearm up-forward, hand +123 px forward and 304 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +5 px forward and 152 px above the ground line; front leg down, slightly forward then shin down, foot +40 px forward and on the ground line; back leg down then shin down, slightly back, foot -73 px forward and on the ground line.
+4) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +178 px forward and 211 px above the ground line; back arm level back then forearm level back, hand -83 px forward and 261 px above the ground line; front leg down then shin down, slightly back, foot -21 px forward and on the ground line; back leg level back then shin level back, foot -176 px forward and 189 px above the ground line.
 **Row 2:**
-1) **dive**: leaning forward 70 deg; front arm level forward then forearm level forward, hand +227 px forward and 189 px above the ground line; back arm down-forward then forearm down-forward, hand +201 px forward and 133 px above the ground line; front leg down-back then shin down-back, foot -137 px forward and 66 px above the ground line; back leg level back then shin level back, foot -172 px forward and 163 px above the ground line.
-2) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +98 px forward and 212 px above the ground line; back arm down, slightly back then forearm down, hand -29 px forward and 150 px above the ground line; front leg down-forward then shin down-forward, foot +139 px forward and 64 px above the ground line; back leg down then shin down, foot -26 px forward and on the ground line.
-3) **lunge**: leaning forward 25 deg; front arm down-forward then forearm down, slightly forward, hand +135 px forward and 164 px above the ground line; back arm down-back then forearm down, slightly back, hand -54 px forward and 173 px above the ground line; front leg down then shin down, foot +37 px forward and on the ground line; back leg down-back then shin level back, foot -172 px forward and 137 px above the ground line.
-4) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +128 px forward and 209 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +18 px forward and 161 px above the ground line; front leg down then shin down, foot +20 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -94 px forward and 27 px above the ground line.
-5) **uppercutHit**: leaning back 6 deg; front arm straight up then forearm straight up, hand +15 px forward and 401 px above the ground line; back arm down, slightly back then forearm down-forward, hand +14 px forward and 182 px above the ground line; front leg down, slightly forward then shin down, foot +67 px forward and 18 px above the ground line; back leg down, slightly back then shin down-back, foot -95 px forward and 28 px above the ground line.
-6) **palmDown** *(special)*: leaning forward 14 deg; front arm down, slightly forward then forearm down, slightly forward, hand +81 px forward and 145 px above the ground line; back arm down, slightly back then forearm down, hand -12 px forward and 147 px above the ground line; front leg down, slightly forward then shin down, foot +28 px forward and on the ground line; back leg down-back then shin down, slightly back, foot -102 px forward and 34 px above the ground line.
-7) **sweepKick**: leaning back 22 deg; front arm down, slightly back then forearm down, hand -75 px forward and 112 px above the ground line; back arm down-forward then forearm down-forward, hand +77 px forward and 173 px above the ground line; front leg level forward then shin level forward, foot +173 px forward and 182 px above the ground line; back leg down, slightly back then shin down, slightly forward, foot -10 px forward and on the ground line.
-For `punchHit`, `lunge`, `uppercutHit` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is there.
+1) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +98 px forward and 212 px above the ground line; back arm down, slightly back then forearm down, hand -29 px forward and 150 px above the ground line; front leg down-forward then shin down-forward, foot +139 px forward and 64 px above the ground line; back leg down then shin down, foot -26 px forward and on the ground line.
+2) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +128 px forward and 209 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +18 px forward and 161 px above the ground line; front leg down then shin down, foot +20 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -94 px forward and 27 px above the ground line.
+3) **sweepKick**: leaning back 22 deg; front arm down, slightly back then forearm down, hand -75 px forward and 112 px above the ground line; back arm down-forward then forearm down-forward, hand +77 px forward and 173 px above the ground line; front leg level forward then shin level forward, foot +173 px forward and 182 px above the ground line; back leg down, slightly back then shin down, slightly forward, foot -10 px forward and on the ground line.
+4) **slashWide**: leaning forward 14 deg; front arm level back then forearm level back, hand -102 px forward and 288 px above the ground line; back arm level back then forearm down-back, hand -97 px forward and 214 px above the ground line; front leg down, slightly forward then shin down, foot +33 px forward and on the ground line; back leg down-back then shin down-back, foot -136 px forward and 61 px above the ground line.
 ```
 
-## Sheet D: Item poses (2 figures)
+## Sheet D: Item poses (5 figures)
 Save as `assets/vendor/gemini-vesh/sheet-d-items.jpg`.
 
 ```text
 Same character as the attached Vesh model sheet: a hooded black ninja: dark hood and face mask showing only the eyes, a metal forehead plate, black wrap jacket and baggy trousers, grey-wrapped forearms and shins, long torn black scarf tails streaming behind like smoke, split-toe black shoes. Same art style, outline weight and shading, and the **same figure scale as the attached reference** (standing height about 340 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no numbers, no cast shadows. **No weapons, no effects, no glow, no sparks** (the game adds them). Hands: clawed hands with fingers hooked like claws on strikes, fists otherwise.  "Forward" is the direction he faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. **Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). Crisp edges, no glow or halo around the figures.
 Draw **one row**, one pose per figure, in this order (these are the poses every fighter uses with picked-up weapons and potions):
-1) **handsToHead**: leaning forward 12 deg; front arm up-forward then forearm level back, hand +18 px forward and 316 px above the ground line; back arm up-forward then forearm level back, hand +14 px forward and 319 px above the ground line; front leg down then shin down, foot +5 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -100 px forward and 32 px above the ground line.
-2) **spreadArms**: upright; front arm level forward then forearm level forward, hand +143 px forward and 267 px above the ground line; back arm level back then forearm level back, hand -128 px forward and 286 px above the ground line; front leg down then shin down, foot +40 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -80 px forward and 16 px above the ground line.
+1) **punchHit**: leaning forward 12 deg; front arm level forward then forearm level forward, hand +154 px forward and 241 px above the ground line; back arm down, slightly back then forearm down-forward, hand +38 px forward and 188 px above the ground line; front leg down then shin down, foot +28 px forward and on the ground line; back leg down-back then shin down-back, foot -132 px forward and 56 px above the ground line.
+2) **lunge**: leaning forward 25 deg; front arm down-forward then forearm down, slightly forward, hand +135 px forward and 164 px above the ground line; back arm down-back then forearm down, slightly back, hand -54 px forward and 173 px above the ground line; front leg down then shin down, foot +37 px forward and on the ground line; back leg down-back then shin level back, foot -172 px forward and 137 px above the ground line.
+3) **dive**: leaning forward 70 deg; front arm level forward then forearm level forward, hand +227 px forward and 189 px above the ground line; back arm down-forward then forearm down-forward, hand +201 px forward and 133 px above the ground line; front leg down-back then shin down-back, foot -137 px forward and 66 px above the ground line; back leg level back then shin level back, foot -172 px forward and 163 px above the ground line.
+4) **handsToHead**: leaning forward 12 deg; front arm up-forward then forearm level back, hand +18 px forward and 316 px above the ground line; back arm up-forward then forearm level back, hand +14 px forward and 319 px above the ground line; front leg down then shin down, foot +5 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -100 px forward and 32 px above the ground line.
+5) **spreadArms**: upright; front arm level forward then forearm level forward, hand +143 px forward and 267 px above the ground line; back arm level back then forearm level back, hand -128 px forward and 286 px above the ground line; front leg down then shin down, foot +40 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -80 px forward and 16 px above the ground line.
 For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up weapon in the game: draw a loose closed fist, thumb on top, without the weapon. `handsToHead`: drinking from a bottle (no bottle). `spreadArms`: reading a scroll held open with both hands (no scroll).
 ```
 
@@ -120,7 +117,35 @@ Draw **one row of three figures** of the same block, left to right: 1) **raise**
 No effect: the block is the body pose alone.
 ```
 
+## Sheet G: Signature combos and specials (13 figures)
+Save as `assets/vendor/gemini-vesh/sheet-g-signature.jpg`.
+
+```text
+Same character as the attached Vesh model sheet: a hooded black ninja: dark hood and face mask showing only the eyes, a metal forehead plate, black wrap jacket and baggy trousers, grey-wrapped forearms and shins, long torn black scarf tails streaming behind like smoke, split-toe black shoes. Same art style, outline weight and shading, and the **same figure scale as the attached reference** (standing height about 340 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no numbers, no cast shadows. **No weapons, no effects, no glow, no sparks** (the game adds them). Hands: clawed hands with fingers hooked like claws on strikes, fists otherwise.  "Forward" is the direction he faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. **Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). Crisp edges, no glow or halo around the figures.
+Body language: low and coiled, weight on the balls of the feet, always leaning slightly forward.
+These are Vesh's **own** poses for the combo strings and specials: they must look like nobody else in the roster. Exaggerate the silhouette (wider, lower, longer or higher than a generic punch or kick), keep the body language above, and make each figure readable as one clear action.
+Draw **3 rows**, one pose per figure, numbered left to right across the rows. Positions are sheet pixels from the body centre line and the ground line; "forward" is the direction he faces.
+**Row 1:**
+1) **veshClawFlick** (used by attack1): a one-handed backhand claw flick, fingers hooked, arm whipped across at chest height, body barely moving. **Strike lands in:** +39 to +213 px forward, 155 to 252 px above the ground line (the fist, foot or palm that hits must be inside it).
+2) **veshTwinRakeA** (used by attack2, wraithRake): front-hand claw raked across the body from high to low, rear hand cocked back. **Strike lands in:** +39 to +233 px forward, 78 to 213 px above the ground line (the fist, foot or palm that hits must be inside it).
+3) **veshTwinRakeB** (used by attack2, wraithRake): rear-hand claw raked forward from low to high, front hand pulled back to the hip. **Strike lands in:** +39 to +233 px forward, 78 to 213 px above the ground line (the fist, foot or palm that hits must be inside it).
+4) **veshCycloneClaw** (used by attack3): mid-spin, both clawed hands outstretched at shoulder height, scarf tails wrapped round him, one foot off the ground. **Strike lands in:** +19 to +252 px forward, 78 to 272 px above the ground line (the fist, foot or palm that hits must be inside it).
+5) **veshSlide** (used by runAttack): feet-first low slide along the ground, lead leg straight, body leaning back on one hand. **Strike lands in:** +39 to +252 px forward, 58 to 233 px above the ground line (the fist, foot or palm that hits must be inside it).
+**Row 2:**
+6) **veshDiveKick** (used by jumpAttack): steep diagonal dive kick from the air, lead leg straight down-forward, arms swept back. **Strike lands in:** +0 to +233 px forward, 0 to 194 px above the ground line (the fist, foot or palm that hits must be inside it).
+7) **veshClawLunge** (used by shadowLunge, umbralClaw): long low lunge, lead claw stabbing forward, rear claw trailing. **Strike lands in:** +39 to +349 px forward, 97 to 291 px above the ground line (the fist, foot or palm that hits must be inside it).
+8) **veshClawLunge2** (used by umbralClaw): the next lunge of the flurry: the other claw leads, body twisted the other way. **Strike lands in:** +39 to +349 px forward, 97 to 291 px above the ground line (the fist, foot or palm that hits must be inside it).
+9) **veshShadeDash** (used by shadeStep): low blur dash, body almost horizontal, arms swept back, scarf tails flat behind.
+10) **veshVanish** (used by smokeVeil): crouched, arms crossed over the face, pulling the scarf round himself.
+**Row 3:**
+11) **veshRisingClaw** (used by nightfallRise, risingClaw): leaping rising claw: lead claw ripping straight up, body leaving the ground. **Strike lands in:** +0 to +310 px forward, 0 to 504 px above the ground line (the fist, foot or palm that hits must be inside it).
+12) **veshBindPalm** (used by shadowBind): one palm slammed flat on the ground ahead, the other arm raised behind, crouched. **Strike lands in:** +39 to +427 px forward, 0 to 175 px above the ground line (the fist, foot or palm that hits must be inside it).
+13) **veshMarkStrike** (used by nightMark): a two-finger jab to the chest at full arm stretch, the rest of the hand closed, rear hand at the mask. **Strike lands in:** +0 to +272 px forward, 39 to 310 px above the ground line (the fist, foot or palm that hits must be inside it).
+```
+
 ## After the art arrives (Claude)
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_vesh.py` from `tools/build_frames.py` (grounded),
 then `python3 tools/pack_check.py vesh` must report 0 failures before commit.
+
+**Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/vesh.json`, ticks and hitboxes unchanged).

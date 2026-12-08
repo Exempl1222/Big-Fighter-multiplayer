@@ -12,7 +12,7 @@ Flow and gate: `docs/art/SPRITE-PIPELINE.md`, `docs/art/SPRITE-LESSONS.md`. Rout
 4. Save each image under the name in the table. Check every face against Sheet 0 before accepting (each sheet is a fresh generation).
 
 ```text
-ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E, F.
+ORCHESTRATOR: You are producing a sprite pack from the brief below, one image per sheet, in order: 0, A, B, C, D, E, F, G.
 Rules: make exactly one image per turn, for the next sheet only, following that sheet's text block word for word. After each image, write one line: "Sheet <id> done. Reply next." and stop.
 Use the attached reference for art style and scale. From Sheet A on, the character must be identical to your Sheet 0 (face, hair, outfit, colours, proportions).
 If I reply "redo <id>: <note>", regenerate that sheet with the note applied, then continue.
@@ -23,12 +23,13 @@ If I reply "redo <id>: <note>", regenerate that sheet with the note applied, the
 | 0 | Model sheet from the approved lineup (do this first) | `assets/vendor/gemini-wren/model-sheet.jpg` |
 | A | Locomotion (18 figures) | `assets/vendor/gemini-wren/sheet-a-locomotion.jpg` |
 | B | Reactions, jump, get-up and roll (18 figures) | `assets/vendor/gemini-wren/sheet-b-reactions.jpg` |
-| C | Attacks and specials (14 figures) | `assets/vendor/gemini-wren/sheet-c-attacks.jpg` |
-| D | Carrying a pickup: attacks and reactions (11 figures) | `assets/vendor/gemini-wren/sheet-d-carry-actions.jpg` |
+| C | Attacks and specials (9 figures) | `assets/vendor/gemini-wren/sheet-c-attacks.jpg` |
+| D | Carrying a pickup: attacks and reactions (12 figures) | `assets/vendor/gemini-wren/sheet-d-carry-actions.jpg` |
 | E | Block (3 figures) | `assets/vendor/gemini-wren/sheet-e-block.jpg` |
 | F | Carrying a pickup: locomotion (18 figures) | `assets/vendor/gemini-wren/sheet-f-carry-locomotion.jpg` |
+| G | Signature combos and specials (13 figures) | `assets/vendor/gemini-wren/sheet-g-signature.jpg` |
 
-Poses Wren's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `bowDraw`, `bowRelease`, `recoverHigh`, `bowFullDraw`, `dash`, `dive`, `recoverLow`, `bowAimHigh`, `bowSkyward`, `handsToHead`, `armsRaised`, `sweepKick`, `uppercutHit`.
+Poses Wren's moves use: `idle`, `walk1`, `walk2`, `run1`, `run2`, `jump`, `defend`, `hurt`, `fallBack`, `lying`, `crouch`, `rollA`, `rollB`, `rollC`, `rollD`, `rollE`, `holdOverhead`, `throwRelease`, `recoverHigh`, `bowDraw`, `bowRelease`, `bowFullDraw`, `dash`, `recoverLow`, `bowAimHigh`, `bowSkyward`.
 
 ## Sheet 0: Model sheet from the approved lineup (do this first)
 Save as `assets/vendor/gemini-wren/model-sheet.jpg`.
@@ -75,7 +76,7 @@ Draw **three rows**.
 **Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre 98 px above the line. Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.
 ```
 
-## Sheet C: Attacks and specials (14 figures)
+## Sheet C: Attacks and specials (9 figures)
 Save as `assets/vendor/gemini-wren/sheet-c-attacks.jpg`.
 
 ```text
@@ -84,24 +85,19 @@ Body language: light and springy, weight on the back foot, ready to step away.
 Draw **2 rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction he faces. Poses marked *(special)* are signature silhouettes: keep them wide, high, low or long; never soften them toward a neutral stance.
 **Row 1:**
 1) **throwRelease** *(weapon stowed)*: leaning forward 16 deg; front arm level forward then forearm level forward, hand +165 px forward and 261 px above the ground line; back arm level forward then forearm level forward, hand +156 px forward and 292 px above the ground line; front leg down then shin down, foot +19 px forward and on the ground line; back leg down-back then shin down-back, foot -141 px forward and 67 px above the ground line.
-2) **bowDraw**: leaning forward 6 deg; front arm level forward then forearm down-forward, hand +141 px forward and 232 px above the ground line; back arm level forward then forearm level forward, hand +140 px forward and 266 px above the ground line; front leg down then shin down, foot +11 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -72 px forward and 14 px above the ground line.
-3) **bowRelease**: upright; front arm level forward then forearm level forward, hand +139 px forward and 253 px above the ground line; back arm down-forward then forearm up-forward, hand +109 px forward and 276 px above the ground line; front leg down then shin down, foot +23 px forward and on the ground line; back leg down then shin down, slightly back, foot -61 px forward and on the ground line.
-4) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +130 px forward and 211 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +18 px forward and 162 px above the ground line; front leg down then shin down, foot +20 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -95 px forward and 27 px above the ground line.
+2) **recoverHigh**: leaning forward 8 deg; front arm down-forward then forearm level forward, hand +130 px forward and 211 px above the ground line; back arm down, slightly back then forearm down, slightly forward, hand +18 px forward and 162 px above the ground line; front leg down then shin down, foot +20 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -95 px forward and 27 px above the ground line.
+3) **bowDraw**: leaning forward 6 deg; front arm level forward then forearm down-forward, hand +141 px forward and 232 px above the ground line; back arm level forward then forearm level forward, hand +140 px forward and 266 px above the ground line; front leg down then shin down, foot +11 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -72 px forward and 14 px above the ground line.
+4) **bowRelease**: upright; front arm level forward then forearm level forward, hand +139 px forward and 253 px above the ground line; back arm down-forward then forearm up-forward, hand +109 px forward and 276 px above the ground line; front leg down then shin down, foot +23 px forward and on the ground line; back leg down then shin down, slightly back, foot -61 px forward and on the ground line.
 5) **bowFullDraw**: leaning forward 12 deg; front arm level forward then forearm level forward, hand +153 px forward and 235 px above the ground line; back arm down, slightly forward then forearm steep up-forward, hand +84 px forward and 265 px above the ground line; front leg down then shin down, foot +23 px forward and on the ground line; back leg down-back then shin down-back, foot -141 px forward and 67 px above the ground line.
-6) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +180 px forward and 213 px above the ground line; back arm level back then forearm level back, hand -84 px forward and 264 px above the ground line; front leg down then shin down, slightly back, foot -21 px forward and on the ground line; back leg level back then shin level back, foot -178 px forward and 191 px above the ground line.
-7) **dive**: leaning forward 70 deg; front arm level forward then forearm level forward, hand +229 px forward and 191 px above the ground line; back arm down-forward then forearm down-forward, hand +203 px forward and 134 px above the ground line; front leg down-back then shin down-back, foot -138 px forward and 67 px above the ground line; back leg level back then shin level back, foot -174 px forward and 165 px above the ground line.
 **Row 2:**
-1) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +99 px forward and 214 px above the ground line; back arm down, slightly back then forearm down, hand -29 px forward and 152 px above the ground line; front leg down-forward then shin down-forward, foot +140 px forward and 64 px above the ground line; back leg down then shin down, foot -27 px forward and on the ground line.
-2) **bowAimHigh** *(special)*: upright; front arm up-forward then forearm up-forward, hand +104 px forward and 351 px above the ground line; back arm up-forward then forearm up-forward, hand +84 px forward and 364 px above the ground line; front leg down, slightly forward then shin down, foot +49 px forward and on the ground line; back leg down then shin down, slightly back, foot -49 px forward and on the ground line.
-3) **bowSkyward** *(special)*: leaning back 10 deg; front arm steep up-forward then forearm steep up-forward, hand +53 px forward and 390 px above the ground line; back arm steep up-forward then forearm steep up-forward, hand +30 px forward and 396 px above the ground line; front leg down, slightly forward then shin down, foot +66 px forward and 14 px above the ground line; back leg down then shin down, foot -32 px forward and on the ground line.
-4) **handsToHead** *(special)* *(weapon stowed)*: leaning forward 12 deg; front arm up-forward then forearm level back, hand +18 px forward and 320 px above the ground line; back arm up-forward then forearm level back, hand +14 px forward and 322 px above the ground line; front leg down then shin down, foot +5 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -101 px forward and 33 px above the ground line.
-5) **armsRaised** *(special)* *(weapon stowed)*: leaning back 6 deg; front arm straight up then forearm steep up-forward, hand +45 px forward and 393 px above the ground line; back arm steep up-forward then forearm up-forward, hand +58 px forward and 381 px above the ground line; front leg down, slightly forward then shin down, foot +52 px forward and on the ground line; back leg down then shin down, slightly back, foot -44 px forward and on the ground line.
-6) **sweepKick**: leaning back 22 deg; front arm down, slightly back then forearm down, hand -76 px forward and 113 px above the ground line; back arm down-forward then forearm down-forward, hand +78 px forward and 175 px above the ground line; front leg level forward then shin level forward, foot +175 px forward and 183 px above the ground line; back leg down, slightly back then shin down, slightly forward, foot -10 px forward and on the ground line.
-7) **uppercutHit**: leaning back 6 deg; front arm straight up then forearm straight up, hand +15 px forward and 405 px above the ground line; back arm down, slightly back then forearm down-forward, hand +14 px forward and 183 px above the ground line; front leg down, slightly forward then shin down, foot +68 px forward and 18 px above the ground line; back leg down, slightly back then shin down-back, foot -96 px forward and 28 px above the ground line.
-For `bowRelease`, `bowFullDraw`, `uppercutHit` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is there.
+1) **dash**: leaning forward 30 deg; front arm down-forward then forearm down-forward, hand +180 px forward and 213 px above the ground line; back arm level back then forearm level back, hand -84 px forward and 264 px above the ground line; front leg down then shin down, slightly back, foot -21 px forward and on the ground line; back leg level back then shin level back, foot -178 px forward and 191 px above the ground line.
+2) **recoverLow**: upright; front arm down, slightly forward then forearm level forward, hand +99 px forward and 214 px above the ground line; back arm down, slightly back then forearm down, hand -29 px forward and 152 px above the ground line; front leg down-forward then shin down-forward, foot +140 px forward and 64 px above the ground line; back leg down then shin down, foot -27 px forward and on the ground line.
+3) **bowAimHigh** *(special)*: upright; front arm up-forward then forearm up-forward, hand +104 px forward and 351 px above the ground line; back arm up-forward then forearm up-forward, hand +84 px forward and 364 px above the ground line; front leg down, slightly forward then shin down, foot +49 px forward and on the ground line; back leg down then shin down, slightly back, foot -49 px forward and on the ground line.
+4) **bowSkyward** *(special)*: leaning back 10 deg; front arm steep up-forward then forearm steep up-forward, hand +53 px forward and 390 px above the ground line; back arm steep up-forward then forearm steep up-forward, hand +30 px forward and 396 px above the ground line; front leg down, slightly forward then shin down, foot +66 px forward and 14 px above the ground line; back leg down then shin down, foot -32 px forward and on the ground line.
+For `bowRelease`, `bowFullDraw` the leading hand or foot must reach the stated forward distance exactly: the game's hitbox is there.
 ```
 
-## Sheet D: Carrying a pickup: attacks and reactions (11 figures)
+## Sheet D: Carrying a pickup: attacks and reactions (12 figures)
 Save as `assets/vendor/gemini-wren/sheet-d-carry-actions.jpg`.
 
 ```text
@@ -118,7 +114,8 @@ Draw **three rows**, one pose per figure, in this order.
 4) **hurt**: as Sheet B's hurt, front fist still closed.
 5) **defend**: turned slightly away, front forearm raised to shield the face, back hand low, weight on the back foot, front fist still closed.
 **Row 3, items (weapon stowed, both hands busy):**
-1) **spreadArms**: upright; front arm level forward then forearm level forward, hand +144 px forward and 270 px above the ground line; back arm level back then forearm level back, hand -129 px forward and 289 px above the ground line; front leg down then shin down, foot +41 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -81 px forward and 16 px above the ground line.
+1) **handsToHead**: leaning forward 12 deg; front arm up-forward then forearm level back, hand +18 px forward and 320 px above the ground line; back arm up-forward then forearm level back, hand +14 px forward and 322 px above the ground line; front leg down then shin down, foot +5 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -101 px forward and 33 px above the ground line.
+2) **spreadArms**: upright; front arm level forward then forearm level forward, hand +144 px forward and 270 px above the ground line; back arm level back then forearm level back, hand -129 px forward and 289 px above the ground line; front leg down then shin down, foot +41 px forward and on the ground line; back leg down, slightly back then shin down, slightly back, foot -81 px forward and 16 px above the ground line.
 `handsToHead`: drinking from a bottle (no bottle). `spreadArms`: reading a scroll held open with both hands (no scroll).
 ```
 
@@ -139,10 +136,38 @@ Same character as the attached Wren model sheet: a young ranger with tousled bro
 Draw the **same three rows as Sheet A** (idle breathing 4, walk 6, run 8, same phases and spacing), with the only change that the signature weapon is stowed and the front fist is closed round an empty grip, held a little forward as if carrying a weapon.
 ```
 
+## Sheet G: Signature combos and specials (13 figures)
+Save as `assets/vendor/gemini-wren/sheet-g-signature.jpg`.
+
+```text
+Same character as the attached Wren model sheet: a young ranger with tousled brown hair and pointed ears, a green hooded short cloak, a green tunic over a cream long-sleeved shirt, brown leather straps, belt and pouches, leather bracers, olive trousers, tall brown boots, a quiver with arrows and a short bow on the back, a wooden flute. Same art style, outline weight and shading, and the **same figure scale as the attached reference** (standing height about 343 px). Strict side view facing right, flat magenta (#FF00FF) background, no text, no labels, no numbers, no cast shadows. **Signature weapon in the art:** Wren holds his short wooden bow from the lineup, about 141 px tall, held upright in the front fist at right angles to the forearm; on draw and release poses the string runs from both bow tips to the back hand, with an arrow nocked on draw poses; the flute stays on his belt. Same size and design in every figure, never cropped, the outline kept separate from the body except at the grip. On attack poses the weapon tip, not the fist, is the striking point. Poses marked *(weapon stowed)* show it put away: slung across his back beside the quiver, as in the lineup. No other weapons, no effects, no glow, no sparks (the game adds them). Hands: archer hands: the front fist holds the bow, the back hand pinches the string (thumb and two fingers) on draw poses.  "Forward" is the direction he faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. **Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). Crisp edges, no glow or halo around the figures.
+Body language: light and springy, weight on the back foot, ready to step away.
+These are Wren's **own** poses for the combo strings and specials: they must look like nobody else in the roster. Exaggerate the silhouette (wider, lower, longer or higher than a generic punch or kick), keep the body language above, and make each figure readable as one clear action.
+Draw **3 rows**, one pose per figure, numbered left to right across the rows. Positions are sheet pixels from the body centre line and the ground line; "forward" is the direction he faces.
+**Row 1:**
+1) **wrenSnapDraw** (used by attack1, jumpAttack): snap shot: bow canted sideways at hip height, a half draw, weight on the back foot.
+2) **wrenSnapRelease** (used by attack1, jumpAttack): snap shot release: bow canted, string hand flicked open just past the cheek.
+3) **wrenSlideShot** (used by runAttack): sliding on one knee, bow upright, shooting forward. **Strike lands in:** +39 to +255 px forward, 59 to 235 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+4) **wrenVolleyDraw** (used by volley): volley: bow tilted almost flat, string drawn to the chin, body leaning back.
+5) **wrenVolleyRelease** (used by volley): volley release: bow still tilted flat, string hand flung back open, body rocked back.
+**Row 2:**
+6) **wrenRetreatDraw** (used by retreatShot): hopping backwards and drawing: torso leaning back, front foot lifted, bow aimed forward.
+7) **wrenRetreatRelease** (used by retreatShot): still hopping back, string just released, string hand open behind the ear.
+8) **wrenPointBlankDraw** (used by pointBlank): point-blank: stepping in, bow jammed forward at close range, a short draw.
+9) **wrenPointBlankRelease** (used by pointBlank): point-blank release: body leaning in hard, bow arm locked, string hand open at the chest.
+10) **wrenBowHook** (used by hookTrip): crouched, the lower tip of the bow hooked forward at ankle height. **Strike lands in:** +39 to +255 px forward, 0 to 78 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+**Row 3:**
+11) **wrenBowUpper** (used by bowUpper): rising swing of the bow limb from low to high in front, body rising onto the toes. **Strike lands in:** +39 to +216 px forward, 78 to 314 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+12) **wrenFluteRaise** (used by wildsong): bow slung on the back; both hands lift the wooden flute to the lips, eyes closed.
+13) **wrenFluteSong** (used by wildsong): bow slung on the back; playing the flute, leaning back, one knee raised, cloak lifting. **Strike lands in:** -784 to +784 px forward, 0 to 706 px above the ground line (the fist, foot, weapon tip or palm that hits must be inside it).
+```
+
 ## After the art arrives (Claude)
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_wren.py` from `tools/build_frames.py` (grounded),
 then `python3 tools/pack_check.py wren` must report 0 failures before commit.
+
+**Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/wren.json`, ticks and hitboxes unchanged).
 
 **Weapon wiring (engine hook, not built yet):** the default frames carry the bow in the art, so the code-drawn signature weapon stays hidden in sprite mode (as today).
 Sheets D and F become a `heldPoses` map in `data/frames/wren.json` (pose to frame, used while the fighter holds a picked-up sword, spear or boomerang; any pose without one falls back to the default frame).

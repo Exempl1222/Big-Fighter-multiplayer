@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_spec as ps  # noqa: E402
+from signature_poses import SIGNATURE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTDIR = ROOT / 'docs/art/prompts'
@@ -116,6 +117,10 @@ DIRECTIONS: dict[str, list[tuple[str, str]]] = {'brakka': [('Stone monk', 'bald 
     ('Cyber DJ', 'cyan visor glasses, oversized pink bomber jacket, a small turntable-style badge on the chest, high ponytail, black tights, platform trainers'),
     ('Glitch sprite', 'a pink and cyan hoodie whose hem and sleeves break into hard square pixel steps, half the face hidden by a blocky offset shadow, headphones, slim trousers, trainers')]}
 
+_MOVES_TS = (ROOT / 'shared/src/moves.ts').read_text()
+BASIC_BOX = {m[0]: tuple(int(v) for v in m[1:]) for m in re.findall(r"(attack[123]|runAttack|jumpAttack): \{ x: (-?\d+), y: (-?\d+), w: (\d+), h: (\d+) \}", _MOVES_TS)}
+SIG_REACH = {k: int(v) for k, v in re.findall(r"(wrench|blade|staff|bow): (\d+)", _MOVES_TS.split('SIGNATURE_REACH')[1].split('};')[0])}
+
 ITEM_POSES = ['punchWind', 'punchHit', 'lunge', 'slashWide', 'dive', 'handsToHead', 'spreadArms']
 SHEET_A_B = {'idle', 'walk1', 'walk2', 'run1', 'run2', 'jump', 'defend', 'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead',
              'rollA', 'rollB', 'rollC', 'rollD', 'rollE'}
@@ -180,8 +185,12 @@ def build(fid: str) -> str:
     specials = set(c['commands'].values())
     special_poses: set[str] = set()
     basic_poses: set[str] = set()
+    sig = SIGNATURE.get(fid, [])
+    replaced = {(mid, i) for _, uses, _ in sig for mid, i in uses}
     for mid, m in c['moves'].items():
-        for fr in m['frames']:
+        for i, fr in enumerate(m['frames']):
+            if (mid, i) in replaced:
+                continue
             if fr['pose'] not in used:
                 used.append(fr['pose'])
             (special_poses if mid in specials else basic_poses).add(fr['pose'])
@@ -294,7 +303,39 @@ For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up
 Draw **one row of three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Pose: {f["block"]}. Impact: pushed back 10 px, hair and cloth blown back, eyes narrowed.
 ''' + (f'**This sheet only:** draw the block effect in the art: {fx}. Keep it separate from the silhouette (nothing of the body hidden behind it).' if fx else 'No effect: the block is the body pose alone.')))
 
-    sheets = sorted((s for s in sheets if s[3]), key=lambda s: '0ABCDEF'.index(s[0]))
+    if sig:
+        def box(mid: str, i: int) -> str | None:
+            fr = c['moves'][mid]['frames'][i]
+            hb = fr.get('hitbox')
+            if not hb:
+                return None
+            x, y, w, h = BASIC_BOX.get(mid, (hb['x'], hb['y'], hb['w'], hb['h']))
+            if mid in BASIC_BOX and weapon:
+                w += SIG_REACH.get(weapon, 0)
+            q = lambda v: round(v * 4 * k)  # noqa: E731
+            return f'{q(x):+d} to {q(x + w):+d} px forward, {max(q(y), 0)} to {q(y + h)} px above the ground line'
+
+        def sig_line(n: int, name_: str, uses: list[tuple[str, int]], desc: str) -> str:
+            moves = ', '.join(sorted({u[0] for u in uses}))
+            hits = [b for b in (box(m, i) for m, i in uses) if b]
+            hit = f' **Strike lands in:** {hits[0]} (the fist, foot{", weapon tip" if arms else ""} or palm that hits must be inside it).' if hits else ''
+            return f'{n}) **{name_}** (used by {moves}): {desc}.{hit}'
+
+        grows = chunks([e for e in sig], 5)
+        n = 0
+        parts = []
+        for r_i, r in enumerate(grows, 1):
+            lines = []
+            for e in r:
+                n += 1
+                lines.append(sig_line(n, *e))
+            parts.append(f'**Row {r_i}:**\n' + '\n'.join(lines))
+        sheets.append(('G', f'Signature combos and specials ({len(sig)} figures)', 'sheet-g-signature.jpg', f'''{common}
+Body language: {f["build"]}.
+These are {name}'s **own** poses for the combo strings and specials: they must look like nobody else in the roster. Exaggerate the silhouette (wider, lower, longer or higher than a generic punch or kick), keep the body language above, and make each figure readable as one clear action.
+Draw **{len(grows)} rows**, one pose per figure, numbered left to right across the rows. Positions are sheet pixels from the body centre line and the ground line; "forward" is the direction {he} faces.
+''' + '\n'.join(parts)))
+    sheets = sorted((s for s in sheets if s[3]), key=lambda s: '0ABCDEFG'.index(s[0]))
     file_rows = '\n'.join(f'| {sid} | {t} | `assets/vendor/gemini-{fid}/{fn}` |' for sid, t, fn, _ in sheets)
     blocks = '\n\n'.join(f'## Sheet {sid}: {t}\nSave as `assets/vendor/gemini-{fid}/{fn}`.\n\n```text\n{p.strip()}\n```' for sid, t, fn, p in sheets)
     poses_list = ', '.join(f'`{p}`' for p in used)
@@ -331,7 +372,7 @@ Poses {name}'s moves use: {poses_list}.
 
 Vendor the sheets, add the licence line to `assets/LICENSES.md`, slice (`tools/pyra_slice.py` logic), write `tools/build_frames_{fid}.py` from `tools/build_frames.py` (grounded),
 then `python3 tools/pack_check.py {fid}` must report 0 failures before commit.
-''' + (f'''
+''' + ('\n**Signature poses (Sheet G):** wire them in the same commit as the art, per `docs/specs/signature-poses.md` (new rig poses copied from the shared ones they replace, the pose names swapped in `data/characters/' + fid + '.json`, ticks and hitboxes unchanged).\n' if sig else '') + (f'''
 **Weapon wiring (engine hook, not built yet):** the default frames carry the {weapon} in the art, so the code-drawn signature weapon stays hidden in sprite mode (as today).
 Sheets D and F become a `heldPoses` map in `data/frames/{fid}.json` (pose to frame, used while the fighter holds a picked-up sword, spear or boomerang; any pose without one falls back to the default frame).
 Every D and F frame needs a `grip` (the empty fist and the weapon direction); default frames need none. A knockdown drops the pickup, so tumbles never need a carrying variant.
@@ -421,6 +462,42 @@ Then **look**: can you tell everyone apart as a black silhouette? Does one desig
 '''
 
 
+def write_signature_spec() -> None:
+    rows, bad = [], []
+    for fid, sig in SIGNATURE.items():
+        c = json.loads((ROOT / f'data/characters/{fid}.json').read_text())
+        for name_, uses, desc in sig:
+            bases = sorted({c['moves'][m]['frames'][i]['pose'] for m, i in uses})
+            if len(bases) > 1:
+                bad.append(name_)
+            frames = ', '.join(f'`{m}[{i}]`' for m, i in uses)
+            rows.append(f'| {c["name"]} | `{name_}` | `{bases[0]}` | {frames} | {desc} |')
+    md = f'''# Signature poses: wiring spec (build step, not built yet)
+
+Generated by `python3 tools/sprite_prompts.py` from `tools/signature_poses.py`. Design by the lead model; the build is a data task (Sonnet), done **in the same commit as each fighter's sprite art**.
+
+**Goal.** Every fighter's combo strings and specials get their own silhouettes (Sheet G of `docs/art/prompts/<FIGHTER>.md`) instead of the shared `punchWind` / `lunge` / `slashWide` poses. Gameplay does not change: ticks, hitboxes, cancels, branches and MP stay as they are.
+
+## Steps per fighter
+
+1. `data/rigs/humanoid.json`: add each new pose as a **copy of its base pose's joint angles** (column Base). The rig fallback then looks exactly as today; only the sprite differs.
+2. `data/characters/<fighter>.json`: on each listed frame (`move[frame index]`), change `pose` from the base to the new name. Nothing else on the frame changes.
+3. `data/frames/<fighter>.json`: map each new pose to its Sheet G frame (with a `grip` for weapon fighters, so a picked-up weapon can still be drawn).
+4. Gates: `npm test` (validator, frames.test: every used pose has art), `npm run build`, `npm run smoke`, `python3 tools/pack_check.py <fighter>`.
+5. The character data hash changes, so the server must be redeployed with the client (CLAUDE.md shipping checklist, step 4).
+
+Do not wire a fighter before their art exists: a pose with no frame falls back to the rig, which is fine, but `pack_check` would flag it.
+
+## Poses
+
+| Fighter | New pose | Base (copied) | Frames | Look |
+|---|---|---|---|---|
+{chr(10).join(rows)}
+''' + (f'\n**Check:** {", ".join(bad)} replace more than one base pose; copy the first and confirm by eye.\n' if bad else '')
+    (ROOT / 'docs/specs/signature-poses.md').write_text(md)
+    print('docs/specs/signature-poses.md', len(rows), 'poses', 'mixed bases:', bad)
+
+
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if '--design' in sys.argv:
@@ -436,6 +513,7 @@ def main() -> None:
     done_elsewhere = {'tide'}  # full pack on branch ccr-c23ac369-eypegh (tools/tide_prompts.py), not on main yet
     names = args or [f for f in FIGHTERS if f not in done_elsewhere and not (ROOT / f'data/frames/{f}.json').exists()]
     OUTDIR.mkdir(parents=True, exist_ok=True)
+    write_signature_spec()
     for fid in names:
         md = build(fid)
         out = OUTDIR / f'{fid.upper()}.md'
