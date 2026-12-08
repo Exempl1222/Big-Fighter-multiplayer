@@ -114,6 +114,8 @@ tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> d
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
 tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
+tools/sprite_check.py       offline: checks a fighter's sprite set against the pipeline lessons (poses, scale, outfit drift, cycles, licence): python3 tools/sprite_check.py <fighter>
+.claude/skills/sprite-check/ project skill: runs the checker, contact sheet, playtest and eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-PIPELINE.md  sprite pipeline learnings and per-fighter checklist (read before starting the next fighter)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```
