@@ -16,13 +16,14 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pyra_slice import slice_sheet  # noqa: E402
+from cycle_fix import stabilise  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'assets' / 'characters' / 'pyra' / 'frames'
 HOVER = 40.0  # frame px (10 game px) between her lowest pixel and the floor; the shadow stays down there
 
 # sheet -> scale to the common frame size (measured by head size on a contact sheet of every sheet's upright figure)
-SCALE = {'sheet-a-idle': 0.481, 'sheet-a-slow': 0.54, 'sheet-a-fast': 0.50, 'sheet-b': 1.151, 'sheet-c': 1.27, 'sheet-d-shield': 0.494}
+SCALE = {'sheet-a-idle': 0.481, 'sheet-a-slow': 0.54, 'sheet-a-fast': 0.50, 'sheet-b': 1.151, 'sheet-c': 1.35, 'sheet-d-shield': 0.494}
 
 # frame -> (sheet, figure number in slice order, kind): float = hovers HOVER above the floor, floor = lowest pixel on the
 # floor (hurt, lying), air = anchored at the hips and hung at the rig's height (jump, tumble)
@@ -134,6 +135,9 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
+    stabilise(OUT, frames, WALK, False)
+    stabilise(OUT, frames, RUN, False)
+    stabilise(OUT, frames, IDLE, False)
     poses: dict[str, dict] = {}
     for pose, spec in POSES.items():
         entry = dict(spec)
