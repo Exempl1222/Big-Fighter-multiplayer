@@ -486,7 +486,7 @@
         },
         {
           "ticks": 6,
-          "pose": "palmDown",
+          "pose": "waveSweep",
           "hitbox": {
             "x": -15,
             "y": -10,
@@ -642,7 +642,7 @@
         },
         {
           "ticks": 4,
-          "pose": "pushPalms",
+          "pose": "ribbonPush",
           "hitbox": {
             "x": 10,
             "y": 20,

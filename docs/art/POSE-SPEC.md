@@ -50,7 +50,7 @@ silhouette (wide, high, low, or long reach); do not soften it into a neutral sta
 | `dive` | torso leaning forward 70 degrees | front fist (59, 49), back fist (52, 34) | front foot (-35, 17), back foot (-44, 42) | Pyra.jumpAttack, Pyra.infernoDive*, Vesh.runAttack, Vesh.jumpAttack, Wren.runAttack, weapon spearJump |
 | `lunge` | torso leaning forward 25 degrees | front fist (35, 42), back fist (-14, 45) | front foot (9, 0), back foot (-44, 35) | Brakka.runAttack, Echo.runAttack, Morrow.attack1, Pyra.runAttack, Rook.runAttack, Sable.attack1, Sable.attack3 (+10) |
 | `pushGather` | torso upright | front fist (11, 53), back fist (7, 48) | front foot (18, 0), back foot (-25, 3) | Echo.playback*, Morrow.forceWave*, Rook.recall*, Rook.steamVent*, Tide.attack3, Tide.tidalWave*, Tide.tidePush |
-| `pushPalms` | torso leaning forward 14 degrees | front fist (41, 62), back fist (37, 58) | front foot (7, 0), back foot (-37, 19) | Brakka.attack1, Echo.sample*, Morrow.forceWave*, Pyra.kindle*, Rook.steamVent*, Tide.tidalWave*, Tide.tidePush |
+| `pushPalms` | torso leaning forward 14 degrees | front fist (41, 62), back fist (37, 58) | front foot (7, 0), back foot (-37, 19) | Brakka.attack1, Echo.sample*, Morrow.forceWave*, Pyra.kindle*, Rook.steamVent*, Tide.tidalWave* |
 | `windPalm` | torso leaning forward 20 degrees | front fist (43, 60), back fist (-8, 48) | front foot (10, 0), back foot (-43, 29) | Kael.galeShot*, Pyra.emberVolley*, Pyra.kindle* |
 | `barrierRaise` | torso leaning back 6 degrees | front fist (23, 90), back fist (16, 96) | front foot (18, 2), back foot (-13, 0) | Kael.tempestLeap*, Morrow.ward*, Rook.empBurst* |
 | `groundRaise` | torso leaning forward 6 degrees | front fist (20, 91), back fist (20, 90) | front foot (14, 0), back foot (-21, 4) | Tide.icePillars* |
@@ -64,7 +64,7 @@ silhouette (wide, high, low, or long reach); do not soften it into a neutral sta
 | `grabReach` | torso leaning forward 28 degrees | front fist (40, 48), back fist (40, 51) | front foot (0, 0), back foot (-44, 35) | Brakka.avalancheGrab*, Brakka.avalancheRush, Tide.undertow* |
 | `suplexArch` | torso leaning back 32 degrees | front fist (-27, 97), back fist (-31, 96) | front foot (23, 9), back foot (1, 0) | Brakka.avalancheThrow |
 | `stomp` | torso leaning forward 6 degrees | front fist (27, 47), back fist (-13, 40) | front foot (18, 17), back foot (-13, 1) | Brakka.jumpAttack, Brakka.stomp, Rook.jumpAttack |
-| `palmDown` | torso leaning forward 14 degrees | front fist (21, 37), back fist (-3, 38) | front foot (7, 1), back foot (-26, 9) | Kael.downburst*, Morrow.jumpAttack, Morrow.glyphTrap*, Tide.jumpAttack, Vesh.shadowBind* |
+| `palmDown` | torso leaning forward 14 degrees | front fist (21, 37), back fist (-3, 38) | front foot (7, 1), back foot (-26, 9) | Kael.downburst*, Morrow.jumpAttack, Morrow.glyphTrap*, Vesh.shadowBind* |
 | `handsToHead` | torso leaning forward 12 degrees | front fist (5, 82), back fist (4, 82) | front foot (1, 0), back foot (-26, 8) | Echo.mutePulse*, Wren.wildsong*, weapon drink |
 | `groundPunch` | torso leaning forward 38 degrees | front fist (6, 27), back fist (-9, 39) | front foot (-7, 1), back foot (-36, 23) | Brakka.attack3, Rook.attack3 |
 | `bowSkyward` | torso leaning back 10 degrees | front fist (14, 99), back fist (8, 101) | front foot (17, 4), back foot (-8, 0) | Wren.thornline* |
@@ -74,9 +74,9 @@ silhouette (wide, high, low, or long reach); do not soften it into a neutral sta
 | `kneeRise` | torso leaning forward 10 degrees | front fist (26, 68), back fist (23, 65) | front foot (18, 24), back foot (-22, 0) | Kael.risingKnee |
 | `powerBurst` | torso upright | front fist (23, 87), back fist (-26, 88) | front foot (27, 2), back foot (-26, 1) | Pyra.detonation* |
 | `palmPull` | torso leaning back 12 degrees | front fist (11, 73), back fist (-20, 38) | front foot (22, 5), back foot (-13, 1) | Tide.undertow* |
-| `waveSweep` | torso leaning forward 12 degrees | front fist (36, 56), back fist (-28, 60) | front foot (9, 0), back foot (-29, 10) | Tide.attack1 |
+| `waveSweep` | torso leaning forward 12 degrees | front fist (36, 56), back fist (-28, 60) | front foot (9, 0), back foot (-29, 10) | Tide.attack1, Tide.jumpAttack |
 | `tideKick` | torso leaning back 18 degrees | front fist (24, 59), back fist (-27, 42) | front foot (45, 54), back foot (-9, 1) | Tide.attack2 |
-| `ribbonPush` | torso leaning forward 22 degrees | front fist (43, 57), back fist (40, 76) | front foot (4, 0), back foot (-43, 28) | Tide.attack3 |
+| `ribbonPush` | torso leaning forward 22 degrees | front fist (43, 57), back fist (40, 76) | front foot (4, 0), back foot (-43, 28) | Tide.attack3, Tide.tidePush |
 | `wallRaise` | torso leaning forward 8 degrees | front fist (26, 77), back fist (25, 73) | front foot (9, -1), back foot (-34, 13) | Tide.iceWall* |
 | `headLunge` | torso leaning forward 28 degrees | front fist (-11, 47), back fist (-20, 59) | front foot (4, 1), back foot (-45, 41) | Brakka.headbutt |
 | `shoulderLean` | torso leaning forward 32 degrees | front fist (34, 66), back fist (7, 46) | front foot (2, 1), back foot (-45, 49) | Brakka.shoulderCharge |

@@ -82,7 +82,7 @@ B = f'''> {COMMON}
 > **Row 2, get-up roll (5 figures):** she curls into a tight ball for a forward somersault: knees to chest, arms wrapped round the shins, chin tucked, the ribbon folded round her. Five different tucked poses of the ball turning forward, the centre of the ball about 100 px above the line, nothing below the line. No rotation of the whole picture: each figure is drawn upright and I will rotate it. Keep the ribbon on the same side in all five.'''
 
 C = f'''> {COMMON}
-> **This is an update to Tide's sprites.** Four of her poses are now Tide-only (they replace the generic brawler poses she shared with other fighters): `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`. Redraw those four in her flowing style; everything else on this sheet is the pose she already uses. The new four are marked **UPDATED**.
+> **This is an update to Tide's sprites.** Four of her poses are now Tide-only (they replace the generic brawler poses she shared with other fighters; do not also draw the old `palmDown` or `kickHit`): `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`. Redraw those four in her flowing style; everything else on this sheet is the pose she already uses. The new four are marked **UPDATED**.
 > Draw **four rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction she faces.
 > **Row 1, basics:**
 {numbered(['punchWind'])}
@@ -111,7 +111,7 @@ pale-aqua (#BFE6FF) wave trim, loose pale trousers, wrapped forearms, soft boots
 Keep the best side view as the anchor. Tide is 90 px tall in game, so about 360 px on a sheet (Kael's reference is 350 px: close enough,
 the build script normalises scale per sheet). Blue on blue stages are the risk: check the water-heavy backdrops first.
 
-Her set uses 37 distinct poses plus the cycles and roll. Four are Tide-only after the update (`waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`); they replace the generic `palmDown`, `kickHit`, `pushPalms` and `groundRaise` in her basics and Ice Wall. Poses with no art borrow the nearest frame (`todo` in the data file).
+Her set uses 36 distinct poses plus the cycles and roll. Four are Tide-only after the update (`waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`). **Do not draw the generic `palmDown` or `kickHit`: no Tide move uses them any more** (`waveSweep` also serves her jump attack, `ribbonPush` also serves Tide Push). `pushPalms` (Tidal Wave) and `groundRaise` (Ice Pillars) stay, because those specials still use them; keep them clearly different from `wallRaise` (both palms forward at chest height vs both palms lifting a wall upward). Poses with no art borrow the nearest frame (`todo` in the data file).
 
 ## Sheet A: idle, jump, walk and run (18 figures)
 {A}
