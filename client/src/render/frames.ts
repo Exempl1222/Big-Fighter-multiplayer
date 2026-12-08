@@ -5,7 +5,7 @@ import type Phaser from 'phaser';
 /** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
 export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number] }
 /** A looping cycle played by the state's tick: `ticks` per frame, and a hop of `bob` game px per step. */
-export interface FrameCycle { frames: string[]; ticks: number; bob: number }
+export interface FrameCycle { frames: string[]; ticks: number; bob: number; /** play once and hold the last frame (a shield that rises, then holds) */ once?: boolean }
 /** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
 export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle }
 export interface FrameSet {
@@ -53,3 +53,9 @@ export function preloadFrames(scene: Phaser.Scene): void {
     }
   }
 }
+
+/** The frame a cycle shows `tick` ticks into its state. */
+export const cycleFrame = (c: FrameCycle, tick: number): string => {
+  const i = Math.floor(tick / c.ticks);
+  return c.frames[c.once ? Math.min(i, c.frames.length - 1) : i % c.frames.length]!;
+};

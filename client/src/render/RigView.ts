@@ -4,7 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { frameTextureKey, type FrameSet } from './frames';
+import { cycleFrame, frameTextureKey, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -201,7 +201,7 @@ export class RigView {
    */
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0): void {
     const fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
-    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? fp.cycle.frames[Math.floor(cycleTick / fp.cycle.ticks) % fp.cycle.frames.length]! : fp.frame] : undefined;
+    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, cycleTick) : fp.frame] : undefined;
     this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, cycleTick);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
