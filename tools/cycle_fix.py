@@ -49,7 +49,7 @@ def rescale(out: Path, frames: dict[str, dict], name: str, s: float) -> None:
 
 
 def match_heads(out: Path, frames: dict[str, dict], ref: str, thresh: int, cycles: list[list[str]],
-                skip: tuple[str, ...] = ('tuck', 'lying'), tol: float = 0.05, lo: float = 0.7, hi: float = 1.3) -> dict[str, float]:
+                skip: tuple[str, ...] = ('tuck', 'lying'), tol: float = 0.03, lo: float = 0.7, hi: float = 1.3) -> dict[str, float]:
     """Resize every frame so its head matches the reference frame's (a sprite change must not make her grow or shrink).
     Frames of one cycle share one factor (their median). Skipped: tumbles and lying (hair hidden). Returns the factors applied."""
     sizes = {n: head_size(Image.open(out / f"{f['image']}.png"), thresh) for n, f in frames.items()}

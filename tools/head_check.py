@@ -1,4 +1,4 @@
-"""Consistency check: how big is each frame's head next to the fighter's reference frame? python3 tools/head_check.py [kael|pyra]
+"""Consistency check: how big is each frame's head next to the fighter's reference frame? python3 tools/head_check.py <fighter> [--ref=<frame>] [--thresh=<0-255>]
 
 The head is the hair: the largest dark blob in the top quarter of the figure. The square root of its area is a rotation-proof size proxy
 (the hair does not change with an arm swing). Prints each frame's ratio to the reference (1.00 = same size) and flags frames
@@ -17,11 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = {'kael': 'guard', 'pyra': 'idle1'}
-THRESH = {'kael': 75, 'pyra': 95}  # max channel below this counts as hair
+REF = {'kael': 'guard', 'pyra': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
+THRESH = {'kael': 75, 'pyra': 95}  # max channel below this counts as hair (or pass --thresh)
 
 
-def head_height(path: Path, thresh: int) -> int:
+def head_height(path: Path, thresh: int) -> float:
     im = np.asarray(Image.open(path).convert('RGBA')).astype(int)
     a = im[..., 3] > 200
     ys, xs = np.nonzero(a)
@@ -30,13 +30,29 @@ def head_height(path: Path, thresh: int) -> int:
     dark[int(top + 0.25 * (bot - top)):] = False
     blobs = components(dark, 0)
     if not blobs:
-        return 0
+        return 0.0
     m = max(blobs, key=lambda b: b.sum())
-    return int(round(float(m.sum()) ** 0.5))  # sqrt of the hair's area: unchanged when the head tilts or leans
+    return float(m.sum()) ** 0.5  # sqrt of the hair's area: unchanged when the head tilts or leans
+
+
+def measure(who: str, ref: str | None = None, thresh: int | None = None) -> tuple[str, dict[str, float]]:
+    """(reference frame, frame -> head size ratio to it) for a fighter's built frames; used by tools/pack_check.py."""
+    ref = ref or REF[who]
+    thresh = thresh or THRESH[who]
+    d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
+    d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh) for n, f in d['frames'].items()}
+    return ref, {n: v / sizes[ref] for n, v in sizes.items()}
 
 
 def main() -> None:
-    who = sys.argv[1] if len(sys.argv) > 1 else 'kael'
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    who = args[0] if args else 'kael'
+    opts = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--') and '=' in a)
+    if 'ref' in opts:
+        REF[who] = opts['ref']
+    if 'thresh' in opts:
+        THRESH[who] = int(opts['thresh'])
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
     sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who]) for n, f in d['frames'].items()}

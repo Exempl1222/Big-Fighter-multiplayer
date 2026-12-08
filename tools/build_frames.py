@@ -166,8 +166,12 @@ def main() -> None:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
     # every frame's head is brought to the guard's size (measured by the hair), then the cycles are steadied
-    fixed = match_heads(OUT, frames, 'guard', 75, [WALK, RUN])
-    fixed.update(match_heads(OUT, frames, 'guard', 75, [WALK, RUN]))  # second pass: resizing shifts the measure a little
+    fixed: dict[str, float] = {}
+    for _ in range(4):  # resizing shifts the measure a little, so repeat until nothing is left to correct
+        step = match_heads(OUT, frames, 'guard', 75, [WALK, RUN])
+        if not step:
+            break
+        fixed.update(step)
     print('head size matched:', fixed)
     stabilise(OUT, frames, WALK, True)
     stabilise(OUT, frames, RUN, True)

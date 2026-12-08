@@ -1,5 +1,7 @@
 # Sprite lessons (Kael and Pyra)
 
+The step-by-step flow is `docs/art/SPRITE-PIPELINE.md`; the gate is `python3 tools/pack_check.py <fighter>`.
+
 What went wrong in the first pass and what the tools now do about it. Read before briefing Gemini for the next fighter.
 
 | Problem seen in game | Cause | Fix | Where |

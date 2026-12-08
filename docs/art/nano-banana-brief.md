@@ -1,5 +1,7 @@
 # Nano Banana brief: Kael sprite set (pilot)
 
+> **Start with `docs/art/SPRITE-PIPELINE.md`** (the full flow) and `docs/art/SPRITE-LESSONS.md` (what went wrong the first time). This brief holds the base prompt and per-round prompts.
+
 How to use: run it in **three passes** in one Gemini chat so the character stays consistent. Attach `kael-current-frames.png` (identity and pose reference) to pass 1. Copy the blocks marked PROMPT. Everything else is notes for you.
 
 **Why pose-per-cell sheets:** the game already names every frame by pose (`punchHit`, `uppercutHit`, ...). One image per pose name replaces the cutout puppet one for one, so combat timing, hitboxes and facing do not change. Kael needs 28 poses (21 original, 7 new, see `KAEL-PACK.md`). `palmDown` already existed in the rig but Kael did not use it until now.

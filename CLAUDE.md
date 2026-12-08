@@ -5,6 +5,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 ## Rules for working in this repo
 
 - Run `npm test` before every commit (and `npm run build` when touching config or client).
+- New or changed sprite frames (`data/frames/`, `assets/characters/*/frames/`): follow `docs/art/SPRITE-PIPELINE.md` and run `python3 tools/pack_check.py <fighter>` before committing; it must report 0 failures.
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
 - End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
 - Model routing: the lead model writes designs and specs (`docs/specs/`); builds go to the model that fits: Sonnet for data and small engine hooks, Opus for new sim rules (movement, hit resolution, rollback state).
@@ -111,6 +112,7 @@ tools/build_frames.py        offline: slice the Kael sheets, normalise scale, wr
 tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
 tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
 tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
+tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, licence); see docs/art/SPRITE-PIPELINE.md
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)

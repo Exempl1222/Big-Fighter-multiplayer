@@ -135,8 +135,12 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
-    fixed = match_heads(OUT, frames, 'idle1', 95, [WALK, RUN, IDLE])
-    fixed.update(match_heads(OUT, frames, 'idle1', 95, [WALK, RUN, IDLE]))
+    fixed: dict[str, float] = {}
+    for _ in range(4):  # resizing shifts the measure a little, so repeat until nothing is left to correct
+        step = match_heads(OUT, frames, 'idle1', 95, [WALK, RUN, IDLE])
+        if not step:
+            break
+        fixed.update(step)
     print('head size matched:', fixed)
     stabilise(OUT, frames, WALK, False)
     stabilise(OUT, frames, RUN, False)
