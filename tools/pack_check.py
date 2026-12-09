@@ -65,7 +65,9 @@ def main() -> int:
         warns.append(f'generic weapon/item poses with no art: {", ".join(gm)}')
 
     # 3. head size
-    if who not in head_check.REF and 'ref' not in opts:
+    if who in head_check.BALD:
+        warns.append(f'head check: {who} is bald, so the hair measure cannot run; check head sizes by eye (the frame builder\'s --preview)')
+    elif who not in head_check.REF and 'ref' not in opts:
         errors.append(f'head check: pass --ref=<upright idle frame> (and --thresh) or add {who} to tools/head_check.py')
     else:
         if 'thresh' in opts:
@@ -136,7 +138,7 @@ def main() -> int:
     nogrip = sorted(p for p in own if p in d['poses'] and d['poses'][p]['frame'] in d['frames'] and not d['frames'][d['poses'][p]['frame']].get('grip')
                     and any(m.startswith(('attack', 'runAttack', 'jumpAttack')) and any(fr['pose'] == p for fr in char['moves'][m]['frames']) for m in char['moves']))
     if nogrip:
-        warns.append(f'attack poses whose frame has no grip (a held weapon draws the rig): {", ".join(nogrip)}')
+        warns.append(f'attack poses whose frame has no grip (a picked-up weapon is not drawn in them): {", ".join(nogrip)}')
     for pose in ('walk1', 'run1'):
         n = len(d['poses'].get(pose, {}).get('cycle', {}).get('frames', []))
         if pose in d['poses'] and n < 4:
