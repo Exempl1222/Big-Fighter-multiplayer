@@ -6,7 +6,9 @@ The principles, learned on Brakka's walk and run and applied to every fighter:
   2. both arms placed in every frame (counter-swing), not one line per cycle;
   3. contact, down and passing poses named, so the legs cross;
   4. stride designed from the fighter's speed, stated as a fraction of standing height (Gemini follows that better than px);
-  5. flight frames in the run, so the bounce is in the art.
+  5. flight frames in the run, so the bounce is in the art;
+  6. the second half of a cycle mirrors the limbs, never copies the first half: the far leg and far arm lead, the near ones trail
+     (Brakka's patch drew halves 1-2% apart, so the same leg led every step: a gallop with the arms at double speed).
 And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
 
 python3 tools/locomotion.py              table of stride targets for every fighter
@@ -30,6 +32,8 @@ WALK_MAX, RUN_MAX = 0.6, 0.85           # longest step that still reads as a wal
 ARM_FAIL, ARM_WARN = 0.12, 0.25         # mean change of the shoulders-to-hips band from frame to frame
 LEG_FAIL, LEG_WARN = 0.15, 0.25         # range of leg spread across the cycle (x standing height): the legs pass each other
 STRIDE_FAIL, STRIDE_WARN = 2.0, 1.3     # target step / drawn step (feet slide when the art steps short)
+HALF_FAIL, HALF_WARN = 0.5, 0.65        # colour change between frame i and i + n/2, over the change between neighbours: the halves
+                                        # mirror (near and far limbs swap) rather than repeat. Alternating packs measure 0.77-1.14.
 
 
 def targets(stats: dict, k: float) -> dict:
@@ -74,6 +78,7 @@ def walk_row(height_px: int, t: dict, he: str, his: str, row: int = 2, extra: st
     apart = round(w['frac'] * height_px)
     return (f'**Row {row}, walk cycle (6 figures, a seamless loop).** {profile_lock(he, his)} '
             f'Arms counter-swing: the arm opposite the forward leg swings forward to chest height, the other swings back behind the hip. '
+            f'{halves()} '
             f'1) contact: right foot forward, heel down, feet about {apart} px apart ({round(w["frac"] * 100)} percent of {his} standing height); left arm forward, right arm back. '
             f'2) down: weight drops onto the right foot, knee bent; arms still near full swing. '
             f'3) passing: standing on the right foot, the left knee lifted and swinging through beside the right knee, feet close together under the hips; both arms near the sides, mid-swing. '
@@ -88,11 +93,17 @@ def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str
     apart = round(r['frac'] * height_px)
     return (f'**Row {row}, run cycle (8 figures, a seamless loop).** {profile_lock(he, his)} '
             f'Torso leaning forward {lean} degrees, elbows bent at 90 degrees, arms pumping from the shoulder: the {hand} of the arm opposite the forward leg comes up to chin height in front, '
-            f'the other elbow drives back behind the body. Long stride: at contact the feet are about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height). '
+            f'the other elbow drives back behind the body. {halves()} Long stride: at contact the feet are about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height). '
             f'1) contact: right foot lands ahead. 2) down: weight on the right foot, knee bent. 3) push-off: right leg straight behind, left knee driving forward high. '
             f'4) flight: both feet off the ground, body 10 px higher. 5) contact: left foot lands ahead. 6) down: weight on the left foot. '
             f'7) push-off: left leg straight behind, right knee driving forward. 8) flight: both feet off the ground. '
             f'The legs clearly alternate and the arms are in a different place in every figure. Head level apart from the small lift in 4 and 8.{extra}')
+
+
+def halves() -> str:
+    return ('**The second half of the cycle is the mirror of the first, never a copy:** in the first half the near leg (closest to the viewer) '
+            'steps forward and the near arm swings back; in the second half the far leg steps forward, drawn partly behind the near leg, '
+            'and the near arm swings forward across the side of the body while the far arm goes back.')
 
 
 def profile_lock(he: str, his: str) -> str:
@@ -101,6 +112,42 @@ def profile_lock(he: str, his: str) -> str:
 
 
 # ---- measuring a built pack ----
+
+def _colour(fid: str, d: dict, names: list[str]):
+    import numpy as np
+    from PIL import Image
+    out = []
+    for n in names:
+        f = d['frames'][n]
+        a = np.array(Image.open(ROOT / 'assets' / 'characters' / fid / 'frames' / f'{f["image"]}.png').convert('RGBA')).astype(int)
+        out.append((a, f['anchor']))
+    H = max(a.shape[0] for a, _ in out) * 2 + 40
+    W = max(a.shape[1] for a, _ in out) * 3
+    res = []
+    for a, (ax, ay) in out:
+        m = np.zeros((H, W, 4), int)
+        oy, ox = H - 20 - int(round(ay)), W // 2 - int(round(ax))
+        m[oy:oy + a.shape[0], ox:ox + a.shape[1]] = a
+        res.append(m)
+    return res
+
+
+def half_ratio(fid: str, d: dict, names: list[str]) -> float | None:
+    """Colour change between frame i and i + n/2 over the change between neighbours (inside both outlines, anchors aligned).
+    Side on, a mirrored half keeps the outline and swaps which limb is in front, so only the colour shows it."""
+    import numpy as np
+    n = len(names)
+    if n < 4 or n % 2:
+        return None
+    ims = _colour(fid, d, names)
+
+    def diff(a, b):
+        both = (a[..., 3] > 128) & (b[..., 3] > 128)
+        return float(np.abs(a[..., :3] - b[..., :3])[both].mean())
+    pair = np.mean([diff(ims[i], ims[i + n // 2]) for i in range(n // 2)])
+    nb = np.mean([diff(ims[i], ims[(i + 1) % n]) for i in range(n)])
+    return float(pair / max(nb, 1e-6))
+
 
 def _masks(fid: str, names: list[str]):
     import numpy as np
@@ -146,7 +193,8 @@ def motion(fid: str) -> dict[str, dict]:
             spreads.append((cols.max() - cols.min()) / h)
         leg_range = max(spreads) - min(spreads)
         drawn = max(spreads) - 0.5 * min(spreads)          # widest spread less about one foot length, x standing height
-        res[kind] = {'arm': arm, 'legs': leg_range, 'drawn': drawn, 'target': t[kind]['frac'], 'stride_ratio': t[kind]['frac'] / max(drawn, 1e-6)}
+        res[kind] = {'arm': arm, 'legs': leg_range, 'drawn': drawn, 'target': t[kind]['frac'], 'stride_ratio': t[kind]['frac'] / max(drawn, 1e-6),
+                     'half': half_ratio(fid, d, cyc['frames'])}
     return res
 
 
@@ -162,6 +210,10 @@ def gate(fid: str) -> tuple[list[str], list[str]]:
             continue  # a glide has no steps
         lg = f'{kind}: leg spread varies {m["legs"]:.2f} x height across the cycle'
         (errs if m['legs'] < LEG_FAIL else warns if m['legs'] < LEG_WARN else []).append(lg + f' (needs {LEG_WARN}+; the legs never pass, a shuffle)')
+        if m['half'] is not None:
+            hf = f'{kind}: second half {m["half"]:.2f} of a frame change from the first'
+            (errs if m['half'] < HALF_FAIL else warns if m['half'] < HALF_WARN else []).append(
+                hf + f' (needs {HALF_WARN}+; the halves repeat, so the same leg leads every step)')
         st = f'{kind}: drawn step {m["drawn"]:.2f} x height vs target {m["target"]:.2f} ({m["stride_ratio"]:.1f}x short)'
         (errs if m['stride_ratio'] > STRIDE_FAIL else warns if m['stride_ratio'] > STRIDE_WARN else []).append(st + ' (feet slide)')
     if errs or warns:
