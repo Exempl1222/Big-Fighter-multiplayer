@@ -120,6 +120,9 @@ tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> d
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
 tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
+tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)
+tools/build_frames_template.py template builder for a grounded fighter with a sprite_prompts brief (layout read from the brief, --out dry run); notes per fighter in docs/art/<FIGHTER>-BUILD.md
+tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies + character frames), per docs/specs/signature-poses.md
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)

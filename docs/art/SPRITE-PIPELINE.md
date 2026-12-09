@@ -35,7 +35,9 @@ Also (Tide): start every prompt with an **outfit lock** that says what the outfi
 
 ## 4. Build the pack
 
-Copy `tools/build_frames_pyra.py` (floating, hover padded in), `tools/build_tide_frames.py` (grounded, uses `pyra_slice` and `cycle_fix`, has a `--preview` contact sheet and `recolour_trousers`) or `tools/build_frames.py` (Kael, older) to `tools/build_<fighter>_frames.py` and fill in:
+**A grounded fighter with a `sprite_prompts.py` brief: copy `tools/build_frames_template.py`** to `tools/build_frames_<fighter>.py`. It reads the figure layout from the brief (`--layout`), skips sheets not yet on disk, builds into a scratch folder with `--out`, and fills `POSES` itself (cycles, pseudo poses, rolls). You set the scale per sheet, the patch-sheet overrides, the skipped and rotated frames, and the weapon grips. Wire the Sheet G poses first with `python3 tools/wire_signature.py <fighter>`. `tools/build_frames_brakka.py` is the worked example; a fighter's own notes go in `docs/art/<FIGHTER>-BUILD.md` (Morrow's is ready).
+
+Otherwise copy `tools/build_frames_pyra.py` (floating, hover padded in), `tools/build_tide_frames.py` (grounded, uses `pyra_slice` and `cycle_fix`, has a `--preview` contact sheet and `recolour_trousers`) or `tools/build_frames.py` (Kael, older) to `tools/build_<fighter>_frames.py` and fill in:
 
 - `SCALE` per sheet (first guess from the idle figure; the head match below corrects it),
 - `FRAMES`: frame name to (sheet, figure number, kind: `float`, `floor` or `air`),
