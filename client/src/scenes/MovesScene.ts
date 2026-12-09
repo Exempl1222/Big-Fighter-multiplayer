@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { AUDIO } from '../audio/audio';
 import { getBindings } from '../input/bindings';
-import { ARCHETYPES, ROSTER } from '../roster';
+import { ARCHETYPES, BOSS_GUIDE_DEFS, ROSTER } from '../roster';
+
+/** The roster, then the bosses (full kit). */
+const PAGES = [...ROSTER, ...BOSS_GUIDE_DEFS];
 import { buildGuide } from '../render/guideView';
 import { onKeyDown, textButton } from '../ui';
 
@@ -30,14 +33,14 @@ export class MovesScene extends Phaser.Scene {
   }
 
   private cycle(d: 1 | -1): void {
-    this.index = (this.index + ROSTER.length + d) % ROSTER.length;
+    this.index = (this.index + PAGES.length + d) % PAGES.length;
     AUDIO.play({ key: 'ui_move' });
     this.draw();
   }
 
   private draw(): void {
     for (const o of this.objs) o.destroy();
-    const def = ROSTER[this.index]!;
-    this.objs = buildGuide(this, def, getBindings()[0], `${ARCHETYPES[this.index] ?? ''}   ${this.index + 1} / ${ROSTER.length}`);
+    const def = PAGES[this.index]!;
+    this.objs = buildGuide(this, def, getBindings()[0], `${def.boss ? 'Boss' : ARCHETYPES[this.index] ?? ''}   ${this.index + 1} / ${PAGES.length}`);
   }
 }

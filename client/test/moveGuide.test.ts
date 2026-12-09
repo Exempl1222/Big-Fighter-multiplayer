@@ -1,33 +1,36 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { CharacterDef } from '@bf/shared';
+import { baseDefId, type CharacterDef } from '@bf/shared';
 import { DEFAULT_BINDINGS } from '../src/input/bindings';
 import {
   MOVE_GUIDE, PENDING, SIGNATURE_MP, basicsRows, commandLabel, elementColor, guidePassives, guideRows, renderMovesets, stringRows,
 } from '../src/moveGuide';
-import { ROSTER } from '../src/roster';
+import { BOSS_GUIDE_DEFS, BOSS_DEFS, ROSTER } from '../src/roster';
+
+/** Every guide page: the roster, then each boss's full (last phase) kit. */
+const PAGES = [...ROSTER, ...BOSS_GUIDE_DEFS];
 
 const P1 = DEFAULT_BINDINGS[0];
 const P2 = DEFAULT_BINDINGS[1];
 const byId = (id: string): CharacterDef => ROSTER.find((c) => c.id === id)!;
 
 describe('move guide coverage', () => {
-  it('has an entry for every command of every fighter', () => {
-    for (const def of ROSTER) {
+  it('has an entry for every command of every fighter and boss phase', () => {
+    for (const def of [...ROSTER, ...BOSS_DEFS]) {
       for (const [cmd, moveId] of Object.entries(def.commands)) {
-        expect(MOVE_GUIDE[def.id]?.moves[moveId], `${def.id} ${cmd} -> ${moveId}`).toBeDefined();
+        expect(MOVE_GUIDE[baseDefId(def.id)]?.moves[moveId], `${def.id} ${cmd} -> ${moveId}`).toBeDefined();
       }
     }
   });
 
   it('has no orphan entries except the PENDING list', () => {
-    const rosterIds = ROSTER.map((c) => c.id);
+    const rosterIds = PAGES.map((c) => baseDefId(c.id));
     for (const id of Object.keys(MOVE_GUIDE)) expect(rosterIds, `guide for unknown fighter ${id}`).toContain(id);
-    for (const def of ROSTER) {
+    for (const def of PAGES) {
       const real = new Set(Object.values(def.commands));
-      for (const moveId of Object.keys(MOVE_GUIDE[def.id]?.moves ?? {})) {
-        if (!real.has(moveId)) expect(PENDING, `orphan guide entry ${def.id}.${moveId}`).toContain(`${def.id}.${moveId}`);
+      for (const moveId of Object.keys(MOVE_GUIDE[baseDefId(def.id)]?.moves ?? {})) {
+        if (!real.has(moveId)) expect(PENDING, `orphan guide entry ${def.id}.${moveId}`).toContain(`${baseDefId(def.id)}.${moveId}`);
       }
     }
   });
@@ -42,9 +45,9 @@ describe('move guide coverage', () => {
   });
 
   it('descriptions are short and mention repeat / hold inputs where the data needs them', () => {
-    for (const def of ROSTER) {
+    for (const def of [...ROSTER, ...BOSS_DEFS]) {
       for (const moveId of Object.values(def.commands)) {
-        const e = MOVE_GUIDE[def.id]!.moves[moveId]!;
+        const e = MOVE_GUIDE[baseDefId(def.id)]!.moves[moveId]!;
         expect(e.desc.length, `${def.id}.${moveId}`).toBeLessThanOrEqual(80);
         expect(e.desc.length).toBeGreaterThan(10);
         const move = def.moves[moveId]!;
@@ -74,21 +77,21 @@ describe('guideRows', () => {
   });
 
   it('follows the command order of the data, with names and MP from the data', () => {
-    for (const def of ROSTER) {
+    for (const def of [...ROSTER, ...BOSS_DEFS]) {
       const rows = guideRows(def, P1);
       const cmds = Object.entries(def.commands);
       expect(rows.length).toBe(cmds.length);
       rows.forEach((r, i) => {
         const [cmd, moveId] = cmds[i]!;
         expect(r.input).toBe(commandLabel(cmd, P1));
-        expect(r.name).toBe(MOVE_GUIDE[def.id]!.moves[moveId]!.name);
+        expect(r.name).toBe(MOVE_GUIDE[baseDefId(def.id)]!.moves[moveId]!.name);
         expect(r.mp).toBe(def.moves[moveId]!.mpCost ?? 0);
       });
     }
   });
 
   it('marks exactly the 150-MP special of each fighter as the signature', () => {
-    for (const def of ROSTER) {
+    for (const def of PAGES) {
       const rows = guideRows(def, P1);
       expect(rows.filter((r) => r.signature).length, def.id).toBe(1);
       for (const r of rows) expect(r.signature).toBe(r.mp === SIGNATURE_MP);
@@ -123,6 +126,22 @@ describe('passives', () => {
   });
 });
 
+describe('bosses', () => {
+  const malcor = BOSS_DEFS.find((d) => d.id === 'malcor')!;
+  const malcor2 = BOSS_DEFS.find((d) => d.id === 'malcor@2')!;
+
+  it('Malcor lists five specials at the start and Collapse once below 50% (the guide page shows the full kit)', () => {
+    expect(guideRows(malcor, P1).map((r) => r.name)).toEqual(['Crown Lances', 'Sovereign Step', 'Crown Rise', 'Hollow Grasp', 'Royal Decree']);
+    expect(guideRows(malcor2, P1).map((r) => r.name)).toContain('Collapse');
+    expect(BOSS_GUIDE_DEFS.map((d) => d.id)).toEqual(['malcor@2', 'solstice@2']);
+  });
+
+  it('a phase def shows its boss strings and passives (the pause menu mid-fight)', () => {
+    expect(stringRows(malcor2, P1).map((r) => r.name)).toEqual(['Sceptre Drive', 'Exile', 'Gravemark', 'Cancel']);
+    expect(guidePassives(malcor2).map((p) => p.name)).toEqual(['Boss', 'Second phase']);
+  });
+});
+
 describe('basic strings', () => {
   it('Kael lists his branches and cancel with the player keys; fighters without strings list none', () => {
     const rows = stringRows(byId('kael'), P1);
@@ -149,7 +168,7 @@ describe('basics and colours', () => {
 
 describe('docs/MOVESETS.md', () => {
   const file = fileURLToPath(new URL('../../docs/MOVESETS.md', import.meta.url));
-  const text = renderMovesets(ROSTER, P1);
+  const text = renderMovesets(PAGES, P1);
 
   it('is generated from the guide (UPDATE_MOVESETS=1 npm test rewrites it)', () => {
     if (process.env.UPDATE_MOVESETS === '1') writeFileSync(file, text);
@@ -157,6 +176,11 @@ describe('docs/MOVESETS.md', () => {
   });
 
   it('covers every fighter', () => {
-    for (const def of ROSTER) expect(text).toContain(`## ${def.name}`);
+    for (const def of PAGES) expect(text).toContain(`## ${def.name}`);
+  });
+
+  it('lists the bosses under their own heading, after the roster', () => {
+    expect(text.indexOf('# Bosses')).toBeGreaterThan(text.indexOf(`## ${ROSTER[ROSTER.length - 1]!.name}`));
+    expect(text).toContain('Collapse **SIGNATURE**');
   });
 });

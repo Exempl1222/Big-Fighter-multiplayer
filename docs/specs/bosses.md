@@ -9,7 +9,7 @@ and `combos-kael.md` (Part 3), and fill the T6 slot in the campaign design (`doc
 | Where | Stage 5 Hollow Keep, final wave (final boss) | Stage 4 Ember Shrine, final wave |
 | Story | Wears the crown that hollows the roster | The crown fused Pyra's fire and Tide's ice into one fighter |
 | HP (Normal, solo) | 1,480 (3x roster mean 494) | 1,000 (2x roster mean) |
-| Phases | 3 (HP 66%, 33%) | 2 (enrage at 40%) |
+| Phases | 2 (HP 50%) | 2 (enrage at 40%) |
 
 All numbers are starting values: the tests are the gate. Builder routing (CLAUDE.md): **Part A engine (Opus, new sim rules)**,
 then **Part B Solstice and Part C Malcor data (Sonnet)**, then **Part D art and campaign (Sonnet)**.
@@ -17,7 +17,7 @@ then **Part B Solstice and Part C Malcor data (Sonnet)**, then **Part D art and 
 **Status (2026-12-06): built in one pass.** Engine, both kits, skins, Stages 4 and 5, and boss tiles in the local character
 select (testing). Data: `data/bosses/*.json`; engine: `shared/src/bosses.ts`; tests: `shared/test/bosses.test.ts`. Where the
 build differs from the design below, the build notes in each part say so. Not built yet: per-phase AI overrides (Malcor's
-keepAway), the boss Moves-screen page, the clear-rate sim, the Hexer and Captain NPCs.
+keepAway), the clear-rate sim, the Hexer and Captain NPCs.
 
 **Animation cancels (merged with main's motion pass, 2026-12-06):** the bosses follow the cast's rules. Jump cancel after a
 special connects on Malcor `crownRise` and `sovereignStep` (both phases) and Solstice `flareStep` and `rimeRing` (jump in,
@@ -45,7 +45,7 @@ in every phase is in `shared/test/move-sweep.test.ts`.
 | Specials | roster damage specials 45 to 80 per hit | 1.2x to 1.5x: Crown Lances 3 x 30, Crown Rise 65, Pillar of Ash 60 x 2, Equinox 35 + 70 + 30 shatter |
 | Size (`rigScale`) | 0.97 to 1.15 | Solstice 1.2, Malcor 1.3 |
 | Speed | walk 3.4 to 4.6 | Solstice 4.4 / run 10, Malcor 4.0 / run 9 (raised from the first draft: stats higher across the board) |
-| MP regen | 0.5 per tick (full in 20 s) | Solstice 0.75 (1.0 once enraged), Malcor 0.75 then 1.0 in phase 3 (full in 10 s) |
+| MP regen | 0.5 per tick (full in 20 s) | Solstice 0.75 (1.0 once enraged), Malcor 0.75 then 1.0 below 50% (full in 10 s) |
 | Juggle cap (half damage from hit N) | 4 | 2 |
 | Armour | Brakka's heavies only | Every launcher and heavy ender, plus phase moves |
 
@@ -86,11 +86,11 @@ All new state is JSON-safe and snapshotted (`docs/specs/README.md` rules). `shar
   no new state beyond `f.phase: number` (index entered, starts 0; reset on respawn).
 - Phase defs are **built, not hand-copied**: the boss JSON holds the base kit plus `phaseKits: { [phaseDefId]: { moves?, commands?, stats? } }`
   overlays; `validateCharacter` (or a `buildBossDefs` helper in `shared/src/bosses.ts`) merges each overlay onto the base
-  and registers `malcor@2`, `malcor@3`, `solstice@2`. HP never changes on a swap (it is `f.hp`, not the def).
+  and registers `malcor@2` and `solstice@2`. HP never changes on a swap (it is `f.hp`, not the def).
 - **Transition move:** about 30 ticks, every frame `invuln: true`, a roar pose, then idle. It never fires mid-combo on a
   player: the swap waits until the boss is not in hitstun or falling (check each tick, enter on the first free tick).
 - Event `{ type: 'phase', id, phase }` (add to `SimEvent`, `smooth.ts keyOf`, flash and roar in `fx.ts` / `sounds.ts`).
-- Boss bars in `campaignHud.ts` show phase ticks at 66% and 33% (Malcor) or 40% (Solstice).
+- Boss bars in `campaignHud.ts` show phase ticks at 50% (Malcor) or 40% (Solstice).
 
 ### 3.4 New frame and teleport options
 - `teleport.to: 'behindFarthest'`: like `behindTarget` but picks the farthest enemy (ties by lowest id). Sovereign Step.
@@ -112,7 +112,7 @@ All new state is JSON-safe and snapshotted (`docs/specs/README.md` rules). `shar
   playtests say they got too hard.
 
 ### 3.7 Tests (`shared/test/bosses.test.ts`)
-1. Phase swap: damage a boss past 66%, the def becomes `malcor@2`, the transition plays invulnerable, HP unchanged; a boss in
+1. Phase swap: damage a boss past 50%, the def becomes `malcor@2`, the transition plays invulnerable, HP unchanged; a boss in
    hitstun waits, then swaps.
 2. Rollback: snapshot mid-phase 2, restore, replay: same world. `snapshot.test.ts` carries `phase`.
 3. `juggleMax: 2`: the 3rd air hit deals half damage and does not lift.
@@ -176,31 +176,37 @@ Element `hollow` (black and gold). Weapon: a sceptre (`staff`, length 70).
 
 Cancels: `attack1` into Crown Lances; `attack2` into any special; Exile into Sovereign Step and Crown Lances.
 
-### Phase 1 (100 to 66%): "The Sovereign"
+**Rework (2026-12-07, owner call):** two phases, not three. Five specials from the start; one phase change at 50% adds
+Collapse and stronger versions of the other five. Built in `malcor@2`.
+
+### Phase 1 (100 to 50%): "The Sovereign"
 | Cmd | Special | MP | What it does |
 |---|---|---|---|
 | D>A | Crown Lances | 75 | 3 homing lances (`homing`, `count 3`, `vzSpread`). Tap to repeat. Juggles a launched foe |
-| D>J | Sovereign Step | 60 | `teleport: behindFarthest`, then a 40-dmg strike. 6-tick dark puff where he will appear |
-| D^A | Crown Rise | 80 | Armoured launcher (55), the juggle opener for Lances |
-
-### Phase 2 (66 to 33%): "The Grasp" (overlay `malcor@2`)
-| Cmd | Special | MP | What it does |
-|---|---|---|---|
+| D>J | Sovereign Step | 60 | `teleport: behindFarthest`, then a 45-dmg strike. 6-tick dark puff where he will appear |
+| D^A | Crown Rise | 80 | Armoured launcher (65), the juggle opener for Lances |
 | DvA | Hollow Grasp | 90 | Slow projectile with `pull` 3 and `pullRange` 220, snares 45t on contact. Splits co-op players |
 | D^J | Royal Decree | 100 | `summon: npc-scrapper, count 2, max 2`. The AI casts it at most once every 20 s |
-| D>J | Sovereign Step II | 60 | As above plus an `afterimage` that repeats his last string |
 
-### Phase 3 (33 to 0%): "Collapse" (overlay `malcor@3`)
-| Cmd | Special | MP | What it does |
+### Phase 2 (below 50%): "Collapse" (overlay `malcor@2`)
+The roar (`phaseRoar`, invulnerable) gives 8 s of `armor` status; `mpRegen` 1.0. Every phase 1 special gets stronger:
+| Cmd | Special | MP | Phase 2 version |
 |---|---|---|---|
-| DvJ | **Collapse** (signature) | 150 | 30-tick telegraph (cracks, rumble), then a `stageWide` ground shock (70, knockdown). Jump to avoid. Then 40 ticks of recovery: the burst window |
-| | Passive | | `mpRegen` 1.0; the phase 3 roar gives 8 s of `armor` status (built that way instead of per-move armour) |
+| D>A | Crown Lances | 75 | 5 lances, wider spread |
+| D>J | Sovereign Step | 60 | Afterimage at the start point; strike 60 dmg, bigger box, knockdown |
+| D^A | Crown Rise | 80 | 85 dmg, taller box |
+| DvA | Hollow Grasp | 90 | Bigger, faster orb (55 dmg), `pull` 4, `pullRange` 300, snare 60t |
+| D^J | Royal Decree | 100 | Summons 2 Bruisers instead of Scrappers |
+| DvJ | **Collapse** (signature, new) | 150 | 30-tick armoured telegraph, then a `stageWide` ground shock (80, unblockable, knockdown). Jump to avoid. Then 40 ticks of recovery: the burst window |
+
+Engine fix with this rework: `updatePhases` now runs the transition's first frame on entry (`applyFrame`), like the command
+path, so the roar's armour or haste actually applies.
 
 ### Juggle routes
 1. Exile, cancel Crown Lances: the homing lances catch the falling foe (2 hits in the cap).
 2. Exile, cancel Sovereign Step: he reappears behind the farthest foe for the follow-up strike (specials never cancel, so
    Crown Rise is a launcher for the Lances' homing, not a cancel route).
-3. Phase 3: Crown Breaker (armoured) into Collapse as a hard read on a grounded foe.
+3. Phase 2: Crown Breaker (armoured) into Collapse as a hard read on a grounded foe.
 
 ## 6. Part D: art, AI and campaign (Sonnet)
 
@@ -214,10 +220,10 @@ Cancels: `attack1` into Crown Lances; `attack2` into any special; Exile into Sov
   - Every new asset is CC0 or self-made and listed in `assets/LICENSES.md`.
 - **Effects:** projectiles and statuses via `projectileVisual` / `statusVisual`; a phase flash and roar; the Collapse
   telegraph cracks along the floor. Use `boss_fight.ogg` (already vendored) as the boss-wave music.
-- **AI:** the `boss` campaign profile plus §3.6. Malcor's `keepAway` 220 in phase 1 (zoner), 0 in phase 3 (aggressive);
+- **AI:** the `boss` campaign profile plus §3.6. Malcor's `keepAway` 220 in phase 1 (zoner), 0 in phase 2 (aggressive);
   the phase overlay can carry an AI override. Solstice: no keepAway, aims Rime Lock when close.
-- **Moves guide:** add both bosses to `client/src/moveGuide.ts` as a "Bosses" section (unlocked after the stage is cleared,
-  or always: decision below), then `UPDATE_MOVESETS=1 npm test`.
+- **Moves guide (built):** both bosses are in `client/src/moveGuide.ts` and `docs/MOVESETS.md` under "Bosses", after the
+  roster, showing their last phase's full kit. Always shown for now (testing). Phase defs read the base id's entry.
 - **Docs:** this spec, `docs/ROSTER.md` (a Bosses table), `docs/PLAN.md` decision log line.
 
 ### Tests and checks
@@ -244,5 +250,5 @@ Cancels: `attack1` into Crown Lances; `attack2` into any special; Exile into Sov
 
 Open decisions (defaults in bold):
 1. Solstice's name: **Solstice**, or another.
-2. Bosses in the Moves screen: **after their stage is cleared**, or always.
+2. Bosses in the Moves screen: always for now (testing); later **after their stage is cleared**.
 3. Bosses playable later (versus unlock): **not in this spec**.

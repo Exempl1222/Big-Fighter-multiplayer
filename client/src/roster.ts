@@ -53,3 +53,9 @@ export const BOSS_DEFS: CharacterDef[] = Object.values(bossJson)
 export const BOSSES: CharacterDef[] = ['malcor', 'solstice']
   .map((id) => BOSS_DEFS.find((d) => d.id === id))
   .filter((d): d is CharacterDef => d !== undefined);
+
+/** The bosses for the Moves guide: each boss's last phase def, so every special it can reach is listed. */
+export const BOSS_GUIDE_DEFS: CharacterDef[] = BOSSES.map((b) => {
+  const last = b.phases?.[b.phases.length - 1];
+  return (last && BOSS_DEFS.find((d) => d.id === last.def)) || b;
+});
