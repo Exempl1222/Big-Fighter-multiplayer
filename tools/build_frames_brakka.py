@@ -86,8 +86,8 @@ WEAPON_DIR = {
 # rig pose (or pseudo pose, see spritePose in client/src/render/pose.ts) -> frame
 POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
-    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 1.0}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 2.0}} for p in ('run1', 'run2')},
+    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 1.0, 'step': 15}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 2.0, 'step': 15}} for p in ('run1', 'run2')},
     'jump': {'frame': 'jumpApex', 'air': True}, 'jump:rise': {'frame': 'jumpRise', 'air': True}, 'jump:fall': {'frame': 'jumpFall', 'air': True},
     'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
     'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},

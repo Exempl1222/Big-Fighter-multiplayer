@@ -56,8 +56,8 @@ RUN = [f'runc{i}' for i in range(1, 9)]
 POSES: dict[str, dict] = {
     'idle': {'frame': 'guard'},
     # locomotion plays a cycle of frames by the state's tick (any number of frames; more frames = smoother), with a small hop per step
-    **{p: {'frame': 'walkc1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 0}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'runc1', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 0}} for p in ('run1', 'run2')}, 'jump': {'frame': 'jump'},
+    **{p: {'frame': 'walkc1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 0, 'step': 14.3}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'runc1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 0, 'step': 18}} for p in ('run1', 'run2')}, 'jump': {'frame': 'jump'},
     'defend': {'frame': 'block'}, 'hurt': {'frame': 'hurt'},
     'fallBack': {'frame': 'fallback'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
     'holdOverhead': {'frame': 'overhead'}, 'throwRelease': {'frame': 'reach'},

@@ -4,7 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { cycleFrame, frameTextureKey, type FrameSet } from './frames';
+import { cycleFrame, cyclePhase, frameTextureKey, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -198,11 +198,13 @@ export class RigView {
   /**
    * `poseName`: the rig pose the fighter is in (see fighterPoseRef); with a frame set that has art for it, the sprite is
    * drawn instead of the rig. Ground frames stand on the feet anchor; air frames hang from the hip at the rig's height.
+   * `cycleTick`: ticks in the current state; `travel`: game px moved in it (walk and run cycles with a `step` play by this).
    */
-  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0): void {
+  draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0, travel?: number): void {
     const fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
-    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, cycleTick) : fp.frame] : undefined;
-    this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, cycleTick);
+    const phase = fp?.cycle ? cyclePhase(fp.cycle, cycleTick, travel) : 0;
+    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, phase) : fp.frame] : undefined;
+    this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, phase);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
     for (const o of this.objs.values()) o.setVisible(!spriteMode);
@@ -235,7 +237,7 @@ export class RigView {
     if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth);
   }
 
-  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, cycleTick: number): void {
+  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, phase: number): void {
     for (const [name, img] of this.frameImgs) {
       if (!f || name !== f.image) img.setVisible(false);
     }
@@ -251,9 +253,9 @@ export class RigView {
       y = sy - (this.frames.hip * this.frames.scale + rootY) * this.scale;
       y = Math.min(y, sy - (f.size[1] - f.anchor[1]) * k); // never below the fighter's feet
     }
-    if (fp.cycle) { // a small hop per step: up at mid-step, down at contact
-      const step = fp.cycle.ticks * Math.max(1, fp.cycle.frames.length / 2);
-      y -= Math.abs(Math.sin((Math.PI * cycleTick) / step)) * fp.cycle.bob * this.scale;
+    if (fp.cycle) { // a small hop per step (two steps per cycle): up at mid-step, down at contact
+      const framesPerStep = Math.max(1, fp.cycle.frames.length / 2);
+      y -= Math.abs(Math.sin((Math.PI * phase) / framesPerStep)) * fp.cycle.bob * this.scale;
     }
     img.setVisible(true).setScale(k)
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])

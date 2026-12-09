@@ -659,7 +659,8 @@
      "walkc6"
     ],
     "ticks": 4,
-    "bob": 0
+    "bob": 0,
+    "step": 14.3
    }
   },
   "walk2": {
@@ -674,7 +675,8 @@
      "walkc6"
     ],
     "ticks": 4,
-    "bob": 0
+    "bob": 0,
+    "step": 14.3
    }
   },
   "run1": {
@@ -690,8 +692,9 @@
      "runc7",
      "runc8"
     ],
-    "ticks": 3,
-    "bob": 0
+    "ticks": 2,
+    "bob": 0,
+    "step": 18
    }
   },
   "run2": {
@@ -707,8 +710,9 @@
      "runc7",
      "runc8"
     ],
-    "ticks": 3,
-    "bob": 0
+    "ticks": 2,
+    "bob": 0,
+    "step": 18
    }
   },
   "jump": {

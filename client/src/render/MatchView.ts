@@ -129,6 +129,8 @@ export class MatchView {
   /** Parallax art layers (empty when the stage has none). */
   private readonly layers: Phaser.GameObjects.GameObject[];
   private flash: number[] = [];
+  /** per fighter: distance moved in the current state (walk and run sprite cycles play by it), keyed by fighter id */
+  private travel = new Map<number, { state: string; x: number; z: number; dist: number }>();
   private particles: Particle[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
@@ -462,7 +464,7 @@ export class MatchView {
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
-      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fset ? spritePose(f, fighterPoseRef(f).cur, (p) => p in fset.poses) : fighterPoseRef(f).cur, f.stateTick);
+      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fset ? spritePose(f, fighterPoseRef(f).cur, (p) => p in fset.poses) : fighterPoseRef(f).cur, f.stateTick, this.travelled(f));
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
@@ -488,5 +490,20 @@ export class MatchView {
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));
     this.hud.update(w, confirmed?.fighters);
+  }
+
+  /**
+   * Game px the fighter has moved since it entered its state, so walk and run cycles keep pace with the ground.
+   * Reset on a state change; a jump in position (respawn, rollback correction) counts as at most one tick of a fast run.
+   */
+  private travelled(f: Fighter): number {
+    const t = this.travel.get(f.id);
+    if (!t || t.state !== f.state || f.stateTick === 0) {
+      this.travel.set(f.id, { state: f.state, x: f.x, z: f.z, dist: 0 });
+      return 0;
+    }
+    t.dist += Math.min(Math.hypot(f.x - t.x, f.z - t.z), 16);
+    t.x = f.x; t.z = f.z;
+    return t.dist;
   }
 }

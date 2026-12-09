@@ -68,8 +68,8 @@ WEAPON_DIR = {
 # rig pose -> frame. Every pose Tide's moves use must be here (client/test/frames.test.ts checks it)
 POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
-    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 1.2}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 3, 'bob': 2.0}} for p in ('run1', 'run2')},
+    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 1.2, 'step': 14}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 2.0, 'step': 17}} for p in ('run1', 'run2')},
     # a jump: the client asks for jump:rise / jump:fall by vertical speed (spritePose in client/src/render/pose.ts), else plain jump
     'jump': {'frame': 'jumpApex', 'air': True}, 'jump:rise': {'frame': 'jumpRise', 'air': True}, 'jump:fall': {'frame': 'jumpFall', 'air': True},
     **{p: {'frame': p} for p in (

@@ -113,10 +113,12 @@ def poses_for(frames: dict[str, dict]) -> dict[str, dict]:
     run = [f for f in (f'run{i}' for i in range(1, 9)) if f in frames]
     p: dict[str, dict] = {n: {'frame': n} for n in frames if n in rig}
     p['idle'] = {'frame': 'idle1'}
+    # step: game px travelled per frame (the cycle plays by distance, so the feet keep pace with the ground).
+    # Tune per fighter: walk = drawn step length x 2 / frames; run = the larger of that and 2 x runX (at most 2 ticks a frame).
     if walk:
-        p.update({w: {'frame': walk[0], 'cycle': {'frames': walk, 'ticks': 4, 'bob': 1.2}} for w in ('walk1', 'walk2')})
+        p.update({w: {'frame': walk[0], 'cycle': {'frames': walk, 'ticks': 4, 'bob': 1.2, 'step': 14}} for w in ('walk1', 'walk2')})
     if run:
-        p.update({r: {'frame': run[0], 'cycle': {'frames': run, 'ticks': 3, 'bob': 2.0}} for r in ('run1', 'run2')})
+        p.update({r: {'frame': run[0], 'cycle': {'frames': run, 'ticks': 2, 'bob': 2.0, 'step': 17}} for r in ('run1', 'run2')})
     if 'jumpApex' in frames:
         p['jump'] = {'frame': 'jumpApex', 'air': True}
         p.update({k: {'frame': v, 'air': True} for k, v in (('jump:rise', 'jumpRise'), ('jump:fall', 'jumpFall')) if v in frames})
