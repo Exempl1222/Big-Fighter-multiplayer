@@ -70,8 +70,9 @@ The principles behind those games are, and most of them cost nothing extra per f
 
 From `BRAKKA-PATCHES.md`, written so they apply to any grounded fighter:
 
-1. **Profile lock.** "Shoulders and hips stay in strict profile in every figure; never turn the chest toward the viewer. The swing comes
-   from the shoulder joint only." Add it to every locomotion and attack sheet.
+1. **Profile lock, with a small shoulder twist.** Hips stay side-on; the shoulders twist against them by at most about 20 degrees (chest shows
+   a little when the near arm is back, back shows a little when it is forward), never square to the camera. The swing comes from the
+   shoulder joint. A strict "never turn the chest" lock was too strict: it left Gemini no cue to tell the two halves of a cycle apart.
 2. **Arms per frame, not per cycle.** Each walk/run figure says where both arms are (forward fist at chest or chin height, back elbow behind the hip).
 3. **Passing poses named and described** (free knee lifted beside the standing knee, feet close under the hips).
 4. **Stride from speed.** Step length = speed x 30 / cadence. Targets: walk 2.5 steps a second, run 3.75 (2 ticks a frame). Express it as a
@@ -87,6 +88,10 @@ From `BRAKKA-PATCHES.md`, written so they apply to any grounded fighter:
    Runs above about 0.8x height look like leaping. If a fighter's `runX` asks for more, that is a gameplay question (lower `runX`), not an art one.
 5. **Flight frames in the run** (both feet off the ground) on fixed figures, so the bounce is in the art and the code hop can be 0.
 6. **Measure after the build**: arm/torso change of 30 percent or more per frame, legs passing, stride within 15 percent of the target.
+7. **Second half mirrors the first.** Frames n/2 later swap which leg and arm lead (the far leg forward, the near arm forward, a little
+   more back showing). Brakka's patch copied the first half, so the same leg led every step (a gallop). `pack_check` measures it
+   (colour change half a cycle apart vs between neighbours, 0.65+); a repeating half is redrawn as a new image of that half only
+   (`python3 tools/locomotion.py --halves <fighter> walk|run`), since Gemini ignored edit requests.
 
 ## Roadmap
 

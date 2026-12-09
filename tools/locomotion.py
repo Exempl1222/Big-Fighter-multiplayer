@@ -1,19 +1,23 @@
 """Locomotion rules shared by the sprite prompt generators and pack_check (see docs/art/SPRITE-REVIEW.md).
 
 The principles, learned on Brakka's walk and run and applied to every fighter:
-  1. profile lock: shoulders and hips stay side-on; the arm swing comes from the shoulder joint, never a torso turned to camera
-     (Gemini drew the swing that way and those frames had to be cut, leaving frozen arms);
+  1. profile lock: hips side-on; the shoulders only counter-rotate a little (at most about 20 degrees: chest shows when the near
+     arm is back, back shows when it is forward), never a torso turned square to camera (Gemini drew the swing that way and those
+     frames had to be cut, leaving frozen arms);
   2. both arms placed in every frame (counter-swing), not one line per cycle;
   3. contact, down and passing poses named, so the legs cross;
   4. stride designed from the fighter's speed, stated as a fraction of standing height (Gemini follows that better than px);
   5. flight frames in the run, so the bounce is in the art;
   6. the second half of a cycle mirrors the limbs, never copies the first half: the far leg and far arm lead, the near ones trail
-     (Brakka's patch drew halves 1-2% apart, so the same leg led every step: a gallop with the arms at double speed).
+     (Brakka's patch drew halves 1-2% apart, so the same leg led every step: a gallop with the arms at double speed). The shoulder
+     twist from rule 1 is the cue that makes the halves differ: ask for more back in the half where the near arm is forward.
+     A half that repeats is redrawn as a new image of that half only (`--halves`), not as an edit, which Gemini ignored.
 And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
 
 python3 tools/locomotion.py              table of stride targets for every fighter
 python3 tools/locomotion.py <fighter>    motion report for a built pack
 python3 tools/locomotion.py --patches    docs/art/LOCOMOTION-PATCHES.md: a re-roll prompt for every built pack that misses a motion gate
+python3 tools/locomotion.py --halves <fighter> walk|run    a new-image prompt for the second half of a cycle whose halves repeat
 """
 from __future__ import annotations
 
@@ -103,12 +107,43 @@ def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str
 def halves() -> str:
     return ('**The second half of the cycle is the mirror of the first, never a copy:** in the first half the near leg (closest to the viewer) '
             'steps forward and the near arm swings back; in the second half the far leg steps forward, drawn partly behind the near leg, '
-            'and the near arm swings forward across the side of the body while the far arm goes back.')
+            'and the near arm swings forward across the side of the body while the far arm goes back, mostly hidden behind the body; '
+            'the shoulders twist with it, so these figures show a little more of the back and the near shoulder blade.')
 
 
 def profile_lock(he: str, his: str) -> str:
-    return (f'**Shoulders and hips stay in strict profile in every figure; never turn the chest toward the viewer.** '
-            f'The arm swing comes from the shoulder joint only: when the near arm swings back it passes along the side of the body, behind the hip, not across the chest.')
+    return (f'**Hips stay in strict profile in every figure; the shoulders only twist a little against them (at most about 20 degrees), '
+            f'never square to the viewer:** the chest shows slightly when the near arm is back, the back shows slightly when the near arm is forward. '
+            f'The arm swing comes from the shoulder joint: when the near arm swings back it passes along the side of the body, behind the hip, not across the chest.')
+
+
+# what the first half of a built pack shows, so the mirror can name it (from looking at the sheet)
+HALF_NOTES = {
+    'brakka': 'In the sheet the chest is turned slightly toward the viewer, the near arm (the big arm on the back edge of the body) is always '
+              'back and the far arm is forward in front of the chest. ',
+}
+
+
+def halves_prompt(fid: str, kind: str, orig_arms: str | None = None) -> str:
+    """A new image of only the second half of a cycle, each figure the mirror of one in the first half (for a pack whose halves repeat)."""
+    name, he, his, hpx, look, wx, rx, hand, lean = PACKS[fid]
+    orig_arms = HALF_NOTES.get(fid, '') if orig_arms is None else orig_arms
+    n = (WALK_FRAMES if kind == 'walk' else RUN_FRAMES) // 2
+    arm = (f'{his} {hand} out ahead of {his} chest at chin height' if kind == 'run' else f'{his} {hand} swinging forward to chest height')
+    lift = ', the flight lift' if kind == 'run' else ''
+    return (f'New image, do not edit the attached sheet: draw only {n} figures in one row, the second half of {name}\'s {kind} cycle in the attached '
+            f'locomotion sheet. Same character ({look}), same art style, outline weight, shading and scale (standing height about {hpx} px). '
+            f'Side view facing right, flat magenta (#FF00FF) background, one thin black ground line, equal spacing, nothing touching, no text, '
+            f'no labels, no numbers, no shadows.\n\n'
+            f'New figure 1 is the mirror of figure 1 of the sheet\'s {kind} row, new figure 2 the mirror of figure 2, and so on up to {n}. '
+            f'Mirror means the same leg shapes, body height{lift} and lean, but every limb swapped:\n'
+            f'- Legs: the leg that is forward in the original is now behind and the one behind is forward. The forward leg is now the far leg '
+            f'(further from the viewer), drawn partly hidden behind the near leg.\n'
+            f'- Arms: {orig_arms}In the new figures the near arm (closest to the viewer, fully visible) swings forward, {arm}, and the far arm '
+            f'is back, mostly hidden behind {his} body with only the elbow and {hand} showing behind the hip.\n'
+            f'- Torso: the shoulders turn about 20 degrees away from the viewer, following the near shoulder forward, so more of {his} back and '
+            f'the near shoulder blade show and less of the chest. Hips stay side-on, the head stays in profile facing right.\n\n'
+            f'Check every figure before finishing: the near arm is in front of the body, the back is visible, and it is not a copy of the original.')
 
 
 # ---- measuring a built pack ----
@@ -264,6 +299,9 @@ def write_patches() -> None:
 
 def main() -> None:
     args = sys.argv[1:]
+    if len(args) == 3 and args[0] == '--halves':
+        print(halves_prompt(args[1], args[2]))
+        return
     if args == ['--patches']:
         write_patches()
         return
