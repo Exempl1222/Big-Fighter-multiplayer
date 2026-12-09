@@ -69,7 +69,8 @@ WEAPON_DIR = {
 POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
     **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 1.2, 'step': 14}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 2.0, 'step': 17}} for p in ('run1', 'run2')},
+    # run: 1.5 ticks a frame at runX (step); the drawn stride is short, faster frames keep the feet planted (docs/art/SPRITE-REVIEW.md)
+    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 2.0, 'step': 12.8}} for p in ('run1', 'run2')},
     # a jump: the client asks for jump:rise / jump:fall by vertical speed (spritePose in client/src/render/pose.ts), else plain jump
     'jump': {'frame': 'jumpApex', 'air': True}, 'jump:rise': {'frame': 'jumpRise', 'air': True}, 'jump:fall': {'frame': 'jumpFall', 'air': True},
     **{p: {'frame': p} for p in (

@@ -44,7 +44,7 @@ Otherwise copy `tools/build_frames_pyra.py` (floating, hover padded in), `tools/
 - `FRAMES`: frame name to (sheet, figure number, kind: `float`, `floor` or `air`),
 - `WEAPON_DIR`: the direction a held weapon points per frame (frames not listed draw without the weapon, the sprite is never swapped out),
 - `POSES`: rig pose to frame, with `cycle` for locomotion (`once: true` for a play-once rise) and pseudo poses `jump:rise`, `jump:fall`, `getUp:rise`, `defend:hit` where the art exists.
-- Walk and run cycles carry `step`: game px travelled per frame, so the cycle plays by distance and the feet keep pace with the ground. Walk: the drawn step length x 2 / frames. Run: the larger of that and 2 x `runX` (Gemini runs are drawn with short strides; matching them exactly would need more than 15 frames a second, so the run is capped at 2 ticks a frame and some slide is accepted).
+- Walk and run cycles carry `step`: game px travelled per frame, so the cycle plays by distance and the feet keep pace with the ground. Walk: the drawn step length x 2 / frames. Run: the drawn step length x 2 / frames, but at least 1.5 x `runX` (at most 20 frames a second; Gemini runs come back with short strides, so faster frames keep the feet planted: Kael 13.5, Tide 12.8). Slower frames never help: they slide more and look choppier.
 
 Name the tumble frames `tuck1..5` and the floor frame `lying` (those are exempt from the head match). The builder ends with `match_heads` (head size to the reference frame) and `stabilise` (head held still across each cycle); keep both. Fix cheap colour drift in the builder (`recolour_trousers` maps cream to pale blue and warm grey boots to neutral, brightness kept) instead of re-rolling.
 
