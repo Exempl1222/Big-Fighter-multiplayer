@@ -28,7 +28,8 @@ FIGHTERS: dict[str, dict] = {
     'brakka': dict(
         title='earth grappler, the mountain that walks', she=False, pos=3, approved=True,
         look='a towering living stone golem: a body of cracked grey-brown stone blocks, bald stone head with a heavy brow and a scowl, huge stone fists, a ragged brown cloth kilt with a torn hem held by a thick knotted rope belt, bare stone feet',
-        free='face, beard shape, scars, the exact cut of the jerkin and how the stone pauldron is strapped on',
+        free='the crack pattern on the stone, the tear of the kilt hem, how the rope belt is knotted',
+        lock='bald and barefoot: no hair, no beard, no trousers, no boots, no armour', blown='the kilt hem',
         build='heavy and rooted: wide stance, low centre of gravity, knees bent, he never looks light on his feet',
         hands='fists and open grappling hands', block='forearms crossed in front of the face, chin tucked, feet planted wide, he does not step back',
     ),
@@ -88,6 +89,7 @@ FIGHTERS: dict[str, dict] = {
         hands='brass fists; the front fist grips the wrench',
         arms=dict(held='a heavy brass wrench, about {L} px long, held in the front fist near the end of the handle, the jaw end running along the forearm and out past the fist', stow='hung from a hook on his back hip', extra=()),
         block='both gloved forearms raised in front of the face, visor down, shoulders hunched, feet planted',
+        lock='a machine with no hair, no cloth and no skin', blown=None,
     ),
     'echo': dict(
         title='glitch mimic, the bug in the system', she=False, pos=9, approved=True,
@@ -130,7 +132,39 @@ OVERRIDE = {
     'crouch': 'deep coil: torso forward and low, both knees bent deeply, feet planted, front hand reaching down toward the ground, back arm tucked',
 }
 STOWED = {'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms', 'grabReach', 'suplexArch'}  # two-handed poses: the signature weapon is put away (falls, lying, get-up and rolls keep it in hand)
-REACH = {'punchHit', 'kickHit', 'windPalm', 'pushPalms', 'grabReach', 'lunge', 'flameLash', 'uppercutHit', 'bowRelease', 'bowFullDraw', 'headLunge', 'palmPull'}
+REACH = {'punchHit': 'front fist', 'kickHit': 'front foot', 'windPalm': 'front palm', 'pushPalms': 'palms', 'grabReach': 'hands', 'lunge': 'front fist',
+         'flameLash': 'front hand', 'uppercutHit': 'front fist', 'bowRelease': 'bow', 'bowFullDraw': 'bow', 'headLunge': 'head', 'palmPull': 'front palm'}  # pose -> the part that strikes
+# What each pose is, in plain words: written before the limb numbers, because Gemini follows the intent and treats the numbers as a check.
+# A pose without one gets the numbers alone. Brakka's first pack missed every pose that had numbers only (item poses, headLunge, stompDown, recoverLow).
+ACTION = {
+    'idle': 'relaxed fighting guard, weight even, feet planted',
+    'defend': 'blocking: both forearms raised in front of the face, braced',
+    'hurt': 'hit and recoiling: head and chest snapped back, arms flung loose, weight on the back foot',
+    'holdOverhead': 'lifting something heavy over the head: both arms straight up, open hands, feet planted',
+    'throwRelease': 'just thrown something two-handed: both arms extended forward at chest height, open hands, back foot lifting',
+    'punchWind': 'winding up a punch: back fist cocked high beside the head, front fist low, leaning back',
+    'punchHit': 'straight punch landing: front arm fully extended forward at shoulder height, back fist at the hip',
+    'pushPalms': 'two-handed shove: both palms driven forward at chest height, back leg braced straight',
+    'recoverHigh': 'a punch returning to guard: front fist still extended at chest height, back fist low at the hip',
+    'recoverRaise': 'after an uppercut: front fist coming down from high, at head height, back fist low, standing tall',
+    'recoverLow': "a front kick's follow-through: standing on the back leg, the front leg extended straight forward at knee height",
+    'dash': 'a low charging run: torso pitched forward, front fist driving forward low, back arm flung back, back leg kicked high behind',
+    'lunge': 'a long lunge: front fist thrust forward low, deep front knee, back leg stretched out behind',
+    'slam': 'smashing down: torso folded forward, both fists driven down in front at waist height, back leg kicked up',
+    'groundPunch': 'punching the ground: torso folded deep over the front knee, front fist down near the ground in front',
+    'stomp': 'stomp wind-up: front knee lifted high, foot raised off the ground, standing on the back leg',
+    'stompDown': 'the stomp landing: front foot slammed FLAT onto the ground line, weight dropped onto it, both feet low, nothing lifted high',
+    'uppercutHit': 'rising uppercut: front fist driven straight up above the head, back fist low',
+    'kneel': 'dropping low: deep front knee, back knee near the ground, both hands forward at waist height',
+    'grabReach': 'reaching to grab: both open hands thrust forward together at chest height, leaning in',
+    'suplexArch': 'suplex: back arched far backwards, both arms reaching up and back over the head',
+    'shoulderLean': 'shoulder charge: lead shoulder driven forward and low, head tucked behind it, back leg kicked high behind',
+    'headLunge': 'headbutt lunge: the HEAD is the most forward point of the body, both arms swept back behind the hips, back leg trailing high',
+    'slashWide': 'winding up a wide swing: torso twisted away, both fists drawn far BEHIND the body at shoulder height',
+    'dive': 'a lunging dive: body pitched almost flat, both arms stretched far ahead, legs trailing out behind',
+    'handsToHead': 'drinking from a bottle: both hands raised to the MOUTH (not above the head), elbows out, head tipped back a little',
+    'spreadArms': 'reading an open scroll: front arm straight forward and back arm straight back, both at shoulder height',
+}
 
 
 def short_dir(a: float) -> str:
@@ -220,10 +254,10 @@ def build(fid: str) -> str:
             hands = f['hands']
         return (
             f'Same character as the attached {name} model sheet: {f["look"]}. Same art style, outline weight and shading, and the '
-            f'**same figure scale as the attached reference** (standing height about {height} px). Strict side view facing right, {bg} '
+            f'**same figure scale as the attached reference** (standing height about {height} px; never draw the figures larger, even on a sheet with few figures). Strict side view facing right, {bg} '
             f'background, no text, no labels, no numbers, no cast shadows. {wpn}'
             f'Hands: {hands}. {f.get("note", "")} "Forward" is the direction {he} faces. Every row has its own thin black ground line; equal spacing between figures, nothing touching. '
-            f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0 (trousers, boots, belt and hair included). '
+            f'**Outfit lock:** every figure keeps the exact outfit, colours and proportions of Sheet 0: nothing added, nothing removed{"; " + f["lock"] if f.get("lock") else ""}. '
             f'Crisp edges, no glow or halo around the figures.'
         )
 
@@ -231,7 +265,7 @@ def build(fid: str) -> str:
 
     def numbered(names: list[str], mark: bool = True) -> str:
         return '\n'.join(f'{i}) **{n}**{" *(special)*" if n in special_poses else ""}{" *(weapon stowed)*" if mark and arms and n in stowed else ""}: '
-                         f'{OVERRIDE[n].format(**sub) if n in OVERRIDE else line(n, k)}.' for i, n in enumerate(names, 1))
+                         f'{OVERRIDE[n].format(**sub) if n in OVERRIDE else (ACTION[n] + ". Exact: " if n in ACTION else "") + line(n, k)}.' for i, n in enumerate(names, 1))
 
     sheets: list[tuple[str, str, str, str]] = []  # (id, title, file, prompt)
 
@@ -266,7 +300,7 @@ Draw **three rows**.
 2) **jump apex**: airborne tuck, knees up (front knee higher), arms out for balance.
 3) **jump fall**: dropping, legs reaching down for the landing, arms raised a little.
 4, 5, 6) **get up**: 4) lying on {his} back pushing up on one elbow, 5) sitting up with one knee drawn in and a hand on the ground, 6) on one knee rising, the other foot planted.
-**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five different tucked shapes of one forward somersault, **turning clockwise from left to right** (head leads forward and down), ball centre {round(100 * k)} px above the line.''' + (' Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.' if arms else '')))
+**Row 3, get-up roll (5 figures):** tucked forward somersault: knees to chest, arms round the shins, chin tucked. Five frames of one forward somersault turning **clockwise**; **every frame is a tight ball** (none standing or crouched), ball centre {round(100 * k)} px above the line. The head moves round the ball like a clock hand: 1) at 4 o'clock (front, going down), 2) at 6 o'clock (bottom), 3) at 8 o'clock (back), 4) at 11 o'clock (top), 5) at 1 o'clock (front, about to come up).''' + (' Falls, lying, get-up (row 2, 4 to 6) and roll (row 3): the front fist **keeps hold of the weapon** (it never lets go): knocked back it trails from the fist, lying it rests on the ground beside the arm, in the roll it is held tight along the body.' if arms else '')))
 
     rows = chunks(combat, 7)
     body = '\n'.join(f'**Row {i}:**\n{numbered(r)}' for i, r in enumerate(rows, 1))
@@ -275,7 +309,7 @@ Draw **three rows**.
 Body language: {f["build"]}.
 Draw **{len(rows)} rows**, one pose per figure, in this order. Numbers are sheet pixels measured **from the body centre line and the ground line**; "forward" is the direction {he} faces. Poses marked *(special)* are signature silhouettes: keep them wide, high, low or long; never soften them toward a neutral stance.
 {body}
-''' + (f'For {", ".join(f"`{p}`" for p in reach)} the leading hand or foot must reach the stated forward distance exactly: the game\'s hitbox is there.' if reach else '')))
+''' + (f'Striking part, which must reach the stated forward distance exactly (the game\'s hitbox is there): {", ".join(f"`{p}` the {REACH[p]}" for p in reach)}.' if reach else '')))
 
     if arms:
         acts = ['punchWind', 'punchHit', 'lunge', 'slashWide', 'dive']
@@ -300,7 +334,7 @@ For `punchHit`, `lunge`, `slashWide` and `dive` the front hand holds a picked-up
 
     fx = f.get('block_fx')
     sheets.append(('E', 'Block (3 figures)', 'sheet-e-block.jpg', f'''{common}
-Draw **one row of three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Pose: {f["block"]}. Impact: pushed back 10 px, hair and cloth blown back, eyes narrowed.
+Draw **one row of three figures** of the same block, left to right: 1) **raise**, 2) **hold**, 3) **impact**. Pose: {f["block"]}. Impact: pushed back 10 px, {(f.get("blown", "hair and cloth") + " blown back, ") if f.get("blown", 1) else ""}eyes narrowed. In all three the arms stay in the same block shape.
 ''' + (f'**This sheet only:** draw the block effect in the art: {fx}. Keep it separate from the silhouette (nothing of the body hidden behind it).' if fx else 'No effect: the block is the body pose alone.')))
 
     if sig:
