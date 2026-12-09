@@ -59,6 +59,8 @@ Run, second half:
 ```text
 New image, do not edit the attached sheet: draw only 4 figures in one row, the second half of Brakka's run cycle in the attached locomotion sheet. Same character (a towering living stone golem: cracked grey-brown stone blocks, bald stone head with a heavy brow and a scowl, huge stone fists, a ragged brown cloth kilt held by a thick knotted rope belt, bare stone feet; heavy and rooted, knees bent), same art style, outline weight, shading and scale (standing height about 402 px). Side view facing right, flat magenta (#FF00FF) background, one thin black ground line, equal spacing, nothing touching, no text, no labels, no numbers, no shadows.
 
+**Match the attached sheet's run figures exactly in rendering: the same smoothness and amount of surface detail, the same line weight, the same colours and the same proportions (head size, limb thickness). Add no new details, textures, wraps or armour that the sheet's figures do not have.** These figures are shown in turn with the sheet's, so any difference flickers.
+
 New figure 1 is the mirror of figure 1 of the sheet's run row, new figure 2 the mirror of figure 2, and so on up to 4. Mirror means the same leg shapes, body height, the flight lift and lean, but every limb swapped:
 - Legs: the leg that is forward in the original is now behind and the one behind is forward. The forward leg is now the far leg (further from the viewer), drawn partly hidden behind the near leg.
 - Arms: In the sheet the chest is turned slightly toward the viewer, the near arm (the big arm on the back edge of the body) is always back and the far arm is forward in front of the chest. In the new figures the near arm (closest to the viewer, fully visible) swings forward, his fist out ahead of his chest at chin height, and the far arm is back, mostly hidden behind his body with only the elbow and fist showing behind the hip.
@@ -72,13 +74,20 @@ Walk, second half:
 ```text
 New image, do not edit the attached sheet: draw only 3 figures in one row, the second half of Brakka's walk cycle in the attached locomotion sheet. Same character (a towering living stone golem: cracked grey-brown stone blocks, bald stone head with a heavy brow and a scowl, huge stone fists, a ragged brown cloth kilt held by a thick knotted rope belt, bare stone feet; heavy and rooted, knees bent), same art style, outline weight, shading and scale (standing height about 402 px). Side view facing right, flat magenta (#FF00FF) background, one thin black ground line, equal spacing, nothing touching, no text, no labels, no numbers, no shadows.
 
+**Match the attached sheet's walk figures exactly in rendering: the same smoothness and amount of surface detail, the same line weight, the same colours and the same proportions (head size, limb thickness). Add no new details, textures, wraps or armour that the sheet's figures do not have.** These figures are shown in turn with the sheet's, so any difference flickers.
+
 New figure 1 is the mirror of figure 1 of the sheet's walk row, new figure 2 the mirror of figure 2, and so on up to 3. Mirror means the same leg shapes, body height and lean, but every limb swapped:
 - Legs: the leg that is forward in the original is now behind and the one behind is forward. The forward leg is now the far leg (further from the viewer), drawn partly hidden behind the near leg.
 - Arms: In the sheet the chest is turned slightly toward the viewer, the near arm (the big arm on the back edge of the body) is always back and the far arm is forward in front of the chest. In the new figures the near arm (closest to the viewer, fully visible) swings forward, his fist swinging forward to chest height, and the far arm is back, mostly hidden behind his body with only the elbow and fist showing behind the hip.
 - Torso: the shoulders turn about 20 degrees away from the viewer, following the near shoulder forward, so more of his back and the near shoulder blade show and less of the chest. Hips stay side-on, the head stays in profile facing right.
+- Figure 3 is the passing pose: he stands on the far leg while the near knee swings through beside it, feet close together under the hips.
 
 Check every figure before finishing: the near arm is in front of the body, the back is visible, and it is not a copy of the original.
 ```
+
+**Round 2 result (run):** the motion gates pass (arms 42 percent, legs 0.43, stride 1.14x, halves 1.04), but the figures came back
+more detailed than the sheet (plated legs, wrist wraps, darker texture) and run 5 and 6 stand upright instead of leaning, so the style
+would flicker every half cycle. Re-roll with the style lock now in the prompt (`patch-locomotion-run2.jpg` keeps the first try).
 
 **Build:** walk1-3 and run1-4 from `patch-locomotion.jpg` (figures 1-3 and 7-10), walk4-6 and run5-8 from the two new sheets; scale
 each new sheet so its heads match (the builder's head match evens out what is left), steps 13.6 / 15.0, bob 0.

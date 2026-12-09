@@ -11,7 +11,9 @@ The principles, learned on Brakka's walk and run and applied to every fighter:
   6. the second half of a cycle mirrors the limbs, never copies the first half: the far leg and far arm lead, the near ones trail
      (Brakka's patch drew halves 1-2% apart, so the same leg led every step: a gallop with the arms at double speed). The shoulder
      twist from rule 1 is the cue that makes the halves differ: ask for more back in the half where the near arm is forward.
-     A half that repeats is redrawn as a new image of that half only (`--halves`), not as an edit, which Gemini ignored.
+     A half that repeats is redrawn as a new image of that half only (`--halves`), not as an edit, which Gemini ignored. A new
+     image drifts in rendering (Brakka's run half came back more detailed, with wrist wraps and plated legs), so the prompt locks
+     the rendering to the sheet and the result is checked by eye: the halves gate measures colour, and a style change passes it.
 And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
 
 python3 tools/locomotion.py              table of stride targets for every fighter
@@ -135,6 +137,9 @@ def halves_prompt(fid: str, kind: str, orig_arms: str | None = None) -> str:
             f'locomotion sheet. Same character ({look}), same art style, outline weight, shading and scale (standing height about {hpx} px). '
             f'Side view facing right, flat magenta (#FF00FF) background, one thin black ground line, equal spacing, nothing touching, no text, '
             f'no labels, no numbers, no shadows.\n\n'
+            f'**Match the attached sheet\'s {kind} figures exactly in rendering: the same smoothness and amount of surface detail, the same '
+            f'line weight, the same colours and the same proportions (head size, limb thickness). Add no new details, textures, wraps or '
+            f'armour that the sheet\'s figures do not have.** These figures are shown in turn with the sheet\'s, so any difference flickers.\n\n'
             f'New figure 1 is the mirror of figure 1 of the sheet\'s {kind} row, new figure 2 the mirror of figure 2, and so on up to {n}. '
             f'Mirror means the same leg shapes, body height{lift} and lean, but every limb swapped:\n'
             f'- Legs: the leg that is forward in the original is now behind and the one behind is forward. The forward leg is now the far leg '
