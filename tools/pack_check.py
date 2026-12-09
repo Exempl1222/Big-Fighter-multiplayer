@@ -7,7 +7,9 @@ Run after every build_frames run and before shipping new or changed sprites. Exi
   4. cycles (walk, run, glide, idle): head held still (offset spread <= 3 frame px) and height steady (spread <= 3 percent);
   5. the art is in the licence log and its vendor folder exists;
   6. warnings from the Tide pass: leg colour drifting from idle (cream vs pale trousers), the fighter's own poses (a pack made only of generic
-     poses looks generic), frames no pose draws, the `todo` list, attack frames that cannot hold a weapon, short walk or run cycles.
+     poses looks generic), frames no pose draws, the `todo` list, attack frames that cannot hold a weapon, short walk or run cycles;
+  7. motion (`--no-motion` skips): walk and run arms and torso change per frame (fail under 12 percent, warn under 25), the legs pass
+     each other (leg-spread range), and the drawn step is long enough for the fighter's speed (fail over 2x short, warn over 1.3x).
 The lessons behind each check are in docs/art/SPRITE-LESSONS.md; the whole flow is docs/art/SPRITE-PIPELINE.md.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import head_check  # noqa: E402
+import locomotion  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXEMPT = ('tuck', 'lying')
@@ -143,6 +146,12 @@ def main() -> int:
         n = len(d['poses'].get(pose, {}).get('cycle', {}).get('frames', []))
         if pose in d['poses'] and n < 4:
             warns.append(f'{pose}: {n or 1} cycle frame(s) (reads as a shuffle)')
+
+    # 7. motion: walk and run arms move, legs pass, drawn stride fits the speed (tools/locomotion.py, docs/art/SPRITE-REVIEW.md)
+    if '--no-motion' not in sys.argv:
+        m_err, m_warn = locomotion.gate(who)
+        errors += m_err
+        warns += m_warn
 
     # 5. licence log
     lic = (ROOT / 'assets' / 'LICENSES.md').read_text()

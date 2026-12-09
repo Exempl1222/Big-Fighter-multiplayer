@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_spec as ps  # noqa: E402
+import locomotion as loco  # noqa: E402  (walk/run rows shared with sprite_prompts: docs/art/SPRITE-REVIEW.md)
 
 
 def short_dir(a: float) -> str:
@@ -72,8 +73,8 @@ A = f'''> {COMMON}
 > **Row 1, idle (1 figure) and jump (3 figures):**
 {numbered(['idle'])}
 > Jump: 2) **jump rise**: launching upward, body stretched tall, arms swept down and back, ribbon dragged down, knees just leaving the ground. 3) **jump apex**: tucked, lead knee higher, arms flowing out for balance, ribbon level. 4) **jump fall**: legs reaching down, arms raised a little, ribbon streaming upward.
-> **Row 2, walk cycle (6 figures):** upright, calm and fluid, a graceful walk with a slight forward lean. Frames in order: right foot contact, down, passing (legs together), up, left foot contact, passing. Arms swing opposite to the legs, open hands loose. The ribbon sways in a smooth wave across the six frames (a seamless loop).
-> **Row 3, run cycle (8 figures):** torso leaning forward 25 degrees, arms pumping bent with open hands. Frames in order: contact, down, push-off, flight, contact on the other foot, down, push-off, flight. The ribbon streams straight back and ripples differently in every frame (a seamless loop).'''
+> {loco.walk_row(360, loco.fighter_targets('tide'), 'she', 'her', extra=' Calm and fluid, a slight forward lean, open hands loose. The ribbon sways in a smooth wave across the six frames.')}
+> {loco.run_row(360, loco.fighter_targets('tide'), 'she', 'her', extra=' The ribbon streams straight back and ripples differently in every frame.', hand='open hand', lean=25)}'''
 
 B = f'''> {COMMON}
 > Draw **three rows**.

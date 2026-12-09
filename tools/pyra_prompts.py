@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_spec as ps  # noqa: E402
+import locomotion as loco  # noqa: E402  (profile lock shared with the grounded briefs: docs/art/SPRITE-REVIEW.md)
 
 HOVER = 40  # sheet px (10 game px) her feet float above the ground line in every airborne-by-design pose
 SHORT = {  # direction words for the compact line
@@ -80,8 +81,8 @@ A = f'''> {COMMON}
 > {FLOAT}
 > Draw **three rows**.
 > **Row 1, hover idle (4 figures):** upright, arms relaxed at her sides with open hands, palms turned slightly up at hip height, feet {HOVER} px above the line, legs together and straight. Frame 1 lowest ({HOVER} px), frame 2 {HOVER + 8} px with the coat hem swaying forward, frame 3 highest ({HOVER + 16} px) with the hem swaying back, frame 4 {HOVER + 8} px. Hair and coat tails move gently, nothing else changes.
-> **Row 2, slow glide (6 figures, replaces the walk):** upright, leaning forward 8 degrees, gliding forward without stepping. Legs together, trailing slightly behind, one knee relaxed alternately, feet {HOVER} px above the line. Arms hang loosely, hands open near the hips. The coat hem and sleeves ripple in a smooth wave across the six frames (a seamless loop).
-> **Row 3, fast glide (6 figures, replaces the run, and it is aggressive):** a low, fast, predatory flight. Body pitched forward **55 degrees**, almost horizontal, feet {HOVER + 20} px above the line trailing straight behind at the same angle, legs together. **Lead arm thrust straight forward like a lance, hand open, fingers spread, palm forward; the other arm swept back along the body.** Swap which arm leads on frames 4 to 6. Head up and locked on the target, teeth bared, a furious scowl. Coat tails and sleeves whipping straight back, hair swept flat. The coat and hair ripple differently in every frame (a seamless loop).'''
+> **Row 2, slow glide (6 figures, replaces the walk):** upright, leaning forward 8 degrees, gliding forward without stepping. Legs together, trailing slightly behind, one knee relaxed alternately, feet {HOVER} px above the line. {loco.profile_lock('she', 'her')} Arms sway from the shoulder in a slow counter-swing, hands open, the lead hand drifting forward of the hip as the other drifts back, in a different place in every frame. The coat hem and sleeves ripple in a smooth wave across the six frames (a seamless loop).
+> **Row 3, fast glide (6 figures, replaces the run, and it is aggressive):** a low, fast, predatory flight. Body pitched forward **55 degrees**, almost horizontal, feet {HOVER + 20} px above the line trailing straight behind at the same angle, legs together. **Lead arm thrust straight forward like a lance, hand open, fingers spread, palm forward; the other arm swept back along the body.** Swap which arm leads on frames 4 to 6, the swap coming from the shoulder: **shoulders and hips stay in strict profile, never turned toward the viewer.** Head up and locked on the target, teeth bared, a furious scowl. Coat tails and sleeves whipping straight back, hair swept flat. The coat and hair ripple differently in every frame (a seamless loop).'''
 
 B = f'''> {COMMON}
 > {FLOAT} (Hurt and lying frames rest on the ground line.)

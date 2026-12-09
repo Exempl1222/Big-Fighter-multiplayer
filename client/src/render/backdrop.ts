@@ -1,6 +1,8 @@
 // Stage backdrops: parallax image layers drawn behind the fight. Client-only art data (data/backdrops/<stage>.json,
 // built by tools/build_stages.py); the sim's StageDef is untouched, so dataVersion and the netcode hash do not change.
 import type Phaser from 'phaser';
+import { SCREEN_W } from './camera';
+import { RES } from './resolution';
 
 export interface BackdropLayer {
   image: string;
@@ -69,17 +71,20 @@ export function createBackdrop(scene: Phaser.Scene, stageId: string, stageWidth:
   if (!b || !b.layers.every((l) => scene.textures.exists(texKey(b.id, l.image)))) return [];
   return b.layers.map((l, i) => {
     const key = texKey(b.id, l.image);
+    // a parallax layer sits relative to the camera's centre, which is RES times further from the left edge on a RES canvas:
+    // shift it so it lands where it does at RES 1 (layers that scroll with the stage, scroll 1, need nothing)
+    const px = (SCREEN_W / 2) * (1 - l.scroll) * (RES - 1);
     const depth = -100 + i;
     if (l.stretch) {
-      return scene.add.image(l.x ?? stageWidth / 2, l.y, key).setOrigin(0.5, 1).setDisplaySize(l.width!, l.height!)
+      return scene.add.image((l.x ?? stageWidth / 2) + px, l.y, key).setOrigin(0.5, 1).setDisplaySize(l.width!, l.height!)
         .setScrollFactor(l.scroll, 1).setDepth(depth);
     }
     if (l.repeat) {
       const src = scene.textures.get(key).getSourceImage();
-      return scene.add.tileSprite(stageWidth / 2, l.y, stageWidth + 2 * TILE_REACH, src.height, key).setOrigin(0.5, 1)
+      return scene.add.tileSprite(stageWidth / 2 + px, l.y, stageWidth + 2 * TILE_REACH, src.height, key).setOrigin(0.5, 1)
         .setScrollFactor(l.scroll, 1).setDepth(depth);
     }
-    const img = scene.add.image(l.x ?? stageWidth / 2, l.y, key).setOrigin(l.x === undefined ? 0.5 : 0, 1);
+    const img = scene.add.image((l.x ?? stageWidth / 2) + px, l.y, key).setOrigin(l.x === undefined ? 0.5 : 0, 1);
     return img.setScrollFactor(l.scroll, 1).setDepth(depth);
   });
 }

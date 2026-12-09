@@ -1,0 +1,230 @@
+"""Locomotion rules shared by the sprite prompt generators and pack_check (see docs/art/SPRITE-REVIEW.md).
+
+The principles, learned on Brakka's walk and run and applied to every fighter:
+  1. profile lock: shoulders and hips stay side-on; the arm swing comes from the shoulder joint, never a torso turned to camera
+     (Gemini drew the swing that way and those frames had to be cut, leaving frozen arms);
+  2. both arms placed in every frame (counter-swing), not one line per cycle;
+  3. contact, down and passing poses named, so the legs cross;
+  4. stride designed from the fighter's speed, stated as a fraction of standing height (Gemini follows that better than px);
+  5. flight frames in the run, so the bounce is in the art.
+And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
+
+python3 tools/locomotion.py              table of stride targets for every fighter
+python3 tools/locomotion.py <fighter>    motion report for a built pack
+python3 tools/locomotion.py --patches    docs/art/LOCOMOTION-PATCHES.md: a re-roll prompt for every built pack that misses a motion gate
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TICK_HZ = 30
+GAME_HEIGHT = 88.0          # game px: standing height of a rigScale 1 fighter (Kael's guard measures 87.7)
+WALK_FRAMES, RUN_FRAMES = 6, 8
+WALK_STEPS_S, RUN_STEPS_S = 2.5, 3.75   # cadence targets: a calm walk, a run at 2 ticks a frame
+WALK_MAX, RUN_MAX = 0.6, 0.85           # longest step that still reads as a walk / a run (x standing height); faster fighters step quicker
+
+# motion gates (pack_check): measured on the built frames, aligned on their anchors
+ARM_FAIL, ARM_WARN = 0.12, 0.25         # mean change of the shoulders-to-hips band from frame to frame
+LEG_FAIL, LEG_WARN = 0.15, 0.25         # range of leg spread across the cycle (x standing height): the legs pass each other
+STRIDE_FAIL, STRIDE_WARN = 2.0, 1.3     # target step / drawn step (feet slide when the art steps short)
+
+
+def targets(stats: dict, k: float) -> dict:
+    """Stride and cadence for a fighter's walk and run, from walkX/runX (game px per tick) and rigScale `k`."""
+    h = GAME_HEIGHT * k
+    out = {'height': h}
+    for name, speed, frames, cadence, cap in (('walk', stats['walkX'], WALK_FRAMES, WALK_STEPS_S, WALK_MAX),
+                                              ('run', stats['runX'], RUN_FRAMES, RUN_STEPS_S, RUN_MAX)):
+        step = min(speed * TICK_HZ / cadence, cap * h)        # game px between the feet at contact
+        steps_s = speed * TICK_HZ / step
+        out[name] = {'step': step, 'frac': step / h, 'steps_s': steps_s,
+                     'frame_step': step * 2 / frames,           # the cycle's `step` value in data/frames (px travelled per frame)
+                     'ticks_per_frame': TICK_HZ / (steps_s * frames / 2)}
+    return out
+
+
+FLOATING = {'pyra'}  # glide instead of walking: no legs passing, no stride (arms and coat still have to move)
+
+
+def display_height(fid: str) -> float | None:
+    """Standing height in game px of a built pack's idle frame (the frame scale need not match rigScale), else None."""
+    p = ROOT / 'data' / 'frames' / f'{fid}.json'
+    if not p.exists():
+        return None
+    import numpy as np
+    from PIL import Image
+    d = json.loads(p.read_text())
+    f = d['frames'][d['poses']['idle']['frame']]
+    a = np.array(Image.open(ROOT / 'assets' / 'characters' / fid / 'frames' / f'{f["image"]}.png').convert('RGBA'))[:, :, 3] > 40
+    ys = np.nonzero(a.any(1))[0]
+    return float(ys.max() - ys.min()) * d['scale']
+
+
+def fighter_targets(fid: str) -> dict:
+    c = json.loads((ROOT / 'data' / 'characters' / f'{fid}.json').read_text())
+    h = display_height(fid)
+    return targets(c['stats'], h / GAME_HEIGHT if h else c.get('rigScale', 1.0))
+
+
+def walk_row(height_px: int, t: dict, he: str, his: str, row: int = 2, extra: str = '') -> str:
+    w = t['walk']
+    apart = round(w['frac'] * height_px)
+    return (f'**Row {row}, walk cycle (6 figures, a seamless loop).** {profile_lock(he, his)} '
+            f'Arms counter-swing: the arm opposite the forward leg swings forward to chest height, the other swings back behind the hip. '
+            f'1) contact: right foot forward, heel down, feet about {apart} px apart ({round(w["frac"] * 100)} percent of {his} standing height); left arm forward, right arm back. '
+            f'2) down: weight drops onto the right foot, knee bent; arms still near full swing. '
+            f'3) passing: standing on the right foot, the left knee lifted and swinging through beside the right knee, feet close together under the hips; both arms near the sides, mid-swing. '
+            f'4) contact: left foot forward, feet about {apart} px apart; right arm forward, left arm back (the mirror of 1). '
+            f'5) down: weight onto the left foot, knee bent. '
+            f'6) passing: standing on the left foot, the right knee swinging through; arms mid-swing. '
+            f'Head height stays the same in every frame. Every figure differs visibly from its neighbours in both the arms and the legs.{extra}')
+
+
+def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str = '', hand: str = 'fist', lean: int = 15) -> str:
+    r = t['run']
+    apart = round(r['frac'] * height_px)
+    return (f'**Row {row}, run cycle (8 figures, a seamless loop).** {profile_lock(he, his)} '
+            f'Torso leaning forward {lean} degrees, elbows bent at 90 degrees, arms pumping from the shoulder: the {hand} of the arm opposite the forward leg comes up to chin height in front, '
+            f'the other elbow drives back behind the body. Long stride: at contact the feet are about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height). '
+            f'1) contact: right foot lands ahead. 2) down: weight on the right foot, knee bent. 3) push-off: right leg straight behind, left knee driving forward high. '
+            f'4) flight: both feet off the ground, body 10 px higher. 5) contact: left foot lands ahead. 6) down: weight on the left foot. '
+            f'7) push-off: left leg straight behind, right knee driving forward. 8) flight: both feet off the ground. '
+            f'The legs clearly alternate and the arms are in a different place in every figure. Head level apart from the small lift in 4 and 8.{extra}')
+
+
+def profile_lock(he: str, his: str) -> str:
+    return (f'**Shoulders and hips stay in strict profile in every figure; never turn the chest toward the viewer.** '
+            f'The arm swing comes from the shoulder joint only: when the near arm swings back it passes along the side of the body, behind the hip, not across the chest.')
+
+
+# ---- measuring a built pack ----
+
+def _masks(fid: str, names: list[str]):
+    import numpy as np
+    from PIL import Image
+    d = json.loads((ROOT / 'data' / 'frames' / f'{fid}.json').read_text())
+    ims = []
+    for n in names:
+        f = d['frames'][n]
+        a = np.array(Image.open(ROOT / 'assets' / 'characters' / fid / 'frames' / f'{f["image"]}.png').convert('RGBA'))[:, :, 3] > 40
+        ims.append((a, f['anchor']))
+    H = max(a.shape[0] for a, _ in ims) * 2 + 40
+    W = max(a.shape[1] for a, _ in ims) * 3
+    out = []
+    for a, (ax, ay) in ims:   # place every frame on one canvas with the anchors aligned, as the game draws them
+        m = np.zeros((H, W), bool)
+        oy, ox = H - 20 - int(round(ay)), W // 2 - int(round(ax))
+        m[oy:oy + a.shape[0], ox:ox + a.shape[1]] = a
+        out.append(m)
+    return d, out
+
+
+def motion(fid: str) -> dict[str, dict]:
+    """Per locomotion cycle: arm/torso change per frame, leg-spread range and drawn step (x standing height), and target step / drawn step."""
+    import numpy as np
+    d = json.loads((ROOT / 'data' / 'frames' / f'{fid}.json').read_text())
+    t = fighter_targets(fid)
+    res: dict[str, dict] = {}
+    for pose, kind in (('walk1', 'walk'), ('run1', 'run')):
+        cyc = d['poses'].get(pose, {}).get('cycle')
+        if not cyc or len(cyc['frames']) < 2:
+            continue
+        _, ms = _masks(fid, cyc['frames'])
+        ys = np.nonzero(ms[0].any(1))[0]
+        top, bot = ys.min(), ys.max()
+        h = bot - top
+        band = slice(int(top + 0.22 * h), int(top + 0.60 * h))
+        arm = float(np.mean([(ms[i][band] ^ ms[(i + 1) % len(ms)][band]).sum() / max(1, ms[i][band].sum()) for i in range(len(ms))]))
+        spreads = []
+        for m in ms:
+            yy = np.nonzero(m.any(1))[0]
+            legs = m[int(yy.max() - 0.12 * (yy.max() - yy.min())):yy.max() + 1]
+            cols = np.nonzero(legs.any(0))[0]
+            spreads.append((cols.max() - cols.min()) / h)
+        leg_range = max(spreads) - min(spreads)
+        drawn = max(spreads) - 0.5 * min(spreads)          # widest spread less about one foot length, x standing height
+        res[kind] = {'arm': arm, 'legs': leg_range, 'drawn': drawn, 'target': t[kind]['frac'], 'stride_ratio': t[kind]['frac'] / max(drawn, 1e-6)}
+    return res
+
+
+def gate(fid: str) -> tuple[list[str], list[str]]:
+    """pack_check's motion gate: (failures, warnings)."""
+    floating = fid in FLOATING
+    errs: list[str] = []
+    warns: list[str] = []
+    for kind, m in motion(fid).items():
+        a = f'{kind}: arms and torso change {m["arm"]:.0%} per frame'
+        (errs if m['arm'] < ARM_FAIL else warns if m['arm'] < ARM_WARN else []).append(a + f' (needs {ARM_WARN:.0%}+; frozen arms)')
+        if floating:
+            continue  # a glide has no steps
+        lg = f'{kind}: leg spread varies {m["legs"]:.2f} x height across the cycle'
+        (errs if m['legs'] < LEG_FAIL else warns if m['legs'] < LEG_WARN else []).append(lg + f' (needs {LEG_WARN}+; the legs never pass, a shuffle)')
+        st = f'{kind}: drawn step {m["drawn"]:.2f} x height vs target {m["target"]:.2f} ({m["stride_ratio"]:.1f}x short)'
+        (errs if m['stride_ratio'] > STRIDE_FAIL else warns if m['stride_ratio'] > STRIDE_WARN else []).append(st + ' (feet slide)')
+    if errs or warns:
+        warns.append('motion: re-roll prompt in docs/art/LOCOMOTION-PATCHES.md (python3 tools/locomotion.py --patches)')
+    return errs, warns
+
+
+# built packs: (name, pronouns, sheet standing height px, look for the patch prompt, extra line for walk, extra line for run, hand, run lean)
+PACKS = {
+    'brakka': ('Brakka', 'he', 'his', 402, 'a towering living stone golem: cracked grey-brown stone blocks, bald stone head with a heavy brow and a scowl, '
+               'huge stone fists, a ragged brown cloth kilt held by a thick knotted rope belt, bare stone feet; heavy and rooted, knees bent', '', '', 'fist', 15),
+    'kael': ('Kael', 'he', 'his', 360, 'a young wandering air monk: short dark messy hair, brown tunic with teal trim and sash, a long pale scarf with a teal '
+             'stripe that trails behind him, loose tan trousers, wrapped forearms, dark shoes', ' The scarf trails behind and sways with each step.',
+             ' The scarf streams straight back and ripples differently in every frame.', 'fist', 15),
+    'tide': ('Tide', 'she', 'her', 360, 'a calm water healer: long braid, deep-blue (#2F7FD0) wrap tunic with pale-aqua wave-pattern trim, loose pale trousers, '
+             'wrapped forearms, soft grey boots, a long flowing wave ribbon from the upper back', ' Open hands loose; the ribbon sways in a smooth wave.',
+             ' The ribbon streams straight back and ripples differently in every frame.', 'open hand', 25),
+}
+
+
+def write_patches() -> None:
+    out = ['# Locomotion patches: walk and run re-rolls\n',
+           'Generated by `python3 tools/locomotion.py --patches` from the motion gate in `tools/pack_check.py` (principles: `docs/art/SPRITE-REVIEW.md`). '
+           'Do not edit by hand. One Gemini image per fighter, made in the chat that drew the fighter (attach the model sheet again), saved as '
+           '`assets/vendor/gemini-<fighter>/patch-locomotion.jpg`. Then point the builder\'s walk and run frames at it, set the cycle `step` to the '
+           '`frame_step` values below, and run `pack_check` (0 failures, no motion warnings) and the playtest video.\n',
+           '| Fighter | Gate | Walk step target | Run step target | `step` walk / run |', '|---|---|---|---|---|']
+    briefs = []
+    for fid, (name, he, his, hpx, look, wx, rx, hand, lean) in PACKS.items():
+        errs, warns = gate(fid)
+        t = fighter_targets(fid)
+        status = 'fail' if errs else 'warn' if warns else 'pass'
+        out.append(f'| {name} | {status} | {t["walk"]["frac"]:.2f} x height | {t["run"]["frac"]:.2f} x height | {t["walk"]["frame_step"]:.1f} / {t["run"]["frame_step"]:.1f} |')
+        if status == 'pass':
+            continue
+        body = (f'Patch: redraw only the walk and run cycles. Same character as the attached {name} model sheet ({look}), same art style, outline weight, '
+                f'shading and figure scale as before (standing height about {hpx} px). Strict side view facing right, flat magenta (#FF00FF) background, no text, '
+                f'no labels, no numbers, no cast shadows, no effects. Outfit lock: exactly the model sheet.\n'
+                f'Draw **two rows**, every figure standing on its row\'s thin black ground line, equal spacing, nothing touching.\n'
+                + walk_row(hpx, t, he, his, row=1, extra=wx) + '\n' + run_row(hpx, t, he, his, row=2, extra=rx, hand=hand, lean=lean))
+        why = '; '.join(errs + warns)
+        briefs.append(f'## {name}\n\nWhy: {why}.\n\nSave as `assets/vendor/gemini-{fid}/patch-locomotion.jpg`.\n\n```text\n{body}\n```\n')
+    for fid in sorted(FLOATING):
+        out.append(f'| {fid.capitalize()} | glide (arms only) | n/a | n/a | timed |')
+    (ROOT / 'docs' / 'art' / 'LOCOMOTION-PATCHES.md').write_text('\n'.join(out) + '\n\n' + '\n'.join(briefs))
+    print('docs/art/LOCOMOTION-PATCHES.md', len(briefs), 'patches')
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if args == ['--patches']:
+        write_patches()
+        return
+    if args:
+        for fid in args:
+            for kind, m in motion(fid).items():
+                print(f'{fid:7s} {kind:4s}{" (glide)" if fid in FLOATING else ""} arms {m["arm"]:4.0%}  legs {m["legs"]:.2f}  drawn step {m["drawn"]:.2f} vs target {m["target"]:.2f}  ({m["stride_ratio"]:.1f}x)')
+        return
+    print('fighter  walk step (x h)  run step (x h)  run steps/s  walk/run frame step (px)')
+    for p in sorted((ROOT / 'data' / 'characters').glob('*.json')):
+        t = fighter_targets(p.stem)
+        print(f'{p.stem:8s} {t["walk"]["frac"]:15.2f} {t["run"]["frac"]:15.2f} {t["run"]["steps_s"]:12.2f}  {t["walk"]["frame_step"]:.1f} / {t["run"]["frame_step"]:.1f}')
+
+
+if __name__ == '__main__':
+    main()

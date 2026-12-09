@@ -1,5 +1,5 @@
 // Playtest screenshots for a fighter's sprites: boots the built client (vite preview), starts a local match and captures
-// idle, walk, jump, basic attacks, every special (typed as its D-command) and the get-up roll.
+// idle, walk, jump, basic attacks, every special (typed as its D-command) and the get-up roll, then a video of the walk and run (locomotion.webm).
 //   node tools/sprite_playtest.mjs <fighter id> <out dir> [opponent id]      (needs `npm run build` first; Playwright is the global one)
 // Writes <out>/<name>_<n>.png (full 960x540 frames) and prints each shot's move id; montage them with PIL (see docs/art/SPRITE-PIPELINE.md).
 import { createRequire } from 'node:module';
@@ -52,5 +52,20 @@ await page.evaluate(() => { const f = window.__bf.world.fighters[0]; f.state = '
 await page.keyboard.down('KeyD');
 await page.waitForFunction(() => window.__bf.world.fighters[0].state === 'getUp', null, { timeout: 5000 }); // the roll itself is ~10 ticks: shoot back to back
 await shots('roll', 8, 0); await page.keyboard.up('KeyD');
+// walk and run on video at full speed: slide, shake and frozen arms show in motion, not in stills (docs/art/SPRITE-REVIEW.md)
+const vctx = await browser.newContext({ viewport: { width: 960, height: 540 }, recordVideo: { dir: out, size: { width: 960, height: 540 } } });
+const vpage = await vctx.newPage();
+vpage.on('pageerror', (e) => errors.push(String(e)));
+await vpage.goto(`http://127.0.0.1:${port}/?test=1&p1=${id}&p2=${foe}&stage=training-yard`);
+await vpage.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 20000 });
+await vpage.evaluate(() => { const f = window.__bf.world.fighters; f[0].x = 150; f[0].z = 110; f[1].x = 2000; f[1].z = 20; });
+await vpage.waitForTimeout(400);
+await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(2000); await vpage.keyboard.up('KeyD'); await vpage.waitForTimeout(400);
+await vpage.evaluate(() => { const f = window.__bf.world.fighters[0]; f.x = 150; f.state = 'idle'; });
+await vpage.keyboard.press('KeyD'); await vpage.waitForTimeout(60); await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(1500); await vpage.keyboard.up('KeyD');
+await vpage.waitForTimeout(300);
+const vid = vpage.video();
+await vctx.close();
+if (vid) { const { renameSync } = await import('node:fs'); renameSync(await vid.path(), path.join(out, 'locomotion.webm')); console.log('video: ' + path.join(out, 'locomotion.webm')); }
 console.log('console errors:', errors.length, errors.slice(0, 3));
 await browser.close(); server.kill();

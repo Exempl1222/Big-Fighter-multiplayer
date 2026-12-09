@@ -16,6 +16,7 @@ Frame-per-pose does not scale to every fighter; pick it for the ones that need i
 
 0. **Pose-share check first.** Which of the fighter's poses do 3 or more other fighters also use? A fighter made only of generic brawler poses looks like Kael in a different outfit. Give each new fighter 3 to 4 poses of their own in `data/rigs/humanoid.json` (Pyra: `flameLash`, `flameSweep`; Tide: `waveSweep`, `tideKick`, `ribbonPush`, `wallRaise`), point their moves at them, and retire any old pose no move uses: do not ask Gemini to draw it. Poses are visual only, the basic hitbox is shared. `pack_check` warns when a fighter has fewer than 3 poses of their own.
 1. List the rig poses the fighter's own moves use (`python3 tools/pose_spec.py`, plus the item poses in `shared/src/moves.ts`).
+   Walk and run rows come from `tools/locomotion.py` (profile lock, both arms per frame, contact/down/passing, stride from `walkX`/`runX` as a fraction of height, flight frames): never hand-write them. Why: `docs/art/SPRITE-REVIEW.md`.
 2. Group them into sheets of 6 to 8 figures, one row per ground line: **locomotion** (idle, walk or glide, run), **reactions** (hurt, fall, lying, crouch, jump rise/apex/fall, get-up, tuck roll), **attacks and specials**, **block** (with any signature effect drawn in), **items** (hands to head, spread arms).
 3. Grounded fighters: `python3 tools/sprite_prompts.py <fighter>` writes `docs/art/prompts/<FIGHTER>.md` (one file, every sheet: model sheet, locomotion, reactions, attacks, items, block, weapon carrying and the signature poses of `tools/signature_poses.py`); agree the look first with `--design`. A floating or unusual body: copy `tools/pyra_prompts.py` (floating) or `tools/tide_prompts.py` (a grounded one-off) to `tools/<fighter>_prompts.py` and rewrite it: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
 4. Say what is special about the body (Pyra floats: no walk, glide cycles; no air jump unless `airJumps` is set).
@@ -51,12 +52,13 @@ Name the tumble frames `tuck1..5` and the floor frame `lying` (those are exempt 
 
 Fails on: a missing frame or anchor outside it, a pose the fighter's moves use with no art, a frame whose head is more than 7 percent off the reference
 (10 inside a cycle), a loop cycle whose head wanders more than 3 frame px, a missing licence entry or vendor folder. Warns on weaker drift and missing item poses.
+**Motion gate** (`tools/locomotion.py`): walk and run arms and torso must change at least 25 percent per frame (fail under 12), the legs must pass each other, and the drawn step must fit the fighter's speed (fail over 2x short). A miss writes its re-roll prompt to `docs/art/LOCOMOTION-PATCHES.md` (`python3 tools/locomotion.py --patches`).
 It also warns on leg colour that drifts from idle (the cream-trousers problem), frames no pose draws, the `todo` list, attack frames with no weapon grip, short walk or run cycles, and fewer than 3 poses of the fighter's own.
 Then **look**: `python3 tools/head_sheet.py <fighter> out.png` (every head side by side) and four consecutive in-game frames of walk and run.
 
 ## 5b. Playtest
 
-`npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>`: a local match that captures idle, walk, run, jump (rise, apex, fall), the basic chain, every special typed as its D-command and the get-up roll. Montage the shots and look. Screenshots are slower than the 30 Hz sim, so a roll gives 2 or 3 frames: judge its direction from the frame order. Sprites carry the body only; effects that clash with them (Tide's code-drawn wave and wall) are a separate effects brief. The project skill `sprite-check` runs steps 5 and 5b and the eye checklist and reports go, go with fixes or no-go.
+`npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>`: a local match that captures idle, walk, run, jump (rise, apex, fall), the basic chain, every special typed as its D-command and the get-up roll. Montage the shots and look, and **watch `locomotion.webm`** (walk then run at full speed): slide, shake and frozen arms only show in motion. Screenshots are slower than the 30 Hz sim, so a roll gives 2 or 3 frames: judge its direction from the frame order. Sprites carry the body only; effects that clash with them (Tide's code-drawn wave and wall) are a separate effects brief. The project skill `sprite-check` runs steps 5 and 5b and the eye checklist and reports go, go with fixes or no-go.
 
 ## 6. Ship
 

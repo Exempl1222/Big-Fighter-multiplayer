@@ -22,6 +22,7 @@ import { soundsFor, WorldSounds } from '../audio/sounds';
 import { teamColor } from '../teams';
 
 import { SCREEN_H, SCREEN_W, cameraTarget } from './camera';
+import { RES } from './resolution';
 
 export { SCREEN_H, SCREEN_W };
 const FLOOR_MARGIN = 60; // world px of ground kept visible below the floor's front edge
@@ -148,7 +149,7 @@ export class MatchView {
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
     // World is drawn in world coordinates; the main camera pans/zooms over it. A second, fixed camera shows only the HUD.
-    this.hudCam = scene.cameras.add(0, 0, SCREEN_W, SCREEN_H);
+    this.hudCam = scene.cameras.add(0, 0, SCREEN_W * RES, SCREEN_H * RES).setOrigin(0, 0).setZoom(RES);
     const g = scene.add.graphics().setDepth(-200);
     const pad = 3000; // far beyond the stage so zoomed-out views never show the void
     g.fillStyle(stage.colors.sky, 1).fillRect(-pad, -pad, stage.width + 2 * pad, pad + stage.horizonY);
@@ -411,7 +412,8 @@ export class MatchView {
     const mid = this.camMid;
     const cx = this.stage.width <= 2 * half ? this.stage.width / 2 : Math.min(Math.max(mid, half), this.stage.width - half);
     const cam = this.scene.cameras.main;
-    cam.setZoom(zoom);
+    // zoomed about the centre (origin 0.5, as the backdrop parallax was tuned for); RES more canvas px per game px
+    cam.setOrigin(0.5, 0.5).setZoom(zoom * RES);
     // zoomed out, keep the floor's front edge near the bottom of the screen: the extra room goes to sky and scenery
     const floorBottom = this.stage.horizonY + this.stage.depth + FLOOR_MARGIN;
     cam.centerOn(cx, Math.min(SCREEN_H / 2, floorBottom - SCREEN_H / 2 / zoom));

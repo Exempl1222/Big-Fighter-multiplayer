@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_spec as ps  # noqa: E402
 from signature_poses import SIGNATURE  # noqa: E402
+import locomotion as loco  # noqa: E402  (stride targets and the walk/run rows: docs/art/SPRITE-REVIEW.md)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTDIR = ROOT / 'docs/art/prompts'
@@ -212,6 +213,7 @@ def build(fid: str) -> str:
     he, him, his = ('she', 'her', 'her') if f['she'] else ('he', 'him', 'his')
     He = he.capitalize()
     height = round(350 * k)
+    steps = loco.fighter_targets(fid)  # stride from walkX/runX, as a fraction of standing height (measured when a pack exists)
     bg = f.get('bg', 'flat magenta (#FF00FF)')
     sub = dict(him=him, his=his, flat='flat')
 
@@ -288,8 +290,8 @@ Show {him} in a neutral fighting-idle pose from three views side by side: **stri
 Body language: {f["build"]}.
 Draw **three rows**, every figure standing on its row's ground line.
 **Row 1, idle breathing (4 figures):** relaxed fighting guard: weight even, knees soft, lead fist or hand at chest height, rear hand low. Frame 1 neutral, frame 2 chest slightly raised (breathing in), frame 3 highest, frame 4 back down. Only the chest, shoulders and hair or cloth move; feet stay exactly in place.
-**Row 2, walk cycle (6 figures, a seamless loop):** upright, steady walking stride, arms counter-swinging. 1) right foot forward contact, 2) passing, weight over the planted foot, 3) left foot forward contact, 4) passing, 5) right foot reaching, 6) recoil. Head height stays the same in every frame.
-**Row 3, run cycle (8 figures, a seamless loop):** torso leaning forward 15 degrees, bent arms pumping, long stride, rear leg kicked back and bent. Frames 2 and 6 have both feet off the ground (small bounce, 10 px). Each frame a different stride phase, evenly spaced. Head stays level.'''))
+{loco.walk_row(height, steps, he, his)}
+{loco.run_row(height, steps, he, his)}'''))
 
     sheets.append(('B', 'Reactions, jump, get-up and roll (18 figures)', 'sheet-b-reactions.jpg', f'''{common}
 Draw **three rows**.

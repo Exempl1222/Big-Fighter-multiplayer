@@ -85,6 +85,7 @@ client/src/render/pose.ts                   fighterPose: the pose a fighter is d
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
+client/src/render/resolution.ts             RES (2 on retina): canvas px per game px; every camera zooms by RES, text renders at RES (?res=1|2)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer
@@ -112,7 +113,8 @@ tools/build_frames.py        offline: slice the Kael sheets, normalise scale, wr
 tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
 tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
 tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
-tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence); see docs/art/SPRITE-PIPELINE.md
+tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence, motion); see docs/art/SPRITE-PIPELINE.md
+tools/locomotion.py          offline: walk/run rules for every fighter (stride from speed, profile lock, arms per frame), the motion gate, --patches writes docs/art/LOCOMOTION-PATCHES.md
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)

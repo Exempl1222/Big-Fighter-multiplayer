@@ -12,17 +12,22 @@ import { MovesScene } from './scenes/MovesScene';
 import { PoseSheetScene, sheetSize } from './scenes/PoseSheetScene';
 import { CampaignSelectScene } from './scenes/CampaignSelectScene';
 import { CampaignScene } from './scenes/CampaignScene';
+import { RES, fitAllScenes, installResolution } from './render/resolution';
 
 const sceneParam = new URLSearchParams(location.search).get('scene');
 const size = sceneParam === 'sheet' ? sheetSize() : { width: 960, height: 540 };
 
-new Phaser.Game({
+installResolution(Phaser);
+const game = new Phaser.Game({
   type: Phaser.AUTO,
-  width: size.width,
-  height: size.height,
+  // the canvas holds RES canvas px per game px (sharp on retina); the page still shows it at the layout size
+  width: size.width * RES,
+  height: size.height * RES,
+  scale: { zoom: 1 / RES },
   parent: 'game',
   backgroundColor: '#222233',
   // sprite frames are drawn at about a quarter of their size: without mipmaps the outlines sparkle and crawl as a fighter moves
   render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
   scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new SelectScene(), new StageSelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene(), new ControlsScene(), new MovesScene(), new CampaignSelectScene(), new CampaignScene()],
 });
+fitAllScenes(Phaser, game);
