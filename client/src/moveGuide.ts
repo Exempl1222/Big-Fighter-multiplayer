@@ -128,8 +128,8 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
   },
   pyra: {
     strings: [
-      { name: 'Flare Kick', desc: 'Second hit, then forward + Attack: a kick that sets the foe burning.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
-      { name: 'Cinder Sweep', desc: 'Second hit, then down + Attack: a low sweep that trips; on a burning foe it ignites the burn for bonus damage.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
+      { name: 'Flare Lash', desc: 'Second hit, then forward + Attack: a low whip of flame that sets the foe burning.', input: (k) => `${k.a} ${k.a}, ${k.fwd} ${k.a}` },
+      { name: 'Cinder Sweep', desc: 'Second hit, then down + Attack: a low sweep of flame that trips; on a burning foe it ignites the burn for bonus damage.', input: (k) => `${k.a} ${k.a}, ${k.down} ${k.a}` },
       { name: 'Rising Flare', desc: 'First hit, then up + Attack: a quick launcher; Jump right after chases with a jump attack.', input: (k) => `${k.a}, ${k.up} ${k.a}` },
       { name: 'Cancel', desc: 'Once a punch or kick connects, a special cancels it: Ember Volley after either, Inferno Dive after the kick.', input: (k) => `${k.a} (${k.a}), ${k.d} + special` },
     ],

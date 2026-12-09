@@ -316,7 +316,7 @@
         },
         {
           "ticks": 3,
-          "pose": "palmDown",
+          "pose": "waveSweep",
           "hitbox": {
             "x": 10,
             "y": 40,
@@ -362,7 +362,7 @@
         },
         {
           "ticks": 3,
-          "pose": "kickHit",
+          "pose": "tideKick",
           "hitbox": {
             "x": 10,
             "y": 10,
@@ -418,7 +418,7 @@
         },
         {
           "ticks": 4,
-          "pose": "pushPalms",
+          "pose": "ribbonPush",
           "hitbox": {
             "x": 10,
             "y": 20,
@@ -486,7 +486,7 @@
         },
         {
           "ticks": 6,
-          "pose": "palmDown",
+          "pose": "waveSweep",
           "hitbox": {
             "x": -15,
             "y": -10,
@@ -571,7 +571,7 @@
         },
         {
           "ticks": 4,
-          "pose": "groundRaise",
+          "pose": "wallRaise",
           "spawn": {
             "projectile": "iceWall"
           }
@@ -642,7 +642,7 @@
         },
         {
           "ticks": 4,
-          "pose": "pushPalms",
+          "pose": "ribbonPush",
           "hitbox": {
             "x": 10,
             "y": 20,

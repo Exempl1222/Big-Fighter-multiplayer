@@ -19,6 +19,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components, key_image  # noqa: E402
+from cycle_fix import match_heads, stabilise  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / 'assets' / 'vendor' / 'gemini-kael'
@@ -27,45 +28,49 @@ STAND_PX = 350.0  # guard-stance height in frame px; game height 88 -> scale 88/
 
 # sheet -> scale that brings it to the common scale (sheets 2, 3, 7 were drawn about 1.5x larger than sheet 6)
 # measured by equalising the hair blob's size (head size) across sheets, sheet 6 = 0.68 as the reference
-SHEET_SCALE = {2: 0.367, 3: 0.399, 6: 0.68, 7: 0.395, 8: 0.593}
+SHEET_SCALE = {2: 0.367, 3: 0.399, 6: 0.68, 7: 0.395, 8: 0.593, 9: 1.55}
 # sheets drawn with a black ground line under the figures (it would join them into one blob, so it is cut off)
-GROUND_LINE = {8}
+GROUND_LINE = {8, 9}
 # sheets whose figures overlap by scarf or hand need a tighter merge distance (px)
-GAP = {8: 0}
+GAP = {8: 0, 9: 0}
 
 # frame name -> (sheet, figure number in slice order, 'ground' | 'air')
 FRAMES: dict[str, tuple[int, int, str]] = {
-    'guard': (6, 1, 'ground'), 'walk1': (6, 2, 'ground'), 'walk2': (6, 3, 'ground'),
-    'run1': (6, 4, 'ground'), 'run2': (6, 5, 'ground'), 'jump': (6, 6, 'air'),
+    'guard': (6, 1, 'ground'), 'jump': (6, 6, 'air'),
     'fists': (6, 7, 'ground'), 'crouch': (6, 8, 'ground'),
     'sweep': (2, 1, 'ground'), 'knee': (2, 2, 'air'), 'highkick': (2, 3, 'air'), 'palms': (2, 4, 'ground'),
     'sidekick': (3, 1, 'ground'), 'uppercut': (3, 2, 'ground'), 'arms': (3, 3, 'ground'), 'raise': (3, 4, 'ground'),
     'wind': (8, 1, 'ground'), 'jab': (8, 2, 'ground'), 'palm': (8, 3, 'ground'), 'reach': (8, 5, 'ground'),
+    # sheet 9: a low tuck roll, the 6-frame walk cycle, the 8-frame run cycle, a block and palm down
+    **{f'tuck{i}': (9, i, 'air') for i in range(1, 7)},  # anchored at the belt so a roll turns about the body
+    **{f'walkc{i}': (9, 6 + i, 'ground') for i in range(1, 7)},
+    **{f'runc{i}': (9, 12 + i, 'ground') for i in range(1, 9)},
+    'block': (9, 21, 'ground'), 'palmdown': (9, 22, 'ground'),
     'hurt': (7, 1, 'ground'), 'fallback': (7, 2, 'air'), 'overhead': (7, 3, 'ground'), 'lying': (7, 4, 'ground'),
 }
 
-WALK = ['walk1', 'walk2']  # add walk3.. here once the cycle sheet is drawn
-RUN = ['run1', 'run2']
+WALK = [f'walkc{i}' for i in range(1, 7)]
+RUN = [f'runc{i}' for i in range(1, 9)]
 
 # rig pose -> frame (plus optional rotation in degrees, clockwise, about the frame's anchor). Poses marked todo borrow a frame.
 POSES: dict[str, dict] = {
     'idle': {'frame': 'guard'},
     # locomotion plays a cycle of frames by the state's tick (any number of frames; more frames = smoother), with a small hop per step
-    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 1.2}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 4, 'bob': 2.2}} for p in ('run1', 'run2')}, 'jump': {'frame': 'jump'},
-    'defend': {'frame': 'fists', 'todo': 'a proper block'}, 'hurt': {'frame': 'hurt'},
+    **{p: {'frame': 'walkc1', 'cycle': {'frames': WALK, 'ticks': 4, 'bob': 0, 'step': 14.3}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'runc1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 0, 'step': 18}} for p in ('run1', 'run2')}, 'jump': {'frame': 'jump'},
+    'defend': {'frame': 'block'}, 'hurt': {'frame': 'hurt'},
     'fallBack': {'frame': 'fallback'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
     'holdOverhead': {'frame': 'overhead'}, 'throwRelease': {'frame': 'reach'},
     'punchWind': {'frame': 'wind'}, 'punchHit': {'frame': 'jab'},
     'recoverHigh': {'frame': 'guard'}, 'recoverLow': {'frame': 'guard'}, 'recoverRaise': {'frame': 'guard'},
     'kickHit': {'frame': 'sidekick'}, 'uppercutHit': {'frame': 'uppercut'}, 'risingSpin': {'frame': 'highkick'},
-    'windPalm': {'frame': 'palm'}, 'spin': {'frame': 'arms'}, 'palmDown': {'frame': 'palms', 'todo': 'palm down'},
+    'windPalm': {'frame': 'palm'}, 'spin': {'frame': 'arms'}, 'palmDown': {'frame': 'palmdown'},
     'barrierRaise': {'frame': 'raise'}, 'sweepKick': {'frame': 'sweep'}, 'kneeRise': {'frame': 'knee'},
     # poses only the generic item moves use (a held sword, spear, boomerang, potion, scroll)
-    'lunge': {'frame': 'jab'}, 'slashWide': {'frame': 'uppercut'}, 'dash': {'frame': 'run1'}, 'dive': {'frame': 'jab'},
+    'lunge': {'frame': 'jab'}, 'slashWide': {'frame': 'uppercut'}, 'dash': {'frame': 'runc1'}, 'dive': {'frame': 'jab'},
     'handsToHead': {'frame': 'guard'}, 'spreadArms': {'frame': 'arms'},
-    # the roll sheet came back in white trousers, so the tumble is the crouch frame turned (angles match rollA..rollE)
-    **{f'roll{k}': {'frame': 'crouch', 'rotate': a, 'air': True, 'todo': 'roll art'} for k, a in zip('ABCDE', (50, 122, 194, 266, 338))},
+    # the tumble: the drawn tucks turned through the five roll angles (the sheet itself had no rotation), resting on the floor
+    **{f'roll{k}': {'frame': f'tuck{n}', 'rotate': a} for k, n, a in zip('ABCDE', (1, 2, 3, 5, 6), (50, 122, 194, 266, 338))},
 }
 
 
@@ -74,8 +79,9 @@ def figures(sheet: int) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
     if sheet in GROUND_LINE:
         arr = np.asarray(rgba).copy()
         dark = (arr[..., :3].max(axis=2) < 70) & (arr[..., 3] > 200)
-        line_y = int(np.argmax(dark.sum(axis=1)))  # the row with the most dark pixels is the line
-        arr[line_y - 3:, :, 3] = 0
+        counts = dark.sum(axis=1)
+        for y in np.nonzero(counts > 0.3 * dark.shape[1])[0]:  # every row that is mostly a dark line (one line per row of figures)
+            arr[max(0, y - 3):y + 4, :, 3] = 0
         rgba = Image.fromarray(arr, 'RGBA')
     solid = np.asarray(rgba.getchannel('A')) > 100
     blobs = [m for m in components(solid, GAP.get(sheet, 4)) if m.sum() >= 8000]
@@ -104,7 +110,8 @@ def figures(sheet: int) -> list[tuple[Image.Image, tuple[int, int, int, int]]]:
 
 # direction a held weapon points in each frame, degrees (0 = forward, 90 = up); frames not listed carry no weapon
 WEAPON_DIR = {
-    'guard': 65, 'wind': 70, 'fists': 65, 'walk1': 60, 'walk2': 60, 'run1': 35, 'run2': 35, 'jump': 40, 'crouch': 45,
+    'guard': 65, 'wind': 70, 'fists': 65, 'jump': 40, 'crouch': 45, 'block': 75,
+    **{f'walkc{i}': 60 for i in range(1, 7)}, **{f'runc{i}': 35 for i in range(1, 9)},
     'jab': 0, 'palm': 0, 'reach': 10, 'uppercut': 80, 'raise': 85, 'palms': 0, 'arms': 20,
 }
 
@@ -141,7 +148,9 @@ def main() -> None:
     cache: dict[int, list] = {}
     frames: dict[str, dict] = {}
     for name, (sheet, n, kind) in FRAMES.items():
-        figs = cache.setdefault(sheet, figures(sheet))
+        if sheet not in cache:
+            cache[sheet] = figures(sheet)
+        figs = cache[sheet]
         im, _ = figs[n - 1]
         k = SHEET_SCALE[sheet]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
@@ -156,6 +165,16 @@ def main() -> None:
         if name in WEAPON_DIR:
             gx, gy = grip_point(im, by)
             frames[name]['grip'] = [round(gx, 1), round(gy, 1), WEAPON_DIR[name]]
+    # every frame's head is brought to the guard's size (measured by the hair), then the cycles are steadied
+    fixed: dict[str, float] = {}
+    for _ in range(4):  # resizing shifts the measure a little, so repeat until nothing is left to correct
+        step = match_heads(OUT, frames, 'guard', 75, [WALK, RUN])
+        if not step:
+            break
+        fixed.update(step)
+    print('head size matched:', fixed)
+    stabilise(OUT, frames, WALK, True)
+    stabilise(OUT, frames, RUN, True)
     poses = {}
     todo = []
     for pose, spec in POSES.items():

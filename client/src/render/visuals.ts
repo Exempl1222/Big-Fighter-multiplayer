@@ -16,7 +16,7 @@ const ELEMENT: Record<string, { shape: ProjectileShape; color: number; trail?: b
   arcane: { shape: 'orb', color: 0x9b6cff, trail: true },
   shadow: { shape: 'orb', color: 0x4a3a6a },
   water: { shape: 'droplet', color: 0x3f9bff },
-  fire: { shape: 'ball', color: 0xff8a2b },
+  fire: { shape: 'ball', color: 0x3ddc84 },
   steel: { shape: 'arrow', color: 0xc9d2da },
   forest: { shape: 'arrow', color: 0x8fbf4a },
   clockwork: { shape: 'bolt', color: 0xffd23a },

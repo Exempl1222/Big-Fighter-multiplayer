@@ -18,7 +18,7 @@ export interface ElementFx {
 export const ELEMENT_FX: Readonly<Record<string, ElementFx>> = {
   wind: { impact: 'wisp', shape: 'spiral', cast: 'wisp', trail: 'wisp', colors: [0xbff5ea, 0xffffff] },
   earth: { impact: 'rock', shape: 'spikes', cast: 'rock', trail: 'puff', colors: [0x9a7a4a, 0xd9c08c] },
-  fire: { impact: 'ember', shape: 'flames', cast: 'ember', trail: 'ember', colors: [0xff7a1a, 0xffd27a] },
+  fire: { impact: 'ember', shape: 'flames', cast: 'ember', trail: 'ember', colors: [0x2ecc71, 0xc8ffd4] },
   water: { impact: 'drop', shape: 'wave', cast: 'drop', trail: 'drop', colors: [0x3f9bff, 0xdff4ff] },
   arcane: { impact: 'rune', shape: 'glyph', cast: 'rune', trail: 'rune', colors: [0xb48cff, 0xeee6ff] },
   shadow: { impact: 'smoke', shape: 'claws', cast: 'smoke', trail: 'smoke', colors: [0x2a2240, 0xb69bff] },

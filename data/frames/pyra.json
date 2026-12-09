@@ -1,0 +1,1110 @@
+{
+ "id": "pyra",
+ "scale": 0.25215,
+ "hip": 186.0,
+ "frames": {
+  "idle1": {
+   "image": "idle1",
+   "size": [
+    142,
+    389
+   ],
+   "anchor": [
+    67.7,
+    389.0
+   ],
+   "air": false,
+   "grip": [
+    129.0,
+    165.0,
+    50
+   ]
+  },
+  "idle2": {
+   "image": "idle2",
+   "size": [
+    154,
+    389
+   ],
+   "anchor": [
+    79.7,
+    389.0
+   ],
+   "air": false,
+   "grip": [
+    141.0,
+    165.0,
+    50
+   ]
+  },
+  "idle3": {
+   "image": "idle3",
+   "size": [
+    153,
+    389
+   ],
+   "anchor": [
+    78.1,
+    389.0
+   ],
+   "air": false,
+   "grip": [
+    140.0,
+    166.0,
+    50
+   ]
+  },
+  "idle4": {
+   "image": "idle4",
+   "size": [
+    148,
+    389
+   ],
+   "anchor": [
+    72.1,
+    389.0
+   ],
+   "air": false,
+   "grip": [
+    135.0,
+    165.0,
+    50
+   ]
+  },
+  "glide1": {
+   "image": "glide1",
+   "size": [
+    156,
+    411
+   ],
+   "anchor": [
+    77.3,
+    410.5
+   ],
+   "air": false,
+   "grip": [
+    140.9,
+    50.6,
+    30
+   ]
+  },
+  "glide2": {
+   "image": "glide2",
+   "size": [
+    119,
+    409
+   ],
+   "anchor": [
+    39.7,
+    409.0
+   ],
+   "air": false,
+   "grip": [
+    104.6,
+    44.0,
+    30
+   ]
+  },
+  "glide3": {
+   "image": "glide3",
+   "size": [
+    152,
+    400
+   ],
+   "anchor": [
+    73.5,
+    399.5
+   ],
+   "air": false,
+   "grip": [
+    136.5,
+    46.2,
+    30
+   ]
+  },
+  "glide4": {
+   "image": "glide4",
+   "size": [
+    138,
+    412
+   ],
+   "anchor": [
+    60.3,
+    411.6
+   ],
+   "air": false,
+   "grip": [
+    122.2,
+    62.7,
+    30
+   ]
+  },
+  "glide5": {
+   "image": "glide5",
+   "size": [
+    167,
+    394
+   ],
+   "anchor": [
+    87.1,
+    394.0
+   ],
+   "air": false,
+   "grip": [
+    151.9,
+    40.7,
+    30
+   ]
+  },
+  "glide6": {
+   "image": "glide6",
+   "size": [
+    140,
+    418
+   ],
+   "anchor": [
+    62.4,
+    418.0
+   ],
+   "air": false,
+   "grip": [
+    124.4,
+    53.9,
+    30
+   ]
+  },
+  "glide7": {
+   "image": "glide7",
+   "size": [
+    132,
+    405
+   ],
+   "anchor": [
+    54.8,
+    405.0
+   ],
+   "air": false,
+   "grip": [
+    117.8,
+    61.6,
+    30
+   ]
+  },
+  "glide8": {
+   "image": "glide8",
+   "size": [
+    165,
+    391
+   ],
+   "anchor": [
+    86.0,
+    390.7
+   ],
+   "air": false,
+   "grip": [
+    150.8,
+    44.0,
+    30
+   ]
+  },
+  "fast1": {
+   "image": "fast1",
+   "size": [
+    228,
+    326
+   ],
+   "anchor": [
+    73.0,
+    325.8
+   ],
+   "air": false,
+   "grip": [
+    212.7,
+    89.2,
+    5
+   ]
+  },
+  "fast2": {
+   "image": "fast2",
+   "size": [
+    217,
+    324
+   ],
+   "anchor": [
+    72.2,
+    324.0
+   ],
+   "air": false,
+   "grip": [
+    203.3,
+    86.7,
+    5
+   ]
+  },
+  "fast3": {
+   "image": "fast3",
+   "size": [
+    168,
+    303
+   ],
+   "anchor": [
+    67.9,
+    303.0
+   ],
+   "air": false,
+   "grip": [
+    153.0,
+    32.0,
+    5
+   ]
+  },
+  "fast4": {
+   "image": "fast4",
+   "size": [
+    216,
+    310
+   ],
+   "anchor": [
+    58.7,
+    310.0
+   ],
+   "air": false,
+   "grip": [
+    202.0,
+    89.0,
+    5
+   ]
+  },
+  "fast5": {
+   "image": "fast5",
+   "size": [
+    223,
+    304
+   ],
+   "anchor": [
+    73.5,
+    304.0
+   ],
+   "air": false,
+   "grip": [
+    210.0,
+    83.0,
+    5
+   ]
+  },
+  "fast6": {
+   "image": "fast6",
+   "size": [
+    170,
+    305
+   ],
+   "anchor": [
+    72.5,
+    305.0
+   ],
+   "air": false,
+   "grip": [
+    157.0,
+    34.0,
+    5
+   ]
+  },
+  "hurt": {
+   "image": "hurt",
+   "size": [
+    174,
+    303
+   ],
+   "anchor": [
+    75.1,
+    303.0
+   ],
+   "air": false
+  },
+  "fallback": {
+   "image": "fallback",
+   "size": [
+    149,
+    274
+   ],
+   "anchor": [
+    89.4,
+    160.5
+   ],
+   "air": true
+  },
+  "lying": {
+   "image": "lying",
+   "size": [
+    351,
+    64
+   ],
+   "anchor": [
+    162.2,
+    64.0
+   ],
+   "air": false
+  },
+  "crouch": {
+   "image": "crouch",
+   "size": [
+    220,
+    286
+   ],
+   "anchor": [
+    103.0,
+    286.0
+   ],
+   "air": false,
+   "grip": [
+    184.0,
+    52.0,
+    20
+   ]
+  },
+  "overhead": {
+   "image": "overhead",
+   "size": [
+    116,
+    384
+   ],
+   "anchor": [
+    70.9,
+    383.6
+   ],
+   "air": false
+  },
+  "jumprise": {
+   "image": "jumprise",
+   "size": [
+    172,
+    309
+   ],
+   "anchor": [
+    72.6,
+    176.1
+   ],
+   "air": true
+  },
+  "jumpapex": {
+   "image": "jumpapex",
+   "size": [
+    207,
+    331
+   ],
+   "anchor": [
+    99.5,
+    195.9
+   ],
+   "air": true
+  },
+  "jumpfall": {
+   "image": "jumpfall",
+   "size": [
+    153,
+    305
+   ],
+   "anchor": [
+    93.4,
+    181.8
+   ],
+   "air": true
+  },
+  "getup1": {
+   "image": "getup1",
+   "size": [
+    412,
+    132
+   ],
+   "anchor": [
+    191.7,
+    131.6
+   ],
+   "air": false
+  },
+  "getup2": {
+   "image": "getup2",
+   "size": [
+    151,
+    283
+   ],
+   "anchor": [
+    68.7,
+    162.8
+   ],
+   "air": true
+  },
+  "getup3": {
+   "image": "getup3",
+   "size": [
+    145,
+    379
+   ],
+   "anchor": [
+    73.2,
+    379.0
+   ],
+   "air": false
+  },
+  "tuck1": {
+   "image": "tuck1",
+   "size": [
+    147,
+    193
+   ],
+   "anchor": [
+    63.8,
+    83.9
+   ],
+   "air": true
+  },
+  "tuck2": {
+   "image": "tuck2",
+   "size": [
+    167,
+    197
+   ],
+   "anchor": [
+    76.0,
+    85.9
+   ],
+   "air": true
+  },
+  "tuck3": {
+   "image": "tuck3",
+   "size": [
+    169,
+    190
+   ],
+   "anchor": [
+    86.0,
+    97.8
+   ],
+   "air": true
+  },
+  "tuck4": {
+   "image": "tuck4",
+   "size": [
+    184,
+    181
+   ],
+   "anchor": [
+    89.7,
+    98.4
+   ],
+   "air": true
+  },
+  "tuck5": {
+   "image": "tuck5",
+   "size": [
+    166,
+    178
+   ],
+   "anchor": [
+    83.5,
+    93.4
+   ],
+   "air": true
+  },
+  "orbhold": {
+   "image": "orbhold",
+   "size": [
+    164,
+    352
+   ],
+   "anchor": [
+    74.3,
+    351.9
+   ],
+   "air": false,
+   "grip": [
+    151.6,
+    128.6,
+    70
+   ]
+  },
+  "windpalm": {
+   "image": "windpalm",
+   "size": [
+    244,
+    343
+   ],
+   "anchor": [
+    80.3,
+    343.0
+   ],
+   "air": false,
+   "grip": [
+    231.4,
+    81.2,
+    0
+   ]
+  },
+  "grabreach": {
+   "image": "grabreach",
+   "size": [
+    241,
+    336
+   ],
+   "anchor": [
+    108.0,
+    336.0
+   ],
+   "air": false,
+   "grip": [
+    228.5,
+    147.3,
+    0
+   ]
+  },
+  "pushgather": {
+   "image": "pushgather",
+   "size": [
+    159,
+    356
+   ],
+   "anchor": [
+    76.5,
+    356.0
+   ],
+   "air": false,
+   "grip": [
+    146.9,
+    113.9,
+    20
+   ]
+  },
+  "pushpalms": {
+   "image": "pushpalms",
+   "size": [
+    217,
+    347
+   ],
+   "anchor": [
+    81.0,
+    347.0
+   ],
+   "air": false,
+   "grip": [
+    204.7,
+    90.8,
+    0
+   ]
+  },
+  "throwrelease": {
+   "image": "throwrelease",
+   "size": [
+    230,
+    350
+   ],
+   "anchor": [
+    80.3,
+    349.7
+   ],
+   "air": false,
+   "grip": [
+    218.2,
+    97.9,
+    0
+   ]
+  },
+  "cast": {
+   "image": "cast",
+   "size": [
+    215,
+    360
+   ],
+   "anchor": [
+    69.9,
+    360.0
+   ],
+   "air": false,
+   "grip": [
+    202.5,
+    89.6,
+    10
+   ]
+  },
+  "castup": {
+   "image": "castup",
+   "size": [
+    175,
+    314
+   ],
+   "anchor": [
+    63.5,
+    313.6
+   ],
+   "air": false,
+   "grip": [
+    163.2,
+    38.2,
+    80
+   ]
+  },
+  "powerflex": {
+   "image": "powerflex",
+   "size": [
+    160,
+    356
+   ],
+   "anchor": [
+    74.6,
+    356.0
+   ],
+   "air": false
+  },
+  "powerburst": {
+   "image": "powerburst",
+   "size": [
+    190,
+    359
+   ],
+   "anchor": [
+    82.6,
+    359.0
+   ],
+   "air": false,
+   "grip": [
+    177.7,
+    86.1,
+    70
+   ]
+  },
+  "palmdown": {
+   "image": "palmdown",
+   "size": [
+    210,
+    347
+   ],
+   "anchor": [
+    84.7,
+    347.0
+   ],
+   "air": false
+  },
+  "groundraise": {
+   "image": "groundraise",
+   "size": [
+    169,
+    305
+   ],
+   "anchor": [
+    63.5,
+    304.8
+   ],
+   "air": false,
+   "grip": [
+    159.0,
+    43.7,
+    80
+   ]
+  },
+  "kneel": {
+   "image": "kneel",
+   "size": [
+    241,
+    291
+   ],
+   "anchor": [
+    116.1,
+    290.8
+   ],
+   "air": false,
+   "grip": [
+    229.0,
+    115.9,
+    10
+   ]
+  },
+  "flamelash": {
+   "image": "flamelash",
+   "size": [
+    238,
+    329
+   ],
+   "anchor": [
+    94.2,
+    329.0
+   ],
+   "air": false,
+   "grip": [
+    218.7,
+    162.2,
+    0
+   ]
+  },
+  "flamesweep": {
+   "image": "flamesweep",
+   "size": [
+    230,
+    274
+   ],
+   "anchor": [
+    99.9,
+    274.0
+   ],
+   "air": false
+  },
+  "dive": {
+   "image": "dive",
+   "size": [
+    279,
+    272
+   ],
+   "anchor": [
+    84.4,
+    271.9
+   ],
+   "air": false,
+   "grip": [
+    267.2,
+    112.9,
+    0
+   ]
+  },
+  "dash": {
+   "image": "dash",
+   "size": [
+    218,
+    328
+   ],
+   "anchor": [
+    92.9,
+    327.6
+   ],
+   "air": false,
+   "grip": [
+    199.2,
+    162.9,
+    0
+   ]
+  },
+  "lunge": {
+   "image": "lunge",
+   "size": [
+    207,
+    327
+   ],
+   "anchor": [
+    80.9,
+    327.0
+   ],
+   "air": false,
+   "grip": [
+    193.4,
+    47.8,
+    0
+   ]
+  },
+  "slashwide": {
+   "image": "slashwide",
+   "size": [
+    175,
+    346
+   ],
+   "anchor": [
+    84.9,
+    346.0
+   ],
+   "air": false
+  },
+  "handstohead": {
+   "image": "handstohead",
+   "size": [
+    137,
+    324
+   ],
+   "anchor": [
+    70.8,
+    324.0
+   ],
+   "air": false
+  },
+  "spreadarms": {
+   "image": "spreadarms",
+   "size": [
+    228,
+    353
+   ],
+   "anchor": [
+    103.7,
+    353.0
+   ],
+   "air": false,
+   "grip": [
+    215.0,
+    95.0,
+    0
+   ]
+  },
+  "shieldraise": {
+   "image": "shieldraise",
+   "size": [
+    233,
+    367
+   ],
+   "anchor": [
+    85.1,
+    367.0
+   ],
+   "air": false
+  },
+  "shieldhold": {
+   "image": "shieldhold",
+   "size": [
+    252,
+    368
+   ],
+   "anchor": [
+    86.3,
+    367.8
+   ],
+   "air": false
+  },
+  "shieldimpact": {
+   "image": "shieldimpact",
+   "size": [
+    250,
+    364
+   ],
+   "anchor": [
+    88.5,
+    364.0
+   ],
+   "air": false
+  }
+ },
+ "poses": {
+  "idle": {
+   "frame": "idle1",
+   "cycle": {
+    "frames": [
+     "idle1",
+     "idle2",
+     "idle3",
+     "idle4"
+    ],
+    "ticks": 7,
+    "bob": 0
+   }
+  },
+  "walk1": {
+   "frame": "glide1",
+   "cycle": {
+    "frames": [
+     "glide1",
+     "glide2",
+     "glide3",
+     "glide4",
+     "glide5",
+     "glide6",
+     "glide7",
+     "glide8"
+    ],
+    "ticks": 4,
+    "bob": 0
+   }
+  },
+  "walk2": {
+   "frame": "glide1",
+   "cycle": {
+    "frames": [
+     "glide1",
+     "glide2",
+     "glide3",
+     "glide4",
+     "glide5",
+     "glide6",
+     "glide7",
+     "glide8"
+    ],
+    "ticks": 4,
+    "bob": 0
+   }
+  },
+  "run1": {
+   "frame": "fast3",
+   "cycle": {
+    "frames": [
+     "fast3",
+     "fast4",
+     "fast5",
+     "fast6"
+    ],
+    "ticks": 3,
+    "bob": 0
+   }
+  },
+  "run2": {
+   "frame": "fast3",
+   "cycle": {
+    "frames": [
+     "fast3",
+     "fast4",
+     "fast5",
+     "fast6"
+    ],
+    "ticks": 3,
+    "bob": 0
+   }
+  },
+  "jump": {
+   "frame": "jumpapex"
+  },
+  "jump:rise": {
+   "frame": "jumprise"
+  },
+  "jump:fall": {
+   "frame": "jumpfall"
+  },
+  "getUp:rise": {
+   "frame": "getup1",
+   "cycle": {
+    "frames": [
+     "getup1",
+     "getup2",
+     "getup3"
+    ],
+    "ticks": 3,
+    "bob": 0,
+    "once": true
+   }
+  },
+  "defend:hit": {
+   "frame": "shieldimpact"
+  },
+  "defend": {
+   "frame": "shieldraise",
+   "cycle": {
+    "frames": [
+     "shieldraise",
+     "shieldraise",
+     "shieldhold"
+    ],
+    "ticks": 3,
+    "bob": 0,
+    "once": true
+   }
+  },
+  "hurt": {
+   "frame": "hurt"
+  },
+  "fallBack": {
+   "frame": "fallback"
+  },
+  "lying": {
+   "frame": "lying"
+  },
+  "crouch": {
+   "frame": "crouch"
+  },
+  "holdOverhead": {
+   "frame": "overhead"
+  },
+  "throwRelease": {
+   "frame": "throwrelease"
+  },
+  "recoverHigh": {
+   "frame": "idle1"
+  },
+  "recoverLow": {
+   "frame": "idle1"
+  },
+  "recoverRaise": {
+   "frame": "idle1"
+  },
+  "orbHold": {
+   "frame": "orbhold"
+  },
+  "windPalm": {
+   "frame": "windpalm"
+  },
+  "grabReach": {
+   "frame": "grabreach"
+  },
+  "pushGather": {
+   "frame": "pushgather"
+  },
+  "pushPalms": {
+   "frame": "pushpalms"
+  },
+  "cast": {
+   "frame": "cast"
+  },
+  "castUp": {
+   "frame": "castup"
+  },
+  "powerFlex": {
+   "frame": "powerflex"
+  },
+  "powerBurst": {
+   "frame": "powerburst"
+  },
+  "palmDown": {
+   "frame": "palmdown"
+  },
+  "groundRaise": {
+   "frame": "groundraise"
+  },
+  "kneel": {
+   "frame": "kneel"
+  },
+  "flameLash": {
+   "frame": "flamelash"
+  },
+  "flameSweep": {
+   "frame": "flamesweep"
+  },
+  "dive": {
+   "frame": "dive"
+  },
+  "dash": {
+   "frame": "fast1"
+  },
+  "lunge": {
+   "frame": "lunge"
+  },
+  "slashWide": {
+   "frame": "slashwide"
+  },
+  "handsToHead": {
+   "frame": "handstohead"
+  },
+  "spreadArms": {
+   "frame": "spreadarms"
+  },
+  "punchWind": {
+   "frame": "orbhold"
+  },
+  "punchHit": {
+   "frame": "windpalm"
+  },
+  "rollA": {
+   "frame": "tuck1",
+   "rotate": 0,
+   "lift": 108.1
+  },
+  "rollB": {
+   "frame": "tuck2",
+   "rotate": 0,
+   "lift": 110.1
+  },
+  "rollC": {
+   "frame": "tuck3",
+   "rotate": 0,
+   "lift": 91.2
+  },
+  "rollD": {
+   "frame": "tuck4",
+   "rotate": 0,
+   "lift": 81.6
+  },
+  "rollE": {
+   "frame": "tuck5",
+   "rotate": 0,
+   "lift": 83.6
+  }
+ },
+ "todo": []
+}

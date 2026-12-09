@@ -54,4 +54,5 @@ Groups run in parallel, so expect small conflicts in shared lists (`STATUS_KINDS
 | Spec | Scope | Builder |
 |---|---|---|
 | `combos-kael.md`, `combos-roster.md` | Combo system and the roster's strings | Opus (engine), Sonnet (data) |
+| `signature-poses.md` | Each fighter's own combo and special poses (art in Sheet G of `docs/art/prompts/`), wired with the art | Sonnet (data) |
 | `bosses.md` | Campaign bosses Malcor and Solstice: phases, boss knobs, kits, art | Opus (Part A engine), Sonnet (Parts B to D) |

@@ -19,12 +19,12 @@ describe('projectileVisual', () => {
     expect(projectileVisual(proj('glitch')).shape).toBe('square');
     expect(projectileVisual(proj('steel')).shape).toBe('arrow');
     expect(projectileVisual(proj('forest')).shape).toBe('arrow');
-    expect(projectileVisual(proj('fire')).color).toBe(0xff8a2b);
+    expect(projectileVisual(proj('fire')).color).toBe(0x3ddc84);
   });
   it('recognises special projectiles by def flags', () => {
     expect(projectileVisual(proj('water', { stationary: true, blocksProjectiles: true })).shape).toBe('slab');
     expect(projectileVisual(proj('water', { stationary: true, hit: { damage: 8 } as never })).shape).toBe('pool');
-    expect(projectileVisual(proj('fire', { stationary: true, hit: { damage: 8 } as never })).color).toBe(0xff8a2b);
+    expect(projectileVisual(proj('fire', { stationary: true, hit: { damage: 8 } as never })).color).toBe(0x3ddc84);
     expect(projectileVisual(proj('arcane', { target: 'nearestEnemy' }, { armed: false })).shape).toBe('marker');
     expect(projectileVisual(proj('arcane', { target: 'nearestEnemy' }, { armed: true })).shape).toBe('rock');
   });

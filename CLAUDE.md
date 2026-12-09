@@ -5,6 +5,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 ## Rules for working in this repo
 
 - Run `npm test` before every commit (and `npm run build` when touching config or client).
+- New or changed sprite frames (`data/frames/`, `assets/characters/*/frames/`): follow `docs/art/SPRITE-PIPELINE.md` and run `python3 tools/pack_check.py <fighter>` before committing; it must report 0 failures.
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
 - End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
 - Model routing: the lead model writes designs and specs (`docs/specs/`); builds go to the model that fits: Sonnet for data and small engine hooks, Opus for new sim rules (movement, hit resolution, rollback state).
@@ -108,6 +109,21 @@ tools/stage_preview.py       offline: renders a backdrop through the match camer
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
 tools/build_frames.py        offline: slice the Kael sheets, normalise scale, write assets/characters/kael/frames + data/frames/kael.json
+tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
+tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
+tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
+tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence); see docs/art/SPRITE-PIPELINE.md
+tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
+tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
+tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
+tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
+tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
+tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
+tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)
+tools/build_frames_template.py template builder for a grounded fighter with a sprite_prompts brief (layout read from the brief, --out dry run); notes per fighter in docs/art/<FIGHTER>-BUILD.md
+tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies + character frames), per docs/specs/signature-poses.md
+.claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
+docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```
