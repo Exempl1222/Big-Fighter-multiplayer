@@ -124,6 +124,7 @@ tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakk
 tools/build_frames_template.py template builder for a grounded fighter with a sprite_prompts brief (layout read from the brief, --out dry run); notes per fighter in docs/art/<FIGHTER>-BUILD.md
 tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies + character frames), per docs/specs/signature-poses.md
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
+docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```
