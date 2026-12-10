@@ -10,6 +10,7 @@ python3 tools/rig_locomotion.py <fighter> [--preview out.png]
   writes assets/vendor/gemini-<fighter>/rig-locomotion.png: walk row (6) and run row (8), sliced by the fighter's frame builder.
 
 A fighter needs a RIGS entry: the source sheet and figure, part outlines and joint points (source px, measured on a grid overlay).
+Cut from a figure in the pack's main style (the one its idle and attacks use), or the walk and run read as another character.
 """
 from __future__ import annotations
 
@@ -26,20 +27,23 @@ import pyra_slice  # noqa: E402
 
 RIGS = {
     'brakka': {
-        'sheet': 'patch-locomotion', 'figure': 1,          # walk contact: both arms clear of the body, the near (front) leg whole
-        'arm': [(55, 58), (108, 62), (104, 130), (98, 175), (75, 200), (62, 215), (62, 272), (0, 278), (0, 140), (18, 88)],
-        'far_arm': [(204, 132), (245, 140), (275, 205), (275, 272), (208, 272), (204, 225)],
-        'leg': [(140, 262), (202, 262), (200, 300), (196, 330), (206, 364), (256, 366), (260, 392), (240, 406), (150, 406), (145, 330), (147, 290)],
-        'shoulder': (80, 95), 'elbow': (38, 172), 'fist': (45, 245),
-        'hip': (170, 252), 'knee': (180, 305), 'ankle': (180, 378),
-        'back': [(52, 72), (100, 56), (118, 62), (112, 205), (86, 205), (70, 150)],   # torso hidden behind the near arm: filled in
-        'far_shoulder': (135, 112), 'far_hip': (140, 252),
-        'kilt_y': 262,             # below this, only kilt (brown) stays on the torso layer
-        'lean_pivot': (150, 270),  # run lean turns the torso about the hips
+        'sheet': 'patch-locomotion-plated', 'figure': 1,   # walk contact, plated style (matches Sheet A): both arms clear, near leg whole
+        'arm': [(45, 62), (105, 62), (120, 80), (122, 120), (110, 148), (82, 165), (80, 205), (72, 235), (77, 262), (70, 285), (58, 300), (0, 300), (0, 150), (25, 100)],   # hugs the fist: the kilt's dark edge stays
+        'far_arm': [(200, 135), (232, 150), (262, 195), (290, 230), (290, 282), (235, 282), (215, 240), (190, 215), (188, 190), (200, 160)],
+        'leg': [(140, 284), (195, 282), (208, 305), (208, 345), (205, 370), (220, 392), (268, 398), (272, 418), (255, 432), (170, 432),
+                (160, 395), (150, 345), (143, 315)],
+        'shoulder': (80, 95), 'elbow': (32, 175), 'fist': (38, 262),
+        'hip': (172, 280), 'knee': (186, 328), 'ankle': (190, 400),
+        'back': [(55, 66), (105, 55), (122, 62), (122, 210), (90, 210), (75, 150)],   # torso hidden behind the near arm: filled in
+        'far_shoulder': (140, 113), 'far_hip': (142, 280),
+        'kilt_top': 215,           # below this only kilt stays on the torso, so its hem is the drawn edge, not a straight cut
+        'kilt_y': 292,             # below this the near leg leaves the torso layer
+        'lean_pivot': (150, 295),  # run lean turns the torso about the hips
     },
 }
 DARK = 0.70        # far limbs: shade multiplier
 OUTLINE = 3        # ink width (source px) on edges the cut made
+FORE_MAX = 80      # forearm: most it turns forward from straight down, degrees
 JOINT = 30         # joint disc radius (source px) at the shoulder; elbow and knee 0.8x
 
 
@@ -75,6 +79,14 @@ def _keep(m: np.ndarray, seed) -> np.ndarray:
         out = nxt
 
 
+def _fill_holes(m: np.ndarray) -> np.ndarray:
+    """m with every hole it encloses filled: flood the outside from the border, keep everything else."""
+    im = Image.new('L', (m.shape[1] + 2, m.shape[0] + 2), 0)
+    im.paste(Image.fromarray((m * 255).astype(np.uint8)), (1, 1))
+    ImageDraw.floodfill(im, (0, 0), 128)
+    return (np.array(im)[1:-1, 1:-1] != 128)
+
+
 def _angle(a, b) -> float:
     """Angle of the segment a->b from straight down, degrees; positive = toward the front (right)."""
     return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
@@ -87,45 +99,73 @@ def cut(fid: str):
     a = np.array(src)
     alpha = a[..., 3] > 40
     H, W = alpha.shape
+    # a jpg sheet leaves key-coloured specks and pin holes inside the figure: fill them from their neighbours
+    pink = (a[..., 0].astype(int) - a[..., 1] > 60) & (a[..., 2].astype(int) - a[..., 1] > 60)
+    solid = _grow(~_grow(~alpha, 3), 3)                  # closing: the figure with its pin holes shut
+    bad = solid & (pink | ~alpha)
+    alpha = alpha | solid
+    a[..., 3] = np.where(alpha, 255, 0)
+    good = alpha & ~bad
+    while bad.any():
+        acc = np.zeros(a.shape[:2] + (3,)); n = np.zeros(a.shape[:2])
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                g = np.roll(np.roll(good, dy, 0), dx, 1)
+                acc += np.roll(np.roll(a[..., :3], dy, 0), dx, 1) * g[..., None]; n += g
+        fix = bad & (n > 0)
+        if not fix.any():
+            break
+        a[fix, :3] = (acc[fix] / n[fix, None]).astype(np.uint8)
+        good |= fix; bad &= ~fix
     rgb = a[..., :3].astype(int)
-    brown = (rgb[..., 0] - rgb[..., 2] > 45) & (rgb[..., 0] > 90) & alpha   # kilt 64+, stone 24-32
+    rb = rgb[..., 0] - rgb[..., 2]
+    brown = (rb > 0.33 * rgb[..., 0]) & (rb > 20) & alpha   # kilt: red well over blue for its brightness (warm stone is not)
+    brown &= _grow(~_grow(~brown, 2), 2)            # opening: warm specks on the stone are not kilt
     arm = _poly_mask((W, H), r['arm']) & alpha
     far = _poly_mask((W, H), r['far_arm']) & alpha
     leg = _poly_mask((W, H), r['leg']) & alpha & ~brown
     ys = np.arange(H)[:, None]
-    kilt = brown | (_grow(brown, 3) & alpha & (rgb.sum(-1) < 200))      # cloth and its outline
+    kilt = brown | (_grow(brown, 5) & alpha & (rgb.sum(-1) < 200))      # cloth and its outline
     xs = np.arange(W)[None, :]
 
     def disc(c, rad):  # a joint drawn as a disc about its pivot looks the same at any angle, so a turned limb shows no cut edge
         return (xs - c[0]) ** 2 + (ys - c[1]) ** 2 < rad ** 2
     sh, el_, kn = disc(r['shoulder'], JOINT), disc(r['elbow'], JOINT * 0.8), disc(r['knee'], JOINT * 1.1)
     above = ys < r['shoulder'][1]
-    torso = alpha & ~(arm & ~above & ~sh) & ~far & ((ys < r['kilt_y']) | kilt)
+    torso = alpha & ~(arm & ~above & ~sh) & ~far & ((ys < r.get('kilt_top', r['kilt_y'])) | kilt)
     torso &= ~(leg & (ys >= r['kilt_y']))
 
     arm &= ~kilt                                     # the kilt edge behind the near fist stays on the body
     torso |= alpha & kilt & ~leg
     # fill the back the near arm covered with plain stone (median body colour, darker toward the back edge), inked at its edge
+    orig = a.copy()                                  # limbs keep the drawing; only the torso gets the back fill
     stone = alpha & ~brown & (rgb.sum(-1) > 250)
     base = np.median(rgb[stone], axis=0)
-    back = _poly_mask((W, H), r['back']) & ~torso
+    back = _poly_mask((W, H), r['back']) & ~torso & alpha   # inside the drawn silhouette only
     bx = np.nonzero(back.any(0))[0]
     if len(bx):
         x0, x1 = bx.min(), bx.max()
-        shade = 0.78 + 0.17 * (xs - x0) / max(1, x1 - x0)      # 0.78 at the back edge to 0.95 next to the chest
-        fill = np.clip(base[None, None, :] * shade[..., None], 0, 255)
-        a[back, :3] = np.broadcast_to(fill, (H, W, 3))[back]
+        shade = 0.72 + 0.18 * (xs - x0) / max(1, x1 - x0)      # 0.72 at the back edge to 0.90 next to the chest
+        # rock texture copied from the chest beside the strip (shifted back by the strip's width), shaded as the side turns away
+        dx = int(x1 - x0) + 6
+        src_rgb = np.roll(a[..., :3], -dx, 1).astype(float)
+        src_ok = np.roll(alpha & ~arm & ~brown, -dx, 1)
+        tex = np.where(src_ok[..., None], src_rgb, base[None, None, :])
+        fill = np.clip(tex * shade[..., None], 0, 255)
+        a[back, :3] = fill[back]
         a[back, 3] = 255
         torso |= back
     alpha = alpha | torso
     torso &= _grow(~_grow(~torso, 2), 2)            # opening: drop the thin slivers the cuts leave (far shoulder, kilt hem)
     torso = _keep(torso, (r['shoulder'][0] + 70, r['shoulder'][1]))
+    arm &= _grow(~_grow(~arm, 2), 2)                # opening: drop the slivers a polygon edge catches (kilt hem by the fist)
+    leg &= _grow(~_grow(~leg, 2), 2)
     arm = _keep(arm, r['elbow'])
     leg = _keep(leg, r['knee'])
 
     ink = np.median(rgb[alpha & (rgb.sum(-1) < 90)], axis=0) if (alpha & (rgb.sum(-1) < 90)).any() else np.array([30, 26, 24])
 
-    def layer(m, joints=None):
+    def layer(m, joints=None, art=None):
         """A part with hard edges, and the edges the cut made (where it touched the rest of the figure) inked like the drawn outline,
         so a turned part looks drawn, not sliced. Joint discs stay un-inked: they sit over the same art on the part underneath."""
         other = alpha & ~m
@@ -133,7 +173,8 @@ def cut(fid: str):
         cut_edge = m & _grow(other, OUTLINE)
         if joints is not None:
             cut_edge &= ~joints
-        out = a.copy()
+        m = _fill_holes(m)
+        out = (a if art is None else art).copy()
         out[..., 3] = np.where(m, 255, 0)
         out[cut_edge, :3] = ink
         return out
@@ -141,8 +182,8 @@ def cut(fid: str):
     ey, ky = r['elbow'][1], r['knee'][1]
     parts = {
         'torso': layer(torso, _grow(_poly_mask((W, H), r['arm']), 8) | disc(r['far_shoulder'], JOINT * 1.6)),   # no ink where the arms join
-        'upper': layer(arm & ((~above & (ys < ey)) | sh | el_), sh | el_), 'fore': layer(arm & ((ys >= ey) | el_), el_),
-        'thigh': layer(leg & ((ys < ky - 12) | kn), kn), 'shin': layer(leg & ((ys >= ky + 10) | kn), kn),
+        'upper': layer(arm & ((~above & (ys < ey)) | sh | el_), sh | el_, orig), 'fore': layer(arm & ((ys >= ey) | el_), el_, orig),
+        'thigh': layer(leg & ((ys < ky - 12) | kn), kn, orig), 'shin': layer(leg & ((ys >= ky + 10) | kn), kn, orig),
     }
     # the thigh's top hides under the kilt in the drawing: stretch its top band up to the hip, so a swung thigh shows no flat end
     th = parts['thigh']
@@ -234,7 +275,8 @@ def frame(size, parts, r, pose, run: bool):
         a1 = upper - rest_upper
         _place(c, parts['upper'], r['shoulder'], a1, shoulder_to, dark)
         el = _rot((shoulder_to[0] + r['elbow'][0] - r['shoulder'][0], shoulder_to[1] + r['elbow'][1] - r['shoulder'][1]), shoulder_to, a1)
-        _place(c, parts['fore'], r['elbow'], upper + fore_bend - rest_fore, el, dark)
+        fore = min(upper + fore_bend, FORE_MAX)     # a swung fist stops at chest height, never across the face
+        _place(c, parts['fore'], r['elbow'], fore - rest_fore, el, dark)
 
     def leg(hip, thigh, shin, dark):
         a1 = thigh - rest_thigh

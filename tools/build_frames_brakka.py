@@ -39,7 +39,7 @@ SHEETS = {
     'p2': ('patch-2-items', 0.63, {}),
     'p3': ('patch-3-block', 0.37, {'toes': True}),
     'g': ('sheet-g-signature', 1.17, {'line_frac': 0.12, 'toes': True}),
-    'rl': ('rig-locomotion', 0.89, {}),  # walk and run cut from patch-locomotion figure 1 and animated (tools/rig_locomotion.py)
+    'rl': ('rig-locomotion', 0.82, {}),  # walk and run cut from patch-locomotion-plated figure 1 and animated (tools/rig_locomotion.py)
 }
 
 # frame name -> (sheet, figure number in slice order: rows top to bottom, left to right, 'ground' | 'air')

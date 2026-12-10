@@ -95,6 +95,9 @@ From `BRAKKA-PATCHES.md`, written so they apply to any grounded fighter:
 8. **Body part by body part, per figure.** Each walk and run figure is written as Arms, Torso, Waist and hips, Legs (the head stays
    facing ahead), in near/far terms rather than left/right, which Gemini mixed up. The shoulder twist follows the arms, so in the
    run it flips at push-off, not at the half. The whole cycle goes in one image: separately drawn halves drifted in style and size.
+9. **One style per pack.** Walk and run frames come from the same drawing style as the idle and attacks (Brakka's first rig was cut
+   from a smoother patch and looked like a different character). When a cycle is cut and animated (`tools/rig_locomotion.py`), cut it
+   from a figure on the pack's main style sheet; when Gemini repeats the second half, rig it from that style rather than re-roll.
 
 ## Roadmap
 

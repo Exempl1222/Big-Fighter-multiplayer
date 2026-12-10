@@ -116,3 +116,24 @@ tool. It writes `assets/vendor/gemini-brakka/rig-locomotion.jpg`, which `build_f
 
 Limits: the torso is one rigid piece, so the shoulders do not twist (the far limbs being darker carries the near/far read), and
 the kilt does not swing. Joint points and part outlines were measured on a grid overlay of the source figure (`RIGS` in the tool).
+
+### Round 5 (2026-12-10): re-cut from the plated style (built)
+
+The round 4 source (`patch-locomotion`) is a smoother, lighter drawing than Sheet A, so the walk and run did not match his idle,
+attacks and hurt frames. Two new sheets arrived: `patch-locomotion-plated.jpg` (walk 6 + run 8 in the plated Sheet A style) and
+`turnaround.jpg` (three-quarter front, three-quarter, three-quarter back; a flat cartoon style, kept for reference only).
+
+- The plated walk and run, used as drawn, pass every gate but the run halves (0.48, needs 0.65): run 6 to 8 are copies of 2 to 4 and
+  walk 4 copies walk 1. Gemini repeats the first half again, so the drawn cycle is not used.
+- The rig is re-cut from plated figure 1 instead (`RIGS['brakka']`, measured again on a grid: the figure is drawn 9 percent bigger, so
+  the builder's 'rl' scale is 0.82). Fixes made on the way, all general to the tool:
+  - the kilt test is a ratio (red over blue for its brightness), since the plated stone is warmer and the old fixed threshold took it for cloth;
+  - key-coloured specks and pin holes inside the figure are filled from their neighbours, and every part's holes are closed;
+  - limbs keep the drawing (only the torso gets the back fill), and the back fill is chest texture shaded toward the back, not flat grey;
+  - below `kilt_top` only cloth stays on the torso, so the hem is the drawn edge, not a straight inked cut;
+  - the arm outline hugs the fist, so the kilt's dark edge stays on the body; the far arm takes its whole forearm;
+  - a swung forearm stops at 80 degrees (chest height), never across the face.
+- `pack_check brakka`: 0 failures, no motion warnings (walk and run halves mirror by construction).
+
+Still open: the torso does not turn toward a back view (needs a back-turned torso key in the same style; the turnaround's back view is
+the flat style), and the near shoulder shows a small step when the arm swings far forward.
