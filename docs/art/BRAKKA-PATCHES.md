@@ -89,6 +89,16 @@ Check every figure before finishing: the near arm is in front of the body, the b
 more detailed than the sheet (plated legs, wrist wraps, darker texture) and run 5 and 6 stand upright instead of leaning, so the style
 would flicker every half cycle. Re-roll with the style lock now in the prompt (`patch-locomotion-run2.jpg` keeps the first try).
 
+**Round 2 result (walk):** turned almost fully to the back (not 20 degrees), more upright, and drawn 11 percent taller than walk 1-3
+after the head match, so he would grow and spin every half cycle. Gates: arms 22 percent, halves 1.23.
+
+### Round 3: one cycle per image, the twist named per figure
+
+Two separately drawn halves both drifted, so go back to the whole cycle in one image, where Gemini keeps one style and scale, and
+name the twist per figure (chest slightly toward the viewer in the first half, back slightly in the second). Use the Brakka prompt
+in `docs/art/LOCOMOTION-PATCHES.md`, but send it as two images to keep each prompt short: the walk row alone, then the run row alone
+(same header lines, one row each). Save as `patch-locomotion-walk3.jpg` and `patch-locomotion-run3.jpg`.
+
 **Build:** walk1-3 and run1-4 from `patch-locomotion.jpg` (figures 1-3 and 7-10), walk4-6 and run5-8 from the two new sheets; scale
 each new sheet so its heads match (the builder's head match evens out what is left), steps 13.6 / 15.0, bob 0.
 Then rerun `python3 tools/build_frames_brakka.py` and `python3 tools/pack_check.py brakka`: the halves gate needs 0.65 or more

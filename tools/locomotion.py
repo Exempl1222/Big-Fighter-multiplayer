@@ -14,6 +14,9 @@ The principles, learned on Brakka's walk and run and applied to every fighter:
      A half that repeats is redrawn as a new image of that half only (`--halves`), not as an edit, which Gemini ignored. A new
      image drifts in rendering (Brakka's run half came back more detailed, with wrist wraps and plated legs), so the prompt locks
      the rendering to the sheet and the result is checked by eye: the halves gate measures colour, and a style change passes it.
+     Both of Brakka's separate halves drifted (run: more detail; walk: turned almost fully to the back and drawn 11 percent taller),
+     so the first choice is the whole cycle in one image, with the twist named per figure (chest for the first half, back for the
+     second); `--halves` is the fallback.
 And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
 
 python3 tools/locomotion.py              table of stride targets for every fighter
@@ -85,12 +88,12 @@ def walk_row(height_px: int, t: dict, he: str, his: str, row: int = 2, extra: st
     return (f'**Row {row}, walk cycle (6 figures, a seamless loop).** {profile_lock(he, his)} '
             f'Arms counter-swing: the arm opposite the forward leg swings forward to chest height, the other swings back behind the hip. '
             f'{halves()} '
-            f'1) contact: right foot forward, heel down, feet about {apart} px apart ({round(w["frac"] * 100)} percent of {his} standing height); left arm forward, right arm back. '
-            f'2) down: weight drops onto the right foot, knee bent; arms still near full swing. '
-            f'3) passing: standing on the right foot, the left knee lifted and swinging through beside the right knee, feet close together under the hips; both arms near the sides, mid-swing. '
-            f'4) contact: left foot forward, feet about {apart} px apart; right arm forward, left arm back (the mirror of 1). '
-            f'5) down: weight onto the left foot, knee bent. '
-            f'6) passing: standing on the left foot, the right knee swinging through; arms mid-swing. '
+            f'1) contact: right foot forward, heel down, feet about {apart} px apart ({round(w["frac"] * 100)} percent of {his} standing height); left arm forward, right arm back. Chest turned slightly toward the viewer. '
+            f'2) down: weight drops onto the right foot, knee bent; arms still near full swing. Chest turned slightly toward the viewer. '
+            f'3) passing: standing on the right foot, the left knee lifted and swinging through beside the right knee, feet close together under the hips; both arms near the sides, mid-swing. Chest turned slightly toward the viewer. '
+            f'4) contact: left foot forward, feet about {apart} px apart; right arm forward, left arm back (the mirror of 1). Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
+            f'5) down: weight onto the left foot, knee bent. Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
+            f'6) passing: standing on the left foot, the right knee swinging through; arms mid-swing. Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
             f'Head height stays the same in every frame. Every figure differs visibly from its neighbours in both the arms and the legs.{extra}')
 
 
@@ -100,6 +103,7 @@ def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str
     return (f'**Row {row}, run cycle (8 figures, a seamless loop).** {profile_lock(he, his)} '
             f'Torso leaning forward {lean} degrees, elbows bent at 90 degrees, arms pumping from the shoulder: the {hand} of the arm opposite the forward leg comes up to chin height in front, '
             f'the other elbow drives back behind the body. {halves()} Long stride: at contact the feet are about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height). '
+            f'Figures 1 to 4: chest turned slightly toward the viewer. Figures 5 to 8: back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
             f'1) contact: right foot lands ahead. 2) down: weight on the right foot, knee bent. 3) push-off: right leg straight behind, left knee driving forward high. '
             f'4) flight: both feet off the ground, body 10 px higher. 5) contact: left foot lands ahead. 6) down: weight on the left foot. '
             f'7) push-off: left leg straight behind, right knee driving forward. 8) flight: both feet off the ground. '
