@@ -115,6 +115,7 @@ tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/fr
 tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
 tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence, motion); see docs/art/SPRITE-PIPELINE.md
 tools/locomotion.py          offline: walk/run rules for every fighter (stride from speed, profile lock, arms per frame), the motion gate, --patches writes docs/art/LOCOMOTION-PATCHES.md
+tools/rig_locomotion.py      offline: walk/run built from one drawn figure cut into parts (torso, arm, leg; far limbs are darker copies) and animated; writes assets/vendor/gemini-<fighter>/rig-locomotion.jpg for the frame builder (Brakka)
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)

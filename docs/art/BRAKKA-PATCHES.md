@@ -103,3 +103,16 @@ in `docs/art/LOCOMOTION-PATCHES.md`, but send it as two images to keep each prom
 each new sheet so its heads match (the builder's head match evens out what is left), steps 13.6 / 15.0, bob 0.
 Then rerun `python3 tools/build_frames_brakka.py` and `python3 tools/pack_check.py brakka`: the halves gate needs 0.65 or more
 (alternating packs measure 0.77 to 1.14; round 1 measured walk 0.47, run 0.29).
+
+### Round 4 (2026-12-10): cut and animated in code (built)
+
+Gemini could not draw a mirrored second half that matched the first in style and size, so the walk and run are now built without an
+image model: `tools/rig_locomotion.py` cuts figure 1 of `patch-locomotion.jpg` (walk contact: both arms clear of the body, the near
+leg whole) into torso (head, chest, kilt), arm (upper arm, forearm and fist) and leg (thigh, shin and foot), with round joints at the
+shoulder, elbow and knee so a turned limb shows no cut edge. The far arm and leg are the same parts shaded darker and drawn behind
+the body, so each half mirrors the other by construction, in one style and at one size. The stance foot is planted on the ground
+line, so the bob comes from the knees (code `bob` 0). Poses (contact, down, passing; run push-off and flight) are tables in the
+tool. It writes `assets/vendor/gemini-brakka/rig-locomotion.jpg`, which `build_frames_brakka.py` slices like any sheet ('rl').
+
+Limits: the torso is one rigid piece, so the shoulders do not twist (the far limbs being darker carries the near/far read), and
+the kilt does not swing. Joint points and part outlines were measured on a grid overlay of the source figure (`RIGS` in the tool).

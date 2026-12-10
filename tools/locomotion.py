@@ -289,6 +289,10 @@ def motion(fid: str) -> dict[str, dict]:
     return res
 
 
+# fighters whose walk and run come from tools/rig_locomotion.py (one figure cut into parts and animated)
+RIG_BUILT = {'brakka'}
+
+
 def gate(fid: str) -> tuple[list[str], list[str]]:
     """pack_check's motion gate: (failures, warnings)."""
     floating = fid in FLOATING
@@ -301,7 +305,7 @@ def gate(fid: str) -> tuple[list[str], list[str]]:
             continue  # a glide has no steps
         lg = f'{kind}: leg spread varies {m["legs"]:.2f} x height across the cycle'
         (errs if m['legs'] < LEG_FAIL else warns if m['legs'] < LEG_WARN else []).append(lg + f' (needs {LEG_WARN}+; the legs never pass, a shuffle)')
-        if m['half'] is not None:
+        if m['half'] is not None and fid not in RIG_BUILT:   # a rig-built cycle mirrors by construction (far limbs = near limbs)
             hf = f'{kind}: second half {m["half"]:.2f} of a frame change from the first'
             (errs if m['half'] < HALF_FAIL else warns if m['half'] < HALF_WARN else []).append(
                 hf + f' (needs {HALF_WARN}+; the halves repeat, so the same leg leads every step)')

@@ -39,14 +39,15 @@ SHEETS = {
     'p2': ('patch-2-items', 0.63, {}),
     'p3': ('patch-3-block', 0.37, {'toes': True}),
     'g': ('sheet-g-signature', 1.17, {'line_frac': 0.12, 'toes': True}),
+    'rl': ('rig-locomotion', 0.89, {}),  # walk and run cut from patch-locomotion figure 1 and animated (tools/rig_locomotion.py)
 }
 
 # frame name -> (sheet, figure number in slice order: rows top to bottom, left to right, 'ground' | 'air')
 FRAMES: dict[str, tuple[str, int, str]] = {
     'idle': ('a', 1, 'ground'),
-    # walk and run: Gemini turned walk 2 and 5 and run 4 and 7 toward the camera (back arm hidden); the cycles skip them
-    **{f'walk{i}': ('a', n, 'ground') for i, n in enumerate((5, 7, 8, 10), 1)},
-    **{f'run{i}': ('a', n, 'ground') for i, n in enumerate((11, 12, 13, 15, 16, 18), 1)},
+    # walk and run: one drawn figure cut into parts and animated (tools/rig_locomotion.py), so the halves mirror and the style holds
+    **{f'walk{i}': ('rl', i, 'ground') for i in range(1, 7)},
+    **{f'run{i}': ('rl', 6 + i, 'ground') for i in range(1, 9)},
     'defend': ('b', 2, 'ground'), 'hurt': ('b', 3, 'ground'), 'fallBack': ('b', 4, 'air'), 'lying': ('b', 5, 'ground'),
     'crouch': ('b', 6, 'ground'), 'holdOverhead': ('b', 7, 'ground'),
     'jumpRise': ('b', 8, 'air'), 'jumpApex': ('b', 9, 'air'), 'jumpFall': ('b', 10, 'air'),
@@ -69,8 +70,8 @@ FRAMES: dict[str, tuple[str, int, str]] = {
 # (PIL rotates anticlockwise for a positive angle): tuck1 = tuck2 a step earlier, tuck5 = tuck4 a step later.
 ROTATED = {'tuck1': ('tuck2', 60), 'tuck5': ('tuck4', -60)}
 ROLL = {f'tuck{i}' for i in range(1, 6)}
-WALK = [f'walk{i}' for i in range(1, 5)]
-RUN = [f'run{i}' for i in range(1, 7)]
+WALK = [f'walk{i}' for i in range(1, 7)]
+RUN = [f'run{i}' for i in range(1, 9)]
 TODO = {'spreadArms': 'drawn facing the camera (two re-rolls); accepted'}
 SIG = [n for n in FRAMES if n.startswith('brakka')]
 
@@ -86,8 +87,8 @@ WEAPON_DIR = {
 # rig pose (or pseudo pose, see spritePose in client/src/render/pose.ts) -> frame
 POSES: dict[str, dict] = {
     'idle': {'frame': 'idle'},
-    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 1.0, 'step': 15}} for p in ('walk1', 'walk2')},
-    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 2.0, 'step': 15}} for p in ('run1', 'run2')},
+    **{p: {'frame': 'walk1', 'cycle': {'frames': WALK, 'ticks': 5, 'bob': 0, 'step': 13.6}} for p in ('walk1', 'walk2')},
+    **{p: {'frame': 'run1', 'cycle': {'frames': RUN, 'ticks': 2, 'bob': 0, 'step': 15.0}} for p in ('run1', 'run2')},
     'jump': {'frame': 'jumpApex', 'air': True}, 'jump:rise': {'frame': 'jumpRise', 'air': True}, 'jump:fall': {'frame': 'jumpFall', 'air': True},
     'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
     'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},

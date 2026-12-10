@@ -1,0 +1,242 @@
+"""Offline: build a fighter's walk and run from one drawn figure by cutting it into parts and animating them (no image model).
+
+Gemini kept drawing the second half of a cycle as a copy of the first, or redrawing it in another style and size (docs/art/BRAKKA-PATCHES.md).
+Here one figure is cut into torso (head, chest and kilt), one arm (upper arm, forearm + fist) and one leg (thigh, shin + foot). The far arm
+and far leg are darker copies drawn behind the body, so the halves mirror by construction and every frame shares one style and size.
+Angles follow tools/locomotion.py: walk and run as contact / down / passing (walk) and contact / down / push-off / flight (run), arms
+counter-swinging, the stance foot planted on the ground line (so the bob comes from the knees, not a code hop).
+
+python3 tools/rig_locomotion.py <fighter> [--preview out.png]
+  writes assets/vendor/gemini-<fighter>/rig-locomotion.jpg: walk row (6) and run row (8), sliced by the fighter's frame builder.
+
+A fighter needs a RIGS entry: the source sheet and figure, part outlines and joint points (source px, measured on a grid overlay).
+"""
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pyra_slice  # noqa: E402
+
+RIGS = {
+    'brakka': {
+        'sheet': 'patch-locomotion', 'figure': 1,          # walk contact: both arms clear of the body, the near (front) leg whole
+        'arm': [(55, 58), (118, 62), (108, 130), (100, 175), (75, 200), (62, 215), (62, 272), (0, 278), (0, 140), (18, 88)],
+        'far_arm': [(204, 132), (245, 140), (275, 205), (275, 272), (208, 272), (204, 225)],
+        'leg': [(140, 262), (202, 262), (200, 300), (196, 330), (206, 364), (256, 366), (260, 392), (240, 406), (150, 406), (145, 330), (147, 290)],
+        'shoulder': (80, 95), 'elbow': (38, 172), 'fist': (45, 245),
+        'hip': (170, 252), 'knee': (180, 305), 'ankle': (180, 378),
+        'far_shoulder': (150, 104), 'far_hip': (140, 252),
+        'kilt_y': 262,             # below this, only kilt (brown) stays on the torso layer
+        'lean_pivot': (150, 270),  # run lean turns the torso about the hips
+    },
+}
+DARK = 0.70        # far limbs: shade multiplier
+JOINT = 30         # joint disc radius (source px) at the shoulder; elbow and knee 0.8x
+
+
+def _poly_mask(size, pts) -> np.ndarray:
+    m = Image.new('L', size, 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    return np.array(m) > 0
+
+
+def _grow(m: np.ndarray, r: int) -> np.ndarray:
+    out = m.copy()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            out |= np.roll(np.roll(m, dy, 0), dx, 1)
+    return out
+
+
+def _keep(m: np.ndarray, seed) -> np.ndarray:
+    """The connected piece of mask m that holds seed (x, y): drops specks and stubs a cut leaves behind."""
+    x, y = int(seed[0]), int(seed[1])
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return m
+    if not m[y, x]:                                  # nearest mask pixel to the seed
+        i = int(np.argmin((xs - x) ** 2 + (ys - y) ** 2))
+        x, y = xs[i], ys[i]
+    out = np.zeros_like(m)
+    out[y, x] = True
+    while True:
+        nxt = _grow(out, 1) & m
+        if (nxt == out).all():
+            return out
+        out = nxt
+
+
+def _angle(a, b) -> float:
+    """Angle of the segment a->b from straight down, degrees; positive = toward the front (right)."""
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
+
+
+def cut(fid: str):
+    r = RIGS[fid]
+    pyra_slice.VENDOR = ROOT / 'assets' / 'vendor' / f'gemini-{fid}'
+    src = pyra_slice.slice_sheet(r['sheet'])[r['figure'] - 1].img.convert('RGBA')
+    a = np.array(src)
+    alpha = a[..., 3] > 40
+    H, W = alpha.shape
+    rgb = a[..., :3].astype(int)
+    brown = (rgb[..., 0] - rgb[..., 2] > 45) & (rgb[..., 0] > 90) & alpha   # kilt 64+, stone 24-32
+    arm = _poly_mask((W, H), r['arm']) & alpha
+    far = _poly_mask((W, H), r['far_arm']) & alpha
+    leg = _poly_mask((W, H), r['leg']) & alpha & ~brown
+    ys = np.arange(H)[:, None]
+    kilt = brown | (_grow(brown, 3) & alpha & (rgb.sum(-1) < 200))      # cloth and its outline
+    xs = np.arange(W)[None, :]
+
+    def disc(c, rad):  # a joint drawn as a disc about its pivot looks the same at any angle, so a turned limb shows no cut edge
+        return (xs - c[0]) ** 2 + (ys - c[1]) ** 2 < rad ** 2
+    sh, el_, kn = disc(r['shoulder'], JOINT), disc(r['elbow'], JOINT * 0.8), disc(r['knee'], JOINT * 1.1)
+    above = ys < r['shoulder'][1]
+    torso = alpha & ~(arm & ~above & ~sh) & ~far & ((ys < r['kilt_y']) | kilt)
+    torso &= ~(leg & (ys >= r['kilt_y']))
+
+    arm &= ~kilt                                     # the kilt edge behind the near fist stays on the body
+    torso |= alpha & kilt & ~leg
+    torso = _keep(torso, (r['shoulder'][0] + 70, r['shoulder'][1]))
+    arm = _keep(arm, r['elbow'])
+    leg = _keep(leg, r['knee'])
+
+    def layer(m):
+        out = a.copy()
+        out[..., 3] = np.where(m, a[..., 3], 0)
+        return out
+
+    ey, ky = r['elbow'][1], r['knee'][1]
+    parts = {
+        'torso': layer(torso),
+        'upper': layer(arm & ((~above & (ys < ey)) | sh | el_)), 'fore': layer(arm & ((ys >= ey) | el_)),
+        'thigh': layer(leg & ((ys < ky - 12) | kn)), 'shin': layer(leg & ((ys >= ky + 10) | kn)),
+    }
+    return src.size, parts, r
+
+
+def _place(canvas: Image.Image, part: np.ndarray, pivot, angle: float, to, dark: bool = False) -> None:
+    """Rotate a part about its pivot (source px) by angle (degrees, positive = toward the front) and paste the pivot at `to` on the canvas."""
+    im = Image.fromarray(part.astype(np.uint8), 'RGBA')
+    if dark:
+        px = np.array(im).astype(float)
+        px[..., :3] *= DARK
+        im = Image.fromarray(px.astype(np.uint8), 'RGBA')
+    big = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+    big.paste(im, (int(round(to[0] - pivot[0])), int(round(to[1] - pivot[1]))))
+    # PIL rotates anticlockwise for a positive angle: a limb hanging down then swings toward +x, the front
+    canvas.alpha_composite(big.rotate(angle, center=to, resample=Image.BICUBIC))
+
+
+def _rot(p, c, ang):
+    """Point p turned about c by ang degrees the way PIL turns an image (anticlockwise on screen)."""
+    t = math.radians(ang)
+    dx, dy = p[0] - c[0], p[1] - c[1]
+    return (c[0] + dx * math.cos(t) + dy * math.sin(t), c[1] - dx * math.sin(t) + dy * math.cos(t))
+
+
+# poses: per figure, angles from straight down (+ = forward) for the near/far thigh and shin, near/far upper arm and forearm,
+# torso lean, and lift (px, flight). Legs: contact, down, passing; arms counter-swing (the far arm leads when the near leg does).
+WALK = [  # near thigh, near shin, far thigh, far shin, near upper arm, far upper arm
+    (26, 22, -22, -34, -42, 38),     # 1 contact: near leg forward, near arm back
+    (12, -4, -12, -45, -24, 20),     # 2 down: weight on the near leg
+    (0, -2, 16, -34, 0, 0),          # 3 passing: far knee swings through
+    (-22, -34, 26, 22, 38, -42),     # 4 contact, mirror of 1
+    (-12, -45, 12, -4, 20, -24),     # 5 down, mirror of 2
+    (16, -34, 0, -2, 0, 0),          # 6 passing, mirror of 3
+]
+RUN = [  # near thigh, near shin, far thigh, far shin, near upper arm, far upper arm, lift
+    (38, 18, -32, -70, -42, 40, 0),    # 1 contact: near foot lands ahead, near arm back
+    (10, -24, 12, -95, 0, 0, 0),       # 2 down: arms pass the sides
+    (-40, -45, 55, -15, 40, -42, 6),   # 3 push-off: near leg straight behind, far knee high
+    (-28, -80, 48, 5, 40, -42, 14),    # 4 flight
+    (-32, -70, 38, 18, 40, -42, 0),    # 5 contact, mirror of 1
+    (12, -95, 10, -24, 0, 0, 0),       # 6 down, mirror of 2
+    (55, -15, -40, -45, -42, 40, 6),   # 7 push-off, mirror of 3
+    (48, 5, -28, -80, -42, 40, 14),    # 8 flight, mirror of 4
+]
+
+
+def frame(size, parts, r, pose, run: bool):
+    nt, ns, ft, fs, na, fa = pose[:6]
+    lift = pose[6] if run else 0
+    lean = -12 if run else 0                 # PIL angle: negative turns clockwise, tipping the top forward
+    fore_bend = 75 if run else 18            # elbow: forearm swings forward of the upper arm
+    W, H = size
+    cw, ch = int(W * 1.6), H + 120
+    ground = ch - 30
+    rest_upper = _angle(r['shoulder'], r['elbow'])
+    rest_fore = _angle(r['elbow'], r['fist'])
+    rest_thigh = _angle(r['hip'], r['knee'])
+    rest_shin = _angle(r['knee'], r['ankle'])
+    hip_to = (cw / 2, 0.0)                   # hip x fixed; y solved so the lowest foot touches the ground
+
+    def leg_pts(hip, thigh, shin):
+        knee = (hip[0] + math.sin(math.radians(thigh)) * math.dist(r['hip'], r['knee']),
+                hip[1] + math.cos(math.radians(thigh)) * math.dist(r['hip'], r['knee']))
+        sole = r['ankle'][1] + 22 - r['knee'][1]          # knee to sole, along the shin
+        foot = (knee[0] + math.sin(math.radians(shin)) * sole, knee[1] + math.cos(math.radians(shin)) * sole)
+        return knee, foot
+    offs = (r['far_hip'][0] - r['hip'][0], r['far_hip'][1] - r['hip'][1])
+    feet = [leg_pts((0, 0), nt, ns)[1][1], leg_pts((offs[0], offs[1]), ft, fs)[1][1]]
+    hip_y = ground - max(feet) - lift
+    hip_to = (cw / 2, hip_y)
+    c = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+    t0 = (hip_to[0] - r['hip'][0], hip_to[1] - r['hip'][1])   # torso offset (source -> canvas)
+
+    def tp(p):  # source point on the torso -> canvas, with the run lean about the hips
+        q = (p[0] + t0[0], p[1] + t0[1])
+        lp = (r['lean_pivot'][0] + t0[0], r['lean_pivot'][1] + t0[1])
+        return _rot(q, lp, lean)
+
+    def arm(shoulder_to, upper, dark):
+        a1 = upper - rest_upper
+        _place(c, parts['upper'], r['shoulder'], a1, shoulder_to, dark)
+        el = _rot((shoulder_to[0] + r['elbow'][0] - r['shoulder'][0], shoulder_to[1] + r['elbow'][1] - r['shoulder'][1]), shoulder_to, a1)
+        _place(c, parts['fore'], r['elbow'], upper + fore_bend - rest_fore, el, dark)
+
+    def leg(hip, thigh, shin, dark):
+        a1 = thigh - rest_thigh
+        _place(c, parts['thigh'], r['hip'], a1, hip, dark)
+        kn = _rot((hip[0] + r['knee'][0] - r['hip'][0], hip[1] + r['knee'][1] - r['hip'][1]), hip, a1)
+        _place(c, parts['shin'], r['knee'], shin - rest_shin, kn, dark)
+
+    # back to front: far arm, far leg, near leg, torso (kilt over the hips), near arm
+    arm(tp(r['far_shoulder']), fa + (lean if run else 0) * -1, True)
+    leg((hip_to[0] + offs[0], hip_to[1] + offs[1]), ft, fs, True)
+    leg(hip_to, nt, ns, False)
+    lp = (r['lean_pivot'][0] + t0[0], r['lean_pivot'][1] + t0[1])
+    _place(c, parts['torso'], r['lean_pivot'], lean, lp)
+    arm(tp(r['shoulder']), na + (lean if run else 0) * -1, False)
+    return c, ground
+
+
+def build(fid: str, preview: str | None = None) -> Path:
+    size, parts, r = cut(fid)
+    rows = [[frame(size, parts, r, p, False) for p in WALK], [frame(size, parts, r, p, True) for p in RUN]]
+    cw, ch = rows[0][0][0].size
+    gap = 40
+    sheet = Image.new('RGB', (len(RUN) * (cw + gap) + gap, 2 * ch + 3 * gap), (255, 0, 255))
+    d = ImageDraw.Draw(sheet)
+    for ri, row in enumerate(rows):
+        y0 = gap + ri * (ch + gap)
+        for i, (im, ground) in enumerate(row):
+            sheet.paste(im, (gap + i * (cw + gap), y0), im)
+        d.line([(10, y0 + ground + 2), (sheet.width - 10, y0 + ground + 2)], fill=(0, 0, 0), width=2)
+    out = ROOT / 'assets' / 'vendor' / f'gemini-{fid}' / 'rig-locomotion.jpg'
+    sheet.save(out, quality=95)
+    if preview:
+        sheet.save(preview)
+    return out
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    prev = args[args.index('--preview') + 1] if '--preview' in args else None
+    print(build(args[0], prev))
