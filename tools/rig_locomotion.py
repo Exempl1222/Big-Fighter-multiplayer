@@ -7,7 +7,7 @@ Angles follow tools/locomotion.py: walk and run as contact / down / passing (wal
 counter-swinging, the stance foot planted on the ground line (so the bob comes from the knees, not a code hop).
 
 python3 tools/rig_locomotion.py <fighter> [--preview out.png]
-  writes assets/vendor/gemini-<fighter>/rig-locomotion.jpg: walk row (6) and run row (8), sliced by the fighter's frame builder.
+  writes assets/vendor/gemini-<fighter>/rig-locomotion.png: walk row (6) and run row (8), sliced by the fighter's frame builder.
 
 A fighter needs a RIGS entry: the source sheet and figure, part outlines and joint points (source px, measured on a grid overlay).
 """
@@ -27,17 +27,19 @@ import pyra_slice  # noqa: E402
 RIGS = {
     'brakka': {
         'sheet': 'patch-locomotion', 'figure': 1,          # walk contact: both arms clear of the body, the near (front) leg whole
-        'arm': [(55, 58), (118, 62), (108, 130), (100, 175), (75, 200), (62, 215), (62, 272), (0, 278), (0, 140), (18, 88)],
+        'arm': [(55, 58), (108, 62), (104, 130), (98, 175), (75, 200), (62, 215), (62, 272), (0, 278), (0, 140), (18, 88)],
         'far_arm': [(204, 132), (245, 140), (275, 205), (275, 272), (208, 272), (204, 225)],
         'leg': [(140, 262), (202, 262), (200, 300), (196, 330), (206, 364), (256, 366), (260, 392), (240, 406), (150, 406), (145, 330), (147, 290)],
         'shoulder': (80, 95), 'elbow': (38, 172), 'fist': (45, 245),
         'hip': (170, 252), 'knee': (180, 305), 'ankle': (180, 378),
-        'far_shoulder': (150, 104), 'far_hip': (140, 252),
+        'back': [(52, 72), (100, 56), (118, 62), (112, 205), (86, 205), (70, 150)],   # torso hidden behind the near arm: filled in
+        'far_shoulder': (135, 112), 'far_hip': (140, 252),
         'kilt_y': 262,             # below this, only kilt (brown) stays on the torso layer
         'lean_pivot': (150, 270),  # run lean turns the torso about the hips
     },
 }
 DARK = 0.70        # far limbs: shade multiplier
+OUTLINE = 3        # ink width (source px) on edges the cut made
 JOINT = 30         # joint disc radius (source px) at the shoulder; elbow and knee 0.8x
 
 
@@ -103,21 +105,54 @@ def cut(fid: str):
 
     arm &= ~kilt                                     # the kilt edge behind the near fist stays on the body
     torso |= alpha & kilt & ~leg
+    # fill the back the near arm covered with plain stone (median body colour, darker toward the back edge), inked at its edge
+    stone = alpha & ~brown & (rgb.sum(-1) > 250)
+    base = np.median(rgb[stone], axis=0)
+    back = _poly_mask((W, H), r['back']) & ~torso
+    bx = np.nonzero(back.any(0))[0]
+    if len(bx):
+        x0, x1 = bx.min(), bx.max()
+        shade = 0.78 + 0.17 * (xs - x0) / max(1, x1 - x0)      # 0.78 at the back edge to 0.95 next to the chest
+        fill = np.clip(base[None, None, :] * shade[..., None], 0, 255)
+        a[back, :3] = np.broadcast_to(fill, (H, W, 3))[back]
+        a[back, 3] = 255
+        torso |= back
+    alpha = alpha | torso
+    torso &= _grow(~_grow(~torso, 2), 2)            # opening: drop the thin slivers the cuts leave (far shoulder, kilt hem)
     torso = _keep(torso, (r['shoulder'][0] + 70, r['shoulder'][1]))
     arm = _keep(arm, r['elbow'])
     leg = _keep(leg, r['knee'])
 
-    def layer(m):
+    ink = np.median(rgb[alpha & (rgb.sum(-1) < 90)], axis=0) if (alpha & (rgb.sum(-1) < 90)).any() else np.array([30, 26, 24])
+
+    def layer(m, joints=None):
+        """A part with hard edges, and the edges the cut made (where it touched the rest of the figure) inked like the drawn outline,
+        so a turned part looks drawn, not sliced. Joint discs stay un-inked: they sit over the same art on the part underneath."""
+        other = alpha & ~m
+        other &= _grow(~_grow(~other, 2), 2)          # only real neighbours, not specks or 1-2 px gaps (toes, cracks)
+        cut_edge = m & _grow(other, OUTLINE)
+        if joints is not None:
+            cut_edge &= ~joints
         out = a.copy()
-        out[..., 3] = np.where(m, a[..., 3], 0)
+        out[..., 3] = np.where(m, 255, 0)
+        out[cut_edge, :3] = ink
         return out
 
     ey, ky = r['elbow'][1], r['knee'][1]
     parts = {
-        'torso': layer(torso),
-        'upper': layer(arm & ((~above & (ys < ey)) | sh | el_)), 'fore': layer(arm & ((ys >= ey) | el_)),
-        'thigh': layer(leg & ((ys < ky - 12) | kn)), 'shin': layer(leg & ((ys >= ky + 10) | kn)),
+        'torso': layer(torso, _grow(_poly_mask((W, H), r['arm']), 8) | disc(r['far_shoulder'], JOINT * 1.6)),   # no ink where the arms join
+        'upper': layer(arm & ((~above & (ys < ey)) | sh | el_), sh | el_), 'fore': layer(arm & ((ys >= ey) | el_), el_),
+        'thigh': layer(leg & ((ys < ky - 12) | kn), kn), 'shin': layer(leg & ((ys >= ky + 10) | kn), kn),
     }
+    # the thigh's top hides under the kilt in the drawing: stretch its top band up to the hip, so a swung thigh shows no flat end
+    th = parts['thigh']
+    rows = np.nonzero(th[..., 3].max(1) > 0)[0]
+    top, hip_top = int(rows.min()), int(r['hip'][1]) - 14
+    if hip_top < top:
+        band = Image.fromarray(th[top:top + 18].astype(np.uint8), 'RGBA').resize((W, top + 18 - hip_top), Image.NEAREST)
+        ext = np.array(band)
+        hole = th[hip_top:top + 18, :, 3] == 0
+        th[hip_top:top + 18][hole] = ext[hole]
     return src.size, parts, r
 
 
@@ -229,8 +264,8 @@ def build(fid: str, preview: str | None = None) -> Path:
         for i, (im, ground) in enumerate(row):
             sheet.paste(im, (gap + i * (cw + gap), y0), im)
         d.line([(10, y0 + ground + 2), (sheet.width - 10, y0 + ground + 2)], fill=(0, 0, 0), width=2)
-    out = ROOT / 'assets' / 'vendor' / f'gemini-{fid}' / 'rig-locomotion.jpg'
-    sheet.save(out, quality=95)
+    out = ROOT / 'assets' / 'vendor' / f'gemini-{fid}' / 'rig-locomotion.png'   # lossless: a jpg leaves a magenta fringe on the key
+    sheet.save(out)
     if preview:
         sheet.save(preview)
     return out

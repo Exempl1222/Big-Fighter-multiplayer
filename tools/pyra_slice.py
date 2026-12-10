@@ -38,7 +38,8 @@ class Fig:
 def slice_sheet(name: str, min_area: int = 6000, line_frac: float = 0.3, toes: bool = False) -> list[Fig]:
     """`line_frac`: a ground line spans at least this share of the sheet width (Brakka's Sheet G has one short line per figure).
     `toes`: feet drawn over the line come out cut in two; join each bit below a line back onto the figure above it."""
-    im = Image.open(VENDOR / f'{name}.jpg').convert('RGB')
+    src = VENDOR / f'{name}.png'                      # a lossless sheet (tools/rig_locomotion.py) wins over the jpg
+    im = Image.open(src if src.exists() else VENDOR / f'{name}.jpg').convert('RGB')
     key = sample_key(im)
     rgba = key_image(im, key)
     arr = np.asarray(rgba).copy()
