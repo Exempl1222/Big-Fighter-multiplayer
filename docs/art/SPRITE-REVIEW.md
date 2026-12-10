@@ -92,6 +92,9 @@ From `BRAKKA-PATCHES.md`, written so they apply to any grounded fighter:
    more back showing). Brakka's patch copied the first half, so the same leg led every step (a gallop). `pack_check` measures it
    (colour change half a cycle apart vs between neighbours, 0.65+); a repeating half is redrawn as a new image of that half only
    (`python3 tools/locomotion.py --halves <fighter> walk|run`), since Gemini ignored edit requests.
+8. **Body part by body part, per figure.** Each walk and run figure is written as Arms, Torso, Waist and hips, Legs (the head stays
+   facing ahead), in near/far terms rather than left/right, which Gemini mixed up. The shoulder twist follows the arms, so in the
+   run it flips at push-off, not at the half. The whole cycle goes in one image: separately drawn halves drifted in style and size.
 
 ## Roadmap
 

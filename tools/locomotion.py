@@ -15,8 +15,8 @@ The principles, learned on Brakka's walk and run and applied to every fighter:
      image drifts in rendering (Brakka's run half came back more detailed, with wrist wraps and plated legs), so the prompt locks
      the rendering to the sheet and the result is checked by eye: the halves gate measures colour, and a style change passes it.
      Both of Brakka's separate halves drifted (run: more detail; walk: turned almost fully to the back and drawn 11 percent taller),
-     so the first choice is the whole cycle in one image, with the twist named per figure (chest for the first half, back for the
-     second); `--halves` is the fallback.
+     so the first choice is the whole cycle in one image, written body part by body part for every figure (arms, torso, waist and
+     hips, legs; the head stays facing ahead) in near/far terms; `--halves` is the fallback.
 And measured after the build (`motion`): arms and torso change per frame, legs passing, drawn stride vs the target.
 
 python3 tools/locomotion.py              table of stride targets for every fighter
@@ -82,32 +82,79 @@ def fighter_targets(fid: str) -> dict:
     return targets(c['stats'], h / GAME_HEIGHT if h else c.get('rigScale', 1.0))
 
 
-def walk_row(height_px: int, t: dict, he: str, his: str, row: int = 2, extra: str = '') -> str:
+HEAD = 'Head: faces straight ahead (to the right) in profile in every figure, level, the same size; it never turns with the shoulders.'
+
+
+def _figures(figs: list[tuple[str, str, str, str, str]], sep: str) -> str:
+    return sep.join(f'{i}) {name}. Arms: {arms} Torso: {torso} Waist and hips: {hips} Legs: {legs}'
+                    for i, (name, arms, torso, hips, legs) in enumerate(figs, 1))
+
+
+def walk_row(height_px: int, t: dict, he: str, his: str, row: int = 2, extra: str = '', hand: str = 'fist', sep: str = '\n') -> str:
+    """The walk row, body part by body part (arms, torso, waist and hips, legs) for each figure, in near/far terms (near = closest to the viewer).
+    The shoulders counter-rotate against the hips: chest shows a little when the near arm is back, back shows a little when it is forward."""
     w = t['walk']
     apart = round(w['frac'] * height_px)
-    return (f'**Row {row}, walk cycle (6 figures, a seamless loop).** {profile_lock(he, his)} '
-            f'Arms counter-swing: the arm opposite the forward leg swings forward to chest height, the other swings back behind the hip. '
-            f'{halves()} '
-            f'1) contact: right foot forward, heel down, feet about {apart} px apart ({round(w["frac"] * 100)} percent of {his} standing height); left arm forward, right arm back. Chest turned slightly toward the viewer. '
-            f'2) down: weight drops onto the right foot, knee bent; arms still near full swing. Chest turned slightly toward the viewer. '
-            f'3) passing: standing on the right foot, the left knee lifted and swinging through beside the right knee, feet close together under the hips; both arms near the sides, mid-swing. Chest turned slightly toward the viewer. '
-            f'4) contact: left foot forward, feet about {apart} px apart; right arm forward, left arm back (the mirror of 1). Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
-            f'5) down: weight onto the left foot, knee bent. Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
-            f'6) passing: standing on the left foot, the right knee swinging through; arms mid-swing. Back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
-            f'Head height stays the same in every frame. Every figure differs visibly from its neighbours in both the arms and the legs.{extra}')
+    chest, back, side = ('chest turned slightly (about 20 degrees) toward the viewer, upright with a slight forward lean.',
+                         'back turned slightly (about 20 degrees) toward the viewer, upright with a slight forward lean; same body and proportions.',
+                         'square side-on, upright.')
+    figs = [
+        ('contact', f'near arm swung back behind the hip, elbow slightly bent, {hand} behind the hip; far arm swung forward, {hand} in front of the body at belt height.',
+         chest, 'near hip swung slightly forward with the near leg; belt level; body at middle height.',
+         f'near leg forward, knee straight, heel down, toes up; far leg behind, knee slightly bent, on its toes; feet about {apart} px apart '
+         f'({round(w["frac"] * 100)} percent of {his} standing height).'),
+        ('down', f'near arm starting forward, {hand} level with the back of the hip; far arm starting back, {hand} at the front of the belt.',
+         chest, 'lowest point of the cycle: hips drop a little, belt level.',
+         'weight on the near leg, knee bent, foot flat; far leg lifting off its toes behind.'),
+        ('passing', f'both arms hanging by the sides, mid-swing, near {hand} beside the hip.', side,
+         'highest point of the cycle: hips straight above the standing foot.',
+         'standing on the near leg, knee nearly straight; far knee lifted and swinging through beside it, far foot beside the near ankle; feet close together under the hips.'),
+        ('contact, the mirror of 1', f'near arm swung forward, {hand} in front of the body at belt height; far arm swung back, mostly hidden behind the body, only its {hand} showing behind the hip.',
+         back, 'far hip swung slightly forward with the far leg; belt level; body at middle height.',
+         f'far leg forward (drawn partly behind the near leg), knee straight, heel down; near leg behind, knee slightly bent, on its toes; feet about {apart} px apart.'),
+        ('down, the mirror of 2', f'near arm starting back, {hand} at the front of the belt; far arm starting forward.',
+         back, 'lowest point: hips drop a little, belt level.',
+         'weight on the far leg, knee bent, foot flat; near leg lifting off its toes behind.'),
+        ('passing, the mirror of 3', f'both arms hanging by the sides, mid-swing.', side,
+         'highest point: hips straight above the standing foot.',
+         'standing on the far leg; near knee lifted and swinging through in front of it, near foot beside the far ankle.'),
+    ]
+    return (f'**Row {row}, walk cycle (6 figures, a seamless loop).** Strict side view. Near means closest to the viewer, far means furthest. '
+            f'The arm opposite the forward leg is the forward arm. Figures 4 to 6 mirror 1 to 3 (near and far limbs swapped), never copies. '
+            f'{HEAD}{sep}' + _figures(figs, sep) + f'{sep}All figures the same size. Every figure differs visibly from its neighbours in both the arms and the legs.{extra}')
 
 
-def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str = '', hand: str = 'fist', lean: int = 15) -> str:
+def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str = '', hand: str = 'fist', lean: int = 15, sep: str = '\n') -> str:
+    """The run row, body part by body part for each figure (see walk_row). The twist follows the arms, so it flips at push-off."""
     r = t['run']
     apart = round(r['frac'] * height_px)
-    return (f'**Row {row}, run cycle (8 figures, a seamless loop).** {profile_lock(he, his)} '
-            f'Torso leaning forward {lean} degrees, elbows bent at 90 degrees, arms pumping from the shoulder: the {hand} of the arm opposite the forward leg comes up to chin height in front, '
-            f'the other elbow drives back behind the body. {halves()} Long stride: at contact the feet are about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height). '
-            f'Figures 1 to 4: chest turned slightly toward the viewer. Figures 5 to 8: back turned slightly toward the viewer (about 20 degrees, same body and proportions). '
-            f'1) contact: right foot lands ahead. 2) down: weight on the right foot, knee bent. 3) push-off: right leg straight behind, left knee driving forward high. '
-            f'4) flight: both feet off the ground, body 10 px higher. 5) contact: left foot lands ahead. 6) down: weight on the left foot. '
-            f'7) push-off: left leg straight behind, right knee driving forward. 8) flight: both feet off the ground. '
-            f'The legs clearly alternate and the arms are in a different place in every figure. Head level apart from the small lift in 4 and 8.{extra}')
+    chest = f'leaning forward {lean} degrees, chest turned slightly (about 20 degrees) toward the viewer.'
+    back = f'leaning forward {lean} degrees, back turned slightly (about 20 degrees) toward the viewer; same body and proportions.'
+    side = f'leaning forward {lean} degrees, square side-on.'
+    near_back = f'elbows bent 90 degrees. Near arm driven back, elbow behind the body, {hand} at the hip; far arm forward, {hand} up at chin height in front of the chest.'
+    near_fwd = f'elbows bent 90 degrees. Near arm forward, {hand} up at chin height in front of the chest; far arm driven back, mostly hidden behind the body, elbow showing behind it.'
+    passing = f'elbows bent 90 degrees, both arms passing the sides of the body, {hand}s at waist height.'
+    figs = [
+        ('contact', near_back, chest, 'near hip forward with the landing leg; body at middle height.',
+         f'near foot lands ahead, knee slightly bent; far leg behind, knee bent, foot lifting; feet about {apart} px apart ({round(r["frac"] * 100)} percent of {his} standing height).'),
+        ('down', passing, side, 'lowest point: hips drop over the landing foot.',
+         'weight on the near leg, knee deeply bent, foot flat; far knee swinging forward, far foot tucked up behind.'),
+        ('push-off', near_fwd, back, 'rising; far hip driving forward with the far knee.',
+         'near leg straight behind, pushing off its toes; far knee driven forward and up to hip height.'),
+        ('flight', near_fwd, back, 'highest point, about 10 px above the middle height.',
+         'both feet off the ground: far knee forward and up, near leg trailing behind, bent.'),
+        ('contact, the mirror of 1', near_fwd, back, 'far hip forward with the landing leg; body at middle height.',
+         f'far foot (drawn partly behind the near leg) lands ahead; near leg behind, knee bent, foot lifting; feet about {apart} px apart.'),
+        ('down, the mirror of 2', passing, side, 'lowest point: hips drop over the landing foot.',
+         'weight on the far leg, knee deeply bent; near knee swinging forward, near foot tucked up behind.'),
+        ('push-off, the mirror of 3', near_back, chest, 'rising; near hip driving forward with the near knee.',
+         'far leg straight behind, pushing off its toes; near knee driven forward and up to hip height.'),
+        ('flight, the mirror of 4', near_back, chest, 'highest point, about 10 px above the middle height.',
+         'both feet off the ground: near knee forward and up, far leg trailing behind, bent.'),
+    ]
+    return (f'**Row {row}, run cycle (8 figures, a seamless loop).** Strict side view. Near means closest to the viewer, far means furthest. '
+            f'The arm opposite the forward leg is the forward arm. Figures 5 to 8 mirror 1 to 4 (near and far limbs swapped), never copies. '
+            f'{HEAD}{sep}' + _figures(figs, sep) + f'{sep}All figures the same size. Every figure differs visibly from its neighbours in both the arms and the legs.{extra}')
 
 
 def halves() -> str:
@@ -297,7 +344,7 @@ def write_patches() -> None:
                 f'shading and figure scale as before (standing height about {hpx} px). Strict side view facing right, flat magenta (#FF00FF) background, no text, '
                 f'no labels, no numbers, no cast shadows, no effects. Outfit lock: exactly the model sheet.\n'
                 f'Draw **two rows**, every figure standing on its row\'s thin black ground line, equal spacing, nothing touching.\n'
-                + walk_row(hpx, t, he, his, row=1, extra=wx) + '\n' + run_row(hpx, t, he, his, row=2, extra=rx, hand=hand, lean=lean))
+                + walk_row(hpx, t, he, his, row=1, extra=wx, hand=hand) + '\n' + run_row(hpx, t, he, his, row=2, extra=rx, hand=hand, lean=lean))
         why = '; '.join(errs + warns)
         briefs.append(f'## {name}\n\nWhy: {why}.\n\nSave as `assets/vendor/gemini-{fid}/patch-locomotion.jpg`.\n\n```text\n{body}\n```\n')
     for fid in sorted(FLOATING):
