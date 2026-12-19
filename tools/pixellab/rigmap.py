@@ -10,6 +10,10 @@ Modes:
            from the shoulder. Use for walk and run so the arms do not inherit the guard stance.
   abs      body centred in the canvas, rig proportions, rootY ignored. Use for tumbles (the rig
            lifts the body above a 128 px canvas).
+  bones    (takes arm_gain, 1.0 = rig swing, 0.6 = softer) retarget: each bone takes its DIRECTION from the rig pose but its LENGTH from the anchor's
+           own skeleton (never shorter than the scaled rig bone), and shoulders and hips keep the
+           anchor's spread, rotated with the torso. Best for bulky or unusual bodies and for cycles;
+           fixes stubby legs and arms that fold across the belly.
 
 Label convention (measured on a right-facing anchor): LEFT_* = the limbs nearer the facing side
 (rig "Front"), RIGHT_* = the far side (rig "Back").
@@ -110,10 +114,12 @@ class Mapper:
     def _sorted(self, kps):
         return sorted(kps, key=lambda k: self.order.index(k["label"]))
 
-    def frame(self, pose, mode="delta"):
+    def frame(self, pose, mode="delta", arm_gain=1.0):
         S, sc, A = self.size, self.scale, self.A
         if mode == "abs":
             return self._frame_abs(pose)
+        if mode == "bones":
+            return self._frame_bones(pose, arm_gain)
         j = joints(pose)
         out = {}
         for lab, jn in MAP.items():
@@ -131,6 +137,54 @@ class Mapper:
                 vx, vy = (j[j1][0] - j[j0][0]) * sc / S, -(j[j1][1] - j[j0][1]) * sc / S
                 out[lab] = self._kp(lab, out[parent]["x"] + vx, out[parent]["y"] + vy)
         return self._sorted(out.values())
+
+    def _frame_bones(self, pose, arm_gain=1.0):
+        S, sc, A = self.size, self.scale, self.A
+        px = lambda lab: (A[lab]["x"] * S, A[lab]["y"] * S)
+        j, j0 = joints(pose), self.j0
+        dth = math.radians(pose.get("torso", 0) - self.idle.get("torso", 0))  # rig CCW, y up
+        c, s = math.cos(-dth), math.sin(-dth)                                  # image coords, y down
+        rot = lambda v: (v[0] * c - v[1] * s, v[0] * s + v[1] * c)
+        hip_a = ((px("LEFT HIP")[0] + px("RIGHT HIP")[0]) / 2, (px("LEFT HIP")[1] + px("RIGHT HIP")[1]) / 2)
+        hip = (hip_a[0] + (j["hip"][0] - j0["hip"][0]) * sc, hip_a[1] - (j["hip"][1] - j0["hip"][1]) * sc)
+        neck_len = math.hypot(self.neck_a[0] - hip_a[0], self.neck_a[1] - hip_a[1])
+        d = (j["neck"][0] - j["hip"][0], -(j["neck"][1] - j["hip"][1]))
+        dn = math.hypot(*d) or 1.0
+        neck = (hip[0] + d[0] / dn * neck_len, hip[1] + d[1] / dn * neck_len)
+        out = {"NECK": neck}
+
+        def chain(root, labels, rig_pts, anchor_pts, gain=1.0):
+            """root px; rig_pts: rig joints root..end (y up); anchor_pts: anchor px root..end."""
+            cur = root
+            for i in range(1, len(rig_pts)):
+                v = (rig_pts[i][0] - rig_pts[i - 1][0], -(rig_pts[i][1] - rig_pts[i - 1][1]))
+                n = math.hypot(*v) or 1.0
+                if gain != 1.0:  # blend the bone direction toward hanging straight down (damps arm swing)
+                    u = (v[0] / n * gain, v[1] / n * gain + (1 - gain))
+                    un = math.hypot(*u) or 1.0
+                    v = (u[0] / un * n, u[1] / un * n)
+                la = math.hypot(anchor_pts[i][0] - anchor_pts[i - 1][0], anchor_pts[i][1] - anchor_pts[i - 1][1])
+                length = max(la, n * sc)
+                cur = (cur[0] + v[0] / n * length, cur[1] + v[1] / n * length)
+                out[labels[i]] = cur
+
+        for side, rs, ls in (("LEFT", "Front", "LEFT"), ("RIGHT", "Back", "RIGHT")):
+            so = rot((px(f"{side} SHOULDER")[0] - self.neck_a[0], px(f"{side} SHOULDER")[1] - self.neck_a[1]))
+            sh = (neck[0] + so[0], neck[1] + so[1])
+            out[f"{side} SHOULDER"] = sh
+            chain(sh, [None, f"{side} ELBOW", f"{side} ARM"], [j[f"sh{rs}"], j[f"el{rs}"], j[f"wr{rs}"]],
+                  [px(f"{side} SHOULDER"), px(f"{side} ELBOW"), px(f"{side} ARM")], arm_gain)
+            ho = rot((px(f"{side} HIP")[0] - hip_a[0], px(f"{side} HIP")[1] - hip_a[1]))
+            hp = (hip[0] + ho[0], hip[1] + ho[1])
+            out[f"{side} HIP"] = hp
+            chain(hp, [None, f"{side} KNEE", f"{side} LEG"], [j[f"hp{rs}"], j[f"kn{rs}"], j[f"an{rs}"]],
+                  [px(f"{side} HIP"), px(f"{side} KNEE"), px(f"{side} LEG")])
+        hd = math.radians(_head_angle(pose) - _head_angle(self.idle))
+        hc, hs = math.cos(-hd), math.sin(-hd)
+        for lab in FACE:
+            vx, vy = A[lab]["x"] * S - self.neck_a[0], A[lab]["y"] * S - self.neck_a[1]
+            out[lab] = (neck[0] + vx * hc - vy * hs, neck[1] + vx * hs + vy * hc)
+        return self._sorted([self._kp(lab, v[0] / S, v[1] / S) for lab, v in out.items()])
 
     def _frame_abs(self, pose, k=0.8, center=(0.5, 0.58)):
         S, sc, A = self.size, self.scale, self.A

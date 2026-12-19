@@ -36,9 +36,10 @@ def main():
     ap.add_argument("--estimate", action="store_true", help="estimate the anchor skeleton and save it to --kp")
     ap.add_argument("--clip", choices=sorted(cycles.CYCLES))
     ap.add_argument("--poses", help="comma list of rig pose names (data/rigs/humanoid.json)")
-    ap.add_argument("--mode", default=None, choices=["delta", "armsabs", "abs"])
+    ap.add_argument("--mode", default=None, choices=["delta", "armsabs", "abs", "bones"])
     ap.add_argument("--description", default=DESC, help="what the character LOOKS like (noun phrase)")
     ap.add_argument("--action", default=None)
+    ap.add_argument("--arm-gain", type=float, default=None, help="bones mode: 1.0 = rig arm swing, lower = softer (walk default 0.6)")
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -70,7 +71,8 @@ def main():
         action = a.action or "fighting poses"
     else:
         sys.exit("give --clip or --poses")
-    frames = [m.frame(p, mode) for p in poses]
+    gain = a.arm_gain if a.arm_gain is not None else (0.6 if a.clip == "walk" else 1.0)
+    frames = [m.frame(p, mode, arm_gain=gain) for p in poses]
     rigmap.overlay(frames, names, out / "skeleton_preview.png", size=size)
     print(f"{len(frames)} frames, mode {mode}; skeleton preview: {out / 'skeleton_preview.png'}")
     if a.dry_run:

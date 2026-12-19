@@ -35,6 +35,16 @@ Label convention measured on a right-facing anchor: LEFT_* is the near/front sid
 3 frames = 2, up to 8 = 3, 15 = 4 (skeleton); 8 frames = 2 (text); anchor conversion 1; skeleton estimate 0.1.
 Full-game estimate from repo counts (595 poses, 111 specials, 13 items, 34 backdrop layers): **about 800 to 1,100 generations without effects**, 1,100 to 4,100 across assumptions. Provisional: one fighter, one run per clip. Effects through `/vfx` would add about 1,000, so keep drawing them in code. Plan sizes and prices were not checked.
 
+## Brakka (bulky body) and the `bones` mode
+
+Same anchor flow from Brakka's `idle` frame (256 px reference, 128 px pixel art). Plan upgraded to Tier 2 (5,000 generations, three jobs at once).
+First pass (`delta` mode) looked wrong on a heavy body: legs stubby, the far arm folded across the belly in the walk, short arms in punches.
+Cause: `delta` moves joints by the rig's pixel change, so bone lengths follow the rig, not the character.
+Fix: `--mode bones` takes each bone's direction from the rig pose and its length from the anchor skeleton (never shorter than the scaled rig bone), keeps the anchor's shoulder and hip spread, and has `--arm-gain` (walk defaults to 0.6) to soften arm swing.
+Result (`docs/art/sprite-tool-test/pixellab/brakka/cmp_*.png`, top row before, bottom after): walk arms hang naturally, legs full length, run arms pump, punches extend properly.
+Still rough: walk frames 1 to 2 (hands near the belly), walk frame 6 (doubled leg look), combat double hammer and ram charge (arms read too long). Next knobs: an arm length factor below 1 for combat, per-clip seeds.
+3 clips cost 9 generations per pass.
+
 ## Open problems
 
 - Roll: needs a bigger canvas, a cleaner prompt or a different tuck pose.
