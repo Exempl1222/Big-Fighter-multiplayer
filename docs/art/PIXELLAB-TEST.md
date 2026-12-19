@@ -1,0 +1,44 @@
+# PixelLab test (Kael, December 2026)
+
+Question: can PixelLab replace Gemini for fighter sprites? Short answer: **its skeleton route can; its text route cannot.**
+Everything below is pixel art at 128 px, so adopting it changes the look of the game, not just the tool.
+
+## Setup
+
+- Anchor: Kael's `guard` frame padded onto a square canvas (`docs/art/sprite-tool-test/kael-guard-ref-256.png`), then `POST /image-to-pixelart` to 128 px (1 generation). Files: `docs/art/sprite-tool-test/pixellab/anchor.png`, `anchor_kp.json` (its estimated skeleton, 0.1).
+- Tooling: `tools/pixellab/` (`run_clip.py`, `rigmap.py`, `cycles.py`, `pl.py`). `--dry-run` draws the skeletons for free.
+- Run on the free trial (one job at a time). Total spent about 38 of 40 generations.
+
+## Results
+
+| Route | Clip | Cost | Pose followed? | Identity |
+|---|---|---|---|---|
+| Text (`animate-with-text-v3`) | walk, run (8-9 frames) | 2 each | Weak: arms stay in guard, no flight frame | Strong |
+| Text | high kick, roll, hurt | 2, 2, 1 | **No**: kick became a punch, roll stayed upright, hurt turned to camera | Strong, drifts in roll |
+| **Skeleton** (`animate-with-skeleton-v3`) | kick, hurt, fall-back, defend, crouch, punch, jump, sweep kick (8) | 3 | **Yes** (6 of 8 first try) | Strong |
+| Skeleton | forward roll (5) | 3 | Rotates and tucks; muddy upside-down frame, big scarf | Weaker |
+| Skeleton | run (8: contact, down, push-off, flight, mirrored) | 3 | **Yes**, reads as a run | Strong |
+| Skeleton | walk (6: contact, down, passing, mirrored), arms from absolute rig angles | 3 | Legs yes; arms swing in frames 4 to 6, cross the torso in 1 to 3 | Strong |
+
+Contact sheets: `docs/art/sprite-tool-test/pixellab/` (`sk_*_sheet.png` skeleton; `highkick_`, `roll_`, `hurt_`, `walk_sheet.png` text).
+
+Proxy metrics (my own, not `pack_check.py`): upper-body change per frame 0.32 to 0.37 (walk, run), character height spread 6 to 7 percent across a cycle.
+
+## How the skeleton is built
+
+`rigmap.py` turns `data/rigs/humanoid.json` poses into PixelLab's 18 joints. Three modes, see its docstring:
+`delta` (default, combat), `armsabs` (walk and run arms), `abs` (tumbles, centred; the rig lifts a roll 114 px up, off a 128 px canvas).
+Label convention measured on a right-facing anchor: LEFT_* is the near/front side, RIGHT_* the far side.
+
+## Cost model (the API bills in "generations")
+
+3 frames = 2, up to 8 = 3, 15 = 4 (skeleton); 8 frames = 2 (text); anchor conversion 1; skeleton estimate 0.1.
+Full-game estimate from repo counts (595 poses, 111 specials, 13 items, 34 backdrop layers): **about 800 to 1,100 generations without effects**, 1,100 to 4,100 across assumptions. Provisional: one fighter, one run per clip. Effects through `/vfx` would add about 1,000, so keep drawing them in code. Plan sizes and prices were not checked.
+
+## Open problems
+
+- Roll: needs a bigger canvas, a cleaner prompt or a different tuck pose.
+- Walk frames 1 to 3: arms cross the torso (the rig is pure side view, the anchor slightly three-quarter).
+- Not run through `pack_check.py` (frames are 128 px, the pipeline measures 231 to 359 px sprites).
+- Not tested: Brakka (bulky, 61 frames), Pyra (floating), any weapon pose.
+- The `/balance` reading can lag one job. Tally `usage` from each job result instead.
