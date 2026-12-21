@@ -24,6 +24,11 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | A caster's kick came back with fists and a foot at shoulder height | the prompt said palms and waist height once, in prose | repeat "open palms, no fists" and the height in the pose line and the redraw prompt; re-roll that pose | art |
 | Figure order mixed up when one figure (lying) sat lower than its row | slice order by row centre | order by ground-line row, then x (`pyra_slice` does) | `pyra_slice.slice_sheet` |
 | Unlabelled extra images (two stray figures) cost a guess | no sheet and row names | name each image by sheet and row when sending it back | process |
+| Sable (PixelLab): a "run" came back as a march, a "crouch" as a sword swing, a "hurt" ended in a thrust | text-only animation drifts back to the first frame's pose | generate the end pose first and animate between two keys (`last_frame`); loops start from a mid-stride key | `sprite-check` skill, PixelLab route |
+| Sable: new key poses (crouch, block) came back standing, twice | `generate-image-v2` follows the reference image's pose | edit an existing frame instead (`edit-images-v2`, one limb or the blade at a time, 2 seeds) | same |
+| Sable: walk swapped the sword to the back hand mid-cycle (read as skewered); blade thinned or darkened for a frame | each frame is re-imagined | edit those frames with the idle frame's grip as the instruction | same |
+| Sable: head check failed on 11 frames that matched by eye; idle cycle "wandered" 10 px | the hair measure reads a navy hat and a raised blade as hair and as the head top | hatted fighters go in `head_check.BALD` (check by eye); the cycle check ignores lines thinner than 4 px (`pack_check.solid`) | `tools/head_check.py`, `tools/pack_check.py` |
+| Sable: `pack_check` warned of outfit drift on walk, slam, ankleCut and throwRelease, but the colours matched | the leg-colour measure (made for Tide's cream trousers) samples a band that a long coat covers more or less of per pose | confirm by eye; treat the warning as advisory for long-coated fighters | `tools/pack_check.py` |
 
 ## Rules for the next fighter
 

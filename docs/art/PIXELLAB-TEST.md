@@ -1,11 +1,14 @@
-# PixelLab test (Kael, December 2026)
+# PixelLab test (Kael and Brakka, December 2026)
+
+The how-to is `docs/art/PIXELLAB-PLAYBOOK.md`; this file is the evidence. Pass-by-pass compare sheets that are not on main
+live on branch `claude/intelligent-albattani-pjfuya`.
 
 Question: can PixelLab replace Gemini for fighter sprites? Short answer: **its skeleton route can; its text route cannot.**
 Everything below is pixel art at 128 px, so adopting it changes the look of the game, not just the tool.
 
 ## Setup
 
-- Anchor: Kael's `guard` frame padded onto a square canvas (`docs/art/sprite-tool-test/kael-guard-ref-256.png`), then `POST /image-to-pixelart` to 128 px (1 generation). Files: `docs/art/sprite-tool-test/pixellab/anchor.png`, `anchor_kp.json` (its estimated skeleton, 0.1).
+- Anchor: Kael's `guard` frame padded onto a square canvas (256 px square), then `POST /image-to-pixelart` to 128 px (1 generation). Files: `docs/art/sprite-tool-test/pixellab/anchor.png`, `anchor_kp.json` (its estimated skeleton, 0.1).
 - Tooling: `tools/pixellab/` (`run_clip.py`, `rigmap.py`, `cycles.py`, `pl.py`). `--dry-run` draws the skeletons for free.
 - Run on the free trial (one job at a time). Total spent about 38 of 40 generations.
 
@@ -20,7 +23,7 @@ Everything below is pixel art at 128 px, so adopting it changes the look of the 
 | Skeleton | run (8: contact, down, push-off, flight, mirrored) | 3 | **Yes**, reads as a run | Strong |
 | Skeleton | walk (6: contact, down, passing, mirrored), arms from absolute rig angles | 3 | Legs yes; arms swing in frames 4 to 6, cross the torso in 1 to 3 | Strong |
 
-Contact sheets: `docs/art/sprite-tool-test/pixellab/` (`sk_*_sheet.png` skeleton; `highkick_`, `roll_`, `hurt_`, `walk_sheet.png` text).
+Contact sheets of the skeleton route: `docs/art/sprite-tool-test/pixellab/sk_*_sheet.png` (the text-route sheets were trimmed when this moved to main; they are on branch `claude/intelligent-albattani-pjfuya`).
 
 Proxy metrics (my own, not `pack_check.py`): upper-body change per frame 0.32 to 0.37 (walk, run), character height spread 6 to 7 percent across a cycle.
 
@@ -41,14 +44,14 @@ Same anchor flow from Brakka's `idle` frame (256 px reference, 128 px pixel art)
 First pass (`delta` mode) looked wrong on a heavy body: legs stubby, the far arm folded across the belly in the walk, short arms in punches.
 Cause: `delta` moves joints by the rig's pixel change, so bone lengths follow the rig, not the character.
 Fix: `--mode bones` takes each bone's direction from the rig pose and its length from the anchor skeleton (never shorter than the scaled rig bone), keeps the anchor's shoulder and hip spread, and has `--arm-gain` (walk defaults to 0.6) to soften arm swing.
-Result (`docs/art/sprite-tool-test/pixellab/brakka/cmp_*.png`, top row before, bottom after): walk arms hang naturally, legs full length, run arms pump, punches extend properly.
+Result: walk arms hang naturally, legs full length, run arms pump, punches extend properly.
 Still rough: walk frames 1 to 2 (hands near the belly), walk frame 6 (doubled leg look), combat double hammer and ram charge (arms read too long). Next knobs: an arm length factor below 1 for combat, per-clip seeds.
 3 clips cost 9 generations per pass.
 
 Third pass: added `--arm-len` (0.88 trims long arms; used for combat) and `--arm-gain 0.45` for the walk, then rolled each clip with 3 seeds (27 generations).
 Findings: walk and run barely change with the seed (the skeleton decides), combat varies a lot, and some seeds corrupt single frames (a blob fall-back, speckled defends). So generate 3 seeds and pick per frame.
-Best-per-frame set: `docs/art/sprite-tool-test/pixellab/brakka/final/`, overview `final_sheet.png`.
-Fourth pass (skeleton fixes, 24 generations, `p4_*.png` compare sheets): in `cycles.py` the walk's passing frame now separates the thighs (swing leg 18 vs planted -6), and the run caps the far (Back) arm's forward swing (upper 20, forearm 25) so it stops crossing the chest on a three-quarter anchor. fallBack and `lying` come from a separate 3-pose clip (a combined clip gave a blobby fall-back).
+Kept on main: the walk and run picks in `docs/art/sprite-tool-test/pixellab/brakka/final/` (the combat picks there were replaced by the intent pass below).
+Fourth pass (skeleton fixes, 24 generations): in `cycles.py` the walk's passing frame now separates the thighs (swing leg 18 vs planted -6), and the run caps the far (Back) arm's forward swing (upper 20, forearm 25) so it stops crossing the chest on a three-quarter anchor. fallBack and `lying` come from a separate 3-pose clip (a combined clip gave a blobby fall-back).
 Final picks (29 frames): combat seed 12 (fallBack and lying from seed 21), walk seed 21, run seed 23. Seeds 22 and 23 of the lying clip corrupted the lying frame into noise, so always roll 3 seeds and look.
 Remaining: `lying` touches the left edge of the 128 px canvas (needs a wider canvas), walk frame 1 hands sit at the belly, unchanged: roll, items, weapons, `pack_check.py`.
 

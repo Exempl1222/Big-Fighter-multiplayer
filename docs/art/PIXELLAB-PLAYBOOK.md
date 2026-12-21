@@ -1,7 +1,17 @@
-# PixelLab playbook: a fighter's sprites, step by step
+# PixelLab playbook: the skeleton route
 
-The how-to. The evidence behind each rule (Kael and Brakka tests, December 2026) is in `docs/art/PIXELLAB-TEST.md`.
-All art is moving to PixelLab pixel style. Gemini stays useful for one thing: single pose references.
+The how-to for the **skeleton route**. The evidence (Kael and Brakka tests, December 2026) is in `docs/art/PIXELLAB-TEST.md`.
+All art is moving to PixelLab pixel style. There are two routes; the `sprite-check` skill carries both.
+
+## Which route
+
+| Fighter | Route | Cost | Status |
+|---|---|---|---|
+| Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Frames made for Brakka, not in game yet |
+| Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
+
+A new fighter can still take the skeleton route if someone supplies one pose picture per move (step 2 below);
+Gemini is fine for that, since only the body position is used.
 
 ## The one idea
 
@@ -46,8 +56,10 @@ Costs are in PixelLab generations. Tier 2 has 5,000 and runs three jobs at once.
 8. **Hands and props (10 each).** `/inpaint-v3` on the picked frame with a mask over the hands (white = redraw) and a short
    description ("two open hands, flat palms facing out"). **One seed**: it worked on every seed and costs 10.
 9. **Review.** Build a sheet: reference | pixel pick, one row per pose. Judge intent first, then cleanliness.
-10. **Into the game (not done yet).** Frames are 128 px; the game's packs are 231 to 381 px and go through
-    `tools/pack_check.py`. A builder for PixelLab frames (scale, anchors, `data/frames/<fighter>.json`) is still to write.
+10. **Into the game (not tried yet).** `tools/build_frames_pixellab.py` builds PixelLab packs from
+    `assets/vendor/pixellab-<fighter>/<anim>_<n>.png` on a 256 canvas with the feet on y=248. Skeleton-route frames are
+    128 px with the feet on y=118, so scale them 2x (nearest) and move them down 12 px first, then add a `PACKS` entry,
+    build, and run `tools/pack_check.py <fighter>` (0 failures, CLAUDE.md rule).
 
 ## Budget per fighter (computed)
 
