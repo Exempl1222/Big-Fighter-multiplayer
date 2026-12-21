@@ -12,6 +12,8 @@ Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab rou
 
 PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy adds the key; send `Authorization: Bearer x`). Every job is a background job: POST, then poll `GET /v2/background-jobs/{id}` every 6 s. Check `GET /v2/balance` before and after each batch and report generations used. Sable's base set cost about 400 generations including rework; an 8-frame animation is about 8 to 10, an edit about 10.
 
+**Budget a whole fighter at about 580 generations:** base set (idle, walk, run, jump, hurt, crouch, block, fallBack, lunge) about 400 with two review rounds, attack sheet (one frame per move pose) about 180. Order: base set, owner review, polish, wire in and ship, then the attack sheet. Batch the owner's notes for a whole pass into one round: one batched round of fixes cost 151, and note-by-note would cost about double.
+
 1. **Base frame.** `POST /v2/generate-image-v2` at 128x168, with the fighter's crop from `assets/vendor/gemini-roster/lineup-v1.jpg` as `reference_images` (usage: identity). It returns 4 candidates: show them and let the owner pick. Reject a broken or short blade.
 2. **One canvas.** Pad the pick onto 256x256, with the feet on y=248 and the body at a fixed x. Every later frame uses this canvas, so one anchor serves the whole pack.
 3. **Animate.** `POST /v2/animate-with-text-v3` with `first_frame`. Limits: 256 px, at most 8 frames at 256 (w x h x frames <= 524,288), and an even count. It returns frames+1 images, and the first is the input. Text alone drifts back to the base pose (a "run" became a march, a "crouch" became a sword swing):
@@ -46,10 +48,10 @@ Never use rig poses for signature moves when a picture exists: they lose intent 
 ## Build
 
 `tools/build_frames_pixellab.py <fighter>` builds from a `PACKS` entry:
-- frame name to vendor file, poses, and the `todo` borrowings;
+- frame name to vendor file, poses, and the `todo` borrowings (empty once the attack sheet is in);
 - scale from the idle body height (88 game px before `rigScale`);
 - cycle `step` from the drawn stride (run at least 1.5 x `runX`);
-- rolls from the crouch frame turned clockwise;
+- rolls from the tuck frame (`roll_from`) turned clockwise;
 - cycle stabilising.
 
 Add the licence line in `assets/LICENSES.md` (PixelLab ToS s3.3: the user owns outputs, under the Open RAIL-M use restrictions; owner to confirm). A fighter in a hat or helmet goes in `head_check.BALD`: the hair measure reads hats and raised blades as hair, so check heads by eye. Keep the client's linear mipmaps. Frames draw at about 0.55x, and nearest-neighbour would drop a 1 px blade.
@@ -57,7 +59,7 @@ Add the licence line in `assets/LICENSES.md` (PixelLab ToS s3.3: the user owns o
 ## Check
 
 1. **Automated gate.** `python3 tools/pack_check.py <fighter>` must report 0 failures (CLAUDE.md rule; Gemini packs: pass `--ref`/`--thresh`). Its warnings cover:
-   - leg-colour drift against idle,
+   - leg-colour drift against idle (a false alarm on a long-coated fighter: the coat covers more or less of the legs per pose; confirm by eye),
    - orphan frames and the `todo` list,
    - fewer than 3 own poses,
    - attack frames without a grip,
@@ -78,10 +80,17 @@ Add the licence line in `assets/LICENSES.md` (PixelLab ToS s3.3: the user owns o
    - **Outfit lock:** colours match idle on every frame. For Gemini packs, fix colour drift in the builder (`recolour_trousers`).
    - **Hands:** casters have open palms. Reach limbs end near the hit-reach contract (`POSE-SPEC.md`).
    - **Unique poses:** the fighter has 3 to 4 poses of their own.
-   - **Roll:** clockwise from rollA to rollE (Gemini draws it counter-clockwise; the PixelLab builder rotates crouch clockwise).
+   - **Roll:** clockwise from rollA to rollE (Gemini draws it counter-clockwise; the PixelLab builder turns the tuck frame clockwise).
    - **Jump:** `jump:rise`, `jump:fall` and `jump` frames exist, with a visible knee bend.
    - **Effects:** sprites carry the body only. Flag code-drawn effects that clash with the art as a separate brief.
 5. **Run the repo gates** when sprite data changed: `npm test`, `npm run build`, `npm run smoke` (CLAUDE.md rules).
+
+## Ship (owner's yes first)
+
+Follow the CLAUDE.md shipping checklist. What it does not say:
+- Poll the `Deploy client to GitHub Pages` run by the commit's sha. It can sit `waiting` or `queued` for a few minutes before it runs.
+- A frames-only change (`data/frames/`, `assets/`) does not alter `dataVersion`: no Render redeploy. A change to `data/characters/` does need one.
+- In cloud sessions the GitHub proxy refuses branch deletes (git push --delete and the REST API both return 403). Once main contains the branch, tell the owner to delete it from GitHub's branches page; don't retry.
 
 ## Report
 
