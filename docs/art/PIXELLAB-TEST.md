@@ -47,8 +47,10 @@ Still rough: walk frames 1 to 2 (hands near the belly), walk frame 6 (doubled le
 
 Third pass: added `--arm-len` (0.88 trims long arms; used for combat) and `--arm-gain 0.45` for the walk, then rolled each clip with 3 seeds (27 generations).
 Findings: walk and run barely change with the seed (the skeleton decides), combat varies a lot, and some seeds corrupt single frames (a blob fall-back, speckled defends). So generate 3 seeds and pick per frame.
-Best-per-frame set: `docs/art/sprite-tool-test/pixellab/brakka/final/` (28 frames), overview `final_sheet.png`; seed 12 for combat except fallBack (seed 11), walk seed 13, run seed 12. Seed comparisons: `p3_*.png`.
-Remaining flaws are skeleton-driven, not seed luck: run frames 1, 2, 8 (arms folded across the chest, from the rig's run1 pose), walk frame 6 (legs stack), fallBack (fuzzy edges).
+Best-per-frame set: `docs/art/sprite-tool-test/pixellab/brakka/final/`, overview `final_sheet.png`.
+Fourth pass (skeleton fixes, 24 generations, `p4_*.png` compare sheets): in `cycles.py` the walk's passing frame now separates the thighs (swing leg 18 vs planted -6), and the run caps the far (Back) arm's forward swing (upper 20, forearm 25) so it stops crossing the chest on a three-quarter anchor. fallBack and `lying` come from a separate 3-pose clip (a combined clip gave a blobby fall-back).
+Final picks (29 frames): combat seed 12 (fallBack and lying from seed 21), walk seed 21, run seed 23. Seeds 22 and 23 of the lying clip corrupted the lying frame into noise, so always roll 3 seeds and look.
+Remaining: `lying` touches the left edge of the 128 px canvas (needs a wider canvas), walk frame 1 hands sit at the belly, unchanged: roll, items, weapons, `pack_check.py`.
 
 ## Open problems
 

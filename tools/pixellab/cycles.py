@@ -20,7 +20,9 @@ def _upd(p, **kw):
 
 def walk():
     w1, w2 = P["walk1"], P["walk2"]
-    half = [w1, _upd(_lerp(w1, w2, .25), rootY=-2), _upd(_lerp(w1, w2, .5), legBackLower=-50, rootY=1)]
+    # passing frame: swing leg forward of the planted one (18 vs -6) so the thighs do not stack in the image
+    passing = _upd(_lerp(w1, w2, .5), legBackUpper=18, legBackLower=-50, legFrontUpper=-6, rootY=1)
+    half = [w1, _upd(_lerp(w1, w2, .25), rootY=-2), passing]
     return half + [mirror(x) for x in half]
 
 
@@ -32,7 +34,16 @@ def run():
         _upd(_lerp(r1, r2, .5), legFrontUpper=-35, legFrontLower=-10, legBackUpper=70, legBackLower=-90, rootY=0),
         _upd(_lerp(r1, r2, .7), legBackUpper=55, legBackLower=-50, legFrontUpper=-45, legFrontLower=-30, rootY=7),
     ]
-    return half + [mirror(x) for x in half]
+    return [_far_arm(x) for x in half + [mirror(x) for x in half]]
+
+
+def _far_arm(p, upper=20, lower=25):
+    """The far (Back) arm swinging forward crosses the chest on a three-quarter anchor; cap how far forward it goes."""
+    q = dict(p)
+    if q.get("armBackUpper", 0) > upper:
+        q["armBackUpper"] = upper
+        q["armBackLower"] = min(q.get("armBackLower", 0), lower)
+    return q
 
 
 CYCLES = {"walk": walk, "run": run}
