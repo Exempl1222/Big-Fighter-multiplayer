@@ -70,6 +70,7 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
+- **`edit-images-v2` at 256 px takes one image per call** ("Too many frames: 3, max is 1"), 10 generations each. Brakka's speckled loincloths (jumpRise, getup1, getup2) cleaned up in one seed each with "redraw the loincloth as one clean solid brown ragged cloth ... no speckles"; a lifted stomp knee came back with "the near leg lifted high, knee bent up at hip height". The canvas and feet line stay put.
 - **Inpaint costs 10, not 2.** Ask for one run and read its `usage` before batching any new endpoint.
 - **`/balance` can lag one job.** Add up `usage` from each job result instead.
 - **Rig poses for moves look stiff.** Use them only when no picture of the pose exists.
