@@ -45,6 +45,11 @@ Result (`docs/art/sprite-tool-test/pixellab/brakka/cmp_*.png`, top row before, b
 Still rough: walk frames 1 to 2 (hands near the belly), walk frame 6 (doubled leg look), combat double hammer and ram charge (arms read too long). Next knobs: an arm length factor below 1 for combat, per-clip seeds.
 3 clips cost 9 generations per pass.
 
+Third pass: added `--arm-len` (0.88 trims long arms; used for combat) and `--arm-gain 0.45` for the walk, then rolled each clip with 3 seeds (27 generations).
+Findings: walk and run barely change with the seed (the skeleton decides), combat varies a lot, and some seeds corrupt single frames (a blob fall-back, speckled defends). So generate 3 seeds and pick per frame.
+Best-per-frame set: `docs/art/sprite-tool-test/pixellab/brakka/final/` (28 frames), overview `final_sheet.png`; seed 12 for combat except fallBack (seed 11), walk seed 13, run seed 12. Seed comparisons: `p3_*.png`.
+Remaining flaws are skeleton-driven, not seed luck: run frames 1, 2, 8 (arms folded across the chest, from the rig's run1 pose), walk frame 6 (legs stack), fallBack (fuzzy edges).
+
 ## Open problems
 
 - Roll: needs a bigger canvas, a cleaner prompt or a different tuck pose.

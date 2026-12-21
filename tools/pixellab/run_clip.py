@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--description", default=DESC, help="what the character LOOKS like (noun phrase)")
     ap.add_argument("--action", default=None)
     ap.add_argument("--arm-gain", type=float, default=None, help="bones mode: 1.0 = rig arm swing, lower = softer (walk default 0.6)")
+    ap.add_argument("--arm-len", type=float, default=1.0, help="bones mode: arm bone length factor (0.88 trims long arms)")
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -72,7 +73,7 @@ def main():
     else:
         sys.exit("give --clip or --poses")
     gain = a.arm_gain if a.arm_gain is not None else (0.6 if a.clip == "walk" else 1.0)
-    frames = [m.frame(p, mode, arm_gain=gain) for p in poses]
+    frames = [m.frame(p, mode, arm_gain=gain, arm_len=a.arm_len) for p in poses]
     rigmap.overlay(frames, names, out / "skeleton_preview.png", size=size)
     print(f"{len(frames)} frames, mode {mode}; skeleton preview: {out / 'skeleton_preview.png'}")
     if a.dry_run:

@@ -10,7 +10,7 @@ Modes:
            from the shoulder. Use for walk and run so the arms do not inherit the guard stance.
   abs      body centred in the canvas, rig proportions, rootY ignored. Use for tumbles (the rig
            lifts the body above a 128 px canvas).
-  bones    (takes arm_gain, 1.0 = rig swing, 0.6 = softer) retarget: each bone takes its DIRECTION from the rig pose but its LENGTH from the anchor's
+  bones    (takes arm_gain: 1.0 = rig swing, 0.6 = softer; arm_len: arm bone length factor, 0.88 trims long arms) retarget: each bone takes its DIRECTION from the rig pose but its LENGTH from the anchor's
            own skeleton (never shorter than the scaled rig bone), and shoulders and hips keep the
            anchor's spread, rotated with the torso. Best for bulky or unusual bodies and for cycles;
            fixes stubby legs and arms that fold across the belly.
@@ -114,12 +114,12 @@ class Mapper:
     def _sorted(self, kps):
         return sorted(kps, key=lambda k: self.order.index(k["label"]))
 
-    def frame(self, pose, mode="delta", arm_gain=1.0):
+    def frame(self, pose, mode="delta", arm_gain=1.0, arm_len=1.0):
         S, sc, A = self.size, self.scale, self.A
         if mode == "abs":
             return self._frame_abs(pose)
         if mode == "bones":
-            return self._frame_bones(pose, arm_gain)
+            return self._frame_bones(pose, arm_gain, arm_len)
         j = joints(pose)
         out = {}
         for lab, jn in MAP.items():
@@ -138,7 +138,7 @@ class Mapper:
                 out[lab] = self._kp(lab, out[parent]["x"] + vx, out[parent]["y"] + vy)
         return self._sorted(out.values())
 
-    def _frame_bones(self, pose, arm_gain=1.0):
+    def _frame_bones(self, pose, arm_gain=1.0, arm_len=1.0):
         S, sc, A = self.size, self.scale, self.A
         px = lambda lab: (A[lab]["x"] * S, A[lab]["y"] * S)
         j, j0 = joints(pose), self.j0
@@ -153,7 +153,7 @@ class Mapper:
         neck = (hip[0] + d[0] / dn * neck_len, hip[1] + d[1] / dn * neck_len)
         out = {"NECK": neck}
 
-        def chain(root, labels, rig_pts, anchor_pts, gain=1.0):
+        def chain(root, labels, rig_pts, anchor_pts, gain=1.0, scale_len=1.0):
             """root px; rig_pts: rig joints root..end (y up); anchor_pts: anchor px root..end."""
             cur = root
             for i in range(1, len(rig_pts)):
@@ -164,7 +164,7 @@ class Mapper:
                     un = math.hypot(*u) or 1.0
                     v = (u[0] / un * n, u[1] / un * n)
                 la = math.hypot(anchor_pts[i][0] - anchor_pts[i - 1][0], anchor_pts[i][1] - anchor_pts[i - 1][1])
-                length = max(la, n * sc)
+                length = max(la, n * sc) * scale_len
                 cur = (cur[0] + v[0] / n * length, cur[1] + v[1] / n * length)
                 out[labels[i]] = cur
 
@@ -173,7 +173,7 @@ class Mapper:
             sh = (neck[0] + so[0], neck[1] + so[1])
             out[f"{side} SHOULDER"] = sh
             chain(sh, [None, f"{side} ELBOW", f"{side} ARM"], [j[f"sh{rs}"], j[f"el{rs}"], j[f"wr{rs}"]],
-                  [px(f"{side} SHOULDER"), px(f"{side} ELBOW"), px(f"{side} ARM")], arm_gain)
+                  [px(f"{side} SHOULDER"), px(f"{side} ELBOW"), px(f"{side} ARM")], arm_gain, arm_len)
             ho = rot((px(f"{side} HIP")[0] - hip_a[0], px(f"{side} HIP")[1] - hip_a[1]))
             hp = (hip[0] + ho[0], hip[1] + ho[1])
             out[f"{side} HIP"] = hp
