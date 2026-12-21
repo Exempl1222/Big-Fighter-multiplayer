@@ -53,6 +53,38 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'brakka': {
+        # skeleton route (docs/art/PIXELLAB-PLAYBOOK.md): every pose read from the old Gemini frame drives one pixel anchor
+        'frames': {
+            'idle1': 'idle_1',
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 7)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'blockHold': 'defend_1',
+            **{n: f'{n}_1' for n in (
+                'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'jumpRise', 'jumpApex', 'jumpFall', 'getup1', 'getup2', 'getup3',
+                'throwRelease', 'punchWind', 'punchHit', 'slam', 'lunge', 'stomp', 'recoverRaise', 'suplexArch', 'shoulderLean',
+                'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow', 'slashWide', 'dive', 'handsToHead', 'blockRaise',
+                'blockImpact', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer', 'brakkaEarthSlam',
+                'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+        },
+        'roll_from': 'tuck_1',  # an edit of the crouch into a tucked ball
+        'poses': {
+            'idle': {'frame': 'idle1'},
+            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'blockImpact'},
+            **{p: {'frame': p} for p in (
+                'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'throwRelease', 'punchWind', 'punchHit', 'slam', 'lunge', 'stomp',
+                'recoverRaise', 'suplexArch', 'shoulderLean', 'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow',
+                'slashWide', 'dive', 'handsToHead', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer',
+                'brakkaEarthSlam', 'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+        },
+        'todo': [],  # spreadArms (item:read) has no side-view source art yet: the rig draws it
+    },
 }
 
 
@@ -134,6 +166,8 @@ def build(who: str, out: Path | None) -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_check import solid
     for pose in ('idle', 'walk1', 'run1'):
+        if 'cycle' not in poses[pose]:  # a single idle frame has nothing to steady
+            continue
         names = poses[pose]['cycle']['frames']
         offs = {}
         for n in names:
