@@ -46,7 +46,7 @@ data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by to
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
 data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
-assets/vendor/               untouched CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
+assets/vendor/               untouched source art: pixellab-<fighter>/ frames, gemini-<fighter>/ sheets, CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
 assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
 assets/stages/<stage>/       built backdrop layers (tools/build_stages.py)
@@ -123,6 +123,7 @@ tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique po
 tools/build_tide_frames.py   offline: slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
 tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
 tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)
+tools/build_frames_pixellab.py offline: a PixelLab pack (assets/vendor/pixellab-<fighter>/, one 256 canvas) -> assets/characters/<fighter>/frames + data/frames/<fighter>.json (PACKS per fighter); the route every fighter now takes
 tools/build_frames_template.py template builder for a grounded fighter with a sprite_prompts brief (layout read from the brief, --out dry run); notes per fighter in docs/art/<FIGHTER>-BUILD.md
 tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies + character frames), per docs/specs/signature-poses.md
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go

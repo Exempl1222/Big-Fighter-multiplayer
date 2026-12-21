@@ -1,37 +1,83 @@
 ---
 name: sprite-check
-description: Check a fighter's Gemini sprite set against the Big Fighter sprite pipeline lessons. Use when the user asks to check, review, audit or sign off a fighter's sprites or a new Gemini sheet, before merging sprite changes, or when a fighter's art looks off in game (size, outfit, roll, jump, missing poses). Runs the automated checker, then the eye checks and playtest the checker cannot do.
+description: Generate and check a fighter's sprites for Big Fighter. Use when the user asks to generate, make or redo a fighter's sprites (PixelLab, the route every fighter now takes), to check, review, audit or sign off a fighter's sprites or a new sheet, before merging sprite changes, or when a fighter's art looks off in game (size, outfit, blade, face angle, roll, jump, missing poses). Generates with the PixelLab rules below, then runs the automated checker, the eye checks and the playtest the checker cannot do.
 ---
 
-# Sprite check
+# Sprite check (and PixelLab generation)
 
-Checks one fighter's sprites (default: the fighter the user names; ask if none) against what we learned on Kael, Pyra and Tide.
-Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first, and `docs/art/SPRITE-LESSONS.md`, the why behind each step).
+Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide, Brakka) stay until they are redone.
+Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab route" section, then `docs/art/SPRITE-LESSONS.md`, the why behind each step).
 
-## Steps
+## Generate (PixelLab)
 
-1. **Automated gate.** `python3 tools/pack_check.py <fighter>`: must report 0 failures (CLAUDE.md rule). Its warnings cover leg-colour drift against idle, orphan frames, the `todo` list, fewer than 3 own poses, attack frames without a grip, short walk or run cycles. Then `python3 tools/head_check.py` and `python3 tools/head_sheet.py <fighter> <out.png>` and look at every head side by side (head size and steady cycles are matched by `cycle_fix` in the builder).
-2. **Contact sheet.** If `tools/build_<fighter>_frames.py` exists run it with `--preview <out.png>` (Tide's does; Kael's does not) and look at it: sizes next to each other, outfit colours, anything cut off, glow or halo around figures (not measurable once frames are resized).
-3. **Playtest.** `npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>` and look at the frames: idle, walk, run, jump (rise, apex, fall follow vertical speed), the basic chain, every special by its D-command, the get-up roll. Montage the shots with PIL. Note the sim runs at 30 Hz and screenshots are slower, so a roll (about 10 ticks) gives 2 or 3 frames.
+PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy adds the key; send `Authorization: Bearer x`). Every job is a background job: POST, then poll `GET /v2/background-jobs/{id}` every 6 s. Check `GET /v2/balance` before and after each batch and report generations used. Sable's base set cost about 400 generations including rework; an 8-frame animation is about 8 to 10, an edit about 10.
+
+1. **Base frame.** `POST /v2/generate-image-v2` at 128x168, with the fighter's crop from `assets/vendor/gemini-roster/lineup-v1.jpg` as `reference_images` (usage: identity). It returns 4 candidates: show them and let the owner pick. Reject a broken or short blade.
+2. **One canvas.** Pad the pick onto 256x256, with the feet on y=248 and the body at a fixed x. Every later frame uses this canvas, so one anchor serves the whole pack.
+3. **Animate.** `POST /v2/animate-with-text-v3` with `first_frame`. Limits: 256 px, at most 8 frames at 256 (w x h x frames <= 524,288), and an even count. It returns frames+1 images, and the first is the input. Text alone drifts back to the base pose (a "run" became a march, a "crouch" became a sword swing):
+   - **Any pose change: generate the end pose first, then animate between the two poses** (`last_frame`).
+   - **Loops (walk, run):** start from a mid-stride key pose with no `last_frame`.
+4. **Fix with edits, not new generations.** `generate-image-v2` key poses get pulled back to the reference pose (crouch and block failed twice). `POST /v2/edit-images-v2` (`edit_with_text`, one 256 image per call) on an existing frame reliably changes one limb, the blade or the head angle. Run 2 seeds and pick.
+5. **Every prompt says:** "strict side view facing right, face in profile looking right", "the weapon full length and unbroken, held in the same hand as idle", "no effects, no motion trails". Without these, PixelLab adds sparkles, cyan trails and slash arcs. Drop frames that have them; don't clean them.
+6. **Owner's pose rules (Sable review):**
+   - The weapon stays in the idle hand in every frame (walk once swapped hands and read as skewered).
+   - The face stays in profile (the jump landing turned away).
+   - The jump shows a real knee bend on take-off and landing.
+   - Crouch keeps the weapon up and ready.
+   - Block points the weapon back toward the body (defensive), the opposite of idle's forward point (offensive), with the arm reaching out in front.
+7. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
+8. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice.
+
+## Build
+
+`tools/build_frames_pixellab.py <fighter>` builds from a `PACKS` entry:
+- frame name to vendor file, poses, and the `todo` borrowings;
+- scale from the idle body height (88 game px before `rigScale`);
+- cycle `step` from the drawn stride (run at least 1.5 x `runX`);
+- rolls from the crouch frame turned clockwise;
+- cycle stabilising.
+
+Add the licence line in `assets/LICENSES.md` (PixelLab ToS s3.3: the user owns outputs, under the Open RAIL-M use restrictions; owner to confirm). A fighter in a hat or helmet goes in `head_check.BALD`: the hair measure reads hats and raised blades as hair, so check heads by eye. Keep the client's linear mipmaps. Frames draw at about 0.55x, and nearest-neighbour would drop a 1 px blade.
+
+## Check
+
+1. **Automated gate.** `python3 tools/pack_check.py <fighter>` must report 0 failures (CLAUDE.md rule; Gemini packs: pass `--ref`/`--thresh`). Its warnings cover:
+   - leg-colour drift against idle,
+   - orphan frames and the `todo` list,
+   - fewer than 3 own poses,
+   - attack frames without a grip,
+   - short walk or run cycles and the motion gate.
+
+   Then look at every head side by side: `tools/head_sheet.py`, or for a hatted fighter a crop at the first solid row, since `head_sheet` centres on a raised blade.
+2. **Contact sheet.** Look at all frames together: sizes, outfit colours, anything cut off, glow or effects, and the blade in every frame.
+3. **Playtest.** `npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>`. Look at:
+   - idle, walk, run, jump (rise, apex and fall follow vertical speed),
+   - the basic chain and every special by its D-command,
+   - the get-up roll, and `locomotion.webm`.
+
+   Montage and zoom the shots with PIL. The sim runs at 30 Hz and screenshots are slower, so a roll gives 2 or 3 frames.
 4. **Eye checks the script cannot do** (tick each, name the frames that fail):
-   - Identity: same face and outfit across every sheet; no tell-tale details of a famous character (fur trim plus water pouch read as one). `CLAUDE.md` requires CC0 or self-made assets: flag a lookalike, never silently accept it.
-   - Outfit lock: trousers, boots, sash and hair colours match the anchor on every frame; fix colour drift in the builder (`recolour_trousers`), do not re-roll for it.
-   - Hands and weapons: casters have open palms (a closed fist on a cast pose is a re-roll); reach limbs end near the hit-reach contract (`nano-banana-brief.md`, `POSE-SPEC.md`); a kick at shoulder height is wrong for a waist-height hitbox.
-   - Unique poses: the fighter has 3 to 4 poses of their own, old generic poses nobody uses are retired and not drawn.
-   - Roll direction: the forward roll is clockwise (rollA to rollE); Gemini draws it counter-clockwise, so the figure order is usually reversed.
-   - Jump: `jump:rise`, `jump:fall` and `jump` frames exist (pseudo poses from `spritePose` in `client/src/render/pose.ts`, vertical speed beyond ±1.5).
-   - Effects: sprites carry the body only; flag effects that clash with the art (code-drawn wedges and rectangles) as a separate brief, not a sprite defect.
+   - **Identity:** same face and outfit in every frame. No tell-tale details of a famous character: `CLAUDE.md` requires CC0 or self-made assets, so flag a lookalike and never accept it silently.
+   - **Weapon:** whole, full length, same hand as idle, same thickness and colour (PixelLab thins or darkens a blade for a frame; fix it with an edit).
+   - **Face:** profile in every frame.
+   - **Outfit lock:** colours match idle on every frame. For Gemini packs, fix colour drift in the builder (`recolour_trousers`).
+   - **Hands:** casters have open palms. Reach limbs end near the hit-reach contract (`POSE-SPEC.md`).
+   - **Unique poses:** the fighter has 3 to 4 poses of their own.
+   - **Roll:** clockwise from rollA to rollE (Gemini draws it counter-clockwise; the PixelLab builder rotates crouch clockwise).
+   - **Jump:** `jump:rise`, `jump:fall` and `jump` frames exist, with a visible knee bend.
+   - **Effects:** sprites carry the body only. Flag code-drawn effects that clash with the art as a separate brief.
 5. **Run the repo gates** when sprite data changed: `npm test`, `npm run build`, `npm run smoke` (CLAUDE.md rules).
 
 ## Report
 
 Lead with the verdict: **go**, **go with fixes** or **no-go**. Then:
-- a short table of findings (frame or pose, problem, severity, fix: code or re-roll),
-- the cheap fixes done or proposed in the builder,
-- one combined re-roll prompt for everything that needs art (outfit lock first, "keep the attached sheets' outfit exactly", exact limb numbers from `tools/<fighter>_prompts.py`, crisp edges and no glow, standing height stated),
-- decisions batched for the owner (accept lookalike risk, redraw now or later, merge to main?).
+- a short table of findings (frame or pose, problem, severity, fix: builder, PixelLab edit or re-animate),
+- generations used and left,
+- the cheap fixes done or proposed,
+- decisions batched for the owner (accept a lookalike risk, redraw now or later, merge to main?).
+
 Do not write to main or merge without the owner's yes. Never copy another session's attribution lines into commits.
 
 ## Keep the lessons current
 
-If this check finds a new Gemini behaviour or a new fix, add it to the table in `docs/art/SPRITE-PIPELINE.md` and `docs/art/SPRITE-LESSONS.md`; if it can be measured, add it to `tools/pack_check.py`.
+If this check finds a new PixelLab or Gemini behaviour or a new fix, add it to this skill, `docs/art/SPRITE-PIPELINE.md` and `docs/art/SPRITE-LESSONS.md`. If it can be measured, add it to `tools/pack_check.py`.

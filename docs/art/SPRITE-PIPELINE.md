@@ -1,9 +1,18 @@
-# Sprite pack pipeline: from a character to shipped Gemini frames
+# Sprite pack pipeline: from a character to shipped frames (PixelLab now, Gemini before)
 
 The flow that produced Kael, Pyra and Tide, with the lessons built in. `docs/art/SPRITE-LESSONS.md` says why each step exists;
 `docs/art/POSE-SPEC.md` and `docs/art/nano-banana-brief.md` hold the pose numbers and the base prompt.
 
-## 0. Decide the route
+## PixelLab route (every fighter from 2026-12-21; Sable is the worked example)
+
+The owner moved the roster to PixelLab. The generation rules (base frame, one 256 canvas with the feet on y=248, key poses then animate between them, edits for fixes, prompt musts, the owner's pose rules, cost per step) live in the project skill `.claude/skills/sprite-check/SKILL.md`, "Generate". In short:
+1. Base frame from the lineup crop (`generate-image-v2`, 4 candidates, owner picks).
+2. Animate each row between two keys (`animate-with-text-v3`, at most 8 frames at 256 px); loops start from a mid-stride key.
+3. Fix single limbs, blades and face angles with `edit-images-v2` on the frame, not with new generations.
+4. Save picks as `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`, add a `PACKS` entry to `tools/build_frames_pixellab.py`, build, then steps 5, 5b and 6 below (gate, playtest, ship).
+The Gemini route below stays for the packs already shipped until they are redone.
+
+## 0. Decide the route (Gemini packs)
 
 | Route | When | Cost |
 |---|---|---|

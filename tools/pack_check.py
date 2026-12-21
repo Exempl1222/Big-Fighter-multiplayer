@@ -30,6 +30,16 @@ ROOT = Path(__file__).resolve().parent.parent
 EXEMPT = ('tuck', 'lying')
 
 
+def solid(m: np.ndarray, w: int = 4) -> np.ndarray:
+    """The mask without lines thinner than `w` px (a blade or staff held above the head would read as the head's top)."""
+    k = np.ones(w, int)
+    h = np.apply_along_axis(lambda r: np.convolve(r, k, 'same') >= w, 1, m.astype(int))
+    v = np.apply_along_axis(lambda c: np.convolve(c, k, 'same') >= w, 0, m.astype(int))
+    core = h & v
+    grow = np.apply_along_axis(lambda r: np.convolve(r, k, 'same') > 0, 1, core.astype(int))
+    return np.apply_along_axis(lambda c: np.convolve(c, k, 'same') > 0, 0, grow.astype(int)) & m
+
+
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if not args:
@@ -93,7 +103,7 @@ def main() -> int:
         offs, hts = [], []
         for n in cyc['frames']:
             f = d['frames'][n]
-            a = np.asarray(Image.open(fdir / f"{f['image']}.png").getchannel('A')) > 128
+            a = solid(np.asarray(Image.open(fdir / f"{f['image']}.png").getchannel('A')) > 128)
             ys, xs = np.nonzero(a)
             top, bot = ys.min(), ys.max()
             offs.append(xs[ys < top + 0.12 * (bot - top)].mean() - f['anchor'][0])
@@ -157,7 +167,7 @@ def main() -> int:
     lic = (ROOT / 'assets' / 'LICENSES.md').read_text()
     if f'characters/{who}/frames' not in lic:
         errors.append(f'assets/LICENSES.md has no entry for characters/{who}/frames')
-    if not any((ROOT / 'assets' / 'vendor').glob(f'gemini-{who}*')):
+    if not any((ROOT / 'assets' / 'vendor').glob(f'gemini-{who}*')) and not (ROOT / 'assets' / 'vendor' / f'pixellab-{who}').is_dir():
         errors.append(f'no assets/vendor/gemini-{who}*/ folder (keep the untouched sheets)')
 
     for w in warns:
