@@ -351,30 +351,6 @@
    ],
    "air": false
   },
-  "lungeWind": {
-   "image": "lungeWind",
-   "size": [
-    158,
-    167
-   ],
-   "anchor": [
-    56.3,
-    165
-   ],
-   "air": false
-  },
-  "lungeStep": {
-   "image": "lungeStep",
-   "size": [
-    179,
-    168
-   ],
-   "anchor": [
-    59.3,
-    166
-   ],
-   "air": false
-  },
   "lungeHit": {
    "image": "lungeHit",
    "size": [
@@ -387,87 +363,183 @@
    ],
    "air": false
   },
-  "lungeFollow": {
-   "image": "lungeFollow",
+  "punchWind": {
+   "image": "punchWind",
    "size": [
-    180,
+    134,
+    153
+   ],
+   "anchor": [
+    38.3,
+    151
+   ],
+   "air": false
+  },
+  "slashWide": {
+   "image": "slashWide",
+   "size": [
+    158,
+    157
+   ],
+   "anchor": [
+    53.3,
+    155
+   ],
+   "air": false
+  },
+  "recoverHigh": {
+   "image": "recoverHigh",
+   "size": [
+    103,
+    166
+   ],
+   "anchor": [
+    33.3,
+    164
+   ],
+   "air": false
+  },
+  "counterStance": {
+   "image": "counterStance",
+   "size": [
+    138,
     163
    ],
    "anchor": [
-    58.3,
+    59.3,
     161
    ],
    "air": false
   },
-  "lungeRecover": {
-   "image": "lungeRecover",
+  "holdOverhead": {
+   "image": "holdOverhead",
    "size": [
-    156,
+    95,
     164
    ],
    "anchor": [
-    52.3,
+    32.3,
     162
+   ],
+   "air": false
+  },
+  "slam": {
+   "image": "slam",
+   "size": [
+    158,
+    156
+   ],
+   "anchor": [
+    72.3,
+    154
+   ],
+   "air": false
+  },
+  "dash": {
+   "image": "dash",
+   "size": [
+    162,
+    140
+   ],
+   "anchor": [
+    57.3,
+    138
+   ],
+   "air": false
+  },
+  "ankleCut": {
+   "image": "ankleCut",
+   "size": [
+    182,
+    137
+   ],
+   "anchor": [
+    50.3,
+    135
+   ],
+   "air": false
+  },
+  "recoverLow": {
+   "image": "recoverLow",
+   "size": [
+    116,
+    133
+   ],
+   "anchor": [
+    40.3,
+    131
+   ],
+   "air": false
+  },
+  "throwRelease": {
+   "image": "throwRelease",
+   "size": [
+    109,
+    165
+   ],
+   "anchor": [
+    47.3,
+    163
    ],
    "air": false
   },
   "tuck1": {
    "image": "tuck1",
    "size": [
-    178,
-    132
+    135,
+    119
    ],
    "anchor": [
-    89.5,
-    130
+    67.5,
+    117
    ],
    "air": false
   },
   "tuck2": {
    "image": "tuck2",
    "size": [
-    117,
-    202
+    115,
+    133
    ],
    "anchor": [
-    58.5,
-    201
+    57.5,
+    131
    ],
    "air": false
   },
   "tuck3": {
    "image": "tuck3",
    "size": [
-    207,
-    132
+    123,
+    116
    ],
    "anchor": [
-    103.0,
-    130
+    61.5,
+    114
    ],
    "air": false
   },
   "tuck4": {
    "image": "tuck4",
    "size": [
-    137,
-    192
+    124,
+    115
    ],
    "anchor": [
-    68.5,
-    190
+    62.0,
+    113
    ],
    "air": false
   },
   "tuck5": {
    "image": "tuck5",
    "size": [
-    159,
-    135
+    109,
+    121
    ],
    "anchor": [
-    79.5,
-    135
+    54.5,
+    121
    ],
    "air": false
   }
@@ -598,34 +670,34 @@
    "frame": "lungeHit"
   },
   "punchWind": {
-   "frame": "lungeWind"
-  },
-  "slam": {
-   "frame": "lungeStep"
+   "frame": "punchWind"
   },
   "slashWide": {
-   "frame": "lungeFollow"
+   "frame": "slashWide"
   },
   "recoverHigh": {
-   "frame": "lungeRecover"
-  },
-  "recoverLow": {
-   "frame": "crouch"
-  },
-  "dash": {
-   "frame": "run5"
-  },
-  "sweepKick": {
-   "frame": "crouch"
+   "frame": "recoverHigh"
   },
   "counterStance": {
-   "frame": "blockHold"
+   "frame": "counterStance"
   },
   "holdOverhead": {
-   "frame": "blockRaise"
+   "frame": "holdOverhead"
+  },
+  "slam": {
+   "frame": "slam"
+  },
+  "dash": {
+   "frame": "dash"
+  },
+  "recoverLow": {
+   "frame": "recoverLow"
   },
   "throwRelease": {
-   "frame": "lungeHit"
+   "frame": "throwRelease"
+  },
+  "sweepKick": {
+   "frame": "ankleCut"
   },
   "rollA": {
    "frame": "tuck1"
@@ -643,21 +715,5 @@
    "frame": "tuck5"
   }
  },
- "todo": [
-  "punchWind",
-  "slam",
-  "slashWide",
-  "recoverHigh",
-  "recoverLow",
-  "dash",
-  "sweepKick",
-  "counterStance",
-  "holdOverhead",
-  "throwRelease",
-  "rollA",
-  "rollB",
-  "rollC",
-  "rollD",
-  "rollE"
- ]
+ "todo": []
 }

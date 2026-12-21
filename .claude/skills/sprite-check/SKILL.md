@@ -17,16 +17,17 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 3. **Animate.** `POST /v2/animate-with-text-v3` with `first_frame`. Limits: 256 px, at most 8 frames at 256 (w x h x frames <= 524,288), and an even count. It returns frames+1 images, and the first is the input. Text alone drifts back to the base pose (a "run" became a march, a "crouch" became a sword swing):
    - **Any pose change: generate the end pose first, then animate between the two poses** (`last_frame`).
    - **Loops (walk, run):** start from a mid-stride key pose with no `last_frame`.
-4. **Fix with edits, not new generations.** `generate-image-v2` key poses get pulled back to the reference pose (crouch and block failed twice). `POST /v2/edit-images-v2` (`edit_with_text`, one 256 image per call) on an existing frame reliably changes one limb, the blade or the head angle. Run 2 seeds and pick.
-5. **Every prompt says:** "strict side view facing right, face in profile looking right", "the weapon full length and unbroken, held in the same hand as idle", "no effects, no motion trails". Without these, PixelLab adds sparkles, cyan trails and slash arcs. Drop frames that have them; don't clean them.
-6. **Owner's pose rules (Sable review):**
+4. **Single-frame move poses (attacks, specials, rolls): one `generate-image-v2` job per pose** (4 candidates, about 13 generations each), with only the lineup crop as `reference_images` and the idle figure as `style_image`. Never add the idle frame as a second reference: it drags every pose back to standing. Sable's attack sheet: 9 of 11 poses usable first time. Theme each pose to the fighter (Sable fences: en garde chamber, fleche, sheathed draw stance, hand-on-hip rest, Ankle Cut as a low blade sweep, not a kick). Place each pick on the canvas lined up on the torso (`pack_check.solid`, 30 to 55 percent of the height), feet on y=248, then check its height against idle (within 5 percent).
+5. **Fix with edits, not new generations.** `generate-image-v2` key poses get pulled back to the reference pose (crouch and block failed twice). `POST /v2/edit-images-v2` (`edit_with_text`, one 256 image per call) on an existing frame reliably changes one limb, the blade or the head angle. Run 2 seeds and pick.
+6. **Every prompt says:** "strict side view facing right, face in profile looking right", "the weapon full length and unbroken, held in the same hand as idle", "no effects, no motion trails". Without these, PixelLab adds sparkles, cyan trails and slash arcs. Drop frames that have them; don't clean them.
+7. **Owner's pose rules (Sable review):**
    - The weapon stays in the idle hand in every frame (walk once swapped hands and read as skewered).
    - The face stays in profile (the jump landing turned away).
    - The jump shows a real knee bend on take-off and landing.
    - Crouch keeps the weapon up and ready.
    - Block points the weapon back toward the body (defensive), the opposite of idle's forward point (offensive), with the arm reaching out in front.
-7. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
-8. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice.
+8. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
+9. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice. A poll that times out does not cancel the job: fetch `GET /v2/background-jobs/{id}` again later instead of paying for a re-run.
 
 ## Build
 

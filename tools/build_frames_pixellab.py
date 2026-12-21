@@ -6,7 +6,7 @@
 
 The PixelLab route (docs/art/SPRITE-PIPELINE.md, "PixelLab route"): every vendor frame is `<anim>_<n>.png` on one 256x256 canvas with the
 feet on the ground line y=248 and the body at the same x, so one canvas anchor serves every frame and in-animation travel (a lunge step,
-a fall backwards) is kept. A fighter's frames-to-poses map is its entry in PACKS. Rolls are the crouch frame rotated clockwise.
+a fall backwards) is kept. A fighter's frames-to-poses map is its entry in PACKS. Rolls are the tuck frame (`roll_from`) rotated clockwise.
 """
 from __future__ import annotations
 
@@ -32,9 +32,13 @@ PACKS: dict[str, dict] = {
             'jumpRise': 'jump_3', 'jumpApex': 'jump_5', 'jumpFall': 'jump_7',
             'blockRaise': 'block_1', 'blockHold': 'block_2',
             'hurt': 'hurt_1', 'fallBack': 'fallBack_4', 'lying': 'fallBack_9', 'crouch': 'crouch_1',
-            'lungeWind': 'lunge_3', 'lungeStep': 'lunge_4', 'lungeHit': 'lunge_5', 'lungeFollow': 'lunge_6', 'lungeRecover': 'lunge_8',
+            'lungeHit': 'lunge_5',
+            # the attack sheet (fencing themed): en garde chamber, wide cut, hand-on-hip rest, sheathed draw stance, blade overhead,
+            # downward cut, fleche, low cut at the ankles, rising from low, throw, and the tuck the get-up roll turns
+            **{n: f'{n}_1' for n in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
+                                     'ankleCut', 'recoverLow', 'throwRelease')},
         },
-        'roll_from': 'crouch',
+        'roll_from': 'tuck_1',  # vendor file of the tucked ball, turned clockwise for rollA..E
         'poses': {
             'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
             'walk': ('walk', 8, 4, 1.0), 'run': ('run', 8, 2, 2.0),
@@ -43,14 +47,11 @@ PACKS: dict[str, dict] = {
             'defend:hit': {'frame': 'blockHold'},
             'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallBack'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
             'lunge': {'frame': 'lungeHit'},
-            # borrowed until Sable's move sheet is drawn (listed in todo)
-            'punchWind': {'frame': 'lungeWind'}, 'slam': {'frame': 'lungeStep'}, 'slashWide': {'frame': 'lungeFollow'},
-            'recoverHigh': {'frame': 'lungeRecover'}, 'recoverLow': {'frame': 'crouch'}, 'dash': {'frame': 'run5'},
-            'sweepKick': {'frame': 'crouch'}, 'counterStance': {'frame': 'blockHold'}, 'holdOverhead': {'frame': 'blockRaise'},
-            'throwRelease': {'frame': 'lungeHit'},
+            **{p: {'frame': p} for p in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
+                                         'recoverLow', 'throwRelease')},
+            'sweepKick': {'frame': 'ankleCut'},  # Ankle Cut is a low blade sweep, not a kick
         },
-        'todo': ['punchWind', 'slam', 'slashWide', 'recoverHigh', 'recoverLow', 'dash', 'sweepKick', 'counterStance', 'holdOverhead',
-                 'throwRelease', 'rollA', 'rollB', 'rollC', 'rollD', 'rollE'],
+        'todo': [],
     },
 }
 
@@ -104,8 +105,8 @@ def build(who: str, out: Path | None) -> None:
         bottom = img.getbbox()[3]
         # every frame stands on the canvas anchor; a frame drawn off the ground (jump, fall) hangs from its own lowest point
         save(name, img, (ax, min(bottom, GROUND)))
-    # get-up roll: the crouch frame turned clockwise in 72 degree steps, resting on its lowest point
-    base = Image.open(src / f"{cfg['frames'][cfg['roll_from']]}.png").convert('RGBA')
+    # get-up roll: the tuck frame turned clockwise in 72 degree steps, resting on its lowest point
+    base = Image.open(src / f"{cfg['roll_from']}.png").convert('RGBA')
     base = base.crop(base.getbbox())
     for i in range(1, 6):
         r = base.rotate(-72 * i, resample=Image.NEAREST, expand=True)
