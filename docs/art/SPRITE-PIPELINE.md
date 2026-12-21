@@ -10,6 +10,7 @@ The owner moved the roster to PixelLab. The generation rules (base frame, one 25
 2. Animate each row between two keys (`animate-with-text-v3`, at most 8 frames at 256 px); loops start from a mid-stride key.
 3. Fix single limbs, blades and face angles with `edit-images-v2` on the frame, not with new generations.
 4. Save picks as `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`, add a `PACKS` entry to `tools/build_frames_pixellab.py`, build, then steps 5, 5b and 6 below (gate, playtest, ship).
+Fighters that already have Gemini frames can take the cheaper **skeleton route** instead (their old poses drive one pixel anchor): `docs/art/PIXELLAB-PLAYBOOK.md`.
 The Gemini route below stays for the packs already shipped until they are redone.
 
 ## 0. Decide the route (Gemini packs)

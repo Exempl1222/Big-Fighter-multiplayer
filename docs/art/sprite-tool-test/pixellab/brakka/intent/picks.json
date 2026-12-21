@@ -1,0 +1,17 @@
+{
+ "brakkaShoveWind": 32,
+ "brakkaPalmShove": "inpaint-v3 seed 43 on the seed 31 frame (open palms)",
+ "brakkaHammerHook": 33,
+ "brakkaDoubleHammer": 33,
+ "brakkaEarthSlam": 32,
+ "brakkaRamCharge": 33,
+ "brakkaBodyDrop": 32,
+ "brakkaQuakeRaise": 33,
+ "brakkaBoulderHeft": "inpaint-v3 seed 43 on the seed 32 frame (boulder)",
+ "hurt": 32,
+ "fallBack": 31,
+ "lying": "skeleton clip fallBack,lying,lying (action: knocked down, lying flat), seed 41, frame 3",
+ "crouch": 31,
+ "punchHit": 32,
+ "defend": 33
+}
