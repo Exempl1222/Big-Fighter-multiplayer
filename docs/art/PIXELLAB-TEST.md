@@ -67,8 +67,12 @@ Brakka, 15 frames, 3 seeds (seeds 31 to 33), 13.5 generations in all. Compare sh
 
 - Intent kept: hammer hook (fist cocked overhead), double hammer, earth slam, ram charge, body drop (airborne dive),
   quake raise (double flex, knee up), defend (crossed arms), fall-back, crouch, punch.
-- Still weak: palm shove reads as a fist, not an open palm; boulder heft has no boulder (the old art's hands cup
-  nothing visible at this size); lying is a smear (the old frame is 414 px wide and gets cropped).
+- Fixed in a second pass (`fix_cmp.png`):
+  - Palm shove and boulder heft: `/inpaint-v3` over a hand mask (`*_mask.png`, white = redraw) with a text hint
+    ("two open hands ... flat palms", "a large round grey boulder held in both hands"). All 3 seeds worked.
+    **Cost: 10 generations per inpaint**, so one seed is enough next time.
+  - Lying: its own 3-frame skeleton clip (fallBack, lying, lying) with action "knocked down, lying flat on his back".
+    The third frame is clean in every seed; the second frame breaks up. 2 generations a seed.
 - Walk and run stay on the rig cycles (`run_clip.py --clip`): the old 4-frame walk barely moves.
 - The API wants whole-number `z_index`; the estimator returns halves, so they are rounded.
 
@@ -78,6 +82,6 @@ Brakka, 15 frames, 3 seeds (seeds 31 to 33), 13.5 generations in all. Compare sh
 - Walk frames 1 to 3: arms cross the torso (the rig is pure side view, the anchor slightly three-quarter).
 - Not run through `pack_check.py` (frames are 128 px, the pipeline measures 231 to 359 px sprites).
 - Not tested: Pyra (floating), any weapon pose, Brakka's other 32 frames.
-- Open palms and held props (palm shove, boulder heft) need a text hint or an edit pass; the skeleton has no hand shape.
-- Lying and other wide frames need a wider canvas.
+- Hand shapes and held props come from an inpaint pass (10 generations each); the skeleton has no hand shape.
+- Lying poses need their own clip with a lying action, using the last frame.
 - The `/balance` reading can lag one job. Tally `usage` from each job result instead.
