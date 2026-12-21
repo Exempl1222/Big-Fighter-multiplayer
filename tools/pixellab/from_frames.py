@@ -9,7 +9,8 @@ drives the pixel anchor (up to 15 frames per call, 4 generations).
   python3 tools/pixellab/from_frames.py --fighter brakka --anchor a.png --kp a_kp.json \
       --frames brakkaHammerHook,hurt,defend=blockHold --description "..." --seeds 31,32,33 --out out/
 
-`pose=frame` uses another frame's art for a pose name. --dry-run stops after the skeletons
+`pose=frame` uses another frame's art for a pose name. A new fighter with no frames yet:
+--images <folder> with one transparent PNG per pose (idle.png sets the scale; air poses as <pose>_air.png). --dry-run stops after the skeletons
 (cost 0.1 per frame) and writes skeleton_overlay.png to check them on the old art.
 The anchor must come from this fighter's idle frame laid out the same way (idle 200 px tall,
 feet at y=236 on a 256 canvas, downscaled to the anchor size).
@@ -51,6 +52,24 @@ def compose(fighter, frame):
     return out  # alpha_composite crops anything off-canvas (wide frames such as lying)
 
 
+def compose_loose(folder, frame):
+    """A loose pose image (no frame data yet): scale so idle.png's figure is BODY_H tall,
+    centre the figure, feet (bottom of the figure) on FEET_Y. Name air poses *_air.png."""
+    folder = Path(folder)
+    idle = Image.open(folder / "idle.png").convert("RGBA")
+    s = BODY_H / (idle.getbbox()[3] - idle.getbbox()[1])
+    path = folder / f"{frame}.png"
+    if not path.exists():
+        path = folder / f"{frame}_air.png"
+    im = Image.open(path).convert("RGBA")
+    im = im.crop(im.getbbox())
+    im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    y = AIR_Y - im.height / 2 if path.stem.endswith("_air") else FEET_Y - im.height
+    out = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    out.alpha_composite(im, (round(CANVAS / 2 - im.width / 2), round(y)))
+    return out
+
+
 def overlay(imgs, kps, names, path):
     w = CANVAS
     sheet = Image.new("RGBA", (w * min(5, len(names)), (w + 16) * ((len(names) + 4) // 5)), (55, 58, 70, 255))
@@ -68,7 +87,8 @@ def overlay(imgs, kps, names, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fighter", required=True)
+    ap.add_argument("--fighter", help="read poses from data/frames/<fighter>.json")
+    ap.add_argument("--images", help="or: a folder of loose pose images on transparent backgrounds (needs idle.png)")
     ap.add_argument("--anchor", required=True)
     ap.add_argument("--kp", required=True)
     ap.add_argument("--frames", required=True, help="comma list; pose=frame uses another frame's art")
@@ -78,6 +98,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if not (a.fighter or a.images):
+        sys.exit("give --fighter or --images")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pairs = [tuple(s.split("=", 1)) if "=" in s else (s, s) for s in a.frames.split(",")]
@@ -89,7 +111,7 @@ def main():
     kps = json.load(open(cache)) if cache.exists() else {}
     imgs = []
     for pose, frame in pairs:
-        im = compose(a.fighter, frame)
+        im = compose_loose(a.images, frame) if a.images else compose(a.fighter, frame)
         im.save(out / f"{pose}_old256.png")
         imgs.append(im)
         if pose not in kps:

@@ -117,7 +117,7 @@ tools/pack_check.py          offline: quality gate for a fighter's sprite pack (
 tools/locomotion.py          offline: walk/run rules for every fighter (stride from speed, profile lock, arms per frame), the motion gate, --patches writes docs/art/LOCOMOTION-PATCHES.md
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
-tools/pixellab/              PixelLab test tooling: rig poses -> skeleton keypoints -> skeleton animation (run_clip.py --dry-run is free); from_frames.py redraws existing frames keeping their poses; findings in docs/art/PIXELLAB-TEST.md
+tools/pixellab/              PixelLab test tooling: rig poses -> skeleton keypoints -> skeleton animation (run_clip.py --dry-run is free); from_frames.py drives the anchor with skeletons read from frames or loose pose images; how-to in docs/art/PIXELLAB-PLAYBOOK.md, findings in docs/art/PIXELLAB-TEST.md
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
 tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
@@ -126,6 +126,7 @@ tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a loc
 tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)
 tools/build_frames_template.py template builder for a grounded fighter with a sprite_prompts brief (layout read from the brief, --out dry run); notes per fighter in docs/art/<FIGHTER>-BUILD.md
 tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies + character frames), per docs/specs/signature-poses.md
+.claude/skills/pixellab-sprites/ project skill: makes a fighter's PixelLab pixel sprites by the playbook (cost check, dry runs, seeds, inpaint)
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
