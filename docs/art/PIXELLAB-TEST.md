@@ -52,10 +52,32 @@ Fourth pass (skeleton fixes, 24 generations, `p4_*.png` compare sheets): in `cyc
 Final picks (29 frames): combat seed 12 (fallBack and lying from seed 21), walk seed 21, run seed 23. Seeds 22 and 23 of the lying clip corrupted the lying frame into noise, so always roll 3 seeds and look.
 Remaining: `lying` touches the left edge of the 128 px canvas (needs a wider canvas), walk frame 1 hands sit at the belly, unchanged: roll, items, weapons, `pack_check.py`.
 
+## Poses from the old frames (`from_frames.py`)
+
+Rig poses lose each move's intent: the hammer hook came out as a jab, the double hammer as a lunge,
+the body drop as a squat, defend as one raised fist. `tools/pixellab/from_frames.py` takes the pose
+from the fighter's existing Gemini frames instead:
+
+1. Each frame goes on a 256 canvas at the anchor's scale (idle 200 px tall, feet at y=236, air frames at y=140).
+2. `/estimate-skeleton` reads its skeleton (0.1 generations a frame, cached in `old_kp.json`).
+3. Those skeletons drive the pixel anchor in one call of up to 15 frames (4 generations a seed, 3 seeds run at once).
+
+Brakka, 15 frames, 3 seeds (seeds 31 to 33), 13.5 generations in all. Compare sheets and picks in
+`docs/art/sprite-tool-test/pixellab/brakka/intent/` (`intent_cmp_a.png`, `intent_cmp_b.png`, `picks.json`, `final/`).
+
+- Intent kept: hammer hook (fist cocked overhead), double hammer, earth slam, ram charge, body drop (airborne dive),
+  quake raise (double flex, knee up), defend (crossed arms), fall-back, crouch, punch.
+- Still weak: palm shove reads as a fist, not an open palm; boulder heft has no boulder (the old art's hands cup
+  nothing visible at this size); lying is a smear (the old frame is 414 px wide and gets cropped).
+- Walk and run stay on the rig cycles (`run_clip.py --clip`): the old 4-frame walk barely moves.
+- The API wants whole-number `z_index`; the estimator returns halves, so they are rounded.
+
 ## Open problems
 
 - Roll: needs a bigger canvas, a cleaner prompt or a different tuck pose.
 - Walk frames 1 to 3: arms cross the torso (the rig is pure side view, the anchor slightly three-quarter).
 - Not run through `pack_check.py` (frames are 128 px, the pipeline measures 231 to 359 px sprites).
-- Not tested: Brakka (bulky, 61 frames), Pyra (floating), any weapon pose.
+- Not tested: Pyra (floating), any weapon pose, Brakka's other 32 frames.
+- Open palms and held props (palm shove, boulder heft) need a text hint or an edit pass; the skeleton has no hand shape.
+- Lying and other wide frames need a wider canvas.
 - The `/balance` reading can lag one job. Tally `usage` from each job result instead.

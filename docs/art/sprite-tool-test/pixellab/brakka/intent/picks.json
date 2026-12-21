@@ -1,0 +1,17 @@
+{
+ "brakkaShoveWind": 32,
+ "brakkaPalmShove": 31,
+ "brakkaHammerHook": 33,
+ "brakkaDoubleHammer": 33,
+ "brakkaEarthSlam": 32,
+ "brakkaRamCharge": 33,
+ "brakkaBodyDrop": 32,
+ "brakkaQuakeRaise": 33,
+ "brakkaBoulderHeft": 32,
+ "hurt": 32,
+ "fallBack": 31,
+ "lying": 32,
+ "crouch": 31,
+ "punchHit": 32,
+ "defend": 33
+}
