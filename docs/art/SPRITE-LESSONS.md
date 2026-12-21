@@ -28,6 +28,7 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Sable: new key poses (crouch, block) came back standing, twice | `generate-image-v2` follows the reference image's pose | edit an existing frame instead (`edit-images-v2`, one limb or the blade at a time, 2 seeds) | same |
 | Sable: walk swapped the sword to the back hand mid-cycle (read as skewered); blade thinned or darkened for a frame | each frame is re-imagined | edit those frames with the idle frame's grip as the instruction | same |
 | Sable: head check failed on 11 frames that matched by eye; idle cycle "wandered" 10 px | the hair measure reads a navy hat and a raised blade as hair and as the head top | hatted fighters go in `head_check.BALD` (check by eye); the cycle check ignores lines thinner than 4 px (`pack_check.solid`) | `tools/head_check.py`, `tools/pack_check.py` |
+| Sable: `pack_check` warned of outfit drift on walk, slam, ankleCut and throwRelease, but the colours matched | the leg-colour measure (made for Tide's cream trousers) samples a band that a long coat covers more or less of per pose | confirm by eye; treat the warning as advisory for long-coated fighters | `tools/pack_check.py` |
 
 ## Rules for the next fighter
 
