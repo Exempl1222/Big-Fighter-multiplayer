@@ -8,7 +8,7 @@ All art is moving to PixelLab pixel style. There are two routes; the `sprite-che
 | Fighter | Route | Cost | Status |
 |---|---|---|---|
 | Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Frames made for Brakka, not in game yet |
-| Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 400 for Sable, with rework | Sable is in game |
+| Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
 
 A new fighter can still take the skeleton route if someone supplies one pose picture per move (step 2 below);
 Gemini is fine for that, since only the body position is used.

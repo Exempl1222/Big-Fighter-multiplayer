@@ -33,7 +33,7 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 
 ## Generate: skeleton route (fighters that already have frames)
 
-For Kael, Pyra, Tide and Brakka this is cheaper (about 60 to 85 generations, against about 400 for Sable) and keeps each move's
+For Kael, Pyra, Tide and Brakka this is cheaper (about 60 to 85 generations, against about 580 for a whole fighter on the per-pose route) and keeps each move's
 intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
 1. **Anchor:** idle, 200 px tall on 256, feet at y=236, `/image-to-pixelart` to 128 px; `run_clip.py --estimate` reads its skeleton.
 2. **Moves and reactions:** `from_frames.py --fighter <id>` (or `--images <folder>` of pose pictures) reads each old frame's
