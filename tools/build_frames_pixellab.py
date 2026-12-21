@@ -53,6 +53,36 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'vesh': {
+        # base set (2026-12-21): knuckle claws on both hands; the attack sheet comes next, the move poses borrow base frames until then
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'jumpRise': 'jump_4', 'jumpApex': 'jump_5', 'jumpFall': 'jump_7', 'jumpPush': 'jump_3',
+            'blockRaise': 'block_1', 'blockHold': 'block_2',
+            'hurt': 'hurt_1', 'fallBack': 'fallBack_3', 'lying': 'fallBack_9', 'crouch': 'crouch_1',
+            'lungeHit': 'lunge_1',
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 8, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'blockHold'},
+            'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallBack'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
+            'lunge': {'frame': 'lungeHit'},
+            # borrowed until Vesh's attack sheet is drawn (listed in todo)
+            'punchWind': {'frame': 'crouch'}, 'punchHit': {'frame': 'lungeHit'}, 'slashWide': {'frame': 'lungeHit'},
+            'risingSpin': {'frame': 'jumpPush'}, 'uppercutHit': {'frame': 'jumpPush'}, 'recoverRaise': {'frame': 'idle1'},
+            'recoverHigh': {'frame': 'idle1'}, 'recoverLow': {'frame': 'crouch'}, 'dash': {'frame': 'run5'}, 'dive': {'frame': 'lungeHit'},
+            'palmDown': {'frame': 'lungeHit'}, 'sweepKick': {'frame': 'crouch'}, 'holdOverhead': {'frame': 'blockRaise'},
+            'throwRelease': {'frame': 'lungeHit'},
+        },
+        'todo': ['punchWind', 'punchHit', 'slashWide', 'risingSpin', 'uppercutHit', 'recoverRaise', 'recoverHigh', 'recoverLow', 'dash',
+                 'dive', 'palmDown', 'sweepKick', 'holdOverhead', 'throwRelease'],
+    },
 }
 
 
