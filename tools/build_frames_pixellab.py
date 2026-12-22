@@ -147,10 +147,14 @@ def build(who: str, out: Path | None) -> None:
 
     poses: dict[str, dict] = {}
     for pose, p in cfg['poses'].items():
-        if isinstance(p, tuple):  # (prefix, frames, ticks, bob): a walk or run cycle that plays by distance
-            pre, n, ticks, bob = p
-            spread = max(feet_spread(load(cfg['frames'][f'{pre}{i}'])) for i in range(1, n + 1))
-            step = round(spread * scale * 2 / n, 1)
+        if isinstance(p, tuple):  # (prefix, frames, ticks, bob[, canvas px the planted foot travels a frame]): a cycle that plays by distance
+            pre, n, ticks, bob = p[:4]
+            rig = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text()).get('rigScale', 1)
+            if len(p) > 4:  # from tools/pixellab/gait.py: the exact no-skate spacing; the sprite is drawn at scale x rigScale
+                step = round(p[4] * scale * rig, 1)
+            else:
+                spread = max(feet_spread(load(cfg['frames'][f'{pre}{i}'])) for i in range(1, n + 1))
+                step = round(spread * scale * 2 / n, 1)
             if pre == 'run':  # SPRITE-PIPELINE: at least 1.5 x runX, so the feet keep pace with the ground
                 stats = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text())['stats']
                 step = max(step, round(1.5 * stats['runX'], 1))

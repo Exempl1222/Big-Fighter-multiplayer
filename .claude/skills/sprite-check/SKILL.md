@@ -39,7 +39,17 @@ intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Too
 2. **Moves and reactions:** `from_frames.py --fighter <id> --root <worktree of the old frames> --body-h <anchor height> --feet-y 248` (or `--images <folder>` of pose pictures) reads each old frame's
    skeleton and drives the anchor, up to 15 frames a call, seeds 31,32,33 in parallel; pick per frame into `picks.json`.
    Run `--dry-run` first (free plus 0.1 a frame) and check `skeleton_overlay.png`.
-3. **Walk and run:** rig cycles, `run_clip.py --clip walk --mode bones --arm-gain 0.45` and `--clip run --mode bones`, one seed.
+3. **Walk and run: skeleton mockups first, owner approves, then PixelLab** (owner rule, December 2026). Never generate a cycle from skeletons the owner has not seen.
+   - **Reference (hybrid):** real gait mechanics (the hip and knee curves of walking and running, as Muybridge's public-domain *Animal Locomotion* plates measured them)
+     pushed with animation key poses for weight: walk = contact, down, passing, up per step; run = contact, down, push-off, flight. Never trace another game's sprites
+     (CLAUDE.md: CC0 or self-made, and lookalike risk).
+   - **Mockups (free, no PixelLab):** `python3 tools/pixellab/gait.py --fighter <id> --kp anchor_kp.json --anchor anchor.png --out out/ --compare old_walk.json,old_run.json`
+     writes `walk_mockup.png`, `run_mockup.png` and GIFs at game speed, pins the stance foot to the ground, and prints the no-skate step and cadence.
+     Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing).
+     Send the sheet and an old-vs-new GIF; batch the owner's notes into one round.
+   - **After approval:** `run_clip.py --frames-kp out/walk_kp.json --clip-name walk` (and run), one seed (about 3 generations each). In `PACKS` give the cycle the
+     no-skate spacing as a fifth value, `('walk', 8, 4, 1.0, <canvas px a frame from gait.py>)`, so the feet do not slide.
+   - The old `cycles.py` rig cycles (`run_clip.py --clip walk|run`) are blends of two rig poses: no "up" pose, the stance foot not pinned, a 300 steps/min run. Use them for nothing new.
 4. **Ground poses:** their own clips with an action (fall-back and get-ups; fallBack, lying, lying). Flat airborne poses (body drop): `edit-images-v2` from a near pose.
 5. **Hands and props** (open palms, held rocks): `/inpaint-v3` over a hand mask, one seed (10 generations).
 6. **Build:** frames are already on the 256 canvas (feet y=248); `build_frames_pixellab.py` as below.

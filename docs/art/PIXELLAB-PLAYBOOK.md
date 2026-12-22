@@ -66,8 +66,10 @@ Costs are in PixelLab generations. Tier 2 has 5,000 and runs three jobs at once.
    and draws `skeleton_overlay.png`. Yellow is LEFT, the near side. Fix or redraw any reference whose joints miss the body.
 5. **Moves (4 per 15 frames per seed).** Same command without `--dry-run`, three seeds (`--seeds 31,32,33`, run in parallel).
    Combat frames vary a lot by seed, so pick the best per frame. Record picks in `picks.json`.
-6. **Walk and run (3 each).** `run_clip.py --clip walk --mode bones --arm-gain 0.45` and `--clip run --mode bones`.
-   One seed is enough; seeds barely change cycles.
+6. **Walk and run (3 each), mockups first.** `gait.py --fighter <id>` builds the skeletons from real gait curves plus animation key poses
+   (contact, down, passing, up; run: contact, down, push-off, flight), pins the stance foot and prints the no-skate step. The owner approves the
+   mockup sheet and GIFs, then `run_clip.py --frames-kp out/walk_kp.json --clip-name walk`, one seed. The old `--clip walk|run` rig blends
+   (no up pose, unpinned feet, a 300 steps/min run) looked janky on Brakka; do not use them.
 7. **Lying poses (2 a seed).** Their own 3-frame clip (fall-back, lying, lying) with an action like
    "knocked down, lying flat on his back". Use the **last** frame; the middle one breaks up.
 8. **Hands and props (10 each).** `/inpaint-v3` on the picked frame with a mask over the hands (white = redraw) and a short
@@ -105,6 +107,7 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 | `tools/pixellab/pl.py` | API calls, job polling, balance |
 | `tools/pixellab/run_clip.py` | anchor skeleton (`--estimate`), rig-pose clips and walk/run cycles; `--dry-run` is free |
 | `tools/pixellab/from_frames.py` | skeletons from pictures (`--fighter` existing frames, or `--images` loose references) drive the anchor |
-| `tools/pixellab/rigmap.py`, `cycles.py` | rig pose to 18 joints (`delta`, `armsabs`, `abs`, `bones`); walk and run cycles |
+| `tools/pixellab/gait.py` | walk and run skeletons from gait curves (hybrid reference), mockup sheet, GIFs at game speed, no-skate step |
+| `tools/pixellab/rigmap.py`, `cycles.py` | rig pose to 18 joints (`delta`, `armsabs`, `abs`, `bones`); the old rig-blend cycles |
 
 Not covered yet: rolls (muddy), weapons held through a move, floating fighters (Pyra), effects (keep drawing them in code).
