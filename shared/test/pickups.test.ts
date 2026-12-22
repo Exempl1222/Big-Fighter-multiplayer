@@ -88,11 +88,27 @@ describe('weapons', () => {
       tick(w, R); tick(w); tick(w, R); // double tap
       expect(a.state).toBe('run');
       tick(w, A);
-      expect(a.moveId, kind).toBe('item:toss');
+      expect(a.moveId, kind).toBe('item:runToss');
       run(w, 12);
       expect(item.thrownBy, kind).toBe(0);
       expect(a.heldItemId).toBeNull();
     }
+  });
+  it('a throw out of a run carries the run forward and slows to a stop (no dead stop)', () => {
+    const { w, a } = setup('spear', 900);
+    take(w);
+    const R = Button.Right;
+    tick(w, R); tick(w); tick(w, R);
+    expect(a.state).toBe('run');
+    tick(w, A);
+    const x0 = a.x;
+    const steps: number[] = [];
+    for (let i = 0; i < 10; i++) { const x = a.x; tick(w); steps.push(a.x - x); }
+    expect(a.x - x0).toBeGreaterThan(30); // slides on, not a standstill
+    expect(steps[0]).toBeGreaterThan(steps[steps.length - 1]); // and slows down
+    expect(steps[0]).toBeLessThanOrEqual(a.def.stats.runX); // never faster than the run
+    run(w, 4);
+    expect(a.vx).toBe(0);
   });
   it('a boomerang loops out and back, and a free-handed thrower catches it', () => {
     const { w, a, item } = setup('boomerang', 1500);
