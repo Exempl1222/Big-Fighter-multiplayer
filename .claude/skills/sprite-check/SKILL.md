@@ -8,7 +8,7 @@ description: Generate and check a fighter's sprites for Big Fighter. Use when th
 Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide, Brakka) stay until they are redone.
 Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab route" section, then `docs/art/SPRITE-LESSONS.md`, the why behind each step).
 
-## Generate (PixelLab)
+## Generate (PixelLab): per-pose route (new fighters; Sable)
 
 PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy adds the key; send `Authorization: Bearer x`). Every job is a background job: POST, then poll `GET /v2/background-jobs/{id}` every 6 s. Check `GET /v2/balance` before and after each batch and report generations used. Sable's base set cost about 400 generations including rework; an 8-frame animation is about 8 to 10, an edit about 10.
 
@@ -30,6 +30,20 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
    - Block points the weapon back toward the body (defensive), the opposite of idle's forward point (offensive), with the arm reaching out in front.
 8. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
 9. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice. A poll that times out does not cancel the job: fetch `GET /v2/background-jobs/{id}` again later instead of paying for a re-run.
+
+## Generate: skeleton route (fighters that already have frames)
+
+For Kael, Pyra, Tide and Brakka this is cheaper (about 60 to 85 generations, against about 580 for a whole fighter on the per-pose route) and keeps each move's
+intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
+1. **Anchor:** idle, 200 px tall on 256, feet at y=236, `/image-to-pixelart` to 128 px; `run_clip.py --estimate` reads its skeleton.
+2. **Moves and reactions:** `from_frames.py --fighter <id>` (or `--images <folder>` of pose pictures) reads each old frame's
+   skeleton and drives the anchor, up to 15 frames a call, seeds 31,32,33 in parallel; pick per frame into `picks.json`.
+   Run `--dry-run` first (free plus 0.1 a frame) and check `skeleton_overlay.png`.
+3. **Walk and run:** rig cycles, `run_clip.py --clip walk --mode bones --arm-gain 0.45` and `--clip run --mode bones`, one seed.
+4. **Lying:** its own clip (fallBack, lying, lying) with a lying action; keep the last frame.
+5. **Hands and props** (open palms, held rocks): `/inpaint-v3` over a hand mask, one seed (10 generations).
+6. **Build:** scale 2x and move down 12 px onto the 256 canvas (feet y=248), then `build_frames_pixellab.py` as below.
+Never use rig poses for signature moves when a picture exists: they lose intent (a hammer hook came out as a jab).
 
 ## Build
 
