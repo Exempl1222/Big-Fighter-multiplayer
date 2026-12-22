@@ -37,6 +37,23 @@ PACKS: dict[str, dict] = {
             # downward cut, fleche, low cut at the ankles, rising from low, throw, and the tuck the get-up roll turns
             **{n: f'{n}_1' for n in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
                                      'ankleCut', 'recoverLow', 'throwRelease')},
+            # shared item poses: drink, read a scroll, throw, spear dive
+            **{n: f'{n}_1' for n in ('handsToHead', 'spreadArms', 'punchHit', 'dive')},
+        },
+        # free-hand grip per frame (vendor canvas px, then degrees: 0 forward, 90 up) for picked-up weapons; the rapier stays in
+        # the other hand. Found by the white-glove blobs (tools: grip pass in the sprite-check skill), cravat and feather picks
+        # corrected by eye; walk/run frames where the back hand is hidden use the cycle mean; where no free hand shows
+        # (recoverHigh, holdOverhead, slam, counterStance, dive) the weapon sits at the rapier hand
+        'grips': {
+            'idle1': [76.0, 118.0, 65], 'idle2': [76.1, 117.5, 65], 'idle3': [76.4, 116.9, 65], 'idle4': [75.5, 118.1, 65], 'walk4': [91.3, 174.2, 65],
+            'walk5': [83.8, 173.9, 65], 'run4': [108.4, 162.6, 65], 'run5': [101.0, 169.6, 65], 'run6': [110.9, 177.5, 65], 'jumpRise': [77.1, 114.3, 65],
+            'jumpApex': [76.3, 102.2, 65], 'jumpFall': [80.6, 110.7, 65], 'blockRaise': [76.2, 117.3, 65], 'blockHold': [75.9, 117.9, 65], 'hurt': [66.9, 125.2, 65],
+            'fallBack': [89.5, 196.6, 65], 'lungeHit': [62.8, 121.3, 120], 'punchWind': [81.8, 129.6, 65], 'slashWide': [67.0, 135.1, 120], 'recoverLow': [79.9, 146.7, 65],
+            'walk1': [87.5, 174.1, 65], 'walk2': [87.5, 174.1, 65], 'walk3': [87.5, 174.1, 65], 'walk6': [87.5, 174.1, 65], 'walk7': [87.5, 174.1, 65],
+            'walk8': [87.5, 174.1, 65], 'run1': [106.8, 169.9, 65], 'run2': [106.8, 169.9, 65], 'run3': [106.8, 169.9, 65], 'run7': [106.8, 169.9, 65],
+            'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [125.0, 115.0, 120], 'throwRelease': [160.0, 132.0, 0],
+            'punchHit': [175.0, 133.0, 0], 'dive': [59.0, 188.0, -50], 'recoverHigh': [142.0, 140.0, 65], 'holdOverhead': [105.0, 93.0, 100], 'slam': [143.0, 187.0, -60],
+            'counterStance': [103.0, 168.0, 65],
         },
         'roll_from': 'tuck_1',  # vendor file of the tucked ball, turned clockwise for rollA..E
         'poses': {
@@ -48,7 +65,8 @@ PACKS: dict[str, dict] = {
             'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallBack'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
             'lunge': {'frame': 'lungeHit'},
             **{p: {'frame': p} for p in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
-                                         'recoverLow', 'throwRelease')},
+                                         'recoverLow', 'throwRelease', 'handsToHead', 'spreadArms', 'punchHit')},
+            'dive': {'frame': 'dive'},
             'sweepKick': {'frame': 'ankleCut'},  # Ankle Cut is a low blade sweep, not a kick
         },
         'todo': [],
@@ -99,6 +117,9 @@ def build(who: str, out: Path | None) -> None:
         frames[name] = {'image': name, 'size': [crop.width, crop.height],
                         'anchor': [round(min(max(anchor_canvas[0] - x0, 0), crop.width), 1), round(min(max(anchor_canvas[1] - y0, 0), crop.height), 1)],
                         'air': False}
+        if name in cfg.get('grips', {}):
+            gx, gy, deg = cfg['grips'][name]
+            frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
 
     for name, file in cfg['frames'].items():
         img = Image.open(src / f'{file}.png').convert('RGBA')
