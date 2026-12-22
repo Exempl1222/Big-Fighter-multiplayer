@@ -86,6 +86,18 @@ A new fighter with no art, at about a quarter of the per-pose cost:
 Still weak: the walk's arms barely move (the cane holds them), and the run's drawn stride is 1.3x short of `runX`
 (pack_check warnings, check in the playtest).
 
+
+### Motion references (free, legal)
+
+Check cycle and jump skeletons against Muybridge's *Animal Locomotion* (1887) before any PixelLab call. The Wellcome
+Collection marks its collotypes Public Domain Mark and serves them through IIIF, no sign-in:
+`https://api.wellcomecollection.org/catalogue/v2/works?query=muybridge%20<subject>&include=items` gives the work and its
+`iiif.wellcomecollection.org/presentation/v2/<b-number>` manifest; the image is `iiif.wellcomecollection.org/image/<B-number>.JP2/<region>/<width>,/0/default.jpg`
+(region `pct:x,y,w,h` to cut one row). NGA pages sit behind a bot check and do not download. Plates used: 559 (walking with
+a cane: Morrow's staff timing, widest step 0.35-0.40 x height), 152 (running high jump: rise, tuck, descent).
+Morrow's shuffle keeps Muybridge's step and adds what an old man changes: stoop 25 degrees, knees never straight, feet
+only 2-4% of height off the floor, no flight frame, staff planted on the second step (`prop_clip.py` grip `"plant"`).
+
 ## Budget per fighter (computed)
 
 About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves, 3 seeds) + 30 (3 inpaints) + 6 (lying)

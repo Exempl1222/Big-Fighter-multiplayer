@@ -41,11 +41,13 @@ def shuffle():
     """Old man's hurried shuffle (Morrow's run): hunched, knees always bent, short quick steps, feet stay low (no flight
     frame), the near (Front) arm steady out front on the staff, the far arm in a small bent swing. 8 frames: contact,
     down, passing, push-off, then the mirror (arms kept, so the staff hand does not swing)."""
-    base = dict(torso=-38, head=26, armFrontUpper=45, armFrontLower=45, rootY=-4)
-    # contact, down, passing, reach. Leg angles solved for foot targets (stride +-22 px from the hip, swing foot lifted
-    # 4 to 9 px, planted foot flat, hips 52 to 60 px up, lowest on the down frame and highest passing: knees bent) on Morrow's anchor with a 38 degree hunch
+    base = dict(torso=-25, head=16, armFrontUpper=45, armFrontLower=45, rootY=-4)
+    # contact, down, passing, reach. Leg angles solved for foot targets (stride +-33 px from the hip, 0.40 x height, which
+    # keeps up with Morrow's runX without the feet sliding; swing foot lifted
+    # 4 to 9 px, planted foot flat, hips 52 to 60 px up, lowest on the down frame and highest passing: knees bent) on Morrow's anchor with a 25 degree stoop
+    # (checked against Muybridge's cane walk, Animal Locomotion plate 559: widest steps measured 0.35-0.40 x height by hand, feet barely clear)
     # (solved by coordinate descent; leg angles add to the torso lean, hence the large thigh values).
-    legs = [(80, -56, 24, -2), (83, -82, 64, -73), (52, -43, 50, -8), (43, -51, 62, -6)]
+    legs = [(54, -4, 9, -15), (72, -74, 45, -73), (39, -44, 59, -50), (16, -35, 57, -6)]
     arms = [12, 4, -6, -14]
     half = [dict(base, legFrontUpper=fu, legFrontLower=fl, legBackUpper=bu, legBackLower=bl, armBackUpper=a, armBackLower=60)
             for (fu, fl, bu, bl), a in zip(legs, arms)]

@@ -8,6 +8,8 @@ from a per-pose angle and grip:
   angle: degrees the prop's top end leans toward the facing side, from straight up (0 upright, 90 level pointing
          forward, 180 straight down, negative leans back)
   grip:  where the hand holds it, as a fraction of the length from the top end (0.36 = a third of the way down)
+  grip:  "plant" instead of a number: slide the grip so the bottom end stands on the floor (a cane or staff planted
+         on the ground; needs --ground)
   grip2: optional third value: the other hand on the prop too, at this fraction (two-handed poses); its elbow is
          solved from the anchor's arm bone lengths, bent downward
 
@@ -77,9 +79,15 @@ def second_hand(kps, hand, top, bot, grip2, bones, size):
             k["x"], k["y"] = round(min(max(ex / size, 0.0), 1.0), 4), round(min(max(ey / size, 0.0), 1.0), 4)
 
 
+FLOOR_Y = 248  # canvas y of the soles (the 256 game canvas)
+
+
 def place(kps, hand, length, angle, grip, size, grip2=None, bones=None):
     """Add the prop's two ends to one skeleton (x/y fractions)."""
     h = next(k for k in kps if k["label"] == hand)
+    if grip == "plant":  # bottom end on the floor: hand_y + cos(angle) * length * (1 - grip) = FLOOR_Y
+        c = math.cos(math.radians(angle))
+        grip = max(0.0, min(1.0, 1 - (FLOOR_Y * size / 256 - h["y"] * size) / (length * c))) if c > 0.05 else 0.5
     hx, hy = h["x"] * size, h["y"] * size
     ux, uy = math.sin(math.radians(angle)), -math.cos(math.radians(angle))  # unit vector toward the top end
     top = (hx + ux * length * grip, hy + uy * length * grip)
@@ -175,10 +183,10 @@ def main():
     frames = []
     for n, p in zip(names, poses):
         ang, grip, *g2 = angles.get(n, [angle0, grip0])
-        frames.append(place(m.frame(p, a.mode, arm_gain=gain, arm_len=a.arm_len), a.hand, length, ang, grip, size,
-                            g2[0] if g2 else None, bones))
-    if a.ground:
-        frames = [ground(f, kp) for f in frames]
+        body = m.frame(p, a.mode, arm_gain=gain, arm_len=a.arm_len)
+        if a.ground:
+            body = ground(body, kp)
+        frames.append(place(body, a.hand, length, ang, grip, size, g2[0] if g2 else None, bones))
     first = place(kp, a.hand, length, angle0, grip0, size)
     overlay([first] + frames, ["anchor"] + names, out / "skeleton_preview.png", size)
     print(f"{len(frames)} frames; skeleton preview: {out / 'skeleton_preview.png'}")
