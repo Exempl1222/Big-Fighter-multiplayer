@@ -35,14 +35,14 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 
 For Kael, Pyra, Tide and Brakka this is cheaper (about 60 to 85 generations, against about 580 for a whole fighter on the per-pose route) and keeps each move's
 intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
-1. **Anchor:** idle, 200 px tall on 256, feet at y=236, `/image-to-pixelart` to 128 px; `run_clip.py --estimate` reads its skeleton.
-2. **Moves and reactions:** `from_frames.py --fighter <id>` (or `--images <folder>` of pose pictures) reads each old frame's
+1. **Anchor (sharp recipe):** `generate-image-v2` at 168x168 from the lineup crop with Sable's idle as `style_image`, padded onto 256 with feet on y=248; `run_clip.py --estimate` reads its skeleton. Never the old 128 px `/image-to-pixelart` anchor: it looks soft next to Sable (playbook, "Sharp recipe").
+2. **Moves and reactions:** `from_frames.py --fighter <id> --root <worktree of the old frames> --body-h <anchor height> --feet-y 248` (or `--images <folder>` of pose pictures) reads each old frame's
    skeleton and drives the anchor, up to 15 frames a call, seeds 31,32,33 in parallel; pick per frame into `picks.json`.
    Run `--dry-run` first (free plus 0.1 a frame) and check `skeleton_overlay.png`.
 3. **Walk and run:** rig cycles, `run_clip.py --clip walk --mode bones --arm-gain 0.45` and `--clip run --mode bones`, one seed.
-4. **Lying:** its own clip (fallBack, lying, lying) with a lying action; keep the last frame.
+4. **Ground poses:** their own clips with an action (fall-back and get-ups; fallBack, lying, lying). Flat airborne poses (body drop): `edit-images-v2` from a near pose.
 5. **Hands and props** (open palms, held rocks): `/inpaint-v3` over a hand mask, one seed (10 generations).
-6. **Build:** scale 2x and move down 12 px onto the 256 canvas (feet y=248), then `build_frames_pixellab.py` as below.
+6. **Build:** frames are already on the 256 canvas (feet y=248); `build_frames_pixellab.py` as below.
 Never use rig poses for signature moves when a picture exists: they lose intent (a hammer hook came out as a jab).
 
 ## Build

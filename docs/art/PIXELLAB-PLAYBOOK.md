@@ -7,7 +7,7 @@ All art is moving to PixelLab pixel style. There are two routes; the `sprite-che
 
 | Fighter | Route | Cost | Status |
 |---|---|---|---|
-| Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Brakka in game (64 frames, about 50 generations for the last 30 poses) |
+| Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Brakka in game (64 frames, sharp recipe: about 140 generations) |
 | Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
 
 A new fighter can still take the skeleton route if someone supplies one pose picture per move (step 2 below);
@@ -29,6 +29,23 @@ Where the skeleton comes from decides the quality:
 - **Walk and run:** the rig cycles (`run_clip.py --clip walk|run --mode bones`). Old sprite cycles barely move; the rig's do.
 - **Moves and reactions:** a picture of the pose, read with `/estimate-skeleton`. The plain rig poses lose intent
   (hammer hook became a jab, body drop a squat, defend one raised fist). A picture keeps it.
+
+## Sharp recipe (use this; Brakka, December 2026)
+
+The first Brakka pass looked soft next to Sable: its anchor was a Gemini painting converted to 128 px pixel art and scaled 2x,
+so the body was about 100 real pixels drawn about 1:1 in game (and doubled on retina, with linear filtering). Sable is about 162 real pixels
+shrunk 1.74:1, which stays crisp. Fix:
+
+1. **Anchor:** `generate-image-v2` at **168x168** (above 170 px it returns one image a call; at 168 it returns 4), with the fighter's lineup crop as
+   `reference_images` (identity) and **Sable's idle as `style_image`** (outline, pixel size, shading). Prompt: strict side view facing right, bold dark
+   outline, no effects. About 15 a call. Pad the pick onto 256 with the feet on y=248 (no scaling).
+2. **Poses:** `from_frames.py --root <worktree of the Gemini frames> --body-h <anchor height> --feet-y 248` so the old poses land at the anchor's scale.
+   Same cost as at 128 (4 a 15-frame call). Seed 32 was steadiest for Brakka.
+3. **Ground poses in their own clips with an action** (`fallBack,getup1,getup2,getup3` "knocked down ... pushing himself up";
+   `fallBack,lying,lying2=lying` "lying flat on his back"). In a mixed batch they broke into a blurred, painted look.
+4. **Airborne flat poses** (body drop) came back as noise on every seed: redraw them with `edit-images-v2` from a near pose (the dive), 2 seeds.
+5. **Hands:** fists by default. Open palms, grabbing hands and held boulders need `/inpaint-v3` (masks from the old skeleton's wrists).
+6. Check frames on the full canvas: a crop above y=248 hides the feet (it fooled one review).
 
 ## Steps for a new fighter
 
@@ -71,6 +88,7 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
 - **`edit-images-v2` at 256 px takes one image per call** ("Too many frames: 3, max is 1"), 10 generations each. Brakka's speckled loincloths (jumpRise, getup1, getup2) cleaned up in one seed each with "redraw the loincloth as one clean solid brown ragged cloth ... no speckles"; a lifted stomp knee came back with "the near leg lifted high, knee bent up at hip height". The canvas and feet line stay put.
+- **The account balance can fall faster than the job receipts** when someone else uses the same PixelLab key (December 2026: it kept dropping with no jobs of ours running). Tally receipts per job; check the balance before and after a quiet minute.
 - **Inpaint costs 10, not 2.** Ask for one run and read its `usage` before batching any new endpoint.
 - **`/balance` can lag one job.** Add up `usage` from each job result instead.
 - **Rig poses for moves look stiff.** Use them only when no picture of the pose exists.
