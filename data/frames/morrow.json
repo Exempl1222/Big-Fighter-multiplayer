@@ -402,11 +402,11 @@
   "throwRelease": {
    "image": "throwRelease",
    "size": [
-    155,
+    152,
     160
    ],
    "anchor": [
-    67.3,
+    71.3,
     158
    ],
    "air": false
@@ -510,11 +510,11 @@
   "orbHold": {
    "image": "orbHold",
    "size": [
-    132,
+    103,
     161
    ],
    "anchor": [
-    51.3,
+    49.3,
     159
    ],
    "air": false
