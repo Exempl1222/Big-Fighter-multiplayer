@@ -94,6 +94,14 @@ def place(kps, hand, length, angle, grip, size, grip2=None, bones=None):
     return out
 
 
+def ground(f, anchor_kp):
+    """Move a whole skeleton up or down so its lower foot matches the anchor's lower foot (grounded cycles)."""
+    feet = ("LEFT LEG", "RIGHT LEG")
+    y0 = max(k["y"] for k in anchor_kp if k["label"] in feet)
+    dy = y0 - max(k["y"] for k in f if k["label"] in feet)
+    return [dict(k, y=round(min(max(k["y"] + dy, 0.0), 1.0), 4)) for k in f]
+
+
 def overlay(frames, names, path, size):
     from PIL import ImageDraw, Image
     rigmap.overlay([[k for k in f if k["label"] not in (TOP, BOT)] for f in frames], names, path, size=size)
@@ -123,6 +131,7 @@ def main():
     ap.add_argument("--arm-gain", type=float, default=None)
     ap.add_argument("--arm-len", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=5)
+    ap.add_argument("--ground", action="store_true", help="shift each frame so its lower foot stands on the anchor's ground line")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     from PIL import Image
@@ -168,6 +177,8 @@ def main():
         ang, grip, *g2 = angles.get(n, [angle0, grip0])
         frames.append(place(m.frame(p, a.mode, arm_gain=gain, arm_len=a.arm_len), a.hand, length, ang, grip, size,
                             g2[0] if g2 else None, bones))
+    if a.ground:
+        frames = [ground(f, kp) for f in frames]
     first = place(kp, a.hand, length, angle0, grip0, size)
     overlay([first] + frames, ["anchor"] + names, out / "skeleton_preview.png", size)
     print(f"{len(frames)} frames; skeleton preview: {out / 'skeleton_preview.png'}")
