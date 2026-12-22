@@ -23,14 +23,17 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 # one gait cycle sampled at phase 0..1 (heel strike of the near leg at 0); linear, periodic interpolation between knots
-WALK = {  # clinical walking curves, rounded, hip swing x1.35 for a long lumbering heavy stride (about 120 steps/min at Brakka's walkX); the knee's loading bend deepened (18 -> 30) for a heavy body
-    "hip": [(0, 38), (0.125, 30), (0.25, 14), (0.375, -3), (0.5, -19), (0.62, -5), (0.75, 24), (0.88, 40), (1, 38)],
-    "knee": [(0, 6), (.125, 30), (.25, 12), (.375, 6), (.5, 30), (.6, 50), (.72, 64), (.85, 28), (.95, 6), (1, 6)],
+WALK = {  # clinical walking curves checked against Muybridge plate (Wellcome ctm6mbj9): thighs +24/-28 at double support, head bob about 2.5% of height;
+    # stance knots solved so the planted foot travels the same distance every frame (no skating);
+    # pushed for a heavy body: loading knee 18 -> 22 (bob about 1.5x real), elbows bent more
+    "hip": [(0, 26), (.125, 18), (.25, -2), (.375, -19), (.5, -26), (.62, -12), (.75, 12), (.88, 26), (1, 26)],
+    "knee": [(0, 6), (.125, 22), (.25, 10), (.375, 6), (.5, 34), (.6, 52), (.72, 62), (.85, 26), (.95, 6), (1, 6)],
     "stance": (0, .6),          # foot on the ground from heel strike to toe-off
 }
-RUN = {  # jogging curves (hip x1.06: about 180 steps/min at Brakka's runX), peak swing knee trimmed (110 -> 100) so a bulky thigh and shin still read
-    "hip": [(0, 38), (0.125, 21), (0.25, -6), (0.34, -21), (0.45, -8), (0.6, 32), (0.75, 53), (0.88, 49), (1, 38)],
-    "knee": [(0, 16), (.125, 44), (.25, 28), (.34, 20), (.45, 60), (.6, 100), (.75, 80), (.88, 40), (1, 16)],
+RUN = {  # jogging curves checked against Muybridge plate (Wellcome w8unj8ex): lean about 21, rear thigh about -40 at push-off,
+    # heel kick (knee about 105) while the thigh is still under the body, then the knee drives forward as the shin unfolds
+    "hip": [(0, 36), (.125, 20), (.25, -14), (.34, -36), (.45, -12), (.6, 22), (.75, 44), (.88, 44), (1, 36)],
+    "knee": [(0, 16), (.125, 40), (.25, 26), (.34, 30), (.45, 105), (.6, 95), (.75, 60), (.88, 30), (1, 16)],
     "stance": (0, .34),         # stance about a third of the cycle, then flight
 }
 # key-pose phases per step (the second step mirrors at +0.5)
@@ -40,8 +43,8 @@ KEYS = {
     "run": [(0, "contact"), (.125, "down"), (.25, "push-off"), (.375, "flight")],
 }
 STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elbow base and extra bend when the arm is forward
-    "walk": dict(lean=6, lean_wobble=2, arm_gain=0.75, arm_max=26, elbow=22, elbow_fwd=18, lift=0),
-    "run": dict(lean=18, lean_wobble=3, arm_gain=1.0, arm_max=45, elbow=80, elbow_fwd=10, lift=7),
+    "walk": dict(lean=5, lean_wobble=1, arm_gain=0.9, arm_max=28, elbow=20, elbow_fwd=32, lift=0),
+    "run": dict(lean=20, lean_wobble=3, arm_gain=1.3, arm_max=60, elbow=88, elbow_fwd=10, lift=7),
 }
 FEET_Y = 248  # canvas y of the soles
 

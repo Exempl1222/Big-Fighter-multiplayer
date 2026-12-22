@@ -47,6 +47,11 @@ intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Too
      writes `walk_mockup.png`, `run_mockup.png` and GIFs at game speed, pins the stance foot to the ground, and prints the no-skate step and cadence.
      Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing).
      Send the sheet and an old-vs-new GIF; batch the owner's notes into one round.
+   - **Sense check against real photos and in motion (owner asked, December 2026):** the Muybridge plates are on Wellcome Collection (public domain, host already
+     allowed): man walking `ctm6mbj9`, man running `w8unj8ex` (`api.wellcomecollection.org/catalogue/v2/works/<id>?include=items`, then the IIIF image).
+     Compare step length (walk about 0.41 to 0.48 x height, run about 0.7 to 0.85), thigh range, run lean (real 14 to 27 degrees) and heel kick.
+     Then show one synced GIF at 30 fps: real | old | new | new moving at game speed. The moving panel is the check that catches skating: the planted foot must
+     move the same distance every frame. If it does not, solve the stance hip knots in `gait.py` for equal foot travel (Brakka's walk slipped 11 px before that fix).
    - **After approval:** `run_clip.py --frames-kp out/walk_kp.json --clip-name walk` (and run), one seed (about 3 generations each). In `PACKS` give the cycle the
      no-skate spacing as a fifth value, `('walk', 8, 4, 1.0, <canvas px a frame from gait.py>)`, so the feet do not slide.
    - The old `cycles.py` rig cycles (`run_clip.py --clip walk|run`) are blends of two rig poses: no "up" pose, the stance foot not pinned, a 300 steps/min run. Use them for nothing new.
