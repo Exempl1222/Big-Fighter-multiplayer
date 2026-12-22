@@ -51,6 +51,8 @@ def main():
         r = pl.call("POST", "/estimate-skeleton", {"image": pl.b64(a.anchor)})
         if "keypoints" not in r:
             sys.exit(f"estimate failed: {r}")
+        for k in r["keypoints"]:  # the animate call rejects half z_index values (422)
+            k["z_index"] = int(round(k.get("z_index", 0)))
         json.dump(r["keypoints"], open(a.kp, "w"))
         print("saved", a.kp, r.get("usage"))
         if not (a.clip or a.poses):
