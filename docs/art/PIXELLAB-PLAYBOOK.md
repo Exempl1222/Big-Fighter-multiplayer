@@ -8,6 +8,7 @@ All art is moving to PixelLab pixel style. There are two routes; the `sprite-che
 | Fighter | Route | Cost | Status |
 |---|---|---|---|
 | Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Frames made for Brakka, not in game yet |
+| Brand new, held prop (Morrow) | **Hybrid** (below): skeleton clips with the prop as rig joints, per-pose images only where the skeleton loses the pose | about 140 a whole fighter (Morrow: 139 for 49 frames) | Morrow built, not shipped |
 | Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
 
 A new fighter can still take the skeleton route if someone supplies one pose picture per move (step 2 below);
@@ -61,6 +62,30 @@ Costs are in PixelLab generations. Tier 2 has 5,000 and runs three jobs at once.
     128 px with the feet on y=118, so scale them 2x (nearest) and move them down 12 px first, then add a `PACKS` entry,
     build, and run `tools/pack_check.py <fighter>` (0 failures, CLAUDE.md rule).
 
+## Hybrid route (Morrow, December 2026)
+
+A new fighter with no art, at about a quarter of the per-pose cost:
+1. **Anchor:** the per-pose base frame (`generate-image-v2`, lineup crop as reference, an existing PixelLab idle as
+   `style_image` so the roster matches), owner picks, padded onto the 256 canvas with the feet on y=248. No 128 px
+   conversion: the skeleton endpoint costs the same at 256 (billed by frame count). Estimate its skeleton (0.1).
+2. **Held prop as joints:** `tools/pixellab/prop_clip.py` sends a custom `rig` (the 18 humanoid joints plus the prop's
+   two ends, hung from the holding hand) and places the prop per pose from `[angle, grip]`, or `[angle, grip, grip2]` to
+   put the other hand on it too. Without this the staff came out upright, slanted or bent at random; with it, the walk
+   plants it like a cane in every frame and pokes read as level thrusts. `--extra` adds named poses from a rig pose
+   (jump rise/apex/fall from the one rig `jump`). Always `--dry-run` and look at the brown prop line first.
+3. **Everything through the skeleton first**, signature poses included, 3 seeds (15 frames = 4 a seed), best per frame:
+   22 of 27 frames were usable. Ghost second staffs and speckled hems are per seed: pick around them.
+4. **Per-pose only for the misses** (`generate-image-v2` at 168x168, 15 each): Morrow's staff vault, air spike, rune trip,
+   ward and the roll tuck. All five were usable first time with the signature-poses spec line as the prompt.
+5. **Idle loop:** `animate-with-text-v3`, 4 frames (4). It added a grey puff above the hat, detached from the body:
+   removed as a separate connected piece (it never touched the figure).
+6. **Wire the signature poses** (`tools/wire_signature.py <fighter>`) in the same commit, so poses that share a rig pose
+   (Morrow's jump spike and glyph draw were both `palmDown`) get their own art. This changes character data: online
+   play then needs the new server live (CLAUDE.md shipping step 4).
+
+Still weak: the walk's arms barely move (the cane holds them), and the run's drawn stride is 1.3x short of `runX`
+(pack_check warnings, check in the playtest).
+
 ## Budget per fighter (computed)
 
 About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves, 3 seeds) + 30 (3 inpaints) + 6 (lying)
@@ -68,7 +93,7 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 
 ## Gotchas (each one cost us)
 
-- **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
+- **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). `run_clip.py --estimate` rounds them when it saves.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
 - **Inpaint costs 10, not 2.** Ask for one run and read its `usage` before batching any new endpoint.
 - **`/balance` can lag one job.** Add up `usage` from each job result instead.

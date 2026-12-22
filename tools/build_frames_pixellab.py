@@ -53,6 +53,43 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    # Morrow: hybrid route (docs/art/PIXELLAB-PLAYBOOK.md). Skeleton clips with the staff as rig joints
+    # (tools/pixellab/prop_clip.py), best of 3 seeds per frame; per-pose generate-image-v2 for the vault, spike,
+    # rune trip, ward and the roll tuck; idle loop from animate-with-text-v3.
+    'morrow': {
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 7)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'jumpRise': 'jumpRise_1', 'jumpApex': 'jumpApex_1', 'jumpFall': 'jumpFall_1',
+            'blockRaise': 'defend_1', 'blockHold': 'defendHold_1',
+            **{n: f'{n}_1' for n in ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh', 'recoverLow',
+                                     'recoverRaise', 'dash', 'holdOverhead', 'throwRelease', 'cast', 'orbToss', 'lunge',
+                                     'slashWide', 'uppercutHit', 'sweepKick', 'palmDown', 'pushPalms', 'orbHold', 'castUp',
+                                     'spreadArms', 'staffVault', 'staffSpike', 'ward')},
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'blockHold'},
+            **{p: {'frame': p} for p in ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh', 'recoverLow',
+                                         'recoverRaise', 'dash', 'holdOverhead', 'throwRelease', 'cast', 'orbToss',
+                                         'lunge', 'slashWide', 'spreadArms')},  # also the item:* weapon moves
+            # signature poses (docs/specs/signature-poses.md, wired by tools/wire_signature.py)
+            'morrowStaffPoke': {'frame': 'lunge'}, 'morrowStaffSweep': {'frame': 'slashWide'},
+            'morrowStaffPlant': {'frame': 'cast'}, 'morrowRangePop': {'frame': 'orbToss'},
+            'morrowStaffVault': {'frame': 'staffVault'}, 'morrowStaffSpike': {'frame': 'staffSpike'},
+            'morrowStaffLift': {'frame': 'uppercutHit'}, 'morrowStaffTrip': {'frame': 'sweepKick'},
+            'morrowOrbGather': {'frame': 'orbHold'}, 'morrowStarCall': {'frame': 'castUp'},
+            'morrowGlyphDraw': {'frame': 'palmDown'}, 'morrowWard': {'frame': 'ward'},
+            'morrowNova': {'frame': 'spreadArms'}, 'morrowForcePush': {'frame': 'pushPalms'},
+            'pushGather': {'frame': 'punchWind'},  # force wave wind-up: borrows the staff draw-back
+        },
+        'todo': ['pushGather'],
+    },
 }
 
 
