@@ -70,22 +70,29 @@ POSES = {
     # Echo, the glitch mimic: hips off-centre, one shoulder up, the head never in line with the torso, no two limbs mirrored.
     # Shared pose names carry the signature attitudes of docs/specs/signature-poses.md (named after each line).
     'echo': {
+        # idle: weight on one hip, a slow sink, then a head jerk with the shoulders swapping height (feet fixed)
+        'idle1':        (-5, 7, 4, 0, (30, 40), (-14, 34), ('p', 19), ('p', -25), {'head': 8, 'sh': 6}),
+        'idle2':        (-3, 7, 8, 0, (26, 48), (-10, 40), ('p', 19), ('p', -25), {'head': 12, 'sh': 3}),
+        'idle3':        (-7, 3, 5, 0, (38, 52), (-22, 30), ('p', 23), ('p', -21), {'head': -8, 'sh': -7}),
+        'idle4':        (-5, 5, 6, 0, (32, 42), (-16, 36), ('p', 21), ('p', -23), {'head': 4, 'sh': 0}),
         'glitchTwitch': (-14, 12, 4, 0, (118, 78), (-38, 75), ('p', 24), (-14, 48), {'head': 26, 'sh': 9}),   # mid-jerk, one heel off the floor
-        'punchWind':    (-8, -6, 10, 0, (-50, 70), (48, 62), ('p', 20), ('p', -30), {'head': 14, 'sh': -7}),
+        'punchWind':    (-8, -6, 10, 0, (48, 58), (-51, 80), ('p', 20), ('p', -30), {'head': 14, 'sh': -7}),
         'punchHit':     (16, 8, 8, 0, (93, 0), (-34, 95), ('p', 36), ('p', -34), {'head': -24, 'sh': 8}),     # echoStutterJab
         'recoverHigh':  (-7, 8, 6, 0, (58, 62), (-28, 45), ('p', 12), ('p', -28), {'head': 18, 'sh': -8}),
         'uppercutHit':  (-8, 8, -2, 0, (152, 12), (-38, 65), ('p', 8), (-24, 60), {'head': -14, 'sh': 8}),
         'lunge':        (42, 14, 14, 0, (98, 0), (-72, 25), ('p', 42), (-58, 28), {'head': -18, 'sh': 6}),    # echoGlitchRush
-        'dash':         (34, 8, 20, 0, (-60, 50), (62, 70), ('p', 32), ('p', -44), {'head': -20, 'sh': -7}),
-        'spreadArms':   (2, 8, 16, 0, (-60, 8), (104, 0), ('p', 32), ('p', -34), {'head': -20, 'sh': 8}),     # echoSonicBurst
+        'dash':         (34, 8, 20, 0, (58, 55), (-62, 35), ('p', 32), ('p', -44), {'head': -20, 'sh': -7}),
+        'spreadArms':   (-4, 8, 16, 0, (102, 0), (-84, 0), ('p', 32), ('p', -34), {'head': -20, 'sh': 8, 'wide': True}),     # echoSonicBurst
         'handsToHead':  (12, -4, 12, 0, (92, 132), (112, 122), ('p', 20), ('p', -22), {'head': 16, 'sh': 6}),  # echoHeadphonesOn
         'castUp':       (-9, 10, 2, 0, (172, 4), (112, 112), ('p', 12), ('p', -26), {'head': 10, 'sh': 8}),   # echoDropRaise
-        'slam':         (50, 0, 30, 0, (22, 0), (-94, 25), ('p', 40), ('p', -38), {'head': 0, 'sh': -8}),    # echoBassDrop
-        'pushGather':   (-8, -6, 14, 0, (-22, 112), (38, 84), ('p', 24), ('p', -28), {'head': 16, 'sh': -8}),
+        'slam':         (50, 0, 30, 0, (22, 0), (-70, 55), ('p', 40), ('p', -38), {'head': 0, 'sh': -8}),    # echoBassDrop
+        'pushGather':   (-8, -6, 14, 0, (28, 95), (-38, 105), ('p', 24), ('p', -28), {'head': 16, 'sh': -8}),
         'pushPalms':    (24, 10, 12, 0, (86, 6), (-38, 70), ('p', 38), ('p', -32), {'head': -12, 'sh': 7}),   # echoSampleGrab
         'echoStaticSweep': (-18, -14, 47, 0, (62, 48), (-38, 0), ('p', 74), ('p', 4), {'head': 20, 'sh': 6}),
         'kickHit':      (-22, 0, 0, 34, (112, 112), (-34, 25), (102, 6), (34, 100), {'head': 14, 'sh': 6}),   # echoScratchKick
         'dive':         (64, 8, 0, 48, (102, 0), (-70, 30), (-62, 45), (-82, 12), {'head': -30, 'sh': 6}),
+        'defend':       (6, -2, 10, 0, (68, 92), (52, 112), ('p', 20), ('p', -26), {'head': 16, 'sh': 7}),     # sloppy crossed forearms
+        'defendHit':    (-14, -10, 14, 0, (72, 100), (60, 112), ('p', 28), ('p', -24), {'head': 22, 'sh': -8}),
     },
 }
 # what PixelLab is told, the airborne clip, and the poses of the first test batch; Vesh's values are the defaults
@@ -193,7 +200,8 @@ def anatomy(name, spec, px):
     bad = []
     for side, (sa, e) in (('near', la), ('far', ra)):
         rel = sa + lean  # the arm's angle measured from the torso, not the floor
-        if not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
+        wide = len(spec) > 8 and spec[8].get('wide')  # arms flung out sideways: abduction, not a swing past the back
+        if not wide and not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
             bad.append(f'{side} shoulder {rel:.0f} from the torso')
         if not LIMITS['elbow'][0] <= e <= LIMITS['elbow'][1]:
             bad.append(f'{side} elbow {e}')
