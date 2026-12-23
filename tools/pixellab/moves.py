@@ -32,37 +32,40 @@ TICK_MS = 1000 / 30
 #        (h, k) = free leg by angles
 POSES = {
     'vesh': {
-        # anticipation: coil back, the striking (near) claw cocked high behind the head, guard forward, weight on the back leg
-        'punchWind':    (-8, -6, 8, 0, (-130, 40), (60, 60), ('p', 22), ('p', -30)),
+        # anticipation: the striking (near) claw cocked overhead, elbow raised above the shoulder and the claw drawn back
+        # behind the head (a throwing arm, in human range); the far arm reaches forward as the guide, weight on the back leg.
+        # The strike then arcs down and forward into punchHit.
+        'punchWind':    (-10, -6, 8, 0, (150, 75), (75, 15), ('p', 22), ('p', -30)),
         # contact: near claw fully extended at shoulder height, hips driven forward, back leg straight (stretch)
         'punchHit':     (18, 10, 10, 0, (95, 0), (-40, 70), ('p', 40), ('p', -40)),
         # wide rake: the far claw sweeps across high, near arm thrown back (counter-rotation), deeper front knee
         'slashWide':    (22, 8, 12, 0, (-55, 20), (115, 15), ('p', 42), ('p', -36)),
         # rising crescent: near leg sweeps up high, body leans back, arms flung wide for balance
-        'risingSpin':   (-22, 0, 2, 0, (-70, 20), (150, 30), (140, 15), ('p', -4)),
+        'risingSpin':   (-22, 0, 2, 0, (-35, 20), (150, 30), (140, 15), ('p', -4)),
         # follow-through of a rise: lands with soft knees, the high arm still coming down (overshoot, then settle)
         'recoverRaise': (5, 0, 14, 0, (140, 30), (-35, 30), ('p', 24), ('p', -24)),
         # follow-through of a lunge: the striking claw carries on up past the target
         'recoverHigh':  (8, 4, 6, 0, (150, 20), (-45, 20), ('p', 26), ('p', -26)),
         # landing low: near claw touches the floor, far arm back, both knees deep
-        'recoverLow':   (35, 6, 32, 0, (35, -10), (-60, 30), ('p', 30), ('p', -36)),
+        'recoverLow':   (35, 6, 32, 0, (35, 0), (-60, 30), ('p', 30), ('p', -36)),
         # ninja dash: low and long, both arms swept back
         'dash':         (40, 10, 16, 0, (-70, 10), (-60, 10), ('p', 34), ('p', -46)),
         # diving claw (run and jump attack): body near level, both claws reaching ahead, legs trailing
-        'dive':         (70, 10, 0, 60, (105, 0), (115, 0), (-70, 30), (-85, 10)),
+        'dive':         (70, 10, 0, 60, (100, 0), (108, 0), (-70, 30), (-85, 10)),
         # the dive's airborne wind-up (sent only to lead the air clip): knees tucked, both claws cocked back
-        'diveWind':     (10, 0, 0, 50, (-120, 40), (-110, 40), (60, 110), (40, 110)),
-        # rising claw uppercut: near claw thrust straight up, up on the toes (the stretch after the crouch squash)
-        'uppercutHit':  (-8, 4, -3, 0, (170, 5), (-35, 30), ('p', 10), (-20, 50)),
+        'diveWind':     (10, 0, 0, 50, (-60, 40), (-55, 40), (60, 110), (40, 110)),
+        # rising claw uppercut: the near claw drives up and finishes in front of the face, just above head height,
+        # up on the toes (the stretch after the crouch squash)
+        'uppercutHit':  (-4, 4, -3, 0, (125, 35), (-35, 30), ('p', 10), (-20, 50)),
         # Shadow Bind: near palm slammed down-forward at the floor, far arm raised behind, deep knees
-        'palmDown':     (30, 8, 28, 0, (40, 0), (-110, 40), ('p', 34), ('p', -30)),
+        'palmDown':     (30, 8, 28, 0, (40, 0), (-85, 40), ('p', 34), ('p', -30)),
         # Low Claw: a claw rake at ankle height (not a kick), back leg stretched out behind
-        'sweepKick':    (45, 12, 36, 0, (75, -5), (-80, 20), ('p', 30), ('p', -55)),
+        'sweepKick':    (38, 12, 36, 0, (75, 0), (-80, 20), ('p', 30), ('p', -55)),
         # items: both hands overhead, a throw's follow-through, drink, read
         'holdOverhead': (-4, 0, 4, 0, (170, 20), (165, 25), ('p', 18), ('p', -18)),
         'throwRelease': (25, 8, 10, 0, (60, 0), (70, 10), ('p', 36), ('p', -38)),
         'handsToHead':  (-5, 0, 2, 0, (40, 130), (30, 135), ('p', 10), ('p', -12)),
-        'spreadArms':   (0, 0, 2, 0, (100, 5), (-100, 5), ('p', 12), ('p', -12)),
+        'spreadArms':   (0, 0, 2, 0, (100, 5), (-55, 10), ('p', 12), ('p', -12)),
     },
 }
 # move -> its frames (pose, ticks) as data/characters/<fighter>.json plays them; poses with art already draw the art
@@ -150,6 +153,34 @@ def solve(spec, P):
     return out
 
 
+# joint ranges a human body can reach (degrees, the conventions above); a trained fighter's high kick gets the top of the hip range
+LIMITS = {'shoulder': (-60, 180), 'elbow': (0, 150), 'hip': (-50, 145), 'knee': (0, 155)}
+
+
+def anatomy(name, spec, px):
+    """Warnings for joints outside human range: shoulder past full extension, an elbow or knee bent backwards."""
+    lean, dx, drop, lift, la, ra, ll, rl = spec
+    bad = []
+    for side, (sa, e) in (('near', la), ('far', ra)):
+        rel = sa + lean  # the arm's angle measured from the torso, not the floor
+        if not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
+            bad.append(f'{side} shoulder {rel:.0f} from the torso')
+        if not LIMITS['elbow'][0] <= e <= LIMITS['elbow'][1]:
+            bad.append(f'{side} elbow {e}')
+    for side, s in (('near', 'LEFT'), ('far', 'RIGHT')):
+        h, k = px[f'{s} HIP'], px[f'{s} KNEE']
+        f = px[f'{s} LEG']
+        th = math.degrees(math.atan2(k[0] - h[0], k[1] - h[1]))
+        sh = math.degrees(math.atan2(f[0] - k[0], f[1] - k[1]))
+        knee = th - sh
+        hip = th + lean
+        if not LIMITS['hip'][0] <= hip <= LIMITS['hip'][1]:
+            bad.append(f'{side} hip {hip:.0f} from the torso')
+        if not LIMITS['knee'][0] - 1 <= knee <= LIMITS['knee'][1]:
+            bad.append(f'{side} knee {knee:.0f}')
+    return [f'{name}: {b}' for b in bad]
+
+
 def to_kp(px, kp, size=256):
     return [{'label': k['label'], 'x': round(px[k['label']][0] / size, 4), 'y': round(px[k['label']][1] / size, 4),
              'z_index': int(round(k.get('z_index', 0)))} for k in kp]
@@ -198,6 +229,8 @@ def main():
     anchor = Image.open(a.anchor).convert('RGBA')
     specs = POSES[a.fighter]
     px = {n: solve(s, P) for n, s in specs.items()}
+    warn = [w for n in specs for w in anatomy(n, specs[n], px[n])]
+    print('anatomy:', '; '.join(warn) if warn else 'every joint in human range')
     json.dump({n: to_kp(p, kp) for n, p in px.items()}, open(out / 'moves_kp.json', 'w'))
 
     # 1. the pose sheet

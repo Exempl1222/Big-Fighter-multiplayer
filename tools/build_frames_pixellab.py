@@ -23,6 +23,10 @@ GAME_HEIGHT = 88.0           # game px of a rigScale 1 fighter's standing height
 PAD = 2
 
 # frame name -> vendor file (without .png); poses -> frame or cycle; todo: poses that borrow another pose's art for now
+# Vesh's move poses, one frame each (assets/vendor/pixellab-vesh/atk_<pose>.png)
+ATK_VESH = ['punchWind', 'punchHit', 'slashWide', 'risingSpin', 'recoverRaise', 'recoverHigh', 'recoverLow', 'dash', 'dive',
+            'uppercutHit', 'palmDown', 'sweepKick', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms']
+
 PACKS: dict[str, dict] = {
     'sable': {
         'frames': {
@@ -54,15 +58,16 @@ PACKS: dict[str, dict] = {
         'todo': [],
     },
     'vesh': {
-        # base set (2026-12-21): knuckle claws on both hands; the attack sheet comes next, the move poses borrow base frames until then
+        # base set (2026-12-21): knuckle claws on both hands; attack sheet (2026-12-23): skeleton route, tools/pixellab/moves.py
         'frames': {
             **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
             **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
             **{f'run{i}': f'run_{i}' for i in range(1, 9)},
-            'jumpRise': 'jump_4', 'jumpApex': 'jump_5', 'jumpFall': 'jump_7', 'jumpPush': 'jump_3',
+            'jumpRise': 'jump_4', 'jumpApex': 'jump_5', 'jumpFall': 'jump_7',
             'blockRaise': 'block_1', 'blockHold': 'block_2',
             'hurt': 'hurt_1', 'fallBack': 'fallBack_3', 'lying': 'fallBack_9', 'crouch': 'crouch_1',
             'lungeHit': 'lunge_1',
+            **{n: f'atk_{n}' for n in ATK_VESH},
         },
         'roll_from': 'tuck_1',
         'poses': {
@@ -73,15 +78,9 @@ PACKS: dict[str, dict] = {
             'defend:hit': {'frame': 'blockHold'},
             'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallBack'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
             'lunge': {'frame': 'lungeHit'},
-            # borrowed until Vesh's attack sheet is drawn (listed in todo)
-            'punchWind': {'frame': 'crouch'}, 'punchHit': {'frame': 'lungeHit'}, 'slashWide': {'frame': 'lungeHit'},
-            'risingSpin': {'frame': 'jumpPush'}, 'uppercutHit': {'frame': 'jumpPush'}, 'recoverRaise': {'frame': 'idle1'},
-            'recoverHigh': {'frame': 'idle1'}, 'recoverLow': {'frame': 'crouch'}, 'dash': {'frame': 'run5'}, 'dive': {'frame': 'lungeHit'},
-            'palmDown': {'frame': 'lungeHit'}, 'sweepKick': {'frame': 'crouch'}, 'holdOverhead': {'frame': 'blockRaise'},
-            'throwRelease': {'frame': 'lungeHit'},
+            **{n: {'frame': n} for n in ATK_VESH},
         },
-        'todo': ['punchWind', 'punchHit', 'slashWide', 'risingSpin', 'uppercutHit', 'recoverRaise', 'recoverHigh', 'recoverLow', 'dash',
-                 'dive', 'palmDown', 'sweepKick', 'holdOverhead', 'throwRelease'],
+        'todo': [],
     },
 }
 

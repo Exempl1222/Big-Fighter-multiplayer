@@ -279,18 +279,6 @@
    ],
    "air": false
   },
-  "jumpPush": {
-   "image": "jumpPush",
-   "size": [
-    101,
-    149
-   ],
-   "anchor": [
-    41.9,
-    147
-   ],
-   "air": false
-  },
   "blockRaise": {
    "image": "blockRaise",
    "size": [
@@ -372,6 +360,198 @@
    "anchor": [
     74.9,
     144
+   ],
+   "air": false
+  },
+  "punchWind": {
+   "image": "punchWind",
+   "size": [
+    102,
+    151
+   ],
+   "anchor": [
+    64.9,
+    149
+   ],
+   "air": false
+  },
+  "punchHit": {
+   "image": "punchHit",
+   "size": [
+    139,
+    138
+   ],
+   "anchor": [
+    40.9,
+    136
+   ],
+   "air": false
+  },
+  "slashWide": {
+   "image": "slashWide",
+   "size": [
+    116,
+    147
+   ],
+   "anchor": [
+    39.9,
+    145
+   ],
+   "air": false
+  },
+  "risingSpin": {
+   "image": "risingSpin",
+   "size": [
+    132,
+    169
+   ],
+   "anchor": [
+    61.9,
+    167
+   ],
+   "air": false
+  },
+  "recoverRaise": {
+   "image": "recoverRaise",
+   "size": [
+    100,
+    152
+   ],
+   "anchor": [
+    50.9,
+    150
+   ],
+   "air": false
+  },
+  "recoverHigh": {
+   "image": "recoverHigh",
+   "size": [
+    97,
+    155
+   ],
+   "anchor": [
+    42.9,
+    153
+   ],
+   "air": false
+  },
+  "recoverLow": {
+   "image": "recoverLow",
+   "size": [
+    128,
+    128
+   ],
+   "anchor": [
+    44.9,
+    126
+   ],
+   "air": false
+  },
+  "dash": {
+   "image": "dash",
+   "size": [
+    120,
+    116
+   ],
+   "anchor": [
+    48.9,
+    114
+   ],
+   "air": false
+  },
+  "dive": {
+   "image": "dive",
+   "size": [
+    189,
+    85
+   ],
+   "anchor": [
+    75.9,
+    83
+   ],
+   "air": false
+  },
+  "uppercutHit": {
+   "image": "uppercutHit",
+   "size": [
+    110,
+    159
+   ],
+   "anchor": [
+    58.9,
+    157
+   ],
+   "air": false
+  },
+  "palmDown": {
+   "image": "palmDown",
+   "size": [
+    134,
+    116
+   ],
+   "anchor": [
+    43.9,
+    114
+   ],
+   "air": false
+  },
+  "sweepKick": {
+   "image": "sweepKick",
+   "size": [
+    162,
+    117
+   ],
+   "anchor": [
+    53.9,
+    115
+   ],
+   "air": false
+  },
+  "holdOverhead": {
+   "image": "holdOverhead",
+   "size": [
+    90,
+    176
+   ],
+   "anchor": [
+    50.9,
+    174
+   ],
+   "air": false
+  },
+  "throwRelease": {
+   "image": "throwRelease",
+   "size": [
+    135,
+    136
+   ],
+   "anchor": [
+    41.9,
+    134
+   ],
+   "air": false
+  },
+  "handsToHead": {
+   "image": "handsToHead",
+   "size": [
+    94,
+    150
+   ],
+   "anchor": [
+    48.9,
+    148
+   ],
+   "air": false
+  },
+  "spreadArms": {
+   "image": "spreadArms",
+   "size": [
+    173,
+    149
+   ],
+   "anchor": [
+    87.9,
+    147
    ],
    "air": false
   },
@@ -562,46 +742,52 @@
    "frame": "lungeHit"
   },
   "punchWind": {
-   "frame": "crouch"
+   "frame": "punchWind"
   },
   "punchHit": {
-   "frame": "lungeHit"
+   "frame": "punchHit"
   },
   "slashWide": {
-   "frame": "lungeHit"
+   "frame": "slashWide"
   },
   "risingSpin": {
-   "frame": "jumpPush"
-  },
-  "uppercutHit": {
-   "frame": "jumpPush"
+   "frame": "risingSpin"
   },
   "recoverRaise": {
-   "frame": "idle1"
+   "frame": "recoverRaise"
   },
   "recoverHigh": {
-   "frame": "idle1"
+   "frame": "recoverHigh"
   },
   "recoverLow": {
-   "frame": "crouch"
+   "frame": "recoverLow"
   },
   "dash": {
-   "frame": "run5"
+   "frame": "dash"
   },
   "dive": {
-   "frame": "lungeHit"
+   "frame": "dive"
+  },
+  "uppercutHit": {
+   "frame": "uppercutHit"
   },
   "palmDown": {
-   "frame": "lungeHit"
+   "frame": "palmDown"
   },
   "sweepKick": {
-   "frame": "crouch"
+   "frame": "sweepKick"
   },
   "holdOverhead": {
-   "frame": "blockRaise"
+   "frame": "holdOverhead"
   },
   "throwRelease": {
-   "frame": "lungeHit"
+   "frame": "throwRelease"
+  },
+  "handsToHead": {
+   "frame": "handsToHead"
+  },
+  "spreadArms": {
+   "frame": "spreadArms"
   },
   "rollA": {
    "frame": "tuck1"
@@ -619,20 +805,5 @@
    "frame": "tuck5"
   }
  },
- "todo": [
-  "punchWind",
-  "punchHit",
-  "slashWide",
-  "risingSpin",
-  "uppercutHit",
-  "recoverRaise",
-  "recoverHigh",
-  "recoverLow",
-  "dash",
-  "dive",
-  "palmDown",
-  "sweepKick",
-  "holdOverhead",
-  "throwRelease"
- ]
+ "todo": []
 }
