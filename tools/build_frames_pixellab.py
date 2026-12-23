@@ -129,6 +129,23 @@ PACKS: dict[str, dict] = {
                 'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
                 'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
         },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist from
+        # estimate-skeleton on each frame (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'grips': {
+            'idle1': [174.5, 138.5, 65], 'walk1': [148.8, 155.4, 65], 'walk2': [141.6, 162.5, 65], 'walk3': [152.9, 177.4, 65], 'walk4': [172.4, 168.2, 65],
+            'walk5': [179.1, 164.4, 65], 'walk6': [167.3, 171.4, 65], 'walk7': [145.4, 180.0, 65], 'walk8': [141.1, 163.9, 65], 'run1': [167.5, 182.2, 65],
+            'run2': [186.7, 164.7, 65], 'run3': [192.6, 154.3, 65], 'run4': [196.0, 145.4, 65], 'run5': [192.9, 162.6, 65], 'run6': [182.9, 167.1, 65],
+            'run7': [160.9, 139.1, 65], 'run8': [163.9, 132.8, 65], 'blockHold': [162.9, 136.5, 55], 'hurt': [170.9, 166.2, 65], 'fallBack': [164.7, 136.5, 13],
+            'lying': [142.3, 241.7, 2], 'crouch': [171.0, 215.4, 65], 'holdOverhead': [144.1, 81.1, 131], 'jumpRise': [173.9, 176.6, 65], 'jumpApex': [192.2, 157.8, 65],
+            'jumpFall': [179.5, 127.2, 65], 'getup1': [153.9, 172.6, 44], 'getup2': [178.1, 238.6, -30], 'getup3': [171.4, 211.7, -30], 'throwRelease': [187.3, 138.5, 0],
+            'punchWind': [182.2, 180.6, -27], 'punchHit': [194.1, 138.4, 3], 'slam': [195.2, 189.9, -30], 'lunge': [200.5, 193.3, -22], 'stomp': [172.9, 155.9, -3],
+            'recoverRaise': [173.8, 131.7, 63], 'suplexArch': [111.6, 89.5, 150], 'shoulderLean': [189.8, 186.7, -28], 'recoverHigh': [177.1, 158.8, 22], 'dash': [190.4, 173.1, 11],
+            'headLunge': [168.4, 187.9, -30], 'stompDown': [176.0, 190.9, -30], 'recoverLow': [166.3, 145.3, 37], 'slashWide': [134.8, 169.9, -30], 'dive': [190.1, 148.5, 15],
+            'handsToHead': [139.5, 126.8, 150], 'blockRaise': [151.2, 124.0, 36], 'blockImpact': [151.1, 127.8, 31], 'brakkaShoveWind': [181.5, 181.1, -17], 'brakkaPalmShove': [197.1, 145.3, 3],
+            'brakkaHammerHook': [183.5, 181.0, -14], 'brakkaDoubleHammer': [130.8, 85.1, 146], 'brakkaEarthSlam': [173.0, 232.5, -30], 'brakkaRamCharge': [186.6, 212.7, -30], 'brakkaBodyDrop': [223.9, 110.4, 17],
+            'brakkaQuakeRaise': [157.5, 90.2, 110], 'brakkaBoulderHeft': [168.5, 196.6, -30], 'brakkaBoulderHurl': [187.4, 134.1, 28], 'brakkaSeismicUpper': [157.8, 84.0, 117], 'brakkaStoneBrace': [149.9, 150.8, 119],
+            'brakkaBearGrab': [187.4, 156.4, -1],
+        },
         'roll_from': 'tuck_1',  # an edit of the crouch into a tucked ball
         'poses': {
             'idle': {'frame': 'idle1'},
