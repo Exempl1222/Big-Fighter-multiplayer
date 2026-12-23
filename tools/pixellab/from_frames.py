@@ -41,7 +41,7 @@ def kp_clean(kps):
 def compose(fighter, frame):
     """Place one frame on the 256 canvas at the anchor's scale (feet or air anchor fixed)."""
     data = json.load(open(ROOT / f"data/frames/{fighter}.json"))
-    idle_h = data["frames"]["idle"]["size"][1]
+    idle_h = data["frames"][data["poses"]["idle"]["frame"]]["size"][1]  # Kael's idle frame is called guard
     f = data["frames"][frame]
     s = BODY_H / idle_h
     im = Image.open(ROOT / f"assets/characters/{fighter}/frames/{f['image']}.png").convert("RGBA")
