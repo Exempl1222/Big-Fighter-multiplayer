@@ -92,6 +92,10 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **A pose the fighter has no art for:** read another built pack's frame (`/estimate-skeleton`, 0.1) and rescale each bone to this fighter's length before driving the anchor.
 - **`gait.py` and `gait_motion.py` take the game scale from the anchor's height**, not from the frames being replaced (Kael's old frames made a normal walk report 371 steps/min).
   Per-fighter stride, lean and arm swing live in `gait.FIGHTERS`; the stance hip angles are solved from the fighter's leg lengths. `--old-sprites` shows the current sprites as the "old" panel for free.
+- **Walk and run: send frames 7 and 8 first as warm-up** (10 frames, still 3 generations) and drop them. Kael's scarf then loops cleanly and the smudged frames went away.
+- **A slightly turned anchor makes one step longer than the other** (Kael: 97 px against 69 px, a limp). Set `hip_spread` near 0.2 in the fighter's `gait.FIGHTERS` profile and compare the two contact poses.
+- **Flight frames get pinned to the floor** unless the `PACKS` entry has `'cycle_ground': True` (one ground line per cycle).
+- **429 "Maximum 10 concurrent background jobs"** with fewer of your own running means someone else is using the key: wait and retry, do not cancel jobs you did not start.
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
 - **`edit-images-v2` at 256 px takes one image per call** ("Too many frames: 3, max is 1"), 10 generations each. Brakka's speckled loincloths (jumpRise, getup1, getup2) cleaned up in one seed each with "redraw the loincloth as one clean solid brown ragged cloth ... no speckles"; a lifted stomp knee came back with "the near leg lifted high, knee bent up at hip height". The canvas and feet line stay put.

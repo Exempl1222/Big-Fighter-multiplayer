@@ -71,6 +71,45 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'kael': {
+        # skeleton route: poses read from his Gemini frames (missing ones from Sable's and Brakka's, bones refitted to his lengths)
+        'frames': {
+            'idle1': 'idle_1',
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in (
+                'recoverHigh', 'recoverRaise', 'punchWind', 'punchHit', 'lunge', 'windPalm', 'throwRelease', 'uppercutHit', 'slashWide',
+                'kneeRise', 'recoverLow', 'kickHit', 'risingSpin', 'sweepKick', 'palmDown', 'dash', 'jumpRise', 'jumpApex', 'jumpFall',
+                'dive', 'crouch', 'defend', 'handsToHead', 'barrierRaise', 'holdOverhead', 'spin', 'spreadArms', 'hurt', 'fallBack',
+                'lying', 'getup1', 'getup2', 'getup3')},
+        },
+        # leading hand per frame (vendor canvas px, degrees), from the skeletons that drew the frames; kicks and ground poses hold nothing
+        'grips': {
+            'idle1': [163.9, 122.6, 65], 'recoverHigh': [172.1, 133.7, 65], 'recoverRaise': [163.0, 128.2, 65], 'punchWind': [163.3, 112.6, 70],
+            'punchHit': [194.4, 101.5, 0], 'lunge': [202.8, 130.7, 0], 'windPalm': [175.8, 116.3, 0], 'throwRelease': [179.6, 110.5, 10],
+            'uppercutHit': [152.4, 80.9, 80], 'slashWide': [193.9, 127.6, 0], 'palmDown': [188.5, 245.4, -60], 'dash': [213.8, 149.3, 20],
+            'jumpRise': [172.2, 87.9, 60], 'jumpApex': [200.2, 147.2, 40], 'jumpFall': [180.1, 124.6, 50], 'dive': [181.6, 147.4, 0],
+            'crouch': [170.5, 179.3, 45], 'defend': [165.2, 137.5, 75], 'barrierRaise': [93.8, 89.9, 85], 'holdOverhead': [105.8, 69.1, 100],
+            'spin': [208.0, 115.9, 20], 'spreadArms': [180.1, 135.5, 20], 'hurt': [95.1, 157.2, 65], 'handsToHead': [148.1, 88.0, 65],
+            'walk1': [137.6, 178.1, 60], 'walk2': [146.9, 172.7, 60], 'walk3': [164.9, 165.5, 60], 'walk4': [179.8, 155.8, 60],
+            'walk5': [183.3, 149.1, 60], 'walk6': [172.4, 160.9, 60], 'walk7': [149.3, 171.5, 60], 'walk8': [138.7, 177.7, 60],
+            'run1': [174.3, 174.5, 35], 'run2': [188.0, 149.8, 35], 'run3': [190.3, 146.2, 35], 'run4': [192.0, 139.1, 35],
+            'run5': [192.4, 151.1, 35], 'run6': [182.0, 158.6, 35], 'run7': [155.7, 180.6, 35], 'run8': [150.2, 173.8, 35],
+        },
+        'roll_from': 'tuck_1',
+        'cycle_ground': True,  # one ground line per cycle, so the run's flight frames leave the floor
+        'poses': {
+            'idle': {'frame': 'idle1'},
+            'walk': ('walk', 8, 3, 0, 20.67), 'run': ('run', 8, 2, 0, 37.76),  # gait.py skeletons (owner-approved), bob baked into the frames
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            **{p: {'frame': p} for p in (
+                'recoverHigh', 'recoverRaise', 'punchWind', 'punchHit', 'lunge', 'windPalm', 'throwRelease', 'uppercutHit', 'slashWide',
+                'kneeRise', 'recoverLow', 'kickHit', 'risingSpin', 'sweepKick', 'palmDown', 'dash', 'dive', 'crouch', 'defend',
+                'handsToHead', 'barrierRaise', 'holdOverhead', 'spin', 'spreadArms', 'hurt', 'fallBack', 'lying')},
+        },
+        'todo': [],
+    },
     'brakka': {
         # skeleton route (docs/art/PIXELLAB-PLAYBOOK.md): every pose read from the old Gemini frame drives one pixel anchor
         'frames': {
@@ -153,9 +192,12 @@ def build(who: str, out: Path | None) -> None:
             gx, gy, deg = cfg['grips'][name]
             frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
 
+    bottoms = {name: Image.open(src / f'{file}.png').convert('RGBA').getbbox()[3] for name, file in cfg['frames'].items()}
     for name, file in cfg['frames'].items():
         img = Image.open(src / f'{file}.png').convert('RGBA')
-        bottom = img.getbbox()[3]
+        bottom = bottoms[name]
+        if cfg.get('cycle_ground') and name[:-1] in ('walk', 'run'):
+            bottom = max(b for n, b in bottoms.items() if n[:-1] == name[:-1])
         # every frame stands on the canvas anchor; a frame drawn off the ground (jump, fall) hangs from its own lowest point
         save(name, img, (ax, min(bottom, GROUND)))
     # get-up roll: the tuck frame turned clockwise in 72 degree steps, resting on its lowest point

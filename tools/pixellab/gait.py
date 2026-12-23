@@ -49,9 +49,10 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
 # Per-fighter profile over the defaults above (which are Brakka's, a heavy body). `step` is the step length x standing height;
 # `front` is the share of the stance travel ahead of the hip; the stance hip knots are solved from the fighter's own leg lengths.
 FIGHTERS = {
+    # `hip_spread` scales the anchor's near/far hip offset: a slightly turned anchor otherwise makes one step longer than the other (a limp)
     "kael": {  # light and quick: longer step, softer knee load, upright walk, looser arms, more air in the run
-        "walk": dict(step=0.52, front=0.38, knee={.125: 16, .25: 8, .5: 18, .6: 46}, style=dict(lean=3, arm_gain=1.0, arm_max=32, elbow=28, elbow_fwd=30)),
-        "run": dict(step=0.95, front=0.48, knee={.125: 34, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50}, style=dict(lean=17, arm_gain=1.15, arm_max=42, elbow=70, lift=10)),
+        "walk": dict(step=0.52, front=0.38, knee={.125: 16, .25: 8, .5: 18, .6: 46}, style=dict(hip_spread=0.2, lean=3, arm_gain=1.0, arm_max=32, elbow=28, elbow_fwd=30)),
+        "run": dict(step=0.95, front=0.48, knee={.125: 34, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50}, style=dict(hip_spread=0.2, lean=17, arm_gain=1.15, arm_max=42, elbow=70, lift=10)),
     },
 }
 GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
@@ -155,7 +156,8 @@ def pose(kind, t, kp, size):
         el = (sh[0] + math.sin(ar) * L[s]["upper"], sh[1] + math.cos(ar) * L[s]["upper"])
         wr = (el[0] + math.sin(er) * L[s]["fore"], el[1] + math.cos(er) * L[s]["fore"])
         out[f"{s} SHOULDER"], out[f"{s} ELBOW"], out[f"{s} ARM"] = sh, el, wr
-        ho = (P[f"{s} HIP"][0] - hip0[0], P[f"{s} HIP"][1] - hip0[1])
+        k = st.get("hip_spread", 1)
+        ho = ((P[f"{s} HIP"][0] - hip0[0]) * k, (P[f"{s} HIP"][1] - hip0[1]) * k)
         hp = (hip[0] + ho[0], hip[1] + ho[1])
         (kx, ky), (ax, ay) = legs[s]
         out[f"{s} HIP"], out[f"{s} KNEE"], out[f"{s} LEG"] = hp, (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)

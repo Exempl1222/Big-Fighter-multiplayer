@@ -34,6 +34,10 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Brakka: walk and run looked janky | the rig-blend cycles had no up pose, unpinned feet and a 300 steps/min run | `gait.py` skeletons from real gait curves, owner approves the mockups, then PixelLab | `tools/pixellab/gait.py` |
 | Brakka: the planted foot skated up to 11 px a frame in the new walk | even phase spacing does not give even foot travel | solve the stance hip knots for equal travel; `gait_motion.py` prints the slip and shows it moving at game speed | `tools/pixellab/gait_motion.py` |
 | Brakka: the run's arm folded across his face in 3 frames | forward arm pump plus a deep elbow bend lifted the wrist to the chin | cap `arm_max` and `elbow` (42 and 70); `gait_motion.py` warns when a wrist reaches the chin | same |
+| Kael (PixelLab): `defend` came back as the pose before it | a mixed skeleton clip lags a frame when neighbours differ a lot | group similar poses, send risky ones twice, keep the second | playbook, Gotchas |
+| Kael: one walk step was longer than the other | the anchor's slightly turned hips went into the gait skeleton | `hip_spread` per fighter | `tools/pixellab/gait.py` |
+| Kael: 15 false head size failures | dark pixel-art outlines joined the hair to sleeves and wraps | fill highlights, strip lines up to 6 px, then measure the hair | `tools/head_check.py` (`PIXEL`) |
+| Playtest shots missed the hit frames | screenshots are slower than the 30 Hz sim in a cloud container | freeze Playwright's clock (`clock.pauseAt`) and step one tick a shot | process |
 
 ## Rules for the next fighter
 
