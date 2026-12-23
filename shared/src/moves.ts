@@ -13,6 +13,8 @@ const hb = (x: number, y: number, w: number, h: number, damage: number, kb: [num
 export const ITEM_MOVES: Readonly<Record<string, MoveDef>> = {
   // throws a hand-held weapon flat across the field (items.ts releases it on the last frame)
   'item:toss': { frames: [{ ticks: 4, pose: 'punchWind' }, { ticks: 6, pose: 'punchHit' }] },
+  // the same throw out of a run: the run carries on into the wind-up and slows through the release (no dead stop)
+  'item:runToss': { frames: [{ ticks: 4, pose: 'punchWind', vx: 7 }, { ticks: 6, pose: 'punchHit', vx: 3 }] },
   'item:drink': { frames: [{ ticks: 4, pose: 'crouch' }, { ticks: 12, pose: 'handsToHead' }, { ticks: 4, pose: 'idle' }] },
   'item:read': { frames: [{ ticks: 4, pose: 'crouch' }, { ticks: 14, pose: 'spreadArms' }, { ticks: 4, pose: 'idle' }] },
 

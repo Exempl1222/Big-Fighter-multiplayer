@@ -41,6 +41,23 @@ PACKS: dict[str, dict] = {
             # downward cut, fleche, low cut at the ankles, rising from low, throw, and the tuck the get-up roll turns
             **{n: f'{n}_1' for n in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
                                      'ankleCut', 'recoverLow', 'throwRelease')},
+            # shared item poses: drink, read a scroll, throw, spear dive
+            **{n: f'{n}_1' for n in ('handsToHead', 'spreadArms', 'punchHit', 'dive')},
+        },
+        # free-hand grip per frame (vendor canvas px, then degrees: 0 forward, 90 up) for picked-up weapons; the rapier stays in
+        # the other hand. Found by the white-glove blobs (tools: grip pass in the sprite-check skill), cravat and feather picks
+        # corrected by eye; walk/run frames where the back hand is hidden use the cycle mean; where no free hand shows
+        # (recoverHigh, holdOverhead, slam, counterStance, dive) the weapon sits at the rapier hand
+        'grips': {
+            'idle1': [76.0, 118.0, 65], 'idle2': [76.1, 117.5, 65], 'idle3': [76.4, 116.9, 65], 'idle4': [75.5, 118.1, 65], 'walk4': [91.3, 174.2, 65],
+            'walk5': [83.8, 173.9, 65], 'run4': [108.4, 162.6, 65], 'run5': [101.0, 169.6, 65], 'run6': [110.9, 177.5, 65], 'jumpRise': [77.1, 114.3, 65],
+            'jumpApex': [76.3, 102.2, 65], 'jumpFall': [80.6, 110.7, 65], 'blockRaise': [76.2, 117.3, 65], 'blockHold': [75.9, 117.9, 65], 'hurt': [66.9, 125.2, 65],
+            'fallBack': [89.5, 196.6, 65], 'lungeHit': [62.8, 121.3, 120], 'punchWind': [81.8, 129.6, 65], 'slashWide': [67.0, 135.1, 120], 'recoverLow': [79.9, 146.7, 65],
+            'walk1': [87.5, 174.1, 65], 'walk2': [87.5, 174.1, 65], 'walk3': [87.5, 174.1, 65], 'walk6': [87.5, 174.1, 65], 'walk7': [87.5, 174.1, 65],
+            'walk8': [87.5, 174.1, 65], 'run1': [106.8, 169.9, 65], 'run2': [106.8, 169.9, 65], 'run3': [106.8, 169.9, 65], 'run7': [106.8, 169.9, 65],
+            'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [125.0, 115.0, 120], 'throwRelease': [160.0, 132.0, 0],
+            'punchHit': [175.0, 133.0, 0], 'dive': [59.0, 188.0, -50], 'recoverHigh': [142.0, 140.0, 65], 'holdOverhead': [105.0, 93.0, 100], 'slam': [143.0, 187.0, -60],
+            'counterStance': [103.0, 168.0, 65],
         },
         'roll_from': 'tuck_1',  # vendor file of the tucked ball, turned clockwise for rollA..E
         'poses': {
@@ -52,7 +69,8 @@ PACKS: dict[str, dict] = {
             'hurt': {'frame': 'hurt'}, 'fallBack': {'frame': 'fallBack'}, 'lying': {'frame': 'lying'}, 'crouch': {'frame': 'crouch'},
             'lunge': {'frame': 'lungeHit'},
             **{p: {'frame': p} for p in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
-                                         'recoverLow', 'throwRelease')},
+                                         'recoverLow', 'throwRelease', 'handsToHead', 'spreadArms', 'punchHit')},
+            'dive': {'frame': 'dive'},
             'sweepKick': {'frame': 'ankleCut'},  # Ankle Cut is a low blade sweep, not a kick
         },
         'todo': [],
@@ -81,6 +99,38 @@ PACKS: dict[str, dict] = {
             **{n: {'frame': n} for n in ATK_VESH},
         },
         'todo': [],
+    },
+    'brakka': {
+        # skeleton route (docs/art/PIXELLAB-PLAYBOOK.md): every pose read from the old Gemini frame drives one pixel anchor
+        'frames': {
+            'idle1': 'idle_1',
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'blockHold': 'defend_1',
+            **{n: f'{n}_1' for n in (
+                'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'jumpRise', 'jumpApex', 'jumpFall', 'getup1', 'getup2', 'getup3',
+                'throwRelease', 'punchWind', 'punchHit', 'slam', 'lunge', 'stomp', 'recoverRaise', 'suplexArch', 'shoulderLean',
+                'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow', 'slashWide', 'dive', 'handsToHead', 'blockRaise',
+                'blockImpact', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer', 'brakkaEarthSlam',
+                'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+        },
+        'roll_from': 'tuck_1',  # an edit of the crouch into a tucked ball
+        'poses': {
+            'idle': {'frame': 'idle1'},
+            'walk': ('walk', 8, 3, 0, 18.0), 'run': ('run', 8, 3, 0, 31.6),  # gait.py skeletons (owner-approved), bob baked into the frames
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'blockImpact'},
+            **{p: {'frame': p} for p in (
+                'hurt', 'fallBack', 'lying', 'crouch', 'holdOverhead', 'throwRelease', 'punchWind', 'punchHit', 'slam', 'lunge', 'stomp',
+                'recoverRaise', 'suplexArch', 'shoulderLean', 'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow',
+                'slashWide', 'dive', 'handsToHead', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer',
+                'brakkaEarthSlam', 'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+        },
+        'todo': [],  # spreadArms (item:read) has no side-view source art yet: the rig draws it
     },
 }
 
@@ -128,6 +178,9 @@ def build(who: str, out: Path | None) -> None:
         frames[name] = {'image': name, 'size': [crop.width, crop.height],
                         'anchor': [round(min(max(anchor_canvas[0] - x0, 0), crop.width), 1), round(min(max(anchor_canvas[1] - y0, 0), crop.height), 1)],
                         'air': False}
+        if name in cfg.get('grips', {}):
+            gx, gy, deg = cfg['grips'][name]
+            frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
 
     for name, file in cfg['frames'].items():
         img = Image.open(src / f'{file}.png').convert('RGBA')
@@ -144,10 +197,14 @@ def build(who: str, out: Path | None) -> None:
 
     poses: dict[str, dict] = {}
     for pose, p in cfg['poses'].items():
-        if isinstance(p, tuple):  # (prefix, frames, ticks, bob): a walk or run cycle that plays by distance
-            pre, n, ticks, bob = p
-            spread = max(feet_spread(load(cfg['frames'][f'{pre}{i}'])) for i in range(1, n + 1))
-            step = round(spread * scale * 2 / n, 1)
+        if isinstance(p, tuple):  # (prefix, frames, ticks, bob[, canvas px the planted foot travels a frame]): a cycle that plays by distance
+            pre, n, ticks, bob = p[:4]
+            rig = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text()).get('rigScale', 1)
+            if len(p) > 4:  # from tools/pixellab/gait.py: the exact no-skate spacing; the sprite is drawn at scale x rigScale
+                step = round(p[4] * scale * rig, 1)
+            else:
+                spread = max(feet_spread(load(cfg['frames'][f'{pre}{i}'])) for i in range(1, n + 1))
+                step = round(spread * scale * 2 / n, 1)
             if pre == 'run':  # SPRITE-PIPELINE: at least 1.5 x runX, so the feet keep pace with the ground
                 stats = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text())['stats']
                 step = max(step, round(1.5 * stats['runX'], 1))
@@ -163,6 +220,8 @@ def build(who: str, out: Path | None) -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_check import solid
     for pose in ('idle', 'walk1', 'run1'):
+        if 'cycle' not in poses[pose]:  # a single idle frame has nothing to steady
+            continue
         names = poses[pose]['cycle']['frames']
         offs = {}
         for n in names:

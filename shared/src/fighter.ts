@@ -175,7 +175,7 @@ function groundLocomotion(w: World, f: Fighter): void {
     let moveId = f.state === 'run' ? 'runAttack' : 'attack1';
     const held = heldItem(w, f);
     // Attack out of a run with a weapon in hand throws it (the way to get rid of one); standing, Attack swings it
-    if (held) moveId = isWeapon(held) && f.state === 'run' ? 'item:toss' : weaponMove(held.kind, 'attack1') ?? 'throw';
+    if (held) moveId = isWeapon(held) && f.state === 'run' ? 'item:runToss' : weaponMove(held.kind, 'attack1') ?? 'throw';
     else {
       const item = f.id < 0 ? null : nearbyPickable(w, f); // clones (negative ids) never pick up items
       const rush = f.state === 'run' && !item ? runSpecialCost(f) : null;
