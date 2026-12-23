@@ -1,12 +1,34 @@
 ---
 name: sprite-check
-description: Generate and check a fighter's sprites for Big Fighter. Use when the user asks to generate, make or redo a fighter's sprites (PixelLab, the route every fighter now takes), to check, review, audit or sign off a fighter's sprites or a new sheet, before merging sprite changes, or when a fighter's art looks off in game (size, outfit, blade, face angle, roll, jump, missing poses). Generates with the PixelLab rules below, then runs the automated checker, the eye checks and the playtest the checker cannot do.
+description: Generate and check a fighter's sprites for Big Fighter. Use when the user asks to generate, make or redo a fighter's sprites (PixelLab, the route every fighter now takes), to check, review, audit or sign off a fighter's sprites or a new sheet, before merging sprite changes, or when a fighter's art looks off in game (size, outfit, blade, face angle, roll, jump, missing poses, blurry art, a janky walk or run). Generates with the PixelLab rules below, then runs the automated checker, the eye checks and the playtest the checker cannot do.
 ---
 
 # Sprite check (and PixelLab generation)
 
-Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide, Brakka) stay until they are redone.
+Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide) stay until they are redone; Brakka is redone (sharp skeleton route, on main December 2026).
 Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab route" section, then `docs/art/SPRITE-LESSONS.md`, the why behind each step).
+
+## Redo a fighter end to end (the Brakka process, December 2026)
+
+Use this order for every fighter that already has frames (Kael, Tide, then Pyra and the weapon fighters). Each **gate** is an owner review: send the
+sheet or GIF, batch their notes into one round, and spend nothing on the next stage until they say go. Brakka by job receipts: about 180 generations.
+
+| Stage | What | Cost | Gate |
+|---|---|---|---|
+| 1. Sharp anchor test | 8 anchor candidates (2 seeds x 4) at 168 px, Sable's idle as style; one 15-pose test batch on the pick | about 30 | owner picks the anchor and sees the test batch next to Sable |
+| 2. All poses | every move and reaction from the old frames (skeleton route below), 3 seeds, best seed per frame | about 90 | full contact sheet on the whole 256 canvas |
+| 3. One batched fix pass | hands and props (inpaint), broken or noisy frames (re-seed or edit), ground poses in their own clips | about 40 to 70 | sheet of the fixed frames |
+| 4. Walk and run mockups | `gait.py` skeletons, then the real-photo sense check and motion GIF (`gait_motion.py`) | free | owner approves the skeletons in motion |
+| 5. Generate the cycles | `run_clip.py --frames-kp`, one seed each; re-roll only a cycle with a visible fault | about 6 to 9 | contact sheet plus an in-game zoomed clip |
+| 6. Build, gates, playtest | builder, `pack_check` 0 failures, tests, build, smoke, playtest | free | verdict go / go with fixes / no-go |
+| 7. Ship | CLAUDE.md checklist (below) | free | owner's yes |
+
+Rules that came out of Brakka's round:
+- **Test the anchor before the full rebuild.** The first pass used the old 128 px converted anchor and looked soft next to Sable; a 30-generation test found it before a second full rebuild.
+- **Show every frame on the full 256 canvas.** A crop above y=248 hid the feet and read as "his feet disappeared" in review.
+- **Compare against Sable in game**, side by side in one match screenshot at 2x, for sharpness and outline weight. Measure real pixel height: about 160 px like Sable's, never about 100 px scaled up.
+- **Track spend by job receipts** (`usage` on each finished job), not the balance: another user of the key can drain the balance while no job of yours runs. Report both.
+- **Talk first, generate second** when the owner asks a question about a look ("is that intentional?", "can we get mockups?"): answer, show free mockups, wait for the go.
 
 ## Generate (PixelLab): per-pose route (new fighters; Sable)
 
@@ -33,8 +55,8 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 
 ## Generate: skeleton route (fighters that already have frames)
 
-For Kael, Pyra, Tide and Brakka this is cheaper (about 60 to 85 generations, against about 580 for a whole fighter on the per-pose route) and keeps each move's
-intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
+For Kael, Pyra, Tide (Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the
+per-pose route) and keeps each move's intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
 1. **Anchor (sharp recipe):** `generate-image-v2` at 168x168 from the lineup crop with Sable's idle as `style_image`, padded onto 256 with feet on y=248; `run_clip.py --estimate` reads its skeleton. Never the old 128 px `/image-to-pixelart` anchor: it looks soft next to Sable (playbook, "Sharp recipe").
 2. **Moves and reactions:** `from_frames.py --fighter <id> --root <worktree of the old frames> --body-h <anchor height> --feet-y 248` (or `--images <folder>` of pose pictures) reads each old frame's
    skeleton and drives the anchor, up to 15 frames a call, seeds 31,32,33 in parallel; pick per frame into `picks.json`.
@@ -50,10 +72,17 @@ intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Too
    - **Sense check against real photos and in motion (owner asked, December 2026):** the Muybridge plates are on Wellcome Collection (public domain, host already
      allowed): man walking `ctm6mbj9`, man running `w8unj8ex` (`api.wellcomecollection.org/catalogue/v2/works/<id>?include=items`, then the IIIF image).
      Compare step length (walk about 0.41 to 0.48 x height, run about 0.7 to 0.85), thigh range, run lean (real 14 to 27 degrees) and heel kick.
-     Then show one synced GIF at 30 fps: real | old | new | new moving at game speed. The moving panel is the check that catches skating: the planted foot must
-     move the same distance every frame. If it does not, solve the stance hip knots in `gait.py` for equal foot travel (Brakka's walk slipped 11 px before that fix).
+     Then show one synced GIF at 30 fps: real | old | new | new moving at game speed:
+     `python3 tools/pixellab/gait_motion.py --fighter <id> --kp anchor_kp.json --anchor anchor.png --old old_walk.json,old_run.json --out motion.gif`
+     (fetches the two plates once, prints step length x height, head bob, cadence and the planted-foot slip a frame). The moving panel is the check that
+     catches skating: the planted foot must move the same distance every frame. A WARN for slip means: solve the stance hip knots in `gait.py` for equal
+     foot travel (Brakka's walk slipped 11 px before that fix). A WARN for a wrist at the chin means the run's forward arm pump folds the forearm across the
+     face: lower `arm_max` or `elbow` in `gait.STYLE` (Brakka's run: 60 and 88 broke frames 1, 7, 8; 42 and 70 hold the fist at chest height).
    - **After approval:** `run_clip.py --frames-kp out/walk_kp.json --clip-name walk` (and run), one seed (about 3 generations each). In `PACKS` give the cycle the
-     no-skate spacing as a fifth value, `('walk', 8, 4, 1.0, <canvas px a frame from gait.py>)`, so the feet do not slide.
+     no-skate spacing as a fifth value and bob 0, `('walk', 8, 3, 0, <canvas px a frame>)`: the head bob is already in the frames, and a code bob doubles it.
+     The canvas px a frame is the planted-foot travel `gait_motion.py` measures (Brakka: walk 18.0, run 31.6, giving steps 11.7 and 20.5 game px a frame).
+     Check the cycle in game: `sprite_playtest.mjs` writes `locomotion.webm`; cut a 2x zoomed GIF around the fighter with
+     `ffmpeg -ss 3 -i locomotion.webm -vf "fps=30,crop=480:160:0:280,scale=960:320:flags=neighbor" out.gif` (move the crop to where the fighter walks).
    - The old `cycles.py` rig cycles (`run_clip.py --clip walk|run`) are blends of two rig poses: no "up" pose, the stance foot not pinned, a 300 steps/min run. Use them for nothing new.
 4. **Ground poses:** their own clips with an action (fall-back and get-ups; fallBack, lying, lying). Flat airborne poses (body drop): `edit-images-v2` from a near pose.
 5. **Hands and props** (open palms, held rocks): `/inpaint-v3` over a hand mask, one seed (10 generations).
@@ -111,7 +140,7 @@ Follow the CLAUDE.md shipping checklist. What it does not say:
 
 Lead with the verdict: **go**, **go with fixes** or **no-go**. Then:
 - a short table of findings (frame or pose, problem, severity, fix: builder, PixelLab edit or re-animate),
-- generations used and left,
+- generations used (job receipts) and left (balance), and any gap between them,
 - the cheap fixes done or proposed,
 - decisions batched for the owner (accept a lookalike risk, redraw now or later, merge to main?).
 

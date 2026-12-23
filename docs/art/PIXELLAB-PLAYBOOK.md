@@ -108,6 +108,7 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 | `tools/pixellab/run_clip.py` | anchor skeleton (`--estimate`), rig-pose clips and walk/run cycles; `--dry-run` is free |
 | `tools/pixellab/from_frames.py` | skeletons from pictures (`--fighter` existing frames, or `--images` loose references) drive the anchor |
 | `tools/pixellab/gait.py` | walk and run skeletons from gait curves (hybrid reference), mockup sheet, GIFs at game speed, no-skate step |
+| `tools/pixellab/gait_motion.py` | the sense check: real Muybridge photos, old, new and new moving at game speed in one GIF; prints step length, bob, cadence, foot slip; warns on skating and arms at the chin |
 | `tools/pixellab/rigmap.py`, `cycles.py` | rig pose to 18 joints (`delta`, `armsabs`, `abs`, `bones`); the old rig-blend cycles |
 
 Not covered yet: rolls (muddy), weapons held through a move, floating fighters (Pyra), effects (keep drawing them in code).

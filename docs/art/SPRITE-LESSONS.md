@@ -29,6 +29,11 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Sable: walk swapped the sword to the back hand mid-cycle (read as skewered); blade thinned or darkened for a frame | each frame is re-imagined | edit those frames with the idle frame's grip as the instruction | same |
 | Sable: head check failed on 11 frames that matched by eye; idle cycle "wandered" 10 px | the hair measure reads a navy hat and a raised blade as hair and as the head top | hatted fighters go in `head_check.BALD` (check by eye); the cycle check ignores lines thinner than 4 px (`pack_check.solid`) | `tools/head_check.py`, `tools/pack_check.py` |
 | Sable: `pack_check` warned of outfit drift on walk, slam, ankleCut and throwRelease, but the colours matched | the leg-colour measure (made for Tide's cream trousers) samples a band that a long coat covers more or less of per pose | confirm by eye; treat the warning as advisory for long-coated fighters | `tools/pack_check.py` |
+| Brakka (PixelLab): looked blurry next to Sable | the anchor was a Gemini painting converted to 128 px pixel art and scaled 2x (about 100 real px drawn 1:1) | sharp anchor: `generate-image-v2` at 168 px with Sable's idle as `style_image`; test it before a full rebuild | `sprite-check` skill, playbook "Sharp recipe" |
+| Brakka: "his feet disappeared from every pose" | the review sheet was cropped above y=248 | show every frame on the full 256 canvas | process |
+| Brakka: walk and run looked janky | the rig-blend cycles had no up pose, unpinned feet and a 300 steps/min run | `gait.py` skeletons from real gait curves, owner approves the mockups, then PixelLab | `tools/pixellab/gait.py` |
+| Brakka: the planted foot skated up to 11 px a frame in the new walk | even phase spacing does not give even foot travel | solve the stance hip knots for equal travel; `gait_motion.py` prints the slip and shows it moving at game speed | `tools/pixellab/gait_motion.py` |
+| Brakka: the run's arm folded across his face in 3 frames | forward arm pump plus a deep elbow bend lifted the wrist to the chin | cap `arm_max` and `elbow` (42 and 70); `gait_motion.py` warns when a wrist reaches the chin | same |
 
 ## Rules for the next fighter
 
