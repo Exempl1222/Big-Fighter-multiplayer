@@ -168,8 +168,8 @@ export function knockLoose(w: World, f: Fighter, dir: number): void {
   c.vy = KNOCK_LOOSE_VY;
 }
 
-/** Throw moves: `throw` (overhead lob, every character) and the generic `item:toss` (weapons, flat). */
-const THROW_MOVES: ReadonlySet<string> = new Set(['throw', 'item:toss']);
+/** Throw moves: `throw` (overhead lob, every character) and the generic `item:toss` / `item:runToss` (weapons, flat). */
+const THROW_MOVES: ReadonlySet<string> = new Set(['throw', 'item:toss', 'item:runToss']);
 
 function release(w: World, f: Fighter, c: Item): void {
   const s = ITEM_SPECS[c.kind];
