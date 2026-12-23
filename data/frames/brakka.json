@@ -18,155 +18,179 @@
   "walk1": {
    "image": "walk1",
    "size": [
-    132,
-    163
+    139,
+    160
    ],
    "anchor": [
-    73.4,
-    158
+    76.2,
+    157
    ],
    "air": false
   },
   "walk2": {
    "image": "walk2",
    "size": [
-    95,
-    164
+    112,
+    162
    ],
    "anchor": [
-    55.5,
-    156
+    68.2,
+    160
    ],
    "air": false
   },
   "walk3": {
    "image": "walk3",
    "size": [
-    75,
-    165
+    94,
+    164
    ],
    "anchor": [
-    41.4,
-    160
+    48.6,
+    162
    ],
    "air": false
   },
   "walk4": {
    "image": "walk4",
    "size": [
-    100,
-    167
+    108,
+    162
    ],
    "anchor": [
-    52.6,
-    159
+    42.9,
+    158
    ],
    "air": false
   },
   "walk5": {
    "image": "walk5",
    "size": [
-    78,
-    164
+    123,
+    161
    ],
    "anchor": [
-    37.9,
-    156
+    51.7,
+    157
    ],
    "air": false
   },
   "walk6": {
    "image": "walk6",
    "size": [
-    81,
+    103,
     166
    ],
    "anchor": [
-    47.8,
-    160
+    41.3,
+    162
+   ],
+   "air": false
+  },
+  "walk7": {
+   "image": "walk7",
+   "size": [
+    75,
+    165
+   ],
+   "anchor": [
+    37.1,
+    162
+   ],
+   "air": false
+  },
+  "walk8": {
+   "image": "walk8",
+   "size": [
+    106,
+    161
+   ],
+   "anchor": [
+    52.8,
+    159
    ],
    "air": false
   },
   "run1": {
    "image": "run1",
    "size": [
-    159,
-    160
+    136,
+    150
    ],
    "anchor": [
-    99.8,
-    154
+    67.9,
+    148
    ],
    "air": false
   },
   "run2": {
    "image": "run2",
    "size": [
-    142,
-    155
+    124,
+    156
    ],
    "anchor": [
-    97.5,
-    147
+    46.1,
+    153
    ],
    "air": false
   },
   "run3": {
    "image": "run3",
    "size": [
-    108,
-    156
+    120,
+    154
    ],
    "anchor": [
-    54.5,
-    154
+    34.0,
+    151
    ],
    "air": false
   },
   "run4": {
    "image": "run4",
    "size": [
-    149,
-    160
+    143,
+    152
    ],
    "anchor": [
-    75.6,
-    158
+    53.9,
+    150
    ],
    "air": false
   },
   "run5": {
    "image": "run5",
    "size": [
-    161,
-    158
+    127,
+    151
    ],
    "anchor": [
-    71.0,
-    153
+    43.9,
+    148
    ],
    "air": false
   },
   "run6": {
    "image": "run6",
    "size": [
-    149,
-    152
+    108,
+    157
    ],
    "anchor": [
-    59.9,
-    146
+    33.8,
+    154
    ],
    "air": false
   },
   "run7": {
    "image": "run7",
    "size": [
-    147,
-    153
+    111,
+    155
    ],
    "anchor": [
-    88.1,
+    56.5,
     151
    ],
    "air": false
@@ -174,12 +198,12 @@
   "run8": {
    "image": "run8",
    "size": [
-    147,
-    164
+    152,
+    152
    ],
    "anchor": [
-    99.4,
-    162
+    82.7,
+    150
    ],
    "air": false
   },
@@ -785,11 +809,13 @@
      "walk3",
      "walk4",
      "walk5",
-     "walk6"
+     "walk6",
+     "walk7",
+     "walk8"
     ],
-    "ticks": 4,
-    "bob": 1.0,
-    "step": 21.1
+    "ticks": 3,
+    "bob": 0,
+    "step": 11.7
    }
   },
   "walk2": {
@@ -801,11 +827,13 @@
      "walk3",
      "walk4",
      "walk5",
-     "walk6"
+     "walk6",
+     "walk7",
+     "walk8"
     ],
-    "ticks": 4,
-    "bob": 1.0,
-    "step": 21.1
+    "ticks": 3,
+    "bob": 0,
+    "step": 11.7
    }
   },
   "run1": {
@@ -821,9 +849,9 @@
      "run7",
      "run8"
     ],
-    "ticks": 2,
-    "bob": 2.0,
-    "step": 11.2
+    "ticks": 3,
+    "bob": 0,
+    "step": 20.5
    }
   },
   "run2": {
@@ -839,9 +867,9 @@
      "run7",
      "run8"
     ],
-    "ticks": 2,
-    "bob": 2.0,
-    "step": 11.2
+    "ticks": 3,
+    "bob": 0,
+    "step": 20.5
    }
   },
   "jump": {

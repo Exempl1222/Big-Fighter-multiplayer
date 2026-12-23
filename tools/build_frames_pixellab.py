@@ -57,7 +57,7 @@ PACKS: dict[str, dict] = {
         # skeleton route (docs/art/PIXELLAB-PLAYBOOK.md): every pose read from the old Gemini frame drives one pixel anchor
         'frames': {
             'idle1': 'idle_1',
-            **{f'walk{i}': f'walk_{i}' for i in range(1, 7)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
             **{f'run{i}': f'run_{i}' for i in range(1, 9)},
             'blockHold': 'defend_1',
             **{n: f'{n}_1' for n in (
@@ -71,7 +71,7 @@ PACKS: dict[str, dict] = {
         'roll_from': 'tuck_1',  # an edit of the crouch into a tucked ball
         'poses': {
             'idle': {'frame': 'idle1'},
-            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'walk': ('walk', 8, 3, 0, 18.0), 'run': ('run', 8, 3, 0, 31.6),  # gait.py skeletons (owner-approved), bob baked into the frames
             'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
             'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
             'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},

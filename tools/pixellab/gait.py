@@ -44,7 +44,7 @@ KEYS = {
 }
 STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elbow base and extra bend when the arm is forward
     "walk": dict(lean=5, lean_wobble=1, arm_gain=0.9, arm_max=28, elbow=20, elbow_fwd=32, lift=0),
-    "run": dict(lean=20, lean_wobble=3, arm_gain=1.3, arm_max=60, elbow=88, elbow_fwd=10, lift=7),
+    "run": dict(lean=20, lean_wobble=3, arm_gain=1.1, arm_max=42, elbow=70, elbow_fwd=0, lift=7),
 }
 FEET_Y = 248  # canvas y of the soles
 
