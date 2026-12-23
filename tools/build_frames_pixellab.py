@@ -87,6 +87,20 @@ PACKS: dict[str, dict] = {
             'lungeHit': 'lunge_1',
             **{n: f'atk_{n}' for n in ATK_VESH},
         },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist from
+        # estimate-skeleton on each frame (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'grips': {
+            'idle1': [170.9, 152.0, 65], 'idle2': [168.3, 149.1, 65], 'idle3': [165.6, 149.6, 65], 'idle4': [168.4, 148.3, 65], 'walk1': [178.0, 142.3, 65],
+            'walk2': [177.3, 149.4, 65], 'walk3': [169.2, 160.6, 65], 'walk4': [161.2, 168.8, 65], 'walk5': [156.9, 163.1, 65], 'walk6': [160.7, 145.4, 65],
+            'walk7': [160.3, 149.6, 65], 'walk8': [150.5, 164.2, 65], 'run1': [133.0, 133.3, 65], 'run2': [116.3, 167.8, 65], 'run3': [117.9, 177.8, 65],
+            'run4': [130.0, 179.3, 65], 'run5': [108.4, 175.2, 65], 'run6': [119.5, 175.0, 65], 'run7': [115.7, 170.9, 65], 'run8': [112.5, 170.3, 65],
+            'jumpRise': [160.5, 142.0, 65], 'jumpApex': [165.9, 147.0, 65], 'jumpFall': [166.0, 154.6, 65], 'blockRaise': [155.3, 128.8, 95], 'blockHold': [151.6, 138.4, 110],
+            'hurt': [167.6, 172.1, 65], 'fallBack': [108.2, 134.8, 80], 'lying': [137.0, 228.1, 0], 'crouch': [168.2, 165.9, 65], 'lungeHit': [206.7, 145.2, 4],
+            'punchWind': [132.8, 115.3, 100], 'punchHit': [205.4, 148.9, 12], 'slashWide': [191.0, 166.0, 0], 'risingSpin': [115.0, 104.4, 74], 'recoverRaise': [167.2, 116.4, 75],
+            'recoverHigh': [167.9, 106.7, 80], 'recoverLow': [195.7, 220.8, -30], 'dash': [146.9, 197.6, -30], 'dive': [214.1, 155.7, 16], 'uppercutHit': [171.7, 111.0, 58],
+            'palmDown': [198.7, 217.5, -30], 'sweepKick': [215.0, 200.1, -10], 'holdOverhead': [141.6, 89.4, 95], 'throwRelease': [199.6, 177.6, -29], 'handsToHead': [163.8, 137.2, 60],
+            'spreadArms': [189.8, 129.9, 14],
+        },
         'roll_from': 'tuck_1',
         'poses': {
             'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},

@@ -87,6 +87,7 @@ per-pose route) and keeps each move's intent. The full steps, budget and gotchas
 4. **Ground poses:** their own clips with an action (fall-back and get-ups; fallBack, lying, lying). Flat airborne poses (body drop): `edit-images-v2` from a near pose.
 5. **Hands and props** (open palms, held rocks): `/inpaint-v3` over a hand mask, one seed (10 generations).
 6. **Build:** frames are already on the 256 canvas (feet y=248); `build_frames_pixellab.py` as below.
+7. **Weapon grips (every pack, both routes):** a frame with no `grip` draws no picked-up sword, spear or boomerang. `estimate-skeleton` on each frame (0.1 generations each) gives the forward fist: wrist plus 5 px along the forearm; strikes point along the forearm, carry frames (idle, walk, run, jump, hurt, crouch) at 65 degrees; write them into the pack's `grips` and check by eye with a sword held in a match. Vesh and Brakka first shipped without them.
 Never use rig poses for signature moves when a picture exists: they lose intent (a hammer hook came out as a jab).
 
 ## Build
