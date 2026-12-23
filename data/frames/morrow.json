@@ -126,132 +126,132 @@
   "run1": {
    "image": "run1",
    "size": [
-    133,
-    159
+    126,
+    155
    ],
    "anchor": [
-    72.4,
-    157
+    40.5,
+    153
    ],
    "air": false
   },
   "run2": {
    "image": "run2",
    "size": [
-    126,
+    107,
     155
    ],
    "anchor": [
-    66.3,
-    153
+    36.2,
+    149
    ],
    "air": false
   },
   "run3": {
    "image": "run3",
    "size": [
-    137,
-    152
+    102,
+    162
    ],
    "anchor": [
-    53.6,
-    150
+    27.5,
+    158
    ],
    "air": false
   },
   "run4": {
    "image": "run4",
    "size": [
-    165,
-    153
+    108,
+    156
    ],
    "anchor": [
-    64.7,
-    151
+    27.4,
+    154
    ],
    "air": false
   },
   "run5": {
    "image": "run5",
    "size": [
-    171,
-    156
+    117,
+    146
    ],
    "anchor": [
-    90.0,
-    154
+    43.6,
+    144
    ],
    "air": false
   },
   "run6": {
    "image": "run6",
    "size": [
-    145,
-    150
+    95,
+    151
    ],
    "anchor": [
-    53.3,
-    148
+    34.6,
+    149
    ],
    "air": false
   },
   "run7": {
    "image": "run7",
    "size": [
-    153,
-    152
+    101,
+    159
    ],
    "anchor": [
-    70.5,
-    150
+    31.3,
+    157
    ],
    "air": false
   },
   "run8": {
    "image": "run8",
    "size": [
-    149,
-    158
+    110,
+    159
    ],
    "anchor": [
-    74.6,
-    156
+    28.2,
+    157
    ],
    "air": false
   },
   "jumpRise": {
    "image": "jumpRise",
    "size": [
-    155,
-    156
+    157,
+    157
    ],
    "anchor": [
-    64.3,
-    154
+    58.3,
+    155
    ],
    "air": false
   },
   "jumpApex": {
    "image": "jumpApex",
    "size": [
-    151,
-    152
+    159,
+    149
    ],
    "anchor": [
-    46.3,
-    150
+    53.3,
+    147
    ],
    "air": false
   },
   "jumpFall": {
    "image": "jumpFall",
    "size": [
-    121,
-    165
+    129,
+    171
    ],
    "anchor": [
-    40.3,
-    163
+    35.3,
+    169
    ],
    "air": false
   },
@@ -294,24 +294,24 @@
   "fallBack": {
    "image": "fallBack",
    "size": [
-    159,
-    143
+    201,
+    133
    ],
    "anchor": [
-    85.3,
-    141
+    115.3,
+    131
    ],
    "air": false
   },
   "lying": {
    "image": "lying",
    "size": [
-    196,
-    68
+    163,
+    84
    ],
    "anchor": [
-    115.3,
-    64
+    76.3,
+    82
    ],
    "air": false
   },
@@ -700,7 +700,7 @@
      "run8"
     ],
     "ticks": 2,
-    "bob": 2.0,
+    "bob": 0.5,
     "step": 12.0
    }
   },
@@ -718,7 +718,7 @@
      "run8"
     ],
     "ticks": 2,
-    "bob": 2.0,
+    "bob": 0.5,
     "step": 12.0
    }
   },

@@ -57,6 +57,7 @@ PACKS: dict[str, dict] = {
     # (tools/pixellab/prop_clip.py), best of 3 seeds per frame; per-pose generate-image-v2 for the vault, spike,
     # rune trip, ward and the roll tuck; idle loop from animate-with-text-v3.
     'morrow': {
+        'step': {'run': 12.0},  # the shuffle's planted foot travels ~10.5 game px a frame; 12 is the run rule's floor (1.5 x runX)
         'frames': {
             **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
             **{f'walk{i}': f'walk_{i}' for i in range(1, 7)},
@@ -71,7 +72,7 @@ PACKS: dict[str, dict] = {
         'roll_from': 'tuck_1',
         'poses': {
             'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
-            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 0.5),
             'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
             'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
             'defend:hit': {'frame': 'blockHold'},
@@ -159,6 +160,8 @@ def build(who: str, out: Path | None) -> None:
             if pre == 'run':  # SPRITE-PIPELINE: at least 1.5 x runX, so the feet keep pace with the ground
                 stats = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text())['stats']
                 step = max(step, round(1.5 * stats['runX'], 1))
+            if pre in cfg.get('step', {}):  # measured spread overstates a short step (Morrow's planted staff tip): use the set value
+                step = cfg['step'][pre]
             cyc = {'frames': [f'{pre}{i}' for i in range(1, n + 1)], 'ticks': ticks, 'bob': bob, 'step': step}
             for k in (f'{pre}1', f'{pre}2'):
                 poses[k] = {'frame': f'{pre}1', 'cycle': cyc}
