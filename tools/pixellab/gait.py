@@ -46,7 +46,46 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
     "walk": dict(lean=5, lean_wobble=1, arm_gain=0.9, arm_max=28, elbow=20, elbow_fwd=32, lift=0),
     "run": dict(lean=20, lean_wobble=3, arm_gain=1.1, arm_max=42, elbow=70, elbow_fwd=0, lift=7),
 }
+# Per-fighter profile over the defaults above (which are Brakka's, a heavy body). `step` is the step length x standing height;
+# `front` is the share of the stance travel ahead of the hip; the stance hip knots are solved from the fighter's own leg lengths.
+FIGHTERS = {
+    "kael": {  # light and quick: longer step, softer knee load, upright walk, looser arms, more air in the run
+        "walk": dict(step=0.52, front=0.38, knee={.125: 16, .25: 8, .5: 18, .6: 46}, style=dict(lean=3, arm_gain=1.0, arm_max=32, elbow=28, elbow_fwd=30)),
+        "run": dict(step=0.95, front=0.48, knee={.125: 34, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50}, style=dict(lean=17, arm_gain=1.15, arm_max=42, elbow=70, lift=10)),
+    },
+}
+GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
 FEET_Y = 248  # canvas y of the soles
+
+
+def game_scale(anchor: Image.Image, rig_scale: float) -> float:
+    """Game px per canvas px once this anchor is built (not the scale of the frames it replaces)."""
+    bb = anchor.getchannel("A").getbbox()
+    return GAME_HEIGHT / (bb[3] - bb[1]) * rig_scale
+
+
+def configure(fighter, kp, height, size=256):
+    """Apply a fighter's profile: style, knee and hip knots, and stance hip knots solved for equal planted-foot travel."""
+    for kind, prof in FIGHTERS.get(fighter, {}).items():
+        g = WALK if kind == "walk" else RUN
+        STYLE[kind].update(prof["style"])
+        g["knee"] = [(t, prof.get("knee", {}).get(t, v)) for t, v in g["knee"]]
+        L = bones(kp, size)[1]["LEFT"]
+        per = prof["step"] * height / 4
+        ts = [t for t, _ in g["hip"] if t <= (.5 if kind == "walk" else .25)]
+        solved = dict(prof.get("hip", {}))
+        for j, t in enumerate(ts):
+            x, k = per * ((len(ts) - 1) * prof["front"] - j), math.radians(curve(g["knee"], t))
+            lo, hi = -math.pi / 3, math.pi / 3
+            for _ in range(40):  # ankle x rises with the hip angle: bisect
+                mid = (lo + hi) / 2
+                if math.sin(mid) * L["thigh"] + math.sin(mid - k) * L["shin"] < x:
+                    lo = mid
+                else:
+                    hi = mid
+            solved[t] = round(math.degrees(lo), 1)
+        solved[1] = solved[0]
+        g["hip"] = [(t, solved.get(t, v)) for t, v in g["hip"]]
 
 
 def curve(knots, t):
@@ -180,15 +219,20 @@ def main():
     a = ap.parse_args()
     root = Path(__file__).resolve().parents[2]
     speed = scale = None
+    if a.fighter and not a.anchor:
+        ap.error("--fighter needs --anchor (its height sets the game scale)")
     if a.fighter:
         ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
         speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-        scale = json.load(open(root / f"data/frames/{a.fighter}.json"))["scale"] * ch.get("rigScale", 1)
+        scale = game_scale(Image.open(a.anchor).convert("RGBA"), ch.get("rigScale", 1))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kp = json.load(open(a.kp))
     size = 256
     img = Image.open(a.anchor).convert("RGBA") if a.anchor else None
+    if a.fighter:
+        bb = img.getchannel("A").getbbox()
+        configure(a.fighter, kp, bb[3] - bb[1], size)
     old = a.compare.split(",") if a.compare else [None, None]
     old_ms = [int(x) for x in a.old_ms.split(",")]
     for i, kind in enumerate(("walk", "run")):

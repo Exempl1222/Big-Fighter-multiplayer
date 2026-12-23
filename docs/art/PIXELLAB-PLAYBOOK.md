@@ -87,6 +87,11 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 
 ## Gotchas (each one cost us)
 
+- **A mixed skeleton clip lags a frame when neighbouring poses differ a lot** (Kael: `defend` came back as the `palmDown` pose before it; measured with `/estimate-skeleton`).
+  Put similar poses next to each other, send each risky pose **twice** and keep the second, and treat the first frame of a clip as warm-up. Up to 14 frames cost 3, 15 cost 4.
+- **A pose the fighter has no art for:** read another built pack's frame (`/estimate-skeleton`, 0.1) and rescale each bone to this fighter's length before driving the anchor.
+- **`gait.py` and `gait_motion.py` take the game scale from the anchor's height**, not from the frames being replaced (Kael's old frames made a normal walk report 371 steps/min).
+  Per-fighter stride, lean and arm swing live in `gait.FIGHTERS`; the stance hip angles are solved from the fighter's leg lengths. `--old-sprites` shows the current sprites as the "old" panel for free.
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
 - **`edit-images-v2` at 256 px takes one image per call** ("Too many frames: 3, max is 1"), 10 generations each. Brakka's speckled loincloths (jumpRise, getup1, getup2) cleaned up in one seed each with "redraw the loincloth as one clean solid brown ragged cloth ... no speckles"; a lifted stomp knee came back with "the near leg lifted high, knee bent up at hip height". The canvas and feet line stay put.
