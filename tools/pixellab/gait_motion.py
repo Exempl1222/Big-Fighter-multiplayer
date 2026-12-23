@@ -81,7 +81,8 @@ def main() -> None:
     root = Path(__file__).resolve().parents[2]
     ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
     speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-    scale = json.load(open(root / f"data/frames/{a.fighter}.json"))["scale"] * ch.get("rigScale", 1)
+    gait.use(a.fighter)
+    scale = gait.frame_scale(root, a.fighter, a.anchor) * ch.get("rigScale", 1)
     kp = json.load(open(a.kp))
     anchor = Image.open(a.anchor).convert("RGBA")
     bb = anchor.getchannel("A").getbbox()

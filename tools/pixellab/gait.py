@@ -46,7 +46,37 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
     "walk": dict(lean=5, lean_wobble=1, arm_gain=0.9, arm_max=28, elbow=20, elbow_fwd=32, lift=0),
     "run": dict(lean=20, lean_wobble=3, arm_gain=1.1, arm_max=42, elbow=70, elbow_fwd=0, lift=7),
 }
+# Per-fighter character on top of the same leg mechanics (knee and stance curves are shared; only stride scales the hip).
+#   stride: factor on the hip swing (longer steps, lower cadence); the stance is re-solved so the foot still does not slide
+#   arm_side: {side: factor} on that arm's swing        elbow_side: {side: extra elbow bend}
+#   roll: px the shoulders see-saw once a cycle          roll_bias: px the LEFT shoulder always rides above the right
+#   hip_tilt: px the pelvis drops on the swinging side   hip_bias: px the RIGHT hip always sits lower (an uneven, off-centre step)
+#   hips_fwd: px the shoulders trail behind the hips     lean_uneven: degrees more lean on one step than on the other
+#   head: extra head tilt in degrees for each of the 8 frames (+ = chin down)
+FIGHTERS = {
+    "echo": {  # loose street swagger: hips lead, one shoulder rides high, one arm swings and the other barely moves, the head jerks off the beat
+        "walk": dict(stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
+                     roll=9, roll_bias=6, hip_tilt=4, hip_bias=2, hips_fwd=6, head=[6, 10, 4, -6, 2, 12, 6, -2]),
+        "run": dict(stride=1.18, lean=22, lean_uneven=4, arm_max=44, arm_side={"LEFT": 1.0, "RIGHT": 0.7}, elbow=62, elbow_side={"RIGHT": -22},
+                    roll=8, roll_bias=6, hip_tilt=3, hip_bias=2, hips_fwd=3, head=[-4, 4, -8, -2, 6, -4, 2, -10]),
+    },
+}
 FEET_Y = 248  # canvas y of the soles
+
+
+def use(fighter):
+    """Apply a fighter's own style (no entry: the shared one)."""
+    for kind, over in FIGHTERS.get(fighter, {}).items():
+        STYLE[kind].update(over)
+
+
+def frame_scale(root, fighter, anchor):
+    """Sprite scale of the built pack; before the first build, what the builder will use (88 game px over the anchor's height)."""
+    f = root / f"data/frames/{fighter}.json"
+    if f.exists():
+        return json.load(open(f))["scale"]
+    bb = Image.open(anchor).convert("RGBA").getchannel("A").getbbox()
+    return 88 / (bb[3] - bb[1])
 
 
 def curve(knots, t):
@@ -75,6 +105,28 @@ def bones(kp, size):
     return P, L
 
 
+def hip_knots(kind, thigh, shin):
+    """The hip curve at the style's stride. Scaling it bends the stance foot's path, so the stance knots between heel strike and
+    toe-off are solved again for equal foot travel a frame (no skating). Stride 1 is the shared curve, untouched."""
+    g, k = (WALK if kind == "walk" else RUN), STYLE[kind].get("stride", 1)
+    if k == 1:
+        return g["hip"]
+    hip = {t: v * k for t, v in g["hip"]}
+    ts = [t for t in [q for q, _ in KEYS[kind]] + [.5 + q for q, _ in KEYS[kind]] if in_stance(g, t)]
+
+    def foot(t, h):
+        h, n = math.radians(h), math.radians(curve(g["knee"], t))
+        return math.sin(h) * thigh + math.sin(h - n) * shin
+    x0, x1 = (foot(t, curve(sorted(hip.items()), t)) for t in (ts[0], ts[-1]))
+    for i, t in enumerate(ts[1:-1], 1):
+        want, lo, hi = x0 + (x1 - x0) * i / (len(ts) - 1), -70.0, 70.0
+        for _ in range(40):  # the foot moves forward as the hip opens: bisect
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if foot(t, mid) < want else (lo, mid)
+        hip[t] = (lo + hi) / 2
+    return sorted(hip.items())
+
+
 def pose(kind, t, kp, size):
     """18 joints for one frame at phase t (pixel coordinates, y down)."""
     g, st = (WALK if kind == "walk" else RUN), STYLE[kind]
@@ -82,47 +134,54 @@ def pose(kind, t, kp, size):
     hip0 = ((P["LEFT HIP"][0] + P["RIGHT HIP"][0]) / 2, (P["LEFT HIP"][1] + P["RIGHT HIP"][1]) / 2)
     ankle_lift = FEET_Y - max(P["LEFT LEG"][1], P["RIGHT LEG"][1])  # ankle point sits this far above the sole
     phase = {"LEFT": t, "RIGHT": t + .5}
+    hips = hip_knots(kind, L["LEFT"]["thigh"], L["LEFT"]["shin"])
 
     def leg(side):  # ankle relative to the hip
-        h, k = math.radians(curve(g["hip"], phase[side])), math.radians(curve(g["knee"], phase[side]))
+        h, k = math.radians(curve(hips, phase[side])), math.radians(curve(g["knee"], phase[side]))
         kx, ky = math.sin(h) * L[side]["thigh"], math.cos(h) * L[side]["thigh"]
         ax, ay = kx + math.sin(h - k) * L[side]["shin"], ky + math.cos(h - k) * L[side]["shin"]
         return (kx, ky), (ax, ay)
 
+    swing = math.sin(2 * math.pi * t)  # + while the LEFT leg carries the weight
+    drop = {"LEFT": -swing * st.get("hip_tilt", 0) / 2, "RIGHT": swing * st.get("hip_tilt", 0) / 2 + st.get("hip_bias", 0)}
     legs = {s: leg(s) for s in phase}
     planted = [s for s in phase if in_stance(g, phase[s])]
     ground = FEET_Y - ankle_lift
     if planted:  # pin the stance foot (the lower one if both are down) to the ground line
-        hip_y = ground - max(legs[s][1][1] for s in planted)
+        hip_y = ground - max(legs[s][1][1] + drop[s] for s in planted)
     else:  # flight: lowest foot clears the ground by the style's lift
-        hip_y = ground - max(legs[s][1][1] for s in phase) - st["lift"]
+        hip_y = ground - max(legs[s][1][1] + drop[s] for s in phase) - st["lift"]
     hip = (hip0[0], hip_y)
 
-    lean = math.radians(st["lean"] + st["lean_wobble"] * math.cos(4 * math.pi * t))
+    lean = math.radians(st["lean"] + st["lean_wobble"] * math.cos(4 * math.pi * t) + st.get("lean_uneven", 0) * math.cos(2 * math.pi * t))
     neck_len = math.dist(P["NECK"], hip0)
-    neck = (hip[0] + math.sin(lean) * neck_len, hip[1] - math.cos(lean) * neck_len)
+    neck = (hip[0] - st.get("hips_fwd", 0) + math.sin(lean) * neck_len, hip[1] - math.cos(lean) * neck_len)
     rot = lambda v, a: (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))  # noqa: E731
     out = {"NECK": neck}
-    tilt = lean - math.radians(STYLE["walk"]["lean"])  # the anchor already leans a little
+    tilt = lean - math.radians(5)  # the anchor already leans a little
     for s in phase:
         o = rot((P[f"{s} SHOULDER"][0] - P["NECK"][0], P[f"{s} SHOULDER"][1] - P["NECK"][1]), tilt)
-        sh = (neck[0] + o[0], neck[1] + o[1])
+        roll = (st.get("roll_bias", 0) + st.get("roll", 0) * math.cos(2 * math.pi * t)) / 2
+        sh = (neck[0] + o[0], neck[1] + o[1] + (-roll if s == "LEFT" else roll))
         other = "RIGHT" if s == "LEFT" else "LEFT"
         a = max(-st["arm_max"], min(st["arm_max"], -st["arm_gain"] * curve(g["hip"], phase[s]) + 4))  # arms swing against the legs
         if kind == "run":  # pump: arm phase follows the opposite leg's hip
             a = max(-st["arm_max"], min(st["arm_max"], st["arm_gain"] * curve(g["hip"], phase[other]) - 8))
-        e = st["elbow"] + st["elbow_fwd"] * max(0, a) / st["arm_max"]
+        a *= st.get("arm_side", {}).get(s, 1)
+        e = st["elbow"] + st.get("elbow_side", {}).get(s, 0) + st["elbow_fwd"] * max(0, a) / st["arm_max"]
         ar, er = math.radians(a), math.radians(a + e)
         el = (sh[0] + math.sin(ar) * L[s]["upper"], sh[1] + math.cos(ar) * L[s]["upper"])
         wr = (el[0] + math.sin(er) * L[s]["fore"], el[1] + math.cos(er) * L[s]["fore"])
         out[f"{s} SHOULDER"], out[f"{s} ELBOW"], out[f"{s} ARM"] = sh, el, wr
         ho = (P[f"{s} HIP"][0] - hip0[0], P[f"{s} HIP"][1] - hip0[1])
-        hp = (hip[0] + ho[0], hip[1] + ho[1])
+        hp = (hip[0] + ho[0], hip[1] + ho[1] + drop[s])
         (kx, ky), (ax, ay) = legs[s]
         out[f"{s} HIP"], out[f"{s} KNEE"], out[f"{s} LEG"] = hp, (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
+    head = st.get("head")
+    nod = math.radians(head[round(t * 8) % 8]) if head else 0
     for lab in P:  # face points ride on the neck, turned with the lean
         if lab not in out:
-            v = rot((P[lab][0] - P["NECK"][0], P[lab][1] - P["NECK"][1]), tilt * 0.6)
+            v = rot((P[lab][0] - P["NECK"][0], P[lab][1] - P["NECK"][1]), tilt * 0.6 + nod)
             out[lab] = (neck[0] + v[0], neck[1] + v[1])
     return out
 
@@ -179,11 +238,12 @@ def main():
     ap.add_argument("--old-ms", default="207,50", help="old walk,run frame times in ms for the comparison GIF")
     a = ap.parse_args()
     root = Path(__file__).resolve().parents[2]
+    use(a.fighter)
     speed = scale = None
     if a.fighter:
         ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
         speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-        scale = json.load(open(root / f"data/frames/{a.fighter}.json"))["scale"] * ch.get("rigScale", 1)
+        scale = frame_scale(root, a.fighter, a.anchor) * ch.get("rigScale", 1)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kp = json.load(open(a.kp))
