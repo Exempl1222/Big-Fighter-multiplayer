@@ -7,19 +7,19 @@ kp=json.load(open('/tmp/claude-0/s/293247903121/scratchpad/g4/anchor_kp.json'));
 ch=json.load(open('data/characters/wren.json'));sp={'walk':ch['stats']['walkX'],'run':ch['stats']['runX']}
 bb=A.getchannel('A').getbbox();H=248-104   # head to foot, not the bow tip
 gait.configure('wren',kp,H,256);sc=88*.98/H
-TOPO,BOTO=(156-165,99-159),(152-165,217-159);BOW={'walk':32,'run':80}
-SHIFT=-14
+TOPO,BOTO=(156-165,99-159),(152-165,217-159);BOW={'walk':32,'run':84}
+SHIFT=-14;PUMP={'walk':0,'run':9}   # the bow dips and lifts with the pumping arm
 import gait_motion as gm
 def rot(v,d): c,s=math.cos(math.radians(d)),math.sin(math.radians(d));return v[0]*c-v[1]*s,v[0]*s+v[1]*c
 out={}
 for kind in('walk','run'):
     names,fr=gait.cycle(kind,kp,256);per,slip=gm.stance_travel(kind,fr)
     ms=per*sc/sp[kind]*1000/30
-    for f in fr:
+    for i,f in enumerate(fr):
         for k in f:f[k]=(f[k][0]+SHIFT,f[k][1])
         h=f['LEFT ARM'];g=(h[0]+4,h[1]+2)
         for n,o in(('prop top',TOPO),('prop bottom',BOTO)):
-            r=rot(o,BOW[kind]);f[n]=(g[0]+r[0],g[1]+r[1])
+            r=rot(o,BOW[kind]+PUMP[kind]*math.cos(2*math.pi*i/8));f[n]=(g[0]+r[0],g[1]+r[1])
     hy=[f['NECK'][1] for f in fr];hx=[f['LEFT ARM'] for f in fr]
     print(kind,'step/height %.2f'%(per*4/H),'game px/frame %.1f'%(per*sc),'ms %.0f'%ms,'steps/min %.0f'%(2/(ms*8/1000)*60),'bob %.1f%%'%((max(hy)-min(hy))/H*100),'slip',max(map(abs,slip)),
       'x range',round(min(v[0] for f in fr for v in f.values())),round(max(v[0] for f in fr for v in f.values())),'bow low',round(max(f['prop bottom'][1] for f in fr)))

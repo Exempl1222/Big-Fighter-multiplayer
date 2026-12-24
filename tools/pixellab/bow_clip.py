@@ -8,6 +8,8 @@ which is all the string needs (tools/pixellab/bowstring.py draws it).
   python3 tools/pixellab/bow_clip.py --anchor a.png --kp a_kp.json --bow 156,99,152,217,165,159 --specs specs.json --out out/   # free preview
   python3 tools/pixellab/bow_clip.py ... --clip ground --seed 31 --send
 
+A pose may give "px" (every joint and both tips in pixels) instead of body and bow, for walk and run frames.
+
 --bow   top tip, bottom tip, grip in anchor pixels.
 --specs {clip: {"action": text, "poses": {name: {"body": moves.py spec, "bow": [angle, scale, slide], "draw": [ex, ey, hx, hy]}}}}
         angle  degrees the top tip leans forward (0 = as on the anchor); level aim needs about 0
@@ -38,6 +40,8 @@ def turn(v, deg):
 
 
 def solve(spec, P, bow):
+    if "px" in spec:  # joints already solved, for example a walk frame from gait.py
+        return {k: tuple(v) for k, v in spec["px"].items()}
     px = moves.solve(spec["body"], P)
     if "draw" in spec:
         hip0 = [(P["LEFT HIP"][i] + P["RIGHT HIP"][i]) / 2 for i in (0, 1)]

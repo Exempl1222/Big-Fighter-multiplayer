@@ -71,8 +71,9 @@ FIGHTERS = {
     "wren": {  # light, quick and quiet: small even steps, soft knees all through the stance (small bob), the bow carried low
         "walk": dict(step=0.50, front=0.42, knee={0: 12, .125: 20, .25: 26, .375: 20, .5: 24, .6: 48, .72: 58, .85: 30, .95: 12, 1: 12},
                      style=dict(hip_spread=0.0, lean=5, lean_wobble=0, face_lean=4, arm_gain=0.7, arm_max=18, elbow=30, elbow_fwd=8, arm_bias={"RIGHT": -16}, hold={"LEFT": (30, 22, 4)})),
-        "run": dict(step=0.92, front=0.46, knee={0: 20, .125: 34, .25: 28, .75: 80, .88: 42, 1: 20}, hip={.34: -36, .75: 52, .88: 48},
-                    style=dict(hip_spread=0.0, lean=17, lean_wobble=1, face_lean=4, arm_gain=0.8, arm_max=24, elbow=52, lift=9, arm_bias={"RIGHT": -42}, hold={"LEFT": (48, 6, 7)})),
+        # the run: a fleet elf sprint. Upright, long and floating (low bob, knees through high), both arms pumping, the bow level at the side
+        "run": dict(step=0.98, front=0.48, knee={0: 18, .125: 30, .25: 24, .45: 98, .6: 100, .75: 84, .88: 40, 1: 18}, hip={.34: -38, .75: 56, .88: 50},
+                    style=dict(hip_spread=0.0, lean=11, lean_wobble=1, face_lean=4, arm_gain=0.8, arm_max=26, elbow=58, lift=8, arm_bias={"RIGHT": -34}, hold={"LEFT": (62, 22, 30)})),
     },
     "echo": {  # loose street swagger: hips lead, one shoulder rides high, one arm swings and the other barely moves, the head jerks off the beat
         "walk": dict(style=dict(face_lean=5, stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
@@ -212,7 +213,7 @@ def pose(kind, t, kp, size):
         wr = (el[0] + math.sin(er) * L[s]["fore"], el[1] + math.cos(er) * L[s]["fore"])
         if s in st.get("hold", {}):
             up, fore, sway = st["hold"][s]
-            sw = sway * math.cos(2 * math.pi * phase[s])
+            sw = sway * math.cos(2 * math.pi * phase[s])  # + = arm back while its own leg is forward
             seg = lambda i, j, q: rot((P[f"{s} {j}"][0] - P[f"{s} {i}"][0], P[f"{s} {j}"][1] - P[f"{s} {i}"][1]), math.radians(q + sw))  # noqa: E731
             u, f = seg("SHOULDER", "ELBOW", up), seg("ELBOW", "ARM", fore)
             el = (sh[0] + u[0], sh[1] + u[1])
