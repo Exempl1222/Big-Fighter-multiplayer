@@ -3,13 +3,13 @@ import json,math
 from pose import solve,RAW,A
 TAU=2*math.pi
 def slow(i):
-    """Pure hover: torso, head and arms locked, only the feet drift a little. The bob, coat and hair carry the motion."""
+    """Pure hover: torso, head and arms locked, near palm up in front holding a flame ready, only the feet drift a little. The bob, coat and hair carry the motion."""
     p=TAU*i/8
-    return dict(t=79,n=(-112,-98),f=(-76,-62),nl=(-104+1.5*math.sin(p-.9),-119+2.5*math.sin(p-1.6)),fl=(-99-1.5*math.sin(p-.9),-113-2.5*math.sin(p-1.6)),h=8)
+    return dict(t=79,n=(-84,-4),f=(-130,-112),nl=(-104+1.5*math.sin(p-.9),-119+2.5*math.sin(p-1.6)),fl=(-99-1.5*math.sin(p-.9),-113-2.5*math.sin(p-1.6)),h=8)
 def fast(i):
-    """Flame flight: both hands swept behind as jets, near one over her back, far one under her hip."""
+    """Flame flight: head tipped into the flight line, both hands swept behind as jets, near one over her back, far one under her hip."""
     p=TAU*i/8;c=math.cos(p)
-    return dict(t=35+1*c,n=(-176+1.5*math.sin(p),-172+2*math.sin(p-.6)),f=(-134-1.5*math.sin(p),-124-2*math.sin(p-.6)),nl=(-147+2*math.sin(p-.9),-154+3*math.sin(p-1.6)),fl=(-143-2*math.sin(p-.9),-150-3*math.sin(p-1.6)),h=32-c)
+    return dict(t=35+1*c,n=(-166+1.5*math.sin(p),-160+2*math.sin(p-.6)),f=(-134-1.5*math.sin(p),-124-2*math.sin(p-.6)),nl=(-147+2*math.sin(p-.9),-154+3*math.sin(p-1.6)),fl=(-143-2*math.sin(p-.9),-150-3*math.sin(p-1.6)),h=20-c)
 BOB={'slow':4.5,'fast':2.5} # canvas px, whole body, one rise a loop
 HOVER={}
 def build():
