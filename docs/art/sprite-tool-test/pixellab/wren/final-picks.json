@@ -1,0 +1,433 @@
+{
+ "idle2": {
+  "src": [
+   "idleloop",
+   "i2",
+   31
+  ]
+ },
+ "idle3": {
+  "src": [
+   "idleloop",
+   "i3",
+   31
+  ]
+ },
+ "idle4": {
+  "src": [
+   "idleloop",
+   "i4",
+   31
+  ]
+ },
+ "bowDraw": {
+  "src": [
+   "shots",
+   "bowDraw",
+   31
+  ],
+  "drawn": true,
+  "hand": [
+   98,
+   141
+  ]
+ },
+ "bowRelease": {
+  "src": [
+   "shots",
+   "bowRelease",
+   32
+  ]
+ },
+ "bowFullDraw": {
+  "src": [
+   "redo",
+   "bowFullDraw",
+   32
+  ],
+  "drawn": true,
+  "hand": [
+   100,
+   137
+  ]
+ },
+ "bowAimHigh": {
+  "src": [
+   "shots",
+   "bowAimHigh",
+   32
+  ]
+ },
+ "bowSkyward": {
+  "src": [
+   "shots",
+   "bowSkyward",
+   31
+  ],
+  "drawn": true,
+  "hand": [
+   82,
+   158
+  ]
+ },
+ "wrenSnapDraw": {
+  "src": [
+   "shots",
+   "wrenSnapDraw",
+   32
+  ],
+  "drawn": true,
+  "hand": [
+   100,
+   163
+  ],
+  "tips": [
+   [
+    160,
+    103
+   ],
+   [
+    135,
+    197
+   ]
+  ]
+ },
+ "wrenSnapRelease": {
+  "src": [
+   "shots",
+   "wrenSnapRelease",
+   32
+  ]
+ },
+ "wrenVolleyDraw": {
+  "src": [
+   "redo",
+   "wrenVolleyDraw",
+   32
+  ],
+  "drawn": true,
+  "hand": [
+   96,
+   142
+  ]
+ },
+ "wrenVolleyRelease": {
+  "src": [
+   "shots",
+   "wrenVolleyRelease",
+   31
+  ]
+ },
+ "wrenRetreatDraw": {
+  "src": [
+   "shots",
+   "wrenRetreatDraw",
+   31
+  ],
+  "drawn": true,
+  "hand": [
+   89,
+   120
+  ]
+ },
+ "wrenRetreatRelease": {
+  "src": [
+   "shots",
+   "wrenRetreatRelease",
+   32
+  ]
+ },
+ "wrenPointBlankDraw": {
+  "src": [
+   "shots",
+   "wrenPointBlankDraw",
+   31
+  ],
+  "drawn": true,
+  "hand": [
+   97,
+   149
+  ]
+ },
+ "wrenPointBlankRelease": {
+  "src": [
+   "b",
+   "wrenPointBlankRelease",
+   32
+  ]
+ },
+ "wrenBowHook": {
+  "src": [
+   "f",
+   "hookB",
+   32
+  ],
+  "tips": [
+   [
+    230,
+    226
+   ],
+   [
+    131,
+    190
+   ]
+  ]
+ },
+ "wrenBowUpper": {
+  "src": [
+   "f",
+   "upperA",
+   32
+  ],
+  "tips": [
+   [
+    165,
+    52
+   ],
+   [
+    114,
+    152
+   ]
+  ]
+ },
+ "wrenSlideShot": {
+  "src": [
+   "b",
+   "wrenSlideShot",
+   32
+  ]
+ },
+ "wrenFluteRaise": {
+  "src": [
+   "flute",
+   "fluteRaise2",
+   32
+  ],
+  "nobow": true,
+  "flute": [
+   119,
+   135,
+   155,
+   151
+  ],
+  "back": [
+   88,
+   152
+  ]
+ },
+ "wrenFluteSong": {
+  "src": [
+   "flute",
+   "fluteSong2",
+   32
+  ],
+  "nobow": true,
+  "flute": [
+   105,
+   129,
+   144,
+   137
+  ],
+  "back": [
+   77,
+   146
+  ]
+ },
+ "recoverHigh": {
+  "src": [
+   "shots",
+   "recoverHigh",
+   32
+  ]
+ },
+ "recoverLow": {
+  "src": [
+   "shots",
+   "recoverLow",
+   31
+  ]
+ },
+ "defendE": {
+  "src": [
+   "redo",
+   "defendE",
+   32
+  ]
+ },
+ "defendF": {
+  "src": [
+   "redo",
+   "defendF",
+   32
+  ]
+ },
+ "defendC": {
+  "src": [
+   "body",
+   "defendC",
+   32
+  ]
+ },
+ "defendHit": {
+  "src": [
+   "fix",
+   "defendHit2",
+   31
+  ]
+ },
+ "hurt": {
+  "src": [
+   "body",
+   "hurtA",
+   32
+  ]
+ },
+ "fallBack": {
+  "src": [
+   "ground",
+   "fallBack",
+   32
+  ]
+ },
+ "lying": {
+  "src": [
+   "ground",
+   "lying2",
+   32
+  ]
+ },
+ "crouch": {
+  "src": [
+   "b",
+   "crouch",
+   32
+  ]
+ },
+ "dash": {
+  "src": [
+   "redo",
+   "dash",
+   32
+  ]
+ },
+ "jumpRise": {
+  "src": [
+   "air",
+   "jumpRise",
+   32
+  ]
+ },
+ "jumpApex": {
+  "src": [
+   "air",
+   "jumpApex",
+   32
+  ]
+ },
+ "jumpFall": {
+  "src": [
+   "air",
+   "jumpFall",
+   32
+  ]
+ },
+ "tuck": {
+  "src": [
+   "air",
+   "tuck",
+   32
+  ]
+ },
+ "punchWind": {
+  "src": [
+   "redo",
+   "punchWind",
+   31
+  ],
+  "tips": [
+   [
+    157,
+    90
+   ],
+   [
+    137,
+    216
+   ]
+  ],
+  "erase": [
+   [
+    140,
+    182,
+    144,
+    198
+   ]
+  ]
+ },
+ "throwRelease": {
+  "src": [
+   "redo",
+   "throwRelease",
+   32
+  ]
+ },
+ "slashWide": {
+  "src": [
+   "redo",
+   "slashWide",
+   32
+  ]
+ },
+ "lunge": {
+  "src": [
+   "redo",
+   "lunge",
+   32
+  ]
+ },
+ "dive": {
+  "src": [
+   "fly",
+   "dive2",
+   31
+  ],
+  "tips": [
+   [
+    221,
+    170
+   ],
+   [
+    106,
+    200
+   ]
+  ],
+  "erase": [
+   [
+    70,
+    155,
+    86,
+    162
+   ]
+  ]
+ },
+ "spreadArms": {
+  "src": [
+   "body",
+   "spreadArms",
+   31
+  ]
+ },
+ "handsToHead": {
+  "src": [
+   "redo2",
+   "drinkB",
+   31
+  ]
+ },
+ "holdOverhead": {
+  "src": [
+   "redo",
+   "holdOverhead",
+   32
+  ]
+ }
+}

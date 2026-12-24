@@ -87,6 +87,7 @@ def main():
     ap.add_argument("--description", default="game character, strict side view")
     ap.add_argument("--seed", type=int, default=31)
     ap.add_argument("--ledger", help="jsonl file the job receipt is added to")
+    ap.add_argument("--no-bow", action="store_true", help="plain 18-joint skeleton: the anchor has empty hands (bow drawn on the back in code)")
     ap.add_argument("--send", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
@@ -112,10 +113,14 @@ def main():
         if not a.send:
             continue
         first = to_kp({**P, prop_clip.TOP: bow[0:2], prop_clip.BOT: bow[2:4]}, kp, size)
+        frames = [to_kp(px[n], kp, size) for n in names]
+        props = {"rig": prop_clip.rig(HAND)}
+        if a.no_bow:
+            first, frames, props = first[:-2], [f[:-2] for f in frames], {}
         r = pl.call("POST", "/animate-with-skeleton-v3", {
             "description": a.description, "action": c["action"], "direction": "east", "view": "side",
-            "first_frame": pl.b64(a.anchor), "first_frame_keypoints": first, "keypoints": [to_kp(px[n], kp, size) for n in names],
-            "rig": prop_clip.rig(HAND), "template_id": "mannequin", "seed": a.seed})
+            "first_frame": pl.b64(a.anchor), "first_frame_keypoints": first, "keypoints": frames,
+            **props, "template_id": "mannequin", "seed": a.seed})
         if "background_job_id" not in r:
             sys.exit(f"job not started: {r}")
         res = pl.wait(r["background_job_id"])

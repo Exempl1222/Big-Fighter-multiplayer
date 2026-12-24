@@ -32,11 +32,16 @@ def tip(im, want, grip, reach=7):
     return (best[1:], True) if best else ((round(want[0]), round(want[1])), False)
 
 
+def find(im, want, grip):
+    near = tip(im, want, grip)
+    return near if near[1] else tip(im, want, grip, 13)
+
+
 def string(im, px, drawn=False, arrow=False, hand=None, tips=None):
     """hand: string hand override; tips: ((x, y), (x, y)) override for a frame whose tips the search gets wrong."""
     out = im.convert("RGBA")
     grip = px["LEFT ARM"]
-    (t, ok1), (b, ok2) = ((tips[0], True), (tips[1], True)) if tips else (tip(out, px[TOP], grip), tip(out, px[BOT], grip))
+    (t, ok1), (b, ok2) = ((tips[0], True), (tips[1], True)) if tips else (find(out, px[TOP], grip), find(out, px[BOT], grip))
     d = ImageDraw.Draw(out)
     h = tuple(round(v) for v in (hand or px["RIGHT ARM"]))
     if drawn:
