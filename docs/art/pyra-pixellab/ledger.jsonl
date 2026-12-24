@@ -23,3 +23,12 @@
 {"stage": 2, "what": "clip tuck seed 32", "job": "065ae622-f770-44be-8a1a-ee6752ee7b1c", "usage": {"type": "generations", "generations": 2.0}}
 {"stage": 2, "what": "clip idle seed 33", "job": "d09f3766-e2ad-4433-be1c-314b2132921f", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 2, "what": "clip idle seed 32", "job": "cb6859cb-b2e9-4cbc-9a49-adc7f6f7ec94", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixlying seed 34", "job": "606615c6-2059-4e7b-bc79-c1a74893b216", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixlying seed 35", "job": "80f4e04c-611b-4e18-a9e5-895bc7f0aa09", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixtuck seed 34", "job": "f063bfc8-c6b5-43b1-8427-1b9fdc49e11e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixtuck seed 35", "job": "4f9e3c8a-fa97-41a7-b0d6-1f57e7bec8c8", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixdive seed 34", "job": "61090137-93ae-41b4-889f-ced4d224e681", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixdive seed 35", "job": "0cb437b8-9c6d-4973-ae11-df0523a88fc0", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "idle loop seed 41", "job": "da2b114c-2614-4c7d-a72f-92e8891de0b5", "usage": {"type": "generations", "generations": 6.0}}
+{"stage": 3, "what": "clip fixpose seed 35", "job": "0e00b5e0-b1c1-486d-a552-7f6f43912113", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fixpose seed 34", "job": "ff5f5586-51b2-48f1-bb24-2c34119ab46a", "usage": {"type": "generations", "generations": 3.0}}

@@ -16,6 +16,10 @@ C={
 'ground':(2,'knocked backwards through the air, then floating back up from the ground','fallBack,fallBack,getup1,getup1,getup2,getup2'),
 'lying':(2,'knocked down, lying flat on her back','fallBack,lying,lying'),
 'tuck':(2,'curled up into a tight ball, somersault, arms round her shins','powerFlex,tuck,tuck'),
+'fixpose':(3,'floating mage, calm open hands, then arms crossed over her chest gathering power, then struck hard with her head snapped back in pain','handsToHead,handsToHead,recoverRaise,recoverRaise,defendRaise,defendRaise,powerFlex,powerFlex,powerFlex,hurt,hurt,hurt,hurt'),
+'fixdive':(3,'mage flying head first, one arm stretched ahead with an open palm, the other arm swept back','dive,dive,dive,dive'),
+'fixlying':(3,'knocked out, lying flat on her back on the floor, coat flat beneath her','fallBack,lying,lying,lying'),
+'fixtuck':(3,'curled up into a tight ball, arms wrapped round her shins, face visible in profile','crouch,tuck,tuck,tuck'),
 'idle':(2,'hovering calmly in place, coat hem and hair rippling gently','idle4,idle1,idle2,idle3,idle4,idle1'),
 }
 def run(j):

@@ -27,7 +27,7 @@ SPEC={ # n = near arm/leg (RIGHT on a right-facing sprite), f = far (LEFT). A ra
 'groundRaise':dict(t=90,n=(14,46),f=(40,60),nl=(-104,-124),fl=(-76,-96),h=10),
 'castUp':dict(t=88,n=(-118,-104),f=(60,70),nl=(-98,-122),fl=(-86,-98),h=12),
 'powerBurst':dict(t=100,n=(140,130),f=(38,52),nl=(-112,-128),fl=(-68,-84),h=10),
-'powerFlex':dict(t=74,n=(-98,8),f=(-90,30),nl=(-34,-126),fl=(-14,-110),h=10),        # curled tight: opens into powerBurst
+'powerFlex':dict(t=70,n=(-104,22),f=(-92,44),nl=(-58,-158),fl=(-40,-146),h=4),        # curled in the air, heels up, forearms crossed at the chest: opens into powerBurst
 'handsToHead':dict(t=94,n=(-48,72),f=(-105,-70),nl=(-98,-116),fl=(-86,-104),h=10),
 'spreadArms':dict(t=90,n=(-36,30),f=(-6,42),nl=(-98,-118),fl=(-84,-104),h=-6),
 'holdOverhead':dict(t=90,n=(96,90),f=(80,86),nl=(-98,-114),fl=(-86,-102)),
