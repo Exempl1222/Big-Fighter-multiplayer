@@ -7,8 +7,9 @@ All art is moving to PixelLab pixel style. There are two routes; the `sprite-che
 
 | Fighter | Route | Cost | Status |
 |---|---|---|---|
-| Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Brakka in game (64 frames, sharp recipe: about 140 generations) |
+| Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Brakka in game (64 frames, sharp recipe: about 140 generations); Pyra in game (67 frames plus shield: 153) |
 | Brand new, held prop (Morrow) | **Hybrid** (below): skeleton clips with the prop as rig joints, per-pose images only where the skeleton loses the pose | about 140 a whole fighter (Morrow: 139 for 49 frames) | Morrow in game (about 172 generations for 53 frames, shuffle and jump checked against Muybridge) |
+| Brand new, rigid held prop (Rook) | **Skeleton from pose specs** (`moves.py` angles, the wrench as two extra rig joints), per-pose images only for misses. Keep the free arm off the chest (it blurs there); shift the body on the canvas for long reaches and give the builder the same `shift` | about 160 a whole fighter | Rook built |
 | Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
 
 A new fighter can still take the skeleton route if someone supplies one pose picture per move (step 2 below);
@@ -106,6 +107,26 @@ Still weak: the walk's arms barely move (the cane holds them), and the run's dra
 (pack_check warnings, check in the playtest).
 
 
+## Floating fighters (Pyra, December 2026: 153 generations for 67 frames and a shield)
+
+Same recipe as a grounded redo, with these changes. Scripts, skeletons and picks: `docs/art/pyra-pixellab/`.
+1. **Canvas:** ground line stays at y=248, soles at y=230 (18 px, about 10 game px once built). `hurt` touches down, `lying` rests on the floor.
+2. **Builder:** `'hover': 18` in the `PACKS` entry. Body height is measured from the soles, every frame is padded down to the floor, and the anchor is
+   always the ground line, so the shadow stays put. Other packs build byte for byte the same.
+3. **Glides, not steps:** never `gait.py`. Build them by angle (`glide.py`): the body holds one pose and only the feet drift. 8 frames each, frames 7 and 8
+   first as warm-up. Bob is added after generation (`loop.py`), which also orders the frames into the smoothest loop: with the body locked, only cloth differs.
+4. **Owner's taste for a flame flyer:** slow = still hover with a flame ready on one palm; fast = body at 55 degrees, head in the flight line, both hands
+   swept behind as jets, hair streaming back.
+5. **Hair and cloth follow the description, not the skeleton.** A separate description for the fast clip ("hair blown straight back behind her head by strong
+   wind, flat on top and streaming backwards") worked first time. Keep the word "fire" out of prompts: it painted orange flames into her hands.
+6. **Hand fire is drawn by the game at the drawn hands:** per-frame `fire` points `[x, y, degrees]` in the entry, one = palm flame, two = jets
+   (`RigView.drawFlames`, sprites from `flame.py`). A pose overlay such as the shield is `fx` plus `over`.
+7. **Text-animated idles grow things on the head** (a green leaf) and shrink it. Paste the base's whole head onto each idle frame.
+8. **Checker:** dark green hair next to dark sleeves breaks the head measure, so Pyra's is by hair colour (`HAIR_RGB` in `head_check.py`). Still arms are
+   allowed for floating fighters; a fully frozen cycle still fails (`locomotion.py`).
+9. **Which side is near:** on this right-facing base, `RIGHT` joints came out as the near side, the opposite of the labels in `moves.py` and `gait.py`.
+   Check one frame before trusting either.
+
 ### Motion references (free, legal)
 
 Check cycle and jump skeletons against Muybridge's *Animal Locomotion* (1887) before any PixelLab call. The Wellcome
@@ -165,7 +186,11 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 2. **Owner approves the background in a real match** before anything else is generated.
 3. **Props (15 per 4):** `create-1-direction-object`, 168 px crop of the background as the style image. Draw at scale 1 to 0.6 so nothing towers over an 88 px fighter.
 4. **Floor (25):** `generate-image-v2` 512x288 with the background as `style_image`. It came back too orange and contrasty: the build mutes it.
-5. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
+5. **Buildings never loop.** Trees and mountains hide a mirrored loop; houses with doors and windows do not (owner's feedback on Old Market). Compose one strip
+   wider than the camera sees (view at zoom 0.7 + camera travel x scroll), with 4 extra buildings (15) over the joins: `town` in the build tool.
+6. **Give each stage one landmark in the middle distance** (Old Market: an oasis, 15, through an opening in the wall) and colour in the props.
+   Old Market: 90 background + 85 = 175 generations. Submit at most 4 jobs at once: the fifth was refused, and free to resend.
+7. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
 
 ## Tools
 
@@ -178,4 +203,4 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 | `tools/pixellab/gait_motion.py` | the sense check: real Muybridge photos, old, new and new moving at game speed in one GIF; prints step length, bob, cadence, foot slip; warns on skating and arms at the chin |
 | `tools/pixellab/rigmap.py`, `cycles.py` | rig pose to 18 joints (`delta`, `armsabs`, `abs`, `bones`); the old rig-blend cycles |
 
-Not covered yet: rolls (muddy), weapons held through a move, floating fighters (Pyra), effects (keep drawing them in code).
+Not covered yet: rolls (muddy), weapons held through a move. Effects: Pyra's shield is the first PixelLab effect sprite (`docs/art/pyra-pixellab/shield.py`, 19 generations); the rest are still drawn in code or from stock sprites.

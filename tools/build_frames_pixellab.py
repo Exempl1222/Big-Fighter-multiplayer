@@ -34,6 +34,11 @@ ECHO_MOVES = ['glitchTwitch', 'punchWind', 'punchHit', 'recoverHigh', 'uppercutH
               'crouch', 'hurt', 'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'slashWide', 'echoStutterHook',
               'echoMute', 'echoPlayback', 'echoCloneSplit', 'echoRewindStep']
 
+SHARED_ROOK = ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh', 'recoverLow', 'dash', 'pushGather',
+               'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead', 'dive')
+SIG_ROOK = ('rookWrenchTap', 'rookRatchetA', 'rookRatchetB', 'rookGearWindup', 'rookGearSlam', 'rookSteamRam', 'rookPistonDrop', 'rookTurretBuild',
+            'rookOverclock', 'rookRecall', 'rookWrenchHurl', 'rookVentBlast', 'rookEmpCharge', 'rookBoltJab', 'rookWrenchSwing', 'rookGearTrip')
+
 PACKS: dict[str, dict] = {
     'sable': {
         'frames': {
@@ -397,6 +402,44 @@ PACKS: dict[str, dict] = {
         },
         'todo': ['pushGather', 'punchHit', 'dive', 'handsToHead'],
     },
+    'rook': {
+        # skeleton route with the wrench as two rig joints; specs and evidence in docs/art/sprite-tool-test/pixellab/rook/
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'defendHold': 'defendHit_1', **{n: f'{n}_1' for n in ('defend', 'jumpRise', 'jumpApex', 'jumpFall') + SHARED_ROOK + SIG_ROOK},
+        },
+        # canvas px the body was drawn left (-) or right (+) of its place so a long wrench reach fits the canvas; the anchor moves with it
+        'shift': {'rookWrenchTap': -28, 'rookRatchetA': -40, 'rookGearSlam': -42, 'rookWrenchSwing': -42, 'rookGearTrip': -36, 'rookTurretBuild': -14,
+                  'rookWrenchHurl': -36, 'recoverLow': -30, 'recoverHigh': -10, 'dash': -14, 'dive': -36, 'hurt': -8, 'lying': 20},
+        # picked-up weapons sit in the free (near) hand, as Sable's do; in strikes they follow the wrench hand
+        'grips': {
+            'idle1': [89.2, 193.0, 65], 'idle2': [89.2, 193.0, 65], 'idle3': [89.2, 193.0, 65], 'idle4': [89.2, 193.0, 65], 'walk1': [135.4, 199.5, 65],
+            'walk2': [133.4, 193.2, 65], 'walk3': [110.7, 195.2, 65], 'walk4': [89.3, 196.8, 65], 'walk5': [83.2, 196.2, 65], 'walk6': [95.9, 191.0, 65],
+            'walk7': [110.7, 195.2, 65], 'walk8': [126.7, 199.1, 65], 'run1': [145.0, 192.6, 65], 'run2': [142.7, 183.5, 65], 'run3': [117.8, 192.4, 65],
+            'run4': [93.9, 197.6, 65], 'run5': [87.3, 190.2, 65], 'run6': [101.0, 181.9, 65], 'run7': [117.8, 192.4, 65], 'run8': [135.7, 199.2, 65],
+            'rookWrenchTap': [199.3, 140.9, 15], 'rookRatchetA': [66.9, 191.7, 65], 'rookGearWindup': [87.1, 203.8, 65], 'rookGearSlam': [75.7, 205.9, 65], 'rookBoltJab': [93.4, 191.0, 65],
+            'rookWrenchSwing': [197.1, 143.6, 10], 'rookGearTrip': [59.7, 207.2, 65], 'rookSteamRam': [214.9, 175.5, 40], 'rookTurretBuild': [115.7, 212.7, 65], 'rookOverclock': [50.0, 184.8, 65],
+            'defend': [99.4, 206.5, 65], 'hurt': [108.5, 194.3, 65], 'crouch': [111.8, 216.0, 65], 'rookRecall': [98.9, 67.8, 65], 'rookRatchetB': [91.2, 203.7, 65],
+            'rookEmpCharge': [86.6, 199.1, 65], 'punchWind': [161.5, 87.4, 95], 'recoverHigh': [201.8, 102.6, 40], 'recoverLow': [75.6, 204.4, 65], 'dash': [75.4, 184.6, 65],
+            'pushGather': [95.6, 193.3, 65], 'holdOverhead': [164.4, 69.6, 80], 'handsToHead': [130.0, 130.0, 65], 'spreadArms': [207.2, 119.9, 15], 'rookWrenchHurl': [66.0, 191.6, 65],
+            'jumpRise': [93.8, 179.5, 65], 'jumpApex': [89.7, 190.0, 65], 'jumpFall': [52.3, 169.0, 65], 'rookPistonDrop': [97.7, 178.0, 65], 'dive': [208.7, 180.6, 5],
+            'fallBack': [95.4, 225.9, 65], 'lying': [163.1, 239.0, 65], 'defendHold': [83.6, 214.0, 65], 'throwRelease': [208.0, 140.0, 0], 'rookVentBlast': [62.0, 212.0, 65],
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 19.5), 'run': ('run', 8, 3, 0, 34.1),  # owner-approved clanker gait, bob baked in
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'defend'}, 'defend:hit': {'frame': 'defendHold'},
+            **{p: {'frame': p} for p in SHARED_ROOK + SIG_ROOK},
+            # item weapon moves and the EMP wind-up share other poses' art
+            'punchHit': {'frame': 'rookWrenchTap'}, 'slashWide': {'frame': 'rookWrenchSwing'}, 'lunge': {'frame': 'rookSteamRam'},
+            'kneel': {'frame': 'crouch'},
+        },
+        'todo': [],
+    },
 }
 
 
@@ -459,7 +502,7 @@ def build(who: str, out: Path | None) -> None:
         if cfg.get('cycle_ground') and name[:-1] in ('walk', 'run'):
             bottom = max(b for n, b in bottoms.items() if n[:-1] == name[:-1])
         # every frame stands on the canvas anchor; a frame drawn off the ground (jump, fall) hangs from its own lowest point
-        save(name, img, (ax, GROUND if hover else min(bottom, GROUND)))
+        save(name, img, (ax + cfg.get('shift', {}).get(name, 0), GROUND if hover else min(bottom, GROUND)))
     # effect sprites laid over a pose (a shield): same canvas, so the anchor may fall outside the crop
     fx: dict[str, dict] = {}
     for name, file in cfg.get('fx', {}).get('frames', {}).items():

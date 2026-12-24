@@ -1,5 +1,5 @@
 // The pose a fighter is drawn in this frame. Pure (no Phaser), so it is testable.
-import { lerpPose, moveOf, type Fighter, type Pose, type RigDef } from '@bf/shared';
+import { ITEM_SPECS, heldItem, lerpPose, moveOf, type Fighter, type Pose, type RigDef, type World } from '@bf/shared';
 
 const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
 
@@ -36,19 +36,34 @@ export function fighterPoseRef(f: Fighter): PoseRef {
   return { cur: cur.pose, next: next ? next.pose : null, t: next ? tick / cur.ticks : 0 };
 }
 
-/** Pose for the fighter's current animation frame, lerped toward the next frame by frameTick/ticks. */
-export function fighterPose(rig: RigDef, f: Fighter): Pose {
+/** States in which a fighter holding a crate, rock or other thrown item keeps both arms up under it. */
+const CARRY_STATES = new Set(['idle', 'walk', 'run', 'jump']);
+export const carriesOverhead = (w: World, f: Fighter): boolean => {
+  const c = heldItem(w, f);
+  return c !== null && ITEM_SPECS[c.kind].use === 'throw' && CARRY_STATES.has(f.state);
+};
+
+/** Bob (game px) of a sprite carrying something: a hop per step, as the arms-up frame has no leg cycle. */
+export const CARRY_STEP = 34;
+export const carryBob = (travel: number): number => Math.abs(Math.sin((Math.PI * travel) / CARRY_STEP)) * 3;
+
+/** Pose for the fighter's current animation frame, lerped toward the next frame by frameTick/ticks. `carrying`: both arms up, legs unchanged. */
+export function fighterPose(rig: RigDef, f: Fighter, carrying = false): Pose {
   const poseOf = (name: string): Pose => rig.poses[name] ?? rig.poses['idle']!;
   const r = fighterPoseRef(f);
-  return r.next === null ? poseOf(r.cur) : lerpPose(poseOf(r.cur), poseOf(r.next), r.t);
+  const pose = r.next === null ? poseOf(r.cur) : lerpPose(poseOf(r.cur), poseOf(r.next), r.t);
+  if (!carrying) return pose;
+  const arms = Object.entries(poseOf('holdOverhead')).filter(([part]) => part.startsWith('arm'));
+  return { ...pose, ...Object.fromEntries(arms) };
 }
 
 /**
  * The name a sprite frame set is asked for: the rig pose, or a pseudo pose when the set has art for the situation
- * (`jump:rise` / `jump:fall` by vertical speed, `getUp:rise` for the plain wake-up, `defend:hit` while a blocked hit freezes the guard).
+ * (`holdOverhead` while carrying a crate or the like, `jump:rise` / `jump:fall` by vertical speed, `getUp:rise` for the plain wake-up, `defend:hit` while a blocked hit freezes the guard).
  */
-export function spritePose(f: Fighter, rigPose: string, has: (pose: string) => boolean): string {
+export function spritePose(f: Fighter, rigPose: string, has: (pose: string) => boolean, carrying = false): string {
   let name = rigPose;
+  if (carrying && has('holdOverhead')) return 'holdOverhead';
   if (f.state === 'jump' && rigPose === 'jump') name = f.vy > 1.5 ? 'jump:rise' : f.vy < -1.5 ? 'jump:fall' : 'jump';
   else if (f.state === 'getUp' && f.moveId === 'getUp') name = 'getUp:rise';
   else if (f.state === 'defend' && f.hitstop > 0) name = 'defend:hit';

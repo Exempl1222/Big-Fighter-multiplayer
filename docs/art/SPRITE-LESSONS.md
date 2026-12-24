@@ -52,7 +52,10 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Tide (PixelLab): 30 head size failures, 23 of them false | the braid counts as hair, so hair area swung 0.6x to 1.3x with the pose while the face stayed one size | measure the largest circle that fits inside the head (hair plus face), proved against a separate face-skin measure | `tools/head_check.py` (`CIRCLE`) |
 | Tide: 7 frames really were off size (`ribbonPush` 1.25x, `slashWide` 0.85x with the face hidden) | their skeletons were drawn at another scale, or the shoulder covered the face | scale the skeleton about the feet, lower the arm, redraw all in one clip (3 generations) | `docs/art/tide-pixellab/` |
 | Tide: a 10 generation hand inpaint came back as the same fist | the hand sat in front of the chest, too little room to repaint | reuse the fighter's own open palm from another frame when the hand has no free space around it | playbook, Gotchas |
+| Element glow floated off the hand, crates hovered over lowered arms (all sprite fighters) | both followed the hidden rig or the sim height, not the drawn frame | the glow uses the frame's grip point (none marked = no glow); carrying shows `holdOverhead` and the item rests on its hands | `RigView`, `handOffset`, `carryHeight`, `carriesOverhead` |
 | Playtest shots missed the hit frames | screenshots are slower than the 30 Hz sim in a cloud container | freeze Playwright's clock (`clock.pauseAt`) and step one tick a shot | process |
+| Pyra (PixelLab): 11 false head size failures, and one real one hidden behind them | dark hair, sleeves and outlines merged into one blob; idle3 and idle4 really had shrunk heads (0.89, 0.87) | measure the head by her hair colour; paste the base's head on the idle frames | `tools/head_check.py` `HAIR_RGB`, `docs/art/pyra-pixellab/clean.py` |
+| Pyra: hand jets made of particles read as thin white dashes | small additive particles wash out on light floors | small pixel flame sprites at the drawn hands, particles only as trailing embers | `docs/art/pyra-pixellab/flame.py`, `RigView.drawFlames` |
 
 ## Rules for the next fighter
 

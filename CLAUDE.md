@@ -81,7 +81,7 @@ client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/l
 client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points, wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
-client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves)
+client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate (carriesOverhead)
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
@@ -111,7 +111,7 @@ tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music
 tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
 tools/build_frames.py        offline: slice the Kael sheets, normalise scale, write assets/characters/kael/frames + data/frames/kael.json
 tools/pyra_slice.py          offline: slice the Pyra sheets (background sampled per sheet, ground lines cut, hover gap per figure)
-tools/build_frames_pyra.py   offline: Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
+tools/build_frames_pyra.py   superseded by build_frames_pixellab.py (would overwrite her PixelLab frames): Pyra's sheets -> assets/characters/pyra/frames + data/frames/pyra.json (floating: frames padded so the anchor is the floor)
 tools/cycle_fix.py          offline: match every frame's head size to the reference and steady walk/run/glide cycles (used by both frame builders)
 tools/pack_check.py          offline: quality gate for a fighter's sprite pack (files, pose coverage, head size, steady cycles, outfit drift, unique poses, licence, motion); see docs/art/SPRITE-PIPELINE.md
 tools/locomotion.py          offline: walk/run rules for every fighter (stride from speed, profile lock, arms per frame), the motion gate, --patches writes docs/art/LOCOMOTION-PATCHES.md
@@ -131,7 +131,7 @@ tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
-tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops (Training Yard; needs Pillow)
+tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops (Training Yard, Old Market; needs Pillow)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
