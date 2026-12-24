@@ -3,12 +3,14 @@ import json,math
 from pose import solve,RAW,A
 TAU=2*math.pi
 def slow(i):
-    p=TAU*i/8;s=math.sin(p);c=math.cos(p)
-    return dict(t=79+1.2*c,n=(-94+20*s,-74+24*math.sin(p-.5)),f=(-80-18*s,-56-22*math.sin(p-.5)),nl=(-104+2*math.sin(p-.9),-119+4*math.sin(p-1.6)),fl=(-99-2*math.sin(p-.9),-113-4*math.sin(p-1.6)),h=8-c)
+    """Pure hover: torso, head and arms locked, only the feet drift a little. The bob, coat and hair carry the motion."""
+    p=TAU*i/8
+    return dict(t=79,n=(-112,-98),f=(-76,-62),nl=(-104+1.5*math.sin(p-.9),-119+2.5*math.sin(p-1.6)),fl=(-99-1.5*math.sin(p-.9),-113-2.5*math.sin(p-1.6)),h=8)
 def fast(i):
-    p=TAU*i/8;s=math.sin(p);c=math.cos(p)
-    return dict(t=35+1.5*c,n=(-162+7*s,-168+9*math.sin(p-.6)),f=(4+4*s,2+5*math.sin(p-.6)),nl=(-147+2*math.sin(p-.9),-154+4*math.sin(p-1.6)),fl=(-143-2*math.sin(p-.9),-150-4*math.sin(p-1.6)),h=32-1.5*c)
-BOB={'slow':3.0,'fast':2.5} # canvas px, whole body, one rise a loop
+    """Flame flight: both hands swept behind as jets, near one over her back, far one under her hip."""
+    p=TAU*i/8;c=math.cos(p)
+    return dict(t=35+1*c,n=(-176+1.5*math.sin(p),-172+2*math.sin(p-.6)),f=(-134-1.5*math.sin(p),-124-2*math.sin(p-.6)),nl=(-147+2*math.sin(p-.9),-154+3*math.sin(p-1.6)),fl=(-143-2*math.sin(p-.9),-150-3*math.sin(p-1.6)),h=32-c)
+BOB={'slow':4.5,'fast':2.5} # canvas px, whole body, one rise a loop
 HOVER={}
 def build():
     """Whole body rides one sine: hip height from the mean pose with its lowest point 18 px over the floor, never from the kicking feet."""

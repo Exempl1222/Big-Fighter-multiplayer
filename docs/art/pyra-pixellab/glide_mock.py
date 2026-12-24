@@ -18,6 +18,14 @@ def man(k,z,o=256):
         limb(p[S+' HIP'],p[S+' KNEE'],c,9);limb(p[S+' KNEE'],p[S+' LEG'],c,7);limb(p[S+' LEG'],ext(p[S+' KNEE'],p[S+' LEG'],11),(120,78,50),6)
         limb(p[S+' SHOULDER'],p[S+' ELBOW'],c,7);limb(p[S+' ELBOW'],p[S+' ARM'],c,6);limb(p[S+' ARM'],ext(p[S+' ELBOW'],p[S+' ARM'],9),(236,170,140),5)
     return im
+def jets(im,k,z,t):
+    """Placeholder flames behind both hands: intent only, the game draws the real ones."""
+    d=ImageDraw.Draw(im);p={q['label']:(q['x']*256*z,q['y']*256*z) for q in k}
+    for S in('LEFT','RIGHT'):
+        a,b=p[S+' ELBOW'],p[S+' ARM'];m=math.dist(a,b);ux,uy=(b[0]-a[0])/m,(b[1]-a[1])/m;x,y=b[0]+ux*10*z,b[1]+uy*10*z
+        for L,w,c in((34+8*math.sin(t*1.9+len(S)),6,(40,190,80)),(18+5*math.sin(t*2.3),3.5,(200,255,170))):
+            d.polygon([(x-uy*w*z,y+ux*w*z),(x+ux*L*z,y+uy*L*z),(x+uy*w*z,y-ux*w*z)],fill=c)
+    return im
 if __name__=='__main__':
     W,H=int(170*Z),int(118*Z);fy=int(104*Z);out=[]
     new={n:man(k,G*Z) for n,k in K.items()};old={}
@@ -33,7 +41,7 @@ if __name__=='__main__':
                 while x<W: d.line((x,fy-int(8*Z),x-8*Z,H),fill=(160,144,116),width=3);x+=per*Z
                 ax=W*.46;d.ellipse((ax-24*Z,fy-3*Z,ax+24*Z,fy+3*Z),fill=(140,126,102))
                 if c==0: ns,tk=OLD[g];im,x0,y0=old[ns[t//tk%len(ns)]];q.paste(im,(round(ax-x0),round(fy-y0)),im)
-                else: im=new[f'{g}{t//TICK[g]%8+1}'];q.paste(im,(round(ax-128*G*Z),round(fy-248*G*Z)),im)
+                else: n=f'{g}{t//TICK[g]%8+1}';im=new[n] if g=='slow' else jets(new[n].copy(),K[n],G*Z,t);q.paste(im,(round(ax-128*G*Z),round(fy-248*G*Z)),im)
                 d.text((8,6),('today' if c==0 else 'new skeleton')+(' | slow glide' if r==0 else ' | fast glide'),fill='white',font_size=18);f.paste(q,(c*(W+4),r*(H+4)))
         out.append(f)
     pal=out[0].quantize(96);out=[o.quantize(palette=pal,dither=0) for o in out]
