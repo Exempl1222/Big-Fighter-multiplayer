@@ -28,3 +28,5 @@
 {"what": "idleloop idleloop s32", "job": "e25ce76c-14df-487f-88a0-bd6d63740714", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
 {"what": "walk walk s32", "job": "1cf64e27-24f4-47ea-843d-f2713117cd2c", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
 {"what": "walk walk s31", "job": "01c1a1df-cae8-4b5b-b127-b152c05acfde", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "run run s32", "job": "36a93e27-ba10-4e89-b4d8-f29283b388c5", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "run run s31", "job": "70c5a2e2-e594-43ae-804e-dc983445ee2b", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}

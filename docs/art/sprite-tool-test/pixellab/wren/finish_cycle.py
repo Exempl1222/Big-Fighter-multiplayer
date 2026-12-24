@@ -29,3 +29,10 @@ if __name__=='__main__':
         for m in range(0,720,40): d.line([(m,250),(m,255)],fill=(90,110,90))
         d.line([(0,249),(720,249)],fill=(90,110,90));q.paste(f,(int(-30+i*18),0),f);G.append(q.resize((1440,512),0))
     G[0].save('/tmp/claude-0/s/293247903121/scratchpad/g4/walk.gif',save_all=True,append_images=G[1:],duration=84,loop=0)
+    P=json.load(open('/tmp/claude-0/s/293247903121/scratchpad/g4/run_px.json'));fr=[]
+    for i in range(8):
+        im,*r=finish(Image.open(f'/tmp/claude-0/s/293247903121/scratchpad/g4/run/run{i+1}_s31.png'),P[f'run{i+1}']);im.save(f'/tmp/claude-0/s/293247903121/scratchpad/g4/run/run{i+1}.png');fr.append(im);print('run',i+1,r)
+    c=Image.new('RGB',(4*480,2*400),(200,204,210))
+    for i,f in enumerate(fr):
+        z=f.crop((20,90,212,250)).resize((480,400),0);c.paste(z,(i%4*480,i//4*400),z)
+    c.save('/tmp/claude-0/s/293247903121/scratchpad/g4/runfix.png')
