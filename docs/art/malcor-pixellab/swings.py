@@ -77,7 +77,7 @@ def draw(b,o=(70,70),size=(430,330),k=1):
         x,y=P2(b['J'][S][2]);d.ellipse((x-7,y-7,x+7,y+7),fill=c,outline=(20,20,26),width=2)
     G=(150,152,165)
     limb(q['LEFT HIP'],q['LEFT KNEE'],11,dim(G,.6));limb(q['LEFT KNEE'],q['LEFT LEG'],9,dim(G,.6));x,y=q['LEFT LEG'];d.ellipse((x-6,y,x+15,y+9),fill=dim(G,.6))
-    behind=b['fist']['LEFT'][0]<b['J']['LEFT'][0][0]+0 or b.get('back')
+    behind=b['fist']['LEFT'][0]<b['J']['LEFT'][0][0]+0 or b.get('back') or b.get('behind')
     if behind: mace()
     arm('LEFT',FAR)
     if behind: hand('LEFT',FAR)

@@ -89,6 +89,11 @@ FIGHTERS = {
                     style=dict(hip_spread=0.0, lean=19, lean_wobble=2, face_lean=9, arm_gain=1.0, arm_max=40, elbow=64, lift=9, arm_side={"RIGHT": 0.3, "LEFT": 1.05},
                                arm_bias={"RIGHT": -84}, elbow_side={"RIGHT": -58})),
     },
+    "malcor": {  # final boss: slow, level and heavy, he never hurries. RIGHT is his near side (anchor's labels). The LEFT arm carries the mace and is solved
+        # in 3D on top of this (docs/art/malcor-pixellab/cyc.py): upright like a standard in the walk, on the shoulder in the run
+        "walk": dict(step=0.54, front=0.42, knee={.125: 20, .25: 12, .5: 22, .6: 46, .72: 56}, style=dict(hip_spread=0.2, lean=2, lean_wobble=0.5, face_lean=2, arm_gain=0.6, arm_max=18, elbow=14, elbow_fwd=16)),
+        "run": dict(step=0.90, front=0.46, knee={.125: 40, .45: 92, .6: 88, .75: 72, .88: 36}, hip={.34: -36, .75: 48, .88: 46}, style=dict(hip_spread=0.2, lean=16, lean_wobble=2, face_lean=6, arm_gain=0.8, arm_max=30, elbow=62, lift=5)),
+    },
 }
 GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
 FEET_Y = 248  # canvas y of the soles
