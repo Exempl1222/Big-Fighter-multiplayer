@@ -67,11 +67,53 @@ POSES = {
         'handsToHead':  (-5, 0, 2, 0, (40, 130), (30, 135), ('p', 10), ('p', -12)),
         'spreadArms':   (0, 0, 2, 0, (100, 5), (-55, 10), ('p', 12), ('p', -12)),
     },
+    # Echo, the glitch mimic: hips off-centre, one shoulder up, the head never in line with the torso, no two limbs mirrored.
+    # Shared pose names carry the signature attitudes of docs/specs/signature-poses.md (named after each line).
+    'echo': {
+        # idle: weight on one hip, a slow sink, then a head jerk with the shoulders swapping height (feet fixed)
+        'idle1':        (-5, 7, 4, 0, (12, 38), (-14, 34), ('p', 19), ('p', -25), {'head': 8, 'sh': 6}),
+        'idle2':        (-3, 7, 8, 0, (8, 46), (-10, 40), ('p', 19), ('p', -25), {'head': 12, 'sh': 3}),
+        'idle3':        (-7, 3, 5, 0, (20, 50), (-22, 30), ('p', 23), ('p', -21), {'head': -8, 'sh': -7}),
+        'idle4':        (-5, 5, 6, 0, (14, 40), (-16, 36), ('p', 21), ('p', -23), {'head': 4, 'sh': 0}),
+        'glitchTwitch': (-14, 12, 4, 0, (118, 78), (-38, 75), ('p', 24), (-14, 48), {'head': 26, 'sh': 9}),   # mid-jerk, one heel off the floor
+        'punchWind':    (-8, -6, 10, 0, (48, 58), (-51, 80), ('p', 20), ('p', -30), {'head': 14, 'sh': -7}),
+        'punchHit':     (16, 8, 8, 0, (93, 0), (-34, 95), ('p', 36), ('p', -34), {'head': -24, 'sh': 8}),     # echoStutterJab
+        'recoverHigh':  (-7, 8, 6, 0, (58, 62), (-28, 45), ('p', 12), ('p', -28), {'head': 18, 'sh': -8}),
+        'uppercutHit':  (4, 12, 9, 0, (-12, 138), (66, 106), ('p', 16), (-30, 32), {'head': -6, 'sh': -7, 'turn': 1}),  # boxer's rear uppercut: elbow bent about 90, fist at chin height, lead hand guards, back heel pivots
+        'lunge':        (42, 14, 14, 0, (98, 0), (-72, 25), ('p', 42), (-58, 28), {'head': -18, 'sh': 6}),    # echoGlitchRush
+        'dash':         (34, 8, 20, 0, (58, 55), (-62, 35), ('p', 32), ('p', -44), {'head': -20, 'sh': -7}),
+        'spreadArms':   (-4, 8, 16, 0, (102, 0), (-84, 0), ('p', 32), ('p', -34), {'head': -20, 'sh': 8, 'wide': True}),     # echoSonicBurst
+        'handsToHead':  (12, -4, 12, 0, (92, 132), (112, 122), ('p', 20), ('p', -22), {'head': 16, 'sh': 6}),  # echoHeadphonesOn
+        'castUp':       (-9, 10, 2, 0, (172, 4), (112, 112), ('p', 12), ('p', -26), {'head': 10, 'sh': 8}),   # echoDropRaise
+        'slam':         (48, -4, 30, 0, (38, 0), (-70, 55), ('p', 22), ('p', -44), {'head': 0, 'sh': -8}),    # echoBassDrop
+        'pushGather':   (-8, -6, 14, 0, (28, 95), (-38, 105), ('p', 24), ('p', -28), {'head': 16, 'sh': -8}),
+        'pushPalms':    (24, 10, 12, 0, (86, 6), (-38, 70), ('p', 38), ('p', -32), {'head': -12, 'sh': 7}),   # echoSampleGrab
+        'echoStaticSweep': (-18, -14, 47, 0, (62, 48), (-38, 0), ('p', 74), ('p', 4), {'head': 20, 'sh': 6}),
+        'kickHit':      (-22, 0, 0, 34, (112, 112), (-34, 25), (102, 6), (34, 100), {'head': 14, 'sh': 6}),   # echoScratchKick
+        'dive':         (64, 8, 0, 48, (102, 0), (-70, 30), (-62, 45), (-82, 12), {'head': -30, 'sh': 6}),
+        'defend':       (6, -2, 10, 0, (68, 92), (52, 112), ('p', 20), ('p', -26), {'head': 16, 'sh': 7}),     # sloppy crossed forearms
+        'defendHit':    (-14, -10, 14, 0, (72, 100), (60, 112), ('p', 28), ('p', -24), {'head': 22, 'sh': -8}),
+        'jumpRise':     (10, 0, 0, 30, (62, 60), (-48, 40), (72, 98), (-22, 40), {'head': -16, 'sh': 7}),       # knee drive off the floor
+        'echoStutterHook': (18, 8, 16, 0, (128, 48), (44, 46), ('p', 30), ('p', -32), {'head': 20, 'sh': 9, 'turn': 0.6}),   # body hook, the other hand frozen mid-wave
+        'echoMute':     (8, 6, 6, 0, (132, 0), (56, 126), ('p', 20), ('p', -22), {'head': 10, 'sh': 8}),        # finger to the lips
+        'echoPlayback': (-12, 8, 6, 0, (98, 0), (112, 124), ('p', 24), ('p', -18), {'head': 14, 'sh': 4}),      # presses play, cups the ear
+        'echoCloneSplit': (-20, 0, 4, 0, (128, 0), (-66, 0), (64, 78), ('p', 0), {'head': 24, 'sh': 6, 'wide': True}),
+        'echoRewindStep': (-26, -8, 8, 0, (84, 14), (58, 24), (42, 14), ('p', -26), {'head': 26, 'sh': -7}),
+    },
+}
+# what PixelLab is told, the airborne clip, and the poses of the first test batch; Vesh's values are the defaults
+META = {
+    'vesh': dict(action='ninja claw fighting poses', air_action='diving claw attack', air=['diveWind', 'dive', 'dive'], claw=12),
+    'echo': dict(action='twitchy off-balance street fighting poses', air_action='airborne flying kick and dive', air=['kickHit', 'dive', 'dive'], claw=0),
 }
 # move -> its frames (pose, ticks) as data/characters/<fighter>.json plays them; poses with art already draw the art
-MOVES = ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'umbralClaw', 'nightfallRise', 'shadowBind', 'lowClaw', 'wraithRake', 'throw']
-AIR = ['diveWind', 'dive', 'dive']  # the airborne clip (flat airborne poses broke up in mixed batches, Brakka); the call takes 3 to 15 frames
-CLAW = 12              # claw length past the wrist, px (the mockups draw it to show reach)
+MOVES = {
+    'vesh': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'umbralClaw', 'nightfallRise', 'shadowBind', 'lowClaw', 'wraithRake', 'throw'],
+    'echo': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'glitchJab', 'staticSweep', 'skip', 'playback', 'sample', 'echoClone',
+             'bassDrop', 'rewind', 'mutePulse'],
+}
+# META air: the airborne clip (flat airborne poses broke up in mixed batches, Brakka); the call takes 3 to 15 frames.
+# META claw: claw length past the wrist, px (the mockups draw it to show reach)
 
 
 def anchor_px(kp, size=256):
@@ -104,9 +146,11 @@ def ik(hip, foot, t, sh):
     return max(knees, key=lambda q: q[0]), foot
 
 
-def solve(spec, P):
+def solve(spec, P, claw=0):
     """18 joints (pixel coordinates) for one pose spec on the anchor's proportions."""
-    lean, dx, drop, lift, la, ra, ll, rl = spec
+    lean, dx, drop, lift, la, ra, ll, rl = spec[:8]
+    ex = spec[8] if len(spec) > 8 else {}  # head: extra tilt in degrees (+ = chin down, forward); sh: px the LEFT shoulder rides up (the other drops);
+    # turn: 0 to 1, shoulders rotated until the back one leads (a boxer's rear punch)
     L = bones(P)
     hip0 = ((P['LEFT HIP'][0] + P['RIGHT HIP'][0]) / 2, (P['LEFT HIP'][1] + P['RIGHT HIP'][1]) / 2)
     neck0 = P['NECK']
@@ -132,12 +176,12 @@ def solve(spec, P):
     out = {'NECK': neck}
     for s, (sa, e), leg in (('LEFT', la, ll), ('RIGHT', ra, rl)):
         o = rot((P[f'{s} SHOULDER'][0] - neck0[0], P[f'{s} SHOULDER'][1] - neck0[1]), turn)
-        sh = (neck[0] + o[0], neck[1] + o[1])
+        sh = (neck[0] + o[0] * (1 - 2 * ex.get('turn', 0)), neck[1] + o[1] + (-1 if s == 'LEFT' else 1) * ex.get('sh', 0))
         ux, uy = vec(sa, L['upper'])
         el = (sh[0] + ux, sh[1] + uy)
         fx, fy = vec(sa + e, L['fore'])
         out[f'{s} SHOULDER'], out[f'{s} ELBOW'], out[f'{s} ARM'] = sh, el, (el[0] + fx, el[1] + fy)
-        out[f'_{s} CLAW'] = (el[0] + fx * (1 + CLAW / L['fore']), el[1] + fy * (1 + CLAW / L['fore']))
+        out[f'_{s} CLAW'] = (el[0] + fx * (1 + claw / L['fore']), el[1] + fy * (1 + claw / L['fore']))
         ho = (P[f'{s} HIP'][0] - hip0[0], P[f'{s} HIP'][1] - hip0[1])
         hp = (hip[0] + ho[0], hip[1] + ho[1])
         if leg[0] == 'p':
@@ -148,7 +192,7 @@ def solve(spec, P):
         out[f'{s} HIP'], out[f'{s} KNEE'], out[f'{s} LEG'] = hp, knee, foot
     for lab in P:  # face points ride on the neck, turned with the lean
         if lab not in out:
-            v = rot((P[lab][0] - neck0[0], P[lab][1] - neck0[1]), turn * 0.7)
+            v = rot((P[lab][0] - neck0[0], P[lab][1] - neck0[1]), turn * 0.7 + math.radians(ex.get('head', 0)))
             out[lab] = (neck[0] + v[0], neck[1] + v[1])
     return out
 
@@ -159,11 +203,12 @@ LIMITS = {'shoulder': (-60, 180), 'elbow': (0, 150), 'hip': (-50, 145), 'knee': 
 
 def anatomy(name, spec, px):
     """Warnings for joints outside human range: shoulder past full extension, an elbow or knee bent backwards."""
-    lean, dx, drop, lift, la, ra, ll, rl = spec
+    lean, dx, drop, lift, la, ra, ll, rl = spec[:8]
     bad = []
     for side, (sa, e) in (('near', la), ('far', ra)):
         rel = sa + lean  # the arm's angle measured from the torso, not the floor
-        if not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
+        wide = len(spec) > 8 and spec[8].get('wide')  # arms flung out sideways: abduction, not a swing past the back
+        if not wide and not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
             bad.append(f'{side} shoulder {rel:.0f} from the torso')
         if not LIMITS['elbow'][0] <= e <= LIMITS['elbow'][1]:
             bad.append(f'{side} elbow {e}')
@@ -219,6 +264,7 @@ def main():
     ap.add_argument('--anchor', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--send', choices=['ground', 'air'], help='animate-with-skeleton-v3: the grounded poses, or the airborne ones')
+    ap.add_argument('--only', help='comma list: send just these poses (a test batch)')
     ap.add_argument('--seed', type=int, default=32)
     ap.add_argument('--description', default='hooded black ninja with a face mask, metal forehead plate, short silver claws on both hands')
     a = ap.parse_args()
@@ -227,8 +273,8 @@ def main():
     kp = json.load(open(a.kp))
     P = anchor_px(kp)
     anchor = Image.open(a.anchor).convert('RGBA')
-    specs = POSES[a.fighter]
-    px = {n: solve(s, P) for n, s in specs.items()}
+    specs, meta = POSES[a.fighter], META[a.fighter]
+    px = {n: solve(s, P, meta['claw']) for n, s in specs.items()}
     warn = [w for n in specs for w in anatomy(n, specs[n], px[n])]
     print('anatomy:', '; '.join(warn) if warn else 'every joint in human range')
     json.dump({n: to_kp(p, kp) for n, p in px.items()}, open(out / 'moves_kp.json', 'w'))
@@ -245,8 +291,9 @@ def main():
     ch = json.load(open(ROOT / 'data/characters' / f'{a.fighter}.json'))
     vendor = ROOT / 'assets/vendor' / f'pixellab-{a.fighter}'
     files = {'idle': 'idle_1', 'crouch': 'crouch_1', 'lunge': 'lunge_1', 'jump': 'jump_5'}
-    arcs = Image.new('RGBA', (6 * 256, -(-len(MOVES) // 6) * 256), (40, 42, 50, 255))
-    for mi, mv in enumerate(MOVES):
+    moves = MOVES[a.fighter]
+    arcs = Image.new('RGBA', (6 * 256, -(-len(moves) // 6) * 256), (40, 42, 50, 255))
+    for mi, mv in enumerate(moves):
         frames, tips = [], []
         for f in ch['moves'][mv]['frames']:
             p = f['pose']
@@ -255,7 +302,8 @@ def main():
                 tips.append(max((px[p]['_LEFT CLAW'], px[p]['_RIGHT CLAW']), key=lambda q: q[0]))
             else:
                 im = Image.new('RGBA', (256, 256), (52, 55, 66, 255))
-                im.alpha_composite(Image.open(vendor / f"{files.get(p, 'idle_1')}.png").convert('RGBA'))
+                art = vendor / f"{files.get(p, 'idle_1')}.png"  # no art yet: the anchor stands in
+                im.alpha_composite(Image.open(art).convert('RGBA') if art.exists() else anchor)
                 ImageDraw.Draw(im).text((4, 4), f'{mv}: {p} (art)', fill='white')
             frames += [im] * max(1, f['ticks'])
         frames[0].save(out / f'{mv}.gif', save_all=True, append_images=frames[1:], duration=round(TICK_MS), loop=0, disposal=2)
@@ -264,19 +312,21 @@ def main():
             ImageDraw.Draw(tile).line(tips, fill=(255, 90, 90), width=2)
         arcs.alpha_composite(tile, ((mi % 6) * 256, (mi // 6) * 256))
     arcs.save(out / 'arcs.png')
-    print(f'{len(names)} poses -> {out / "poses_mockup.png"}; {len(MOVES)} move GIFs at game timing; claw arcs -> {out / "arcs.png"}')
+    print(f'{len(names)} poses -> {out / "poses_mockup.png"}; {len(moves)} move GIFs at game timing; claw arcs -> {out / "arcs.png"}')
 
     if not a.send:
         return
     import sys
     sys.path.insert(0, str(Path(__file__).parent))
     import pl
-    pick = AIR if a.send == 'air' else [n for n in names if n not in AIR]
+    pick = meta['air'] if a.send == 'air' else [n for n in names if n not in meta['air']]
+    if a.only:
+        pick = a.only.split(',')
     fkp = [{'label': q['label'], 'x': q['x'], 'y': q['y'], 'z_index': int(round(q.get('z_index', 0)))} for q in kp]  # estimate returns halves; the call wants ints
     for i in range(0, len(pick), 15):
         part = pick[i:i + 15]
         r = pl.call('POST', '/animate-with-skeleton-v3', {
-            'description': a.description, 'action': 'diving claw attack' if a.send == 'air' else 'ninja claw fighting poses',
+            'description': a.description, 'action': meta['air_action'] if a.send == 'air' else meta['action'],
             'direction': 'east', 'view': 'side', 'first_frame': pl.b64(a.anchor), 'first_frame_keypoints': fkp,
             'keypoints': [to_kp(px[n], kp) for n in part], 'seed': a.seed})
         if 'background_job_id' not in r:

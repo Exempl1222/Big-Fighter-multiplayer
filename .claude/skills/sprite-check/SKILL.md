@@ -5,12 +5,12 @@ description: Generate and check a fighter's sprites for Big Fighter. Use when th
 
 # Sprite check (and PixelLab generation)
 
-Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide) stay until they are redone; Brakka is redone (sharp skeleton route, on main December 2026).
+Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini pack (Pyra) stays until it is redone; Kael, Tide and Brakka are redone (sharp skeleton route, on main December 2026).
 Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab route" section, then `docs/art/SPRITE-LESSONS.md`, the why behind each step).
 
 ## Redo a fighter end to end (the Brakka process, December 2026)
 
-Use this order for every fighter that already has frames (Kael, Tide, then Pyra and the weapon fighters). Each **gate** is an owner review: send the
+Use this order for every fighter that already has frames (Kael and Tide done, then Pyra and the weapon fighters). Each **gate** is an owner review: send the
 sheet or GIF, batch their notes into one round, and spend nothing on the next stage until they say go. Brakka by job receipts: about 180 generations.
 
 | Stage | What | Cost | Gate |
@@ -53,9 +53,16 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 8. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
 9. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice. A poll that times out does not cancel the job: fetch `GET /v2/background-jobs/{id}` again later instead of paying for a re-run.
 
+## Generate: hybrid route (new fighter with a held prop; Morrow)
+
+About 140 generations against about 580 per-pose. Steps and evidence in `docs/art/PIXELLAB-PLAYBOOK.md`, "Hybrid route":
+base frame as step 1 above (owner picks), then skeleton clips through `tools/pixellab/prop_clip.py` (the prop as two rig
+joints, angle and grip per pose), every pose first, 3 seeds; per-pose `generate-image-v2` only for the frames the skeleton
+loses. Wire the signature poses (`tools/wire_signature.py`) in the same commit.
+
 ## Generate: skeleton route (fighters that already have frames)
 
-For Kael, Pyra, Tide (Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the
+For Pyra (Kael, Tide, Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the
 per-pose route) and keeps each move's intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
 1. **Anchor (sharp recipe):** `generate-image-v2` at 168x168 from the lineup crop with Sable's idle as `style_image`, padded onto 256 with feet on y=248; `run_clip.py --estimate` reads its skeleton. Never the old 128 px `/image-to-pixelart` anchor: it looks soft next to Sable (playbook, "Sharp recipe").
 2. **Moves and reactions:** `from_frames.py --fighter <id> --root <worktree of the old frames> --body-h <anchor height> --feet-y 248` (or `--images <folder>` of pose pictures) reads each old frame's
@@ -67,7 +74,7 @@ per-pose route) and keeps each move's intent. The full steps, budget and gotchas
      (CLAUDE.md: CC0 or self-made, and lookalike risk).
    - **Mockups (free, no PixelLab):** `python3 tools/pixellab/gait.py --fighter <id> --kp anchor_kp.json --anchor anchor.png --out out/ --compare old_walk.json,old_run.json`
      writes `walk_mockup.png`, `run_mockup.png` and GIFs at game speed, pins the stance foot to the ground, and prints the no-skate step and cadence.
-     Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing).
+     Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing). A fighter's own body language goes in `FIGHTERS` there (stride, shoulder roll, hip tilt, per-side arms, head jerks; Echo is the example), never in the shared curves.
      Send the sheet and an old-vs-new GIF; batch the owner's notes into one round.
    - **Sense check against real photos and in motion (owner asked, December 2026):** the Muybridge plates are on Wellcome Collection (public domain, host already
      allowed): man walking `ctm6mbj9`, man running `w8unj8ex` (`api.wellcomecollection.org/catalogue/v2/works/<id>?include=items`, then the IIIF image).

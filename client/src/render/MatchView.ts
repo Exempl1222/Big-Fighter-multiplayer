@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
 import { fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor } from './frames';
-import { ITEM_SPIN, crackLevel, drawItem, itemHalfHeight } from './itemDraw';
+import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
@@ -66,9 +66,6 @@ function ensureNoteTexture(scene: Phaser.Scene): void {
 
 export interface Offset { dx: number; dy: number; dz: number }
 
-/** Items are drawn a little larger than their hit boxes so they read at a glance. */
-const ITEM_SCALE = 1.3;
-
 /** Hollowed mini-bosses: the roster skin, tinted by the crown's curse. */
 const HOLLOW_TINT = 0xb08cff;
 
@@ -104,7 +101,7 @@ export class MatchView {
   private readonly views: RigView[] = [];
   private readonly shadows: Phaser.GameObjects.Graphics;
   /** one Graphics per item id, created when the item first appears (drops, waves) */
-  private readonly crates: Phaser.GameObjects.Graphics[] = [];
+  private readonly crates: Phaser.GameObjects.Image[] = [];
   /** crack level each item's graphics was last drawn with */
   private readonly crateCracks: (0 | 1 | 2)[] = [];
   private readonly statusViews: StatusView[] = [];
@@ -188,8 +185,7 @@ export class MatchView {
       this.hudCam.ignore([...v.objects(), st.gfx]);
     }
     for (let i = this.crates.length; i < w.items.length; i++) {
-      const g = this.scene.add.graphics();
-      drawItem(g, w.items[i]!.kind);
+      const g = this.scene.add.image(0, 0, itemKey(w.items[i]!.kind));
       this.crates.push(g);
       this.crateCracks.push(0);
       this.hudCam.ignore(g);
@@ -476,14 +472,15 @@ export class MatchView {
       // used up, or a weapon in someone's hand (the fighter's view draws that one)
       if (c.gone || (c.heldBy !== null && ITEM_SPECS[c.kind].use === 'weapon')) { g.setVisible(false); continue; }
       const crack = crackLevel(c);
-      if (crack !== this.crateCracks[c.id]) { drawItem(g, c.kind, crack); this.crateCracks[c.id] = crack; }
+      if (crack !== this.crateCracks[c.id]) { g.setTexture(itemKey(c.kind, crack)); this.crateCracks[c.id] = crack; }
       const [sx, sy] = this.project(c.x, c.y, c.z);
       const [, gy] = this.project(c.x, 0, c.z);
       const size = ITEM_SPECS[c.kind].size;
       this.shadows.fillEllipse(sx, gy, size * 1.4, 8);
       const spin = c.thrownBy !== null ? (ITEM_SPIN[c.kind] ?? 0) * c.age * Math.sign(c.vx || 1) : 0;
       const flip = c.thrownBy !== null && c.vx < 0 ? -1 : 1;
-      g.setVisible(true).setPosition(sx, sy - itemHalfHeight(c.kind) * ITEM_SCALE).setAngle(spin).setScale(flip * ITEM_SCALE, ITEM_SCALE)
+      const k = itemScale(g, c.kind);
+      g.setVisible(true).setPosition(sx, sy - (g.height * k) / 2).setAngle(spin).setScale(flip * k, k)
         .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);

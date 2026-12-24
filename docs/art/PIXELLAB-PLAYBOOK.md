@@ -8,6 +8,7 @@ All art is moving to PixelLab pixel style. There are two routes; the `sprite-che
 | Fighter | Route | Cost | Status |
 |---|---|---|---|
 | Has Gemini frames already (Kael, Pyra, Tide, Brakka) | **Skeleton** (this file): poses read from the old frames drive one pixel anchor | about 60 to 85 generations | Brakka in game (64 frames, sharp recipe: about 140 generations) |
+| Brand new, held prop (Morrow) | **Hybrid** (below): skeleton clips with the prop as rig joints, per-pose images only where the skeleton loses the pose | about 140 a whole fighter (Morrow: 139 for 49 frames) | Morrow in game (about 172 generations for 53 frames, shuffle and jump checked against Muybridge) |
 | Brand new, rigid held prop (Rook) | **Skeleton from pose specs** (`moves.py` angles, the wrench as two extra rig joints), per-pose images only for misses. Keep the free arm off the chest (it blurs there); shift the body on the canvas for long reaches and give the builder the same `shift` | about 160 a whole fighter | Rook built |
 | Brand new, no art | **Per-pose images** (`SPRITE-PIPELINE.md`, "PixelLab route"): one `generate-image-v2` per pose, animate between keys | about 580 a whole fighter (Sable: base set about 400, attack sheet about 180) | Sable is in game |
 
@@ -81,6 +82,42 @@ Costs are in PixelLab generations. Tier 2 has 5,000 and runs three jobs at once.
     128 px with the feet on y=118, so scale them 2x (nearest) and move them down 12 px first, then add a `PACKS` entry,
     build, and run `tools/pack_check.py <fighter>` (0 failures, CLAUDE.md rule).
 
+## Hybrid route (Morrow, December 2026)
+
+A new fighter with no art, at about a quarter of the per-pose cost:
+1. **Anchor:** the per-pose base frame (`generate-image-v2`, lineup crop as reference, an existing PixelLab idle as
+   `style_image` so the roster matches), owner picks, padded onto the 256 canvas with the feet on y=248. No 128 px
+   conversion: the skeleton endpoint costs the same at 256 (billed by frame count). Estimate its skeleton (0.1).
+2. **Held prop as joints:** `tools/pixellab/prop_clip.py` sends a custom `rig` (the 18 humanoid joints plus the prop's
+   two ends, hung from the holding hand) and places the prop per pose from `[angle, grip]`, or `[angle, grip, grip2]` to
+   put the other hand on it too. Without this the staff came out upright, slanted or bent at random; with it, the walk
+   plants it like a cane in every frame and pokes read as level thrusts. `--extra` adds named poses from a rig pose
+   (jump rise/apex/fall from the one rig `jump`). Always `--dry-run` and look at the brown prop line first.
+3. **Everything through the skeleton first**, signature poses included, 3 seeds (15 frames = 4 a seed), best per frame:
+   22 of 27 frames were usable. Ghost second staffs and speckled hems are per seed: pick around them.
+4. **Per-pose only for the misses** (`generate-image-v2` at 168x168, 15 each): Morrow's staff vault, air spike, rune trip,
+   ward and the roll tuck. All five were usable first time with the signature-poses spec line as the prompt.
+5. **Idle loop:** `animate-with-text-v3`, 4 frames (4). It added a grey puff above the hat, detached from the body:
+   removed as a separate connected piece (it never touched the figure).
+6. **Wire the signature poses** (`tools/wire_signature.py <fighter>`) in the same commit, so poses that share a rig pose
+   (Morrow's jump spike and glyph draw were both `palmDown`) get their own art. This changes character data: online
+   play then needs the new server live (CLAUDE.md shipping step 4).
+
+Still weak: the walk's arms barely move (the cane holds them), and the run's drawn stride is 1.3x short of `runX`
+(pack_check warnings, check in the playtest).
+
+
+### Motion references (free, legal)
+
+Check cycle and jump skeletons against Muybridge's *Animal Locomotion* (1887) before any PixelLab call. The Wellcome
+Collection marks its collotypes Public Domain Mark and serves them through IIIF, no sign-in:
+`https://api.wellcomecollection.org/catalogue/v2/works?query=muybridge%20<subject>&include=items` gives the work and its
+`iiif.wellcomecollection.org/presentation/v2/<b-number>` manifest; the image is `iiif.wellcomecollection.org/image/<B-number>.JP2/<region>/<width>,/0/default.jpg`
+(region `pct:x,y,w,h` to cut one row). NGA pages sit behind a bot check and do not download. Plates used: 559 (walking with
+a cane: Morrow's staff timing, widest step 0.35-0.40 x height), 152 (running high jump: rise, tuck, descent).
+Morrow's shuffle keeps Muybridge's step and adds what an old man changes: stoop 25 degrees, knees never straight, feet
+only 2-4% of height off the floor, no flight frame, staff planted on the second step (`prop_clip.py` grip `"plant"`).
+
 ## Budget per fighter (computed)
 
 About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves, 3 seeds) + 30 (3 inpaints) + 6 (lying)
@@ -88,6 +125,18 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 
 ## Gotchas (each one cost us)
 
+- **A mixed skeleton clip lags a frame when neighbouring poses differ a lot** (Kael: `defend` came back as the `palmDown` pose before it; measured with `/estimate-skeleton`).
+  Put similar poses next to each other, send each risky pose **twice** and keep the second, and treat the first frame of a clip as warm-up. Up to 14 frames cost 3, 15 cost 4.
+- **A pose the fighter has no art for:** read another built pack's frame (`/estimate-skeleton`, 0.1) and rescale each bone to this fighter's length before driving the anchor.
+- **`gait.py` and `gait_motion.py` take the game scale from the anchor's height**, not from the frames being replaced (Kael's old frames made a normal walk report 371 steps/min).
+  Per-fighter stride, lean and arm swing live in `gait.FIGHTERS`; the stance hip angles are solved from the fighter's leg lengths. `--old-sprites` shows the current sprites as the "old" panel for free.
+- **Walk and run: send frames 7 and 8 first as warm-up** (10 frames, still 3 generations) and drop them. Kael's scarf then loops cleanly and the smudged frames went away.
+- **A slightly turned anchor makes one step longer than the other** (Kael: 97 px against 69 px, a limp). Set `hip_spread` near 0.2 in the fighter's `gait.FIGHTERS` profile and compare the two contact poses.
+- **`hip_spread` can need to be 0** (Tide: 6% uneven steps at first, 0% after). Compare the two contact poses before showing the owner.
+- **`/inpaint-v3` cannot open a hand that sits against the body** (Tide's `defend`, 10 generations lost). Copy her own palm from another frame instead.
+- **Check pose skeletons against the anchor's body size before sending them.** Poses read from older frames can be 10 to 25 percent bigger, and the art follows the skeleton.
+- **Flight frames get pinned to the floor** unless the `PACKS` entry has `'cycle_ground': True` (one ground line per cycle).
+- **429 "Maximum 10 concurrent background jobs"** with fewer of your own running means someone else is using the key: wait and retry, do not cancel jobs you did not start.
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.
 - **Inpaint images are objects:** `{"image": <b64>, "size": {"width": 128, "height": 128}}`, not a bare image (422 otherwise).
 - **`edit-images-v2` at 256 px takes one image per call** ("Too many frames: 3, max is 1"), 10 generations each. Brakka's speckled loincloths (jumpRise, getup1, getup2) cleaned up in one seed each with "redraw the loincloth as one clean solid brown ragged cloth ... no speckles"; a lifted stomp knee came back with "the near leg lifted high, knee bent up at hip height". The canvas and feet line stay put.
@@ -100,6 +149,15 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **Stacked legs** in a walk's passing frame: separate the thighs (done in `cycles.py`).
 - **Keys:** the API key lives in the environment's network secrets (the proxy adds it). Never paste it in chat or commit it;
   `pl.py` reads `PIXELLAB_TOKEN` only if it is set.
+
+## Items (all 13 for 30 generations)
+
+- One `POST /create-1-direction-object` call makes many different objects: `size` 84 gives 16 slots, one line each in `item_descriptions` (15 generations).
+  Weapons: `style_images` with one 168 px crop of a finished fighter gives 4 slots (15 generations). Ask for "perfectly horizontal, tip pointing right".
+- A shape that wants more than its cell gets drawn **across two cells** (both spears). Join the halves in the build and shorten the plain shaft.
+- **Downloading:** `frame_urls` point at `backblaze.pixellab.ai`, which a cloud session may block. Call `/objects/{id}/select-frames` with every index
+  (free), then `GET /objects/{new id}/spritesheet` returns a zip with the PNG through the API host.
+- Cracks are baked by `tools/build_items.py`. Check with `node tools/item_playtest.mjs <outdir>`.
 
 ## Tools
 

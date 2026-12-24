@@ -17,6 +17,10 @@ engine hook below is built in the same pass.
 
 ## What is different about Morrow
 
+> **PixelLab pack (in game now):** picked-up weapons trail from his **free hand** (200 degrees, behind him, clear of the staff); strikes and guard,
+> where both hands are on the staff, use the front hand. See `grips` in `tools/build_frames_pixellab.py`. The no-grips rule below was for
+> the Gemini sheets. `punchHit`, `dive` and `handsToHead` borrow `lunge`, `staffSpike` and `orbHold`.
+
 - **The staff is in the art.** Every default frame shows his staff; the code-drawn staff is already hidden in sprite mode (RigView).
   So **no grips on his own frames**: a grip would draw a picked-up sword on top of the staff. Grips go only on the frames used while he
   holds a pickup: the Sheet D swing poses `punchHit`, `lunge` and `dive` (`WEAPON_DIR` 0, 10 and 0 degrees, as Brakka's). Not `slashWide`: both
