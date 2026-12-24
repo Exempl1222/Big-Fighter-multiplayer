@@ -37,7 +37,9 @@ export interface WaveDef {
   /** roster ids fought as Hollowed mini-bosses, or boss ids (data/bosses) fought as themselves, this wave */ bosses?: string[];
   /** items placed when the wave starts (dropped in from above) */ items?: { kind: ItemKind; x: number; z: number }[];
 }
-export interface CampaignStageDef { id: string; stage: string; name: string; waves: WaveDef[] }
+/** The first wave's boss is waiting in the stage: the intro lasts `ticks` and he starts the fight at `x`, `z` (not at a side). */
+export interface Entrance { x: number; z: number; ticks: number }
+export interface CampaignStageDef { id: string; stage: string; name: string; entrance?: Entrance; waves: WaveDef[] }
 export interface CampaignDef {
   difficulty: Record<Difficulty, DifficultyDef>;
   npcs: Record<string, NpcAi>;
@@ -61,6 +63,7 @@ export interface CampaignState {
    *  Optional so snapshots from before bot friends load. */
   botSeats?: number[];
   bossIds: number[];
+  entrance?: Entrance;
   outcome: 'clear' | 'failed' | null;
   /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
 }
@@ -184,9 +187,10 @@ export function createCampaignWorld(o: CampaignStart): World {
   }));
   w.campaign = {
     stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
-    waves, wave: -1, phase: 'intro', timer: INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
+    waves, wave: -1, phase: 'intro', timer: st.entrance?.ticks ?? INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
     lives: o.lives ?? campaignLives(d, n - bots), bossIds: [], outcome: null, profiles,
     botSeats: Array.from({ length: bots }, (_, k) => n - bots + k),
+    ...(st.entrance ? { entrance: { ...st.entrance } } : {}),
   };
   return w;
 }
@@ -214,6 +218,12 @@ function startWave(w: World): void {
   for (const it of wave.items) newItem(w, it.kind, it.x, it.z, 320);
   if (wave.bosses.length > 0) {
     c.bossIds = wave.bosses.map((id) => spawnEnemy(w, id, true));
+    if (c.entrance && c.wave === 0) {
+      const f = w.fighters[c.bossIds[0]!]!;
+      f.x = c.entrance.x; f.z = c.entrance.z;
+      const near = w.fighters.filter((p) => p.team === PLAYER_TEAM && p.state !== 'ko').sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x) || a.id - b.id)[0];
+      f.facing = near && near.x < f.x ? -1 : 1;
+    }
     w.events.push({ type: 'boss', ids: [...c.bossIds] });
   }
   w.events.push({ type: 'wave', wave: c.wave + 1, of: c.waves.length });
@@ -290,6 +300,11 @@ export function validateCampaign(v: unknown, characterIds: readonly string[], st
   if (!Array.isArray(o.stages) || o.stages.length === 0) errors.push('stages: expected a non-empty array');
   for (const [i, st] of (o.stages ?? []).entries()) {
     if (!stageIds.includes(st.stage)) errors.push(`stages[${i}].stage: unknown stage ${st.stage}`);
+    if (st.entrance) {
+      const { x, z, ticks } = st.entrance;
+      if (![x, z, ticks].every((v) => Number.isFinite(v)) || ticks < 1) errors.push(`stages[${i}].entrance: expected x, z and ticks`);
+      if (!st.waves?.[0]?.bosses?.length) errors.push(`stages[${i}].entrance: the first wave has no boss`);
+    }
     if (!Array.isArray(st.waves) || st.waves.length === 0) errors.push(`stages[${i}].waves: expected a non-empty array`);
     for (const [j, wv] of (st.waves ?? []).entries()) {
       for (const [id, n] of wv.enemies ?? []) {

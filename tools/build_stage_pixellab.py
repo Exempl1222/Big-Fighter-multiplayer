@@ -136,6 +136,7 @@ STAGES = {
         'borrow': {'sky': 'hollow-keep', 'moon': 'hollow-keep', 'bolt': 'hollow-keep', 'cloud': 'hollow-keep', 'cloud_bank': 'hollow-keep', 'keep': 'hollow-keep'},
         'glow': ('brazier', (150, 92, 255)),
         'masonry': 'wall',
+        'cloth': 'throne',
         'scenery': {  # the storm outside, seen through the hall's windows
             'sky': {'walk': [60, 1700], 'up': 190, 'scroll': 0.03, 'y': 314, 'pieces': [('moon', -262, 150, 1.6, 0.1)]},
             'bolt_left': {'flash': 13, 'scroll': 0.03, 'dx': -120, 'y': 200, 'scale': 1.2},
@@ -405,6 +406,18 @@ def ring(o: dict) -> Image.Image:
     return im
 
 
+def brighter_violet(im: Image.Image, k: float) -> Image.Image:
+    """Lift only the violet cloth (the throne's back and cushion), so a figure in black shows up against it."""
+    im = im.copy()
+    px = im.load()
+    for y in range(im.height * 2 // 3):  # not the carpet on the steps
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and b > 1.4 * g and r > 1.15 * g:
+                px[x, y] = (min(255, round(r * k)), min(255, round(g * k)), min(255, round(b * k * 1.12)), a)
+    return im
+
+
 def recolour_blue(im: Image.Image) -> Image.Image:
     im = im.copy()
     px = im.load()
@@ -461,6 +474,8 @@ def build(stage: str) -> None:
         if name not in images:
             im = recolour_blue(load('banner')) if name == 'banner_blue' else load(source)
             im = im.crop(im.getbbox())
+            if name == cfg.get('cloth'):
+                im = brighter_violet(im, 1.75)
             if name == cfg.get('glow', ('',))[0]:
                 lit = banded_light((230, im.height + 60), (115, 88), 112, cfg['glow'][1], (14, 18, 26, 36))
                 lit.alpha_composite(im, (115 - im.width // 2, 60))

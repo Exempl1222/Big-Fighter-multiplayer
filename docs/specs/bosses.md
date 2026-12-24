@@ -58,7 +58,8 @@ HP still scales by difficulty (0.8 / 1.0 / 1.2) and co-op (`× (1 + 0.6(n−1))`
   Solstice replaces the Hollowed Pyra and Tide pair (Tide was already Stage 2's boss).
 - **Stage 5, Hollow Keep**: 3 waves, then the **Hollowed Vesh and Echo** pair.
 - **Stage 6, Hollow Throne** (Dec 2026): **Malcor** alone, so a loss retries only his fight. Players start it at full health; lives carry over.
-  Planned: he rises from the throne in the intro, once his PixelLab pack has a seated and a rising pose.
+  Entrance: `entrance` on the campaign stage makes the intro longer and starts him at the foot of the throne; the client draws
+  the wait (`client/src/render/entrance.ts`: seated, rises, turns, leaps down). Nothing can hit him before he lands.
 - Waves use the existing NPCs until the Hexer and Captain NPCs get their own spec. Use the Stage 3 mix scaled up.
 - **Testing:** both bosses are on the local character select (bottom row: Malcor, Random, Solstice; never rolled by Random,
   never in the online lobby). `?test=1&p1=malcor&p2=solstice` skips the menus.

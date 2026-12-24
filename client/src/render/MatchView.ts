@@ -18,6 +18,7 @@ import { StatusView } from './StatusView';
 import { launchLift, statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
 import { backdropFill, createBackdrop } from './backdrop';
+import { EntranceView, entranceOf } from './entrance';
 import { soundsFor, WorldSounds } from '../audio/sounds';
 import { teamColor } from '../teams';
 
@@ -111,6 +112,7 @@ export class MatchView {
   private readonly statusViews: StatusView[] = [];
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
+  private readonly entrance: EntranceView;
   private readonly fxGfx: Phaser.GameObjects.Graphics;
   /** element swooshes over active hitboxes (redrawn every frame) */
   private readonly swooshGfx: Phaser.GameObjects.Graphics;
@@ -164,6 +166,13 @@ export class MatchView {
     const hideFromHud = (o: Phaser.GameObjects.GameObject) => this.hudCam.ignore(o);
     this.projViews = new ProjectileViews(scene, hideFromHud);
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
+    this.entrance = new EntranceView(scene, hideFromHud, (beat, x, z) => {
+      if (beat === 1) AUDIO.playAll([{ key: 'cast_shadow', volume: 0.9, rate: 0.8 }]);
+      if (beat !== 4) return;
+      this.applyEffect({ kind: 'shake', px: 8, ms: 260 });
+      this.applyEffect({ kind: 'particles', style: 'puff', x, y: 0, z, count: 14, color: 0xb9a6e0 });
+      AUDIO.playAll([{ key: 'thud', rate: 0.8 }]);
+    });
     this.fxGfx = scene.add.graphics().setDepth(100000);
     this.swooshGfx = scene.add.graphics().setDepth(99999);
     this.boxGfx = boxesEnabled() ? scene.add.graphics().setDepth(100001) : null;
@@ -209,6 +218,7 @@ export class MatchView {
     for (const v of this.statusViews) v.destroy();
     this.projViews.destroy();
     this.helperViews.destroy();
+    this.entrance.destroy();
     this.hud.destroy();
     for (const t of this.tagTexts) t.destroy();
     for (const o of this.fxPool) o.destroy();
@@ -452,7 +462,8 @@ export class MatchView {
     const off = (f: Fighter): Offset => offsetOf?.(f.id) ?? { dx: 0, dy: 0, dz: 0 };
     this.ensureViews(w);
     const focus = (this.focusIds?.map((id) => w.fighters.find((f) => f.id === id)).filter((f): f is Fighter => !!f) ?? humans(w)).filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
-    this.frameCamera(framed(w).map((f) => f.x + off(f).dx), focus.map((f) => f.x + off(f).dx));
+    const arriving = entranceOf(w);
+    this.frameCamera([...framed(w).map((f) => f.x + off(f).dx), ...(arriving ? [arriving.x] : [])], focus.map((f) => f.x + off(f).dx));
 
     this.shadows.clear().fillStyle(0x000000, 0.35);
     for (const f of w.fighters) {
@@ -509,6 +520,7 @@ export class MatchView {
       g.setVisible(true).setPosition(sx, sy - lift - (g.height * k) / 2).setAngle(spin).setScale(flip * k, k)
         .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
+    this.entrance.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w));
     this.drawParticles();

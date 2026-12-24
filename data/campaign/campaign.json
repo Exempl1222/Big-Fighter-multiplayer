@@ -63,6 +63,7 @@
     },
     {
       "id": "c6", "stage": "hollow-throne", "name": "Stage 6: The Hollow Throne",
+      "entrance": { "x": 700, "z": 40, "ticks": 132 },
       "waves": [
         { "bosses": ["malcor"], "items": [{ "kind": "potion", "x": 900, "z": 100 }, { "kind": "beer", "x": 500, "z": 60 }] }
       ]
