@@ -3,3 +3,8 @@
 {"stage": 0, "what": "design r3", "job": "8c45274b-c4c7-4510-8e70-d5d12ff8c713", "usage": {"type": "generations", "generations": 15.0}}
 {"stage": 1, "what": "base halo", "job": "151e7b99-9bc9-4137-a619-e02c35e2452e", "usage": {"type": "generations", "generations": 15.0}}
 {"stage": 1, "what": "base bare", "job": "5e222509-9f6f-4ce6-99f3-71620578604e", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "anchor skeleton", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 1, "what": "clip upA seed 32", "job": "576883a2-fe72-4767-a1b9-0091ae9f7ac4", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip heavyA seed 31", "job": "e49a64a6-2524-489f-ada8-1b6d4fbccc88", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip heavyA seed 32", "job": "5626cdcc-8326-40dd-9aa1-345bf240ed6b", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip upA seed 31", "job": "d366d3d0-d314-453a-bdb6-030377d9657c", "usage": {"type": "generations", "generations": 3.0}}
