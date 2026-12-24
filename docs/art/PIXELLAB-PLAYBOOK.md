@@ -157,7 +157,9 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
   84 px for 9) beats `/vfx` pro for anything with a strong shape. Pro's geyser was a vine, its blade a mushroom, its fire a slab; the drawn ones worked
   first time. Pro is still fine for soft or simple things (force wave, ash).
 - **Free animation:** the pictures of one call are near twins, so play them as a loop (`LOOPS`: fire, grasping hand, blade). For more, `animate-with-text-v3`
-  with the picture as first and last frame (geyser: 8 frames for 4).
+  with the picture as first and last frame: `tools/pixellab/loop_still.py`, 8 frames for 4.
+- **One silhouette per move:** a fighter's effects in one element must differ in outline and tone, not only in detail. Tide's wave is low, long and
+  dark; her geyser is upright, white and even on both sides. Say in the prompt what it must not look like ("not a wave").
 - **Small items:** `create-image-pixen` at 64 px costs 1 (Rook's wrench).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.

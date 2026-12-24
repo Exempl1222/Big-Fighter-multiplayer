@@ -120,7 +120,7 @@ export class ProjectileViews {
   private drawAnim(p: Projectile, look: AnimLook, sx: number, project: Project): void {
     const img = this.fxImage(p.id, 0, look.name);
     const flip = (p.vx !== 0 ? Math.sign(p.vx) : p.facing) < 0, left = p.def.ttl - p.age;
-    const height = p.def.h * (look.height ?? 1) * (look.erupts ? eruptHeight(p.age, left) : look.spin ? 1 : Math.min(1, (p.age + 2) / 6));
+    const height = p.def.h * (look.height ?? 1) * (look.erupts ? eruptHeight(p.age, left) : look.spin ? 1 : Math.min(1, (p.age + 2) / (look.swell ?? 6)));
     // taller than its box: the extra is shared above and below it
     const [, base] = project(p.x, look.floats ? p.y - (p.def.h * ((look.height ?? 1) - 1)) / 2 : 0, p.z);
     const a = FX_ANIMS[look.name], behind = look.leads ? ((a.body[2]! * height) / a.body[3]! - p.def.w) / 2 : 0;

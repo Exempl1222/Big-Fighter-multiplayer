@@ -27,10 +27,11 @@ export interface AnimLook {
   name: FxAnimName; height?: number; floats?: boolean;
   /** a strike that stays put: shoots up out of the floor and drops back, instead of fading */ erupts?: boolean;
   /** its front edge sits on the box's front edge, and the rest streams behind */ leads?: boolean;
+  /** ticks to grow to full size (6 if unset): longer keeps a long tail from starting behind the caster */ swell?: number;
   /** degrees a tick: a thrown thing tumbling about its middle */ spin?: number;
 }
 export const PROJECTILE_ANIMS: Readonly<Record<string, AnimLook>> = {
-  tidalWave: { name: 'wave' },
+  tidalWave: { name: 'wave', height: 0.9, leads: true, swell: 11 },
   tornado: { name: 'tornado' },
   geyser: { name: 'geyser', erupts: true },
   ashPillar: { name: 'ash', erupts: true },

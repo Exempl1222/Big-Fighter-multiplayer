@@ -43,7 +43,9 @@ STILLS = {  # lean = the way the shards point (degrees above the ground, facing 
 }
 # frames/<name>_<n>.png played as a loop: order, frames a second, and the side a sprite is lined up on (its leading edge)
 LOOPS = {
-    "geyser": {"order": range(1, 9), "fps": 12},
+    "geyser": {"order": range(1, 9), "fps": 15},
+    "wave": {"order": range(1, 9), "fps": 12},
+    "tornado": {"order": range(1, 9), "fps": 15},
     "flame": {"order": (1, 2, 3), "fps": 10},
     "hand": {"order": (1, 2, 3, 2), "fps": 8, "align": "left"},
     "blade": {"order": (1, 2), "fps": 12, "align": "right"},

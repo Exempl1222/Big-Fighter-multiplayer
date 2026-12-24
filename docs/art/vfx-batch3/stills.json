@@ -1,0 +1,20 @@
+{
+ "wave3": {
+  "size": 168,
+  "seed": 81,
+  "style": "assets/vendor/pixellab-tide/idle_1.png",
+  "description": "Water bending attack: a WIDE LOW rolling tidal wave charging to the RIGHT along the ground, side view. Much wider than tall: about 160 pixels wide and 100 pixels tall. A long sloping back of layered water rises from a thin tail on the far left to a heavy curling crest on the right, a hollow dark barrel under the curl, thick white foam lip plunging forward, boiling white foam rushing ahead along the ground at the front. Deep navy, ocean blue and teal bands sweeping along the direction of travel, white foam streaks, dark blue outline. One breaking surf wave, not a column, not a fountain. Flat bottom edge on the ground. No character, no floor, no glow. Crisp pixel art."
+ },
+ "geyser3": {
+  "size": 168,
+  "seed": 82,
+  "style": "assets/vendor/pixellab-tide/idle_1.png",
+  "description": "A geyser erupting STRAIGHT UP out of a crack in the ground, side view, like Old Faithful. A perfectly vertical high pressure jet about 60 pixels wide, mostly WHITE foaming spray and pale ice blue mist with thin vertical cyan streaks, blasting upward and bursting at the very top into a wide symmetric mushroom crown of spray and droplets falling down on BOTH sides. Several thinner vertical side jets of different heights shoot up beside the main one, ring of splash and small broken stones at the base. Dark blue outline. Upright and symmetric, no leaning, no curl, not a wave. Flat bottom edge on the ground. No character, no floor, no glow. Crisp pixel art."
+ },
+ "cyclone3": {
+  "size": 168,
+  "seed": 83,
+  "style": "assets/vendor/pixellab-kael/idle_1.png",
+  "description": "Wind bending attack: a violent cyclone travelling to the RIGHT, side view. A tall funnel, very wide ragged swirling top and narrow twisting foot touching the ground, the whole funnel bent in an S curve with its top trailing back to the LEFT and its foot driving forward to the RIGHT. Made of torn sweeping crescent bands of wind wrapping around it at a slant, uneven widths, gaps showing the dark hollow inside, wisps flung off the edges, dust, leaves and small stones caught up in it, dust cloud kicked up at the foot. Pale mint white, soft grey green and sandy tan, dark teal outline. Not water, not smooth rings, not a spring. Flat bottom edge on the ground. No character, no floor, no glow. Crisp pixel art."
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "wave": {
+  "still": "assets/vendor/pixellab-fx/stills/wave-src.png",
+  "action": "the surf wave keeps its place, size and shape while its water streams up the long back and over the crest, the foam lip tumbles forward to the right, white foam boils at the front, looping"
+ },
+ "geyser": {
+  "still": "assets/vendor/pixellab-fx/stills/geyser-src.png",
+  "action": "the geyser keeps its place and height while white water blasts straight up the vertical column at high speed, the crown bursts and droplets rain down on both sides, side jets flicker up and down, looping"
+ },
+ "tornado": {
+  "still": "assets/vendor/pixellab-fx/stills/tornado-src.png",
+  "action": "the cyclone keeps its place and size and spins very fast, wind bands sweep around the funnel, leaves whirl around it, the narrow foot whips, looping"
+ }
+}

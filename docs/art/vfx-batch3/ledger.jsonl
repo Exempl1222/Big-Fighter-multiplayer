@@ -1,0 +1,6 @@
+{"name": "wave3", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "cyclone3", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "geyser3", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "geyser loop", "status": "completed", "usage": {"type": "generations", "generations": 4.0}, "images": 9}
+{"name": "tornado loop", "status": "completed", "usage": {"type": "generations", "generations": 4.0}, "images": 9}
+{"name": "wave loop", "status": "completed", "usage": {"type": "generations", "generations": 4.0}, "images": 9}
