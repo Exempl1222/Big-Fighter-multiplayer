@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 R=Path(__file__).resolve().parents[3];sys.path.insert(0,str(R/'tools/pixellab'))
 import pl
 from prop_clip import PARENT
-kp=json.load(open('kp.json'))
+kp={**json.load(open('kp.json')),**json.load(open('kp3.json'))} # kp3 = the poses that passed the body mechanics check
 DESC=("tall heavy king in black plate armour with gold trim, black hood with gold edge and violet lining, smooth gold face mask in profile, raised gold ribs on the breastplate, long pleated black armoured skirt with gold hem, black armoured boots, "
 "long black cape with gold brocade border behind him, both black gauntlets clenched tight in gripping fists, empty hands, no weapon, bare hood with nothing on top")
 C={'oneA':(1,'armoured king striking with heavy arm swings, clenched empty fists, both feet on the ground','jabWind,jabWind,jab,jab,backhand,backhand,riseHit,riseHit,swingWind,swingWind,drive,drive,exile,exile'),
@@ -23,14 +23,23 @@ C={'oneA':(1,'armoured king striking with heavy arm swings, clenched empty fists
 'batD':(3,'armoured king low on bent legs, swinging a heavy bat with both fists stacked together, both hands gripping the same spot','exileWind,exileWind,exileMid,exile,exile,gravemarkWind,gravemark,gravemark,stepGather,collapseMid,collapseHit,collapseHit,collapseRest,collapseRest'),
 'batE':(3,'armoured king raising both fists stacked together high overhead, cape flaring, long pleated skirt with bright gold hem','collapseWind,collapseWind,defend,defend,defendHit,diveWind,diveWind,dive,dive,jumpRise,jumpRise,jumpApex,jumpApex,lunge'),
 'handC':(3,'armoured king casting a spell with one open commanding hand, fingers spread wide, the other fist clenched','castUp,castUp,palmPull,palmPull,decree,decree,roarWind,roarWind,fallBack,fallBack'),
-'rollC':(3,'armoured king curled into a tight ball hugging his knees, doing a forward roll on the ground, cape with gold border wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5')}
+'rollC':(3,'armoured king curled into a tight ball hugging his knees, doing a forward roll on the ground, cape with gold border wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5'),
+'lightE':(3,'armoured king fighting, one fist held up in front of his chest, the other fist punching or guarding, both feet on the ground','jabWind,jabWind,jab,jab,buttWind,buttWind,butt,butt,recoverOff,recoverOff,hurt,hurt,riseHit,riseHit'),
+'batF':(3,'armoured king swinging a heavy hammer with both fists stacked together, both feet on the ground','smashWind,smashWind,smashMid,smashMid,smash,smash,recoverLow,recoverLow,swingWind,swingWind,driveMid,driveMid,drive,drive'),
+'batG':(3,'armoured king swinging a heavy hammer with both fists stacked together, both feet on the ground','exileWind,exileWind,exileMid,exileMid,exile,exile,gravemarkWind,gravemarkWind,gravemark,gravemark,stepGather,stepGather,stepStrike,stepStrike'),
+'batH':(3,'armoured king raising both fists stacked together overhead and crushing down on one knee, cape flaring','collapseWind,collapseWind,collapseMid,collapseMid,collapseHit,collapseHit,collapseRest,collapseRest,defend,defend,defendHit,defendHit,lunge,lunge'),
+'handE':(3,'armoured king casting a spell with one open commanding hand, fingers spread wide, the other fist clenched','castUp,castUp,cast,cast,grabReach,grabReach,decreeWind,decreeWind,roar,roar,jumpFall,jumpFall,recoverRaise,recoverRaise'),
+'moveI':(3,'armoured king lunging and leaping, clenched empty fists, long cape trailing','recoverHigh,recoverHigh,dash,dash,itemHit,itemHit,itemSlash,itemSlash,diveWind,diveWind,dive,dive'),
+'downE':(3,'armoured king knocked down on his back, one hand reaching down to the ground, pushing himself up','fallBack,fallBack,getup1,getup1'),
+'batJ':(3,'armoured king with both clenched empty fists stacked together, swinging both arms in slow heavy blows, bare hands, cape flaring','smashWind,smashWind,smashMid,smashMid,smash,recoverLow,exileWind,exileMid,exile,gravemarkWind,gravemarkWind,gravemark,stepGather,stepStrike') # batF and batG said 'hammer' and got hammer heads painted in: never name a weapon
+}
 side=lambda n:'near' if n.startswith('RIGHT') else 'far' if n.startswith('LEFT') else 'mid'
 NP=lambda k:[z for z in k if not z['label'].startswith('prop')] # no weapon joints: the mace is added by code
 RIG=[{'name':n,'parent':p,'side':side(n),'estimate':n} for n,p in PARENT.items()]
 def run(j):
     c,seed=j;stage,act,fr=C[c];fr=fr.split(',')
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC.replace('both black gauntlets clenched tight in gripping fists, empty hands','black gauntlets, one fist clenched and the other hand open with fingers spread, empty hands') if c in('handB','handC') else DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC.replace('both black gauntlets clenched tight in gripping fists, empty hands','black gauntlets, one fist clenched and the other hand open with fingers spread, empty hands') if c in('handB','handC','handE') else DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)
