@@ -28,7 +28,7 @@
   1
  ],
  "hurt": [
-  "test/hurt_s32.png",
+  "fix/hurtGut_s31.png",
   1
  ],
  "rookTurretBuild": [
@@ -88,7 +88,7 @@
   1
  ],
  "handsToHead": [
-  "all/handsToHead_s31.png",
+  "fix/handsToHead_g1.png",
   1
  ],
  "spreadArms": [
@@ -96,11 +96,11 @@
   1
  ],
  "rookGearWindup": [
-  "all/rookGearWindup_s31.png",
+  "fix/windA_s33.png",
   1
  ],
  "rookSteamRam": [
-  "all/rookSteamRam_s32.png",
+  "fix/ramA_s31.png",
   1
  ],
  "jumpRise": [
@@ -128,7 +128,7 @@
   1
  ],
  "lying": [
-  "all/lying_s31.png",
+  "fix/lyingB_s32.png",
   1
  ],
  "rookWrenchHurl": [
@@ -136,8 +136,8 @@
   1
  ],
  "rookVentBlast": [
-  "all/rookVentBlast_g1.png",
-  0.9
+  "fix/rookVentBlast_g1.png",
+  1
  ],
  "throwRelease": [
   "all/throwRelease_g1.png",
