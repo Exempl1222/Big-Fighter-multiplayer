@@ -31,20 +31,20 @@ Do not wire a fighter before their art exists: a pose with no frame falls back t
 | Brakka | `brakkaSeismicUpper` | wired | `seismicUppercut[1]` | full-body rising uppercut: lead fist straight up past the head, lead foot leaving the ground, rear leg straight |
 | Brakka | `brakkaStoneBrace` | wired | `stoneSkin[0]` | armoured brace: fists crossed in front of the chest, every muscle flexed, very wide stance |
 | Brakka | `brakkaBearGrab` | wired | `avalancheGrab[0]`, `avalancheGrab[1]`, `avalancheRush[0]`, `avalancheRush[1]` | bear-hug grab: both arms wide and closing forward at chest height, body lunging in |
-| Morrow | `morrowStaffPoke` | wired | `attack1[1]` | one-handed staff thrust at chest height, body side-on, the free hand open behind for balance |
-| Morrow | `morrowStaffSweep` | wired | `attack2[1]` | two-handed horizontal staff sweep at hip height, the staff across the body, end trailing |
-| Morrow | `morrowStaffPlant` | wired | `attack3[0]`, `arcBolt[0]` | staff planted upright on the ground ahead, the free hand raised beside it tracing a glyph in the air |
-| Morrow | `morrowRangePop` | wired | `attack3[1]`, `arcBolt[1]` | staff tip levelled forward at head height like a pointer, the free palm thrust forward beside it |
-| Morrow | `morrowStaffVault` | wired | `runAttack[1]` | vaulting on the staff planted ahead: both hands on the staff, both feet kicking forward off the ground |
-| Morrow | `morrowStaffSpike` | wired | `jumpAttack[1]` | in the air, the staff driven down and forward diagonally with both hands, knees tucked |
-| Morrow | `morrowStaffLift` | wired | `staffLift[1]` | staff swung from low to high in front, ending pointed up and forward, body rising onto the toes |
-| Morrow | `morrowStaffTrip` | wired | `runeTrip[1]` | crouched low, the staff swept flat along the floor in front |
-| Morrow | `morrowOrbGather` | wired | `seekerOrbs[0]`, `arcaneNova[0]` | staff held upright in the front hand, the free hand cupping an empty ball-shaped space at shoulder height |
-| Morrow | `morrowStarCall` | wired | `starfall[0]` | staff raised straight up overhead in both hands, head back, looking at the sky |
-| Morrow | `morrowGlyphDraw` | wired | `glyphTrap[1]` | staff tip touching the ground ahead, drawing a circle, body bent forward over it |
-| Morrow | `morrowWard` | wired | `ward[0]` | staff held horizontally in front of the chest in both hands, arms pushed out, a warding stance |
-| Morrow | `morrowNova` | wired | `arcaneNova[1]` | staff and free arm flung wide to both sides, chest open, head up |
-| Morrow | `morrowForcePush` | wired | `forceWave[1]` | staff held level in both hands and thrust forward butt-first at chest height, rear leg braced |
+| Morrow | `morrowStaffPoke` | `lunge` | `attack1[1]` | one-handed staff thrust at chest height, body side-on, the free hand open behind for balance |
+| Morrow | `morrowStaffSweep` | `slashWide` | `attack2[1]` | two-handed horizontal staff sweep at hip height, the staff across the body, end trailing |
+| Morrow | `morrowStaffPlant` | `cast` | `attack3[0]`, `arcBolt[0]` | staff planted upright on the ground ahead, the free hand raised beside it tracing a glyph in the air |
+| Morrow | `morrowRangePop` | `orbToss` | `attack3[1]`, `arcBolt[1]` | staff tip levelled forward at head height like a pointer, the free palm thrust forward beside it |
+| Morrow | `morrowStaffVault` | `kickHit` | `runAttack[1]` | vaulting on the staff planted ahead: both hands on the staff, both feet kicking forward off the ground |
+| Morrow | `morrowStaffSpike` | `palmDown` | `jumpAttack[1]` | in the air, the staff driven down and forward diagonally with both hands, knees tucked |
+| Morrow | `morrowStaffLift` | `uppercutHit` | `staffLift[1]` | staff swung from low to high in front, ending pointed up and forward, body rising onto the toes |
+| Morrow | `morrowStaffTrip` | `sweepKick` | `runeTrip[1]` | crouched low, the staff swept flat along the floor in front |
+| Morrow | `morrowOrbGather` | `orbHold` | `seekerOrbs[0]`, `arcaneNova[0]` | staff held upright in the front hand, the free hand cupping an empty ball-shaped space at shoulder height |
+| Morrow | `morrowStarCall` | `castUp` | `starfall[0]` | staff raised straight up overhead in both hands, head back, looking at the sky |
+| Morrow | `morrowGlyphDraw` | `palmDown` | `glyphTrap[1]` | staff tip touching the ground ahead, drawing a circle, body bent forward over it |
+| Morrow | `morrowWard` | `barrierRaise` | `ward[0]` | staff held horizontally in front of the chest in both hands, arms pushed out, a warding stance |
+| Morrow | `morrowNova` | `spreadArms` | `arcaneNova[1]` | staff and free arm flung wide to both sides, chest open, head up |
+| Morrow | `morrowForcePush` | `pushPalms` | `forceWave[1]` | staff held level in both hands and thrust forward butt-first at chest height, rear leg braced |
 | Vesh | `veshClawFlick` | `punchHit` | `attack1[1]` | a one-handed backhand claw flick, fingers hooked, arm whipped across at chest height, body barely moving |
 | Vesh | `veshTwinRakeA` | `slashWide` | `attack2[1]`, `wraithRake[1]` | front-hand claw raked across the body from high to low, rear hand cocked back |
 | Vesh | `veshTwinRakeB` | `punchHit` | `attack2[2]`, `wraithRake[2]` | rear-hand claw raked forward from low to high, front hand pulled back to the hip |
@@ -71,35 +71,35 @@ Do not wire a fighter before their art exists: a pose with no frame falls back t
 | Sable | `sableOverheadRaise` | `holdOverhead` | `severingWave[0]` | blade raised overhead in both hands, rear foot planted wide |
 | Sable | `sableSeveringCut` | `slam` | `severingWave[1]` | two-handed downward cut finished at the ground in front, knees deep |
 | Sable | `sableAnkleCut` | `sweepKick` | `ankleCut[1]` | crouched very low, blade swept flat along the floor at ankle height |
-| Wren | `wrenSnapDraw` | wired | `attack1[0]`, `jumpAttack[0]` | snap shot: bow canted sideways at hip height, a half draw, weight on the back foot |
-| Wren | `wrenSnapRelease` | wired | `attack1[1]`, `jumpAttack[1]` | snap shot release: bow canted, string hand flicked open just past the cheek |
-| Wren | `wrenSlideShot` | wired | `runAttack[1]` | sliding on one knee, bow upright, shooting forward |
-| Wren | `wrenVolleyDraw` | wired | `volley[0]` | volley: bow tilted almost flat, string drawn to the chin, body leaning back |
-| Wren | `wrenVolleyRelease` | wired | `volley[1]` | volley release: bow still tilted flat, string hand flung back open, body rocked back |
-| Wren | `wrenRetreatDraw` | wired | `retreatShot[1]` | hopping backwards and drawing: torso leaning back, front foot lifted, bow aimed forward |
-| Wren | `wrenRetreatRelease` | wired | `retreatShot[2]` | still hopping back, string just released, string hand open behind the ear |
-| Wren | `wrenPointBlankDraw` | wired | `pointBlank[0]` | point-blank: stepping in, bow jammed forward at close range, a short draw |
-| Wren | `wrenPointBlankRelease` | wired | `pointBlank[1]` | point-blank release: body leaning in hard, bow arm locked, string hand open at the chest |
-| Wren | `wrenBowHook` | wired | `hookTrip[1]` | crouched, the lower tip of the bow hooked forward at ankle height |
-| Wren | `wrenBowUpper` | wired | `bowUpper[1]` | rising swing of the bow limb from low to high in front, body rising onto the toes |
-| Wren | `wrenFluteRaise` | wired | `wildsong[0]` | bow slung on the back; both hands lift the wooden flute to the lips, eyes closed |
-| Wren | `wrenFluteSong` | wired | `wildsong[1]` | bow slung on the back; playing the flute, leaning back, one knee raised, cloak lifting |
-| Rook | `rookWrenchTap` | wired | `attack1[1]` | short overhand tap with the wrench at shoulder height, elbow bent, mechanical and precise |
-| Rook | `rookRatchetA` | wired | `attack2[1]` | wrench cranked from back to front at chest height, like turning a giant bolt |
-| Rook | `rookRatchetB` | wired | `attack2[2]` | wrench cranked back from front to back, the second half of the ratchet |
-| Rook | `rookGearWindup` | wired | `attack3[0]` | wrench raised behind the shoulder, torso torqued back, gears at the shoulder turned |
-| Rook | `rookGearSlam` | wired | `attack3[1]` | wrench smashed down into the ground in front, knees bent, body folded over |
-| Rook | `rookSteamRam` | wired | `runAttack[1]` | rigid shoulder ram like a piston, body straight and leaning forward, chimneys first |
-| Rook | `rookPistonDrop` | wired | `jumpAttack[1]` | falling straight down, both legs locked straight like a piston, arms tight to the body |
-| Rook | `rookTurretBuild` | wired | `deployTurret[0]`, `deployTurret[1]` | kneeling, turning a bolt on the floor ahead with the wrench |
-| Rook | `rookOverclock` | wired | `overclock[0]` | reaching behind with the free hand to wind his own back key, chest out, head up |
-| Rook | `rookRecall` | wired | `recall[0]` | free arm raised high, palm open, beckoning his machines back |
-| Rook | `rookWrenchHurl` | wired | `wrenchToss[1]` | sidearm throw just released: front arm swept forward at waist height, the hand empty and open (the wrench is flying) |
-| Rook | `rookVentBlast` | wired | `steamVent[1]` | chest plate thrust forward, both arms swept back, venting from the chest |
-| Rook | `rookEmpCharge` | wired | `empBurst[1]` | both fists clenched in at the hips, chest lens forward, knees bent, shaking with charge |
-| Rook | `rookBoltJab` | wired | `boltJab[1]` | rising wrench uppercut, wrench head pointing up, body lifting onto the toes |
-| Rook | `rookWrenchSwing` | wired | `wrenchSwing[1]` | wide horizontal wrench swing finished across the body at chest height |
-| Rook | `rookGearTrip` | wired | `gearTrip[1]` | crouched, wrench swept along the floor at ankle height |
+| Wren | `wrenSnapDraw` | `bowDraw` | `attack1[0]`, `jumpAttack[0]` | snap shot: bow canted sideways at hip height, a half draw, weight on the back foot |
+| Wren | `wrenSnapRelease` | `bowRelease` | `attack1[1]`, `jumpAttack[1]` | snap shot release: bow canted, string hand flicked open just past the cheek |
+| Wren | `wrenSlideShot` | `dive` | `runAttack[1]` | sliding on one knee, front leg leading, bow held up clear of the floor (a low body hit: no draw, no arrow) |
+| Wren | `wrenVolleyDraw` | `bowDraw` | `volley[0]` | volley: bow tilted almost flat, string drawn to the chin, body leaning back |
+| Wren | `wrenVolleyRelease` | `bowRelease` | `volley[1]` | volley release: bow still tilted flat, string hand flung back open, body rocked back |
+| Wren | `wrenRetreatDraw` | `bowDraw` | `retreatShot[1]` | hopping backwards and drawing: torso leaning back, front foot lifted, bow aimed forward |
+| Wren | `wrenRetreatRelease` | `bowRelease` | `retreatShot[2]` | still hopping back, string just released, string hand open behind the ear |
+| Wren | `wrenPointBlankDraw` | `bowDraw` | `pointBlank[0]` | point-blank: stepping in, bow jammed forward at close range, a short draw |
+| Wren | `wrenPointBlankRelease` | `bowRelease` | `pointBlank[1]` | point-blank release: body leaning in hard, bow arm locked, string hand open at the chest |
+| Wren | `wrenBowHook` | `sweepKick` | `hookTrip[1]` | crouched, the lower tip of the bow hooked forward at ankle height |
+| Wren | `wrenBowUpper` | `uppercutHit` | `bowUpper[1]` | rising swing of the bow limb from low to high in front, body rising onto the toes |
+| Wren | `wrenFluteRaise` | `handsToHead` | `wildsong[0]` | bow slung on the back; both hands lift the wooden flute to the lips, eyes closed |
+| Wren | `wrenFluteSong` | `armsRaised` | `wildsong[1]` | bow slung on the back; playing the flute, leaning back, one knee raised, cloak lifting |
+| Rook | `rookWrenchTap` | `punchHit` | `attack1[1]` | short overhand tap with the wrench at shoulder height, elbow bent, mechanical and precise |
+| Rook | `rookRatchetA` | `slashWide` | `attack2[1]` | wrench cranked from back to front at chest height, like turning a giant bolt |
+| Rook | `rookRatchetB` | `slashWide` | `attack2[2]` | wrench cranked back from front to back, the second half of the ratchet |
+| Rook | `rookGearWindup` | `slam` | `attack3[0]` | wrench raised behind the shoulder, torso torqued back, gears at the shoulder turned |
+| Rook | `rookGearSlam` | `groundPunch` | `attack3[1]` | wrench smashed down into the ground in front, knees bent, body folded over |
+| Rook | `rookSteamRam` | `lunge` | `runAttack[1]` | rigid shoulder ram like a piston, body straight and leaning forward, chimneys first |
+| Rook | `rookPistonDrop` | `stomp` | `jumpAttack[1]` | falling straight down, both legs locked straight like a piston, arms tight to the body |
+| Rook | `rookTurretBuild` | `kneel` | `deployTurret[0]`, `deployTurret[1]` | kneeling, turning a bolt on the floor ahead with the wrench |
+| Rook | `rookOverclock` | `powerFlex` | `overclock[0]` | reaching behind with the free hand to wind his own back key, chest out, head up |
+| Rook | `rookRecall` | `pushGather` | `recall[0]` | free arm raised high, palm open, beckoning his machines back |
+| Rook | `rookWrenchHurl` | `throwRelease` | `wrenchToss[1]` | sidearm throw just released: front arm swept forward at waist height, the hand empty and open (the wrench is flying) |
+| Rook | `rookVentBlast` | `pushPalms` | `steamVent[1]` | chest plate thrust forward, both arms swept back, venting from the chest |
+| Rook | `rookEmpCharge` | `barrierRaise` | `empBurst[1]` | both fists clenched in at the hips, chest lens forward, knees bent, shaking with charge |
+| Rook | `rookBoltJab` | `uppercutHit` | `boltJab[1]` | rising wrench uppercut, wrench head pointing up, body lifting onto the toes |
+| Rook | `rookWrenchSwing` | `slashWide` | `wrenchSwing[1]` | wide horizontal wrench swing finished across the body at chest height |
+| Rook | `rookGearTrip` | `sweepKick` | `gearTrip[1]` | crouched, wrench swept along the floor at ankle height |
 | Echo | `echoStutterJab` | `punchHit` | `attack1[2]`, `glitchJab[1]` | jab with the head tilted at an odd angle and the shoulders out of line, as if the frame skipped |
 | Echo | `echoStutterHook` | wired | `attack2[1]` | short hook with the hips off-centre, the other hand frozen mid-wave |
 | Echo | `echoSonicBurst` | `spreadArms` | `attack3[0]`, `attack3[1]` | arms flung wide to both sides, mouth open shouting, headphones on, knees bent |
