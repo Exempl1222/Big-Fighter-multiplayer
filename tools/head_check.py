@@ -22,6 +22,7 @@ THRESH = {'kael': 56, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below th
 PURPLE = {'echo'}  # coloured hair over dark clothes: count the purple, not the dark (the black hood would join the hair)
 BALD = {'brakka', 'sable', 'vesh', 'morrow', 'rook', 'wren'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask; Morrow: the hat hides it and a raised staff reads as hair; Rook: a brass robot; Wren: brown hair over a brown vest, bow and quiver): checked by eye
 PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
+HAIR_RGB = {'pyra': (43, 69, 61)}  # dark-green hair, sleeves and outlines all pass a darkness threshold and join up: count the hair's own colour near the head instead
 
 CIRCLE = {'tide'}  # long hair and a flying braid: hair area swings 0.6x to 1.3x with the pose while the face stays the same size, so fit a circle in the head instead
 
@@ -54,7 +55,19 @@ def head_circle(path: Path, thresh: int) -> float:
     return float(np.hypot(ys[:, None] - by[None], xs[:, None] - bx[None]).min(axis=1).max()) + 0.5
 
 
+def hair_area(path: Path, rgb: tuple[int, int, int]) -> float:
+    """sqrt of the area of the largest blob of one hair colour, outline speckle filled and anything up to 4 px thick stripped."""
+    im = np.pad(np.asarray(Image.open(path).convert('RGBA')).astype(int), ((4, 4), (4, 4), (0, 0)))
+    grow, shrink = (lambda q, f=f: f([np.roll(q, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0) for f in (np.max, np.min))
+    m = shrink(grow((im[..., 3] > 200) & (np.abs(im[..., :3] - np.array(rgb)).max(axis=2) <= 12)))
+    m = shrink(shrink(m))
+    m = max(components(m, 0), key=lambda b: b.sum(), default=m)
+    return float(grow(grow(m)).sum()) ** 0.5
+
+
 def head_size(who: str, path: Path, thresh: int) -> float:
+    if who in HAIR_RGB:
+        return hair_area(path, HAIR_RGB[who])
     return head_circle(path, thresh) if who in CIRCLE else head_height(path, thresh, who in PIXEL, who in PURPLE)
 
 

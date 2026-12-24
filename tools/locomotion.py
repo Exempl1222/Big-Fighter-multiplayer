@@ -46,7 +46,8 @@ def targets(stats: dict, k: float) -> dict:
     return out
 
 
-FLOATING = {'pyra'}  # glide instead of walking: no legs passing, no stride (arms and coat still have to move)
+FLOATING = {'pyra'}  # glide instead of walking: no legs passing, no stride, arms may hold still (the coat and hair have to move)
+GLIDE_FAIL = 0.05
 
 
 def display_height(fid: str) -> float | None:
@@ -157,9 +158,10 @@ def gate(fid: str) -> tuple[list[str], list[str]]:
     warns: list[str] = []
     for kind, m in motion(fid).items():
         a = f'{kind}: arms and torso change {m["arm"]:.0%} per frame'
+        if floating:  # a glide has no steps, and still arms are by design (owner's call): only a frozen cycle, coat included, fails
+            (errs if m['arm'] < GLIDE_FAIL else []).append(a + f' (needs {GLIDE_FAIL:.0%}+; the coat and hair do not move)')
+            continue
         (errs if m['arm'] < ARM_FAIL else warns if m['arm'] < ARM_WARN else []).append(a + f' (needs {ARM_WARN:.0%}+; frozen arms)')
-        if floating:
-            continue  # a glide has no steps
         lg = f'{kind}: leg spread varies {m["legs"]:.2f} x height across the cycle'
         (errs if m['legs'] < LEG_FAIL else warns if m['legs'] < LEG_WARN else []).append(lg + f' (needs {LEG_WARN}+; the legs never pass, a shuffle)')
         st = f'{kind}: drawn step {m["drawn"]:.2f} x height vs target {m["target"]:.2f} ({m["stride_ratio"]:.1f}x short)'
