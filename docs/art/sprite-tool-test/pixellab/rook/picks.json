@@ -1,0 +1,150 @@
+{
+ "idle": [
+  "anchor.png",
+  1
+ ],
+ "rookWrenchTap": [
+  "test/rookWrenchTap_s32.png",
+  1
+ ],
+ "rookRatchetA": [
+  "test/rookRatchetA_s32.png",
+  1
+ ],
+ "rookGearSlam": [
+  "test/rookGearSlam_s32.png",
+  1
+ ],
+ "rookBoltJab": [
+  "test/rookBoltJab_s32.png",
+  1
+ ],
+ "rookWrenchSwing": [
+  "test/rookWrenchSwing_s32.png",
+  1
+ ],
+ "rookGearTrip": [
+  "test/rookGearTrip_s32.png",
+  1
+ ],
+ "hurt": [
+  "test/hurt_s32.png",
+  1
+ ],
+ "rookTurretBuild": [
+  "all/rookTurretBuild_s33.png",
+  1
+ ],
+ "rookOverclock": [
+  "all/rookOverclock_s31.png",
+  1
+ ],
+ "defend": [
+  "all/defend_s31.png",
+  1
+ ],
+ "defendHit": [
+  "all/defendHit_s31.png",
+  1
+ ],
+ "crouch": [
+  "all/crouch_s33.png",
+  1
+ ],
+ "rookRecall": [
+  "all/rookRecall_s31.png",
+  1
+ ],
+ "rookRatchetB": [
+  "all/rookRatchetB_s31.png",
+  1
+ ],
+ "rookEmpCharge": [
+  "all/rookEmpCharge_s32.png",
+  1
+ ],
+ "punchWind": [
+  "all/punchWind_s31.png",
+  1
+ ],
+ "recoverHigh": [
+  "all/recoverHigh_s31.png",
+  1
+ ],
+ "recoverLow": [
+  "all/recoverLow_s31.png",
+  1
+ ],
+ "dash": [
+  "all/dash_s31.png",
+  1
+ ],
+ "pushGather": [
+  "all/pushGather_s31.png",
+  1
+ ],
+ "holdOverhead": [
+  "all/holdOverhead_s31.png",
+  1
+ ],
+ "handsToHead": [
+  "all/handsToHead_s31.png",
+  1
+ ],
+ "spreadArms": [
+  "all/spreadArms_s31.png",
+  1
+ ],
+ "rookGearWindup": [
+  "all/rookGearWindup_s31.png",
+  1
+ ],
+ "rookSteamRam": [
+  "all/rookSteamRam_s32.png",
+  1
+ ],
+ "jumpRise": [
+  "all/jumpRise_s31.png",
+  1
+ ],
+ "jumpApex": [
+  "all/jumpApex_s31.png",
+  1
+ ],
+ "jumpFall": [
+  "all/jumpFall_s31.png",
+  1
+ ],
+ "rookPistonDrop": [
+  "all/rookPistonDrop_s32.png",
+  1
+ ],
+ "dive": [
+  "all/dive_s32.png",
+  1
+ ],
+ "fallBack": [
+  "all/fallBack_s31.png",
+  1
+ ],
+ "lying": [
+  "all/lying_s31.png",
+  1
+ ],
+ "rookWrenchHurl": [
+  "all/rookWrenchHurl_g1.png",
+  1
+ ],
+ "rookVentBlast": [
+  "all/rookVentBlast_g1.png",
+  0.9
+ ],
+ "throwRelease": [
+  "all/throwRelease_g1.png",
+  1
+ ],
+ "tuck": [
+  "all/tuck_g2.png",
+  0.68
+ ]
+}
