@@ -234,24 +234,24 @@
   "jumpApex": {
    "image": "jumpApex",
    "size": [
-    159,
-    149
+    176,
+    130
    ],
    "anchor": [
-    53.3,
-    147
+    66.3,
+    128
    ],
    "air": false
   },
   "jumpFall": {
    "image": "jumpFall",
    "size": [
-    129,
-    171
+    155,
+    161
    ],
    "anchor": [
-    35.3,
-    169
+    69.3,
+    159
    ],
    "air": false
   },
