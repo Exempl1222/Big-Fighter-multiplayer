@@ -63,6 +63,10 @@ HP still scales by difficulty (0.8 / 1.0 / 1.2) and co-op (`× (1 + 0.6(n−1))`
 - Kael and Rook stay held back as bonus or Hard-mode Hollowed fighters.
 - A boss wave may now hold a **named boss** (`"bosses": ["solstice"]`) as well as a roster id: see §3.5.
 
+- **Solstice's sprites (Dec 2026):** a porcelain mask under a sun crest, ice armour on one side and fire on the other. She is drawn from both sides (no mirroring),
+  and phase 2 recolours every frame (yellow-hot and frost-white) as she crosses 40%. 15 poses of her own replaced shared ones; timing, damage and hitboxes did not change.
+  Pack: `data/frames/solstice.json`; how it was made: the "Bosses" section of `docs/art/PIXELLAB-PLAYBOOK.md`. Malcor still draws the cutout skin.
+
 ## 3. Part A: engine (Opus)
 
 All new state is JSON-safe and snapshotted (`docs/specs/README.md` rules). `shared/` keeps zero dependencies.

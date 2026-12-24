@@ -42,7 +42,7 @@ data/characters/brakka.json  Brakka frame data
 data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
-data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by tools/build_frames.py); a fighter or pose without one draws the rig
+data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by tools/build_frames.py); a fighter or pose without one draws the rig; `<name>_flank` = the twin shown facing left, `phase2` = a boss's second set of colours
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
 data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
@@ -124,6 +124,8 @@ tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> d
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/build_tide_frames.py   superseded by build_frames_pixellab.py (would overwrite her PixelLab frames): slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
 tools/sprite_steps.mjs       step-exact captures of a fighter in game, clock frozen, one sim tick per shot: node tools/sprite_steps.mjs <fighter> <outdir> [scenario,...]
+tools/fighter_data.py        where a fighter's json lives (data/characters or data/bosses) and all its moves, boss phase kits included; used by the sprite tools
+tools/boss_playtest.mjs      Playwright: a campaign boss wave played by its own AI, both phases and facings (node tools/boss_playtest.mjs <boss> <stage index> <outdir>)
 tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
 tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)
 tools/build_frames_pixellab.py offline: a PixelLab pack (assets/vendor/pixellab-<fighter>/, one 256 canvas) -> assets/characters/<fighter>/frames + data/frames/<fighter>.json (PACKS per fighter); the route every fighter now takes

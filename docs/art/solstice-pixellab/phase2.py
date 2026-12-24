@@ -3,14 +3,8 @@ melt(im) = option A, a recolour of any finished frame by brightness ramp: the fi
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-HOT = [(0, (30, 8, 14)), (40, (120, 24, 16)), (75, (214, 62, 16)), (110, (250, 120, 24)), (145, (255, 178, 52)), (185, (255, 226, 120)), (235, (255, 252, 214))]
-FROST = [(0, (12, 14, 34)), (40, (26, 46, 92)), (75, (54, 112, 178)), (110, (96, 172, 222)), (145, (150, 214, 242)), (185, (208, 240, 252)), (225, (244, 253, 255))]
-def melt(im):
-    a = np.array(im.convert('RGBA')); c = a[..., :3].astype(int); r, b = c[..., 0], c[..., 2]; on = a[..., 3] > 0; l = c @ np.array([.3, .59, .11])
-    org = on & (r > b + 12); ice = on & (b >= r - 2) & (l > 26) & (l < 214)
-    for sel, q in ((org, HOT), (ice, FROST)):
-        for k in range(3): a[..., k] = np.where(sel, np.interp(l, [t for t, _ in q], [v[k] for _, v in q]), a[..., k])
-    return Image.fromarray(a)
+sys.path.insert(0, '../../../tools')
+from build_frames_pixellab import melt
 def broken(im):  # option B on idle1 only, painted by hand: rear half of the mask gone, a burning eye in the dark, two ice rays snapped
     im = melt(im); d = ImageDraw.Draw(im); K = (22, 8, 16, 255)
     d.polygon([(121, 97), (126, 96), (125, 99), (127, 101), (125, 104), (127, 107), (124, 110), (125, 113), (122, 112), (120, 108), (120, 101)], fill=K)

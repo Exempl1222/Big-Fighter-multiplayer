@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_spec as ps  # noqa: E402
+from fighter_data import char_json  # noqa: E402
 from signature_poses import SIGNATURE  # noqa: E402
 import locomotion as loco  # noqa: E402  (stride targets and the walk/run rows: docs/art/SPRITE-REVIEW.md)
 
@@ -208,7 +209,7 @@ def chunks(xs: list[str], n: int) -> list[list[str]]:
 
 def build(fid: str) -> str:
     f = FIGHTERS[fid]
-    c = json.loads((ROOT / f'data/characters/{fid}.json').read_text())
+    c = char_json(fid)
     name, k = c['name'], c.get('rigScale', 1.0)
     he, him, his = ('she', 'her', 'her') if f['she'] else ('he', 'him', 'his')
     He = he.capitalize()
@@ -423,7 +424,7 @@ STYLE = ('hand-painted 2D game sprite, bold clean dark outline (slightly thicker
 
 def build_design(fid: str) -> str:
     f = FIGHTERS[fid]
-    c = json.loads((ROOT / f'data/characters/{fid}.json').read_text())
+    c = char_json(fid)
     name, k = c['name'], c.get('rigScale', 1.0)
     he, him = ('she', 'her') if f['she'] else ('he', 'him')
     bg = f.get('bg', 'flat magenta (#FF00FF)')
@@ -501,7 +502,7 @@ Then **look**: can you tell everyone apart as a black silhouette? Does one desig
 def write_signature_spec() -> None:
     rows, bad = [], []
     for fid, sig in SIGNATURE.items():
-        c = json.loads((ROOT / f'data/characters/{fid}.json').read_text())
+        c = char_json(fid)
         for name_, uses, desc in sig:
             bases = sorted({c['moves'][m]['frames'][i]['pose'] for m, i in uses})
             if bases == [name_]:  # already wired: the frames carry the new pose

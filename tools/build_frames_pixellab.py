@@ -18,6 +18,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from fighter_data import char_json
+
 ROOT = Path(__file__).resolve().parent.parent
 GROUND = 248                 # canvas y of the ground line in every vendor frame
 GAME_HEIGHT = 88.0           # game px of a rigScale 1 fighter's standing height (Kael's guard); rigScale scales on top
@@ -38,6 +40,13 @@ SHARED_ROOK = ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh'
                'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead', 'dive')
 SIG_ROOK = ('rookWrenchTap', 'rookRatchetA', 'rookRatchetB', 'rookGearWindup', 'rookGearSlam', 'rookSteamRam', 'rookPistonDrop', 'rookTurretBuild',
             'rookOverclock', 'rookRecall', 'rookWrenchHurl', 'rookVentBlast', 'rookEmpCharge', 'rookBoltJab', 'rookWrenchSwing', 'rookGearTrip')
+# Solstice (boss): one frame per pose, each with a `flank_` twin of her other side
+SOLO_SOLSTICE = (
+    'crouch', 'powerFlex', 'armsRaised', 'castUp', 'groundRaise', 'powerBurst', 'pushGather', 'pushPalms', 'risingSpin', 'sweepKick', 'uppercutHit',
+    'recoverHigh', 'recoverLow', 'recoverRaise', 'windPalm', 'cast', 'dash', 'hurt', 'fallBack', 'lying', 'punchWind', 'punchHit', 'lunge',
+    'slashWide', 'dive', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms', 'defend',
+    'solsticeFrostWind', 'solsticeFrostJab', 'solsticeEmberWind', 'solsticeEmberCross', 'solsticeThermalWind', 'solsticeFlareLunge', 'solsticeDiveWind',
+    'solsticeEmberDive', 'solsticeFlareStep', 'solsticeAshPillar', 'solsticeRimeGather', 'solsticeRimeSpikes', 'solsticeEquinoxHold', 'solsticeRoar', 'solsticeMeltdown')
 SHARED_WREN = ('bowDraw', 'bowRelease', 'bowFullDraw', 'bowAimHigh', 'bowSkyward',
                'hurt', 'fallBack', 'lying', 'crouch', 'recoverHigh', 'recoverLow', 'dash', 'punchWind', 'slashWide',
                'lunge', 'dive', 'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead')
@@ -45,6 +54,26 @@ SIG_WREN = ('wrenSnapDraw', 'wrenSnapRelease', 'wrenVolleyDraw', 'wrenVolleyRele
             'wrenPointBlankRelease', 'wrenBowHook', 'wrenBowUpper', 'wrenSlideShot', 'wrenFluteRaise', 'wrenFluteSong')
 
 PACKS: dict[str, dict] = {
+    'solstice': {
+        # boss (data/bosses): ice on one side, fire on the other, so each frame has a twin for facing left (`flank`), and phase 2 its own colours.
+        # `body`: canvas px from sole to hood top; the sun crest above it does not count as height
+        'body': 158, 'flank': True, 'phase2': True, 'palette': True, 'hands': 'hands.json', 'cycle_ground': True,
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)}, **{f'walk{i}': f'walk_{i}' for i in range(1, 9)}, **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in (*SOLO_SOLSTICE, 'defendHit', 'getup1', 'getup2', 'getup3', 'jumpRise', 'jumpApex', 'jumpFall')},
+        },
+        'flames': {'flame': [f'flame_{i}' for i in range(1, 5)]},
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': [f'idle{i}' for i in range(1, 5)], 'ticks': 8, 'bob': 0}},
+            'walk1': ('walk', 8, 3, 0, 22.1), 'run1': ('run', 8, 3, 0, 38.7),
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'defendHit'},
+            **{p: {'frame': p} for p in SOLO_SOLSTICE},
+        },
+        'todo': [],
+    },
     'sable': {
         'frames': {
             **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
@@ -507,6 +536,35 @@ def body_height(a: np.ndarray) -> int:
     raise ValueError('empty frame')
 
 
+HOT = [(0, (30, 8, 14)), (40, (120, 24, 16)), (75, (214, 62, 16)), (110, (250, 120, 24)), (145, (255, 178, 52)), (185, (255, 226, 120)), (235, (255, 252, 214))]
+FROST = [(0, (12, 14, 34)), (40, (26, 46, 92)), (75, (54, 112, 178)), (110, (96, 172, 222)), (145, (150, 214, 242)), (185, (208, 240, 252)), (225, (244, 253, 255))]
+
+
+def melt(im: Image.Image) -> Image.Image:
+    """Solstice's Meltdown look: by brightness, orange overheats to yellow-white and blue frosts over; the mask stays."""
+    a = np.array(im.convert('RGBA'))
+    c = a[..., :3].astype(int)
+    r, b = c[..., 0], c[..., 2]
+    on, l = a[..., 3] > 0, c @ np.array([.3, .59, .11])
+    for sel, q in ((on & (r > b + 12), HOT), (on & (b >= r - 2) & (l > 26) & (l < 214), FROST)):
+        for k in range(3):
+            a[..., k] = np.where(sel, np.interp(l, [t for t, _ in q], [v[k] for _, v in q]), a[..., k])
+    return Image.fromarray(a)
+
+
+def shrink(im: Image.Image) -> Image.Image:
+    """Palette copy: index 255 is transparent (PixelLab alpha is on or off after the clean-up, so nothing is lost at the edges)."""
+    a = np.array(im.convert('RGBA'))
+    on = a[..., 3] >= 128
+    a[~on] = a[on][0]  # do not spend palette entries on hidden colours
+    q = Image.fromarray(a[..., :3]).quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    i = np.array(q)
+    i[~on] = 255
+    out = Image.fromarray(i, 'P')
+    out.putpalette((q.getpalette() + [0] * 768)[:768])
+    return out
+
+
 def feet_x(a: np.ndarray, sole: int = GROUND) -> float:
     m = a[sole - 8:sole, :, 3] > 128
     return float(np.nonzero(m)[1].mean())
@@ -525,9 +583,13 @@ def build(who: str, out: Path | None) -> None:
     for old in fdir.glob('*.png'):
         old.unlink()
     load = lambda n: np.asarray(Image.open(src / f'{n}.png').convert('RGBA'))  # noqa: E731
+    if 'hands' in cfg:  # grips and lit hands measured from the skeletons, kept beside the art
+        cfg = {**cfg, **json.loads((src / cfg['hands']).read_text())}
+    if cfg.get('flank'):  # every frame has a twin drawn from the fighter's other side, shown when facing left
+        cfg = {**cfg, 'frames': {**cfg['frames'], **{f'{n}_flank': f'flank_{f}' for n, f in cfg['frames'].items()}}}
     idle = load(cfg['frames']['idle1'])
     hover = cfg.get('hover', 0)
-    h = body_height(idle) - hover
+    h = cfg.get('body') or body_height(idle) - hover
     scale = GAME_HEIGHT / h
     ax = feet_x(idle, GROUND - hover)
     frames: dict[str, dict] = {}
@@ -547,14 +609,14 @@ def build(who: str, out: Path | None) -> None:
             gx, gy, deg = cfg['grips'][name]
             frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
         if name in cfg.get('fire', {}):
-            frames[name]['fire'] = [[round(fx - x0, 1), round(fy - y0, 1), deg] for fx, fy, deg in cfg['fire'][name]]
+            frames[name]['fire'] = [[round(fx - x0, 1), round(fy - y0, 1), *rest] for fx, fy, *rest in cfg['fire'][name]]
 
     bottoms = {name: Image.open(src / f'{file}.png').convert('RGBA').getbbox()[3] for name, file in cfg['frames'].items()}
     for name, file in cfg['frames'].items():
         img = Image.open(src / f'{file}.png').convert('RGBA')
         bottom = bottoms[name]
-        if cfg.get('cycle_ground') and name[:-1] in ('walk', 'run'):
-            bottom = max(b for n, b in bottoms.items() if n[:-1] == name[:-1])
+        if cfg.get('cycle_ground') and name.removesuffix('_flank')[:-1] in ('walk', 'run'):
+            bottom = max(b for n, b in bottoms.items() if n[:-1] == name.removesuffix('_flank')[:-1])
         # every frame stands on the canvas anchor; a frame drawn off the ground (jump, fall) hangs from its own lowest point
         save(name, img, (ax + cfg.get('shift', {}).get(name, 0), GROUND if hover else min(bottom, GROUND)))
     # effect sprites laid over a pose (a shield): same canvas, so the anchor may fall outside the crop
@@ -572,25 +634,26 @@ def build(who: str, out: Path | None) -> None:
             img.save(fdir / f'{kind}{i}.png')
             fx[f'{kind}{i}'] = {'image': f'{kind}{i}', 'size': [img.width, img.height], 'anchor': [img.width / 2, img.height - 2]}
     # get-up roll: the tuck frame turned clockwise in 72 degree steps, resting on its lowest point
-    base = Image.open(src / f"{cfg['roll_from']}.png").convert('RGBA')
-    base = base.crop(base.getbbox())
-    for i in range(1, 6):
-        r = base.rotate(-72 * i, resample=Image.NEAREST, expand=True)
-        bb = r.getbbox()
-        save(f'tuck{i}', r, ((bb[0] + bb[2]) / 2, bb[3] + hover))
+    for pre, post in (('', ''), ('flank_', '_flank')) if cfg.get('flank') else (('', ''),):
+        base = Image.open(src / f"{pre}{cfg['roll_from']}.png").convert('RGBA')
+        base = base.crop(base.getbbox())
+        for i in range(1, 6):
+            r = base.rotate(-72 * i, resample=Image.NEAREST, expand=True)
+            bb = r.getbbox()
+            save(f'tuck{i}{post}', r, ((bb[0] + bb[2]) / 2, bb[3] + hover))
 
     poses: dict[str, dict] = {}
     for pose, p in cfg['poses'].items():
         if isinstance(p, tuple):  # (prefix, frames, ticks, bob[, canvas px the planted foot travels a frame]): a cycle that plays by distance
             pre, n, ticks, bob = p[:4]
-            rig = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text()).get('rigScale', 1)
+            rig = char_json(who).get('rigScale', 1)
             if len(p) > 4:  # from tools/pixellab/gait.py: the exact no-skate spacing; the sprite is drawn at scale x rigScale
                 step = round(p[4] * scale * rig, 1)
             else:
                 spread = max(feet_spread(load(cfg['frames'][f'{pre}{i}'])) for i in range(1, n + 1))
                 step = round(spread * scale * 2 / n, 1)
             if pre == 'run':  # SPRITE-PIPELINE: at least 1.5 x runX, so the feet keep pace with the ground
-                stats = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text())['stats']
+                stats = char_json(who)['stats']
                 step = max(step, round(1.5 * stats['runX'], 1))
             cyc = {'frames': [f'{pre}{i}' for i in range(1, n + 1)], 'ticks': ticks, 'bob': bob, 'step': step}
             for k in (f'{pre}1', f'{pre}2'):
@@ -615,9 +678,17 @@ def build(who: str, out: Path | None) -> None:
             offs[n] = xs[ys < top + 0.12 * (bot - top)].mean() - frames[n]['anchor'][0]
         mean = sum(offs.values()) / len(offs)
         for n in names:
-            frames[n]['anchor'][0] = round(min(max(frames[n]['anchor'][0] + offs[n] - mean, 0), frames[n]['size'][0]), 1)
+            for k in (n, f'{n}_flank') if cfg.get('flank') else (n,):
+                frames[k]['anchor'][0] = round(min(max(frames[k]['anchor'][0] + offs[n] - mean, 0), frames[k]['size'][0]), 1)
 
-    data = {'id': who, 'scale': round(scale, 5), 'hip': round(h * 0.52, 1), 'frames': frames, **({'fx': fx} if fx else {}), 'poses': poses, 'todo': cfg['todo']}
+    if cfg.get('phase2'):  # a boss's second look: the same frames recoloured, `<image>_phase2.png`
+        for n in frames:
+            melt(Image.open(fdir / f'{n}.png')).save(fdir / f'{n}_phase2.png', optimize=True)
+    if cfg.get('palette'):  # a pack this large is stored as 255 colours plus transparent, about a third of the size
+        for p in fdir.glob('*.png'):
+            shrink(Image.open(p)).save(p, optimize=True, transparency=255)
+
+    data = {'id': who, 'scale': round(scale, 5), 'hip': round(h * 0.52, 1), **({'phase2': True} if cfg.get('phase2') else {}), 'frames': frames, **({'fx': fx} if fx else {}), 'poses': poses, 'todo': cfg['todo']}
     jpath = (out / f'{who}.json') if out else ROOT / 'data' / 'frames' / f'{who}.json'
     jpath.write_text(json.dumps(data, indent=1) + '\n')
     print(f'{who}: {len(frames)} frames, body {h} px -> scale {scale:.4f} ({GAME_HEIGHT} game px before rigScale), '

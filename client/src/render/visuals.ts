@@ -63,13 +63,14 @@ export interface StatusVisual {
   /** Sample ward armed: glitch blocks flicker around the body, waiting to catch a special */ ward: boolean;
 }
 
-/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey. */
-export function statusVisual(statuses: readonly Status[], tick: number): StatusVisual {
+/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey.
+ * `twoTone`: a fighter told by its two colours (Solstice) keeps them under its own buffs (gold haste turned her ice half green); steam and rocks still show them. */
+export function statusVisual(statuses: readonly Status[], tick: number, twoTone = false): StatusVisual {
   const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
   let tint: number | null = null;
-  if (has('armor')) tint = STONE_TINT;
+  if (has('armor') && !twoTone) tint = STONE_TINT;
   if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
-  if (has('haste')) tint = HASTE_TINT;
+  if (has('haste') && !twoTone) tint = HASTE_TINT;
   if (has('slow')) tint = SLOW_TINT;
   if (has('freeze')) tint = FREEZE_TINT; // pale ice over everything else
   return {

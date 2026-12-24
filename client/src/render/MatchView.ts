@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
-import { framesFor } from './frames';
+import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
@@ -101,6 +101,8 @@ export class MatchView {
   readonly hud: Hud;
   private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
   private readonly views: RigView[] = [];
+  /** the frame set each view was built with: a boss phase with its own art rebuilds the view */
+  private readonly viewSets: (FrameSet | null)[] = [];
   private readonly shadows: Phaser.GameObjects.Graphics;
   /** one Graphics per item id, created when the item first appears (drops, waves) */
   private readonly crates: Phaser.GameObjects.Image[] = [];
@@ -176,17 +178,22 @@ export class MatchView {
 
   /** Views for fighters and items that appeared since the last frame (campaign waves, summons, item drops). */
   private ensureViews(w: World): void {
-    for (let i = this.views.length; i < w.fighters.length; i++) {
-      const f = w.fighters[i]!;
+    for (const f of w.fighters) {
+      const old = this.views[f.id], set = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
+      if (old && set === this.viewSets[f.id]) continue;
+      old?.destroy(); // a boss changed phase and its new phase has its own art
       const hollow = f.def.id.startsWith('hollow-');
       const tint = this.tints?.[f.id] ?? (hollow ? HOLLOW_TINT : f.def.theme.tint);
       // skinned fighters keep their art colours unless a seat override (or the Hollowed curse) tints them
       const skin = skinFor(hollow ? f.def.id.slice('hollow-'.length) : f.def.id);
-      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), hollow ? null : framesFor(f.def.id));
+      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), set);
+      this.views[f.id] = v;
+      this.viewSets[f.id] = set;
+      this.hudCam.ignore(v.objects());
+      if (old) continue;
       const st = new StatusView(this.scene);
-      this.views.push(v);
       this.statusViews.push(st);
-      this.hudCam.ignore([...v.objects(), st.gfx]);
+      this.hudCam.ignore(st.gfx);
     }
     for (let i = this.crates.length; i < w.items.length; i++) {
       const g = this.scene.add.image(0, 0, itemKey(w.items[i]!.kind));
@@ -446,7 +453,7 @@ export class MatchView {
       const x = f.x + o.dx, y = f.y + o.dy, z = f.z + o.dz;
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
-      const look = statusVisual(f.statuses, w.tick);
+      const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]?.frames['idle1_flank']);
       const fade = goneFade(w, f, w.tick);
       // the shadow fades with the body: a KO'd NPC's shadow stayed behind after its body had gone, and those stacked
       // up into dark patches where enemies fell

@@ -171,6 +171,20 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **Keys:** the API key lives in the environment's network secrets (the proxy adds it). Never paste it in chat or commit it;
   `pl.py` reads `PIXELLAB_TOKEN` only if it is set.
 
+## Bosses (Solstice, December 2026: 164 generations for both sides)
+
+Scripts and receipts: `docs/art/solstice-pixellab/`. What differs from the roster:
+
+- **Design first.** A boss has no lineup crop: draw 3 or 4 directions, show them at true game size with black silhouettes, and let the owner pick before any base.
+- **Data folder.** Bosses live in `data/bosses/` with moves in `phaseKits`; `tools/fighter_data.py` finds them for every tool.
+- **Phases.** `framesFor` resolves `solstice@2` by its base id. `'phase2': True` in the pack writes each image again as `<image>_phase2.png` (`melt`, a recolour), and
+  `MatchView` rebuilds the view when the def swaps. A pack without it keeps its phase 1 art.
+- **Two different sides.** Mirroring swaps the colours of a fighter whose left and right differ. `'flank': True` gives every frame a `<name>_flank` twin drawn when facing left.
+  With symmetrical armour the twin is mostly free: swap the two colours in code, and let paired moves trade places (Ember Cross swapped is Frost Jab from the other side).
+  50 of 57 poses came that way; only the 7 whose arms have no paired pose were drawn.
+- **Two elements.** A lit hand in `fire` can name its own element (`ember` or `ice`), near hand first.
+- **Check in game:** `tools/sprite_steps.mjs <boss> <out> [scenarios] [--left] [--phase2]` and `tools/boss_playtest.mjs <boss> <stage index> <out>`.
+
 ## Items (all 13 for 30 generations)
 
 - One `POST /create-1-direction-object` call makes many different objects: `size` 84 gives 16 slots, one line each in `item_descriptions` (15 generations).

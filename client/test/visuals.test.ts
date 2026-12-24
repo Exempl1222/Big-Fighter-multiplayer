@@ -39,6 +39,12 @@ describe('projectileVisual', () => {
 });
 
 describe('statusVisual', () => {
+  it('a two-colour fighter keeps its colours under its own buffs, not under what enemies do to it', () => {
+    const own = statusVisual([st('haste'), st('armor')], 0, true);
+    expect([own.tint, own.steam, own.stone]).toEqual([null, true, true]);
+    expect(statusVisual([st('slow')], 0, true).tint).toBe(0x6fa8ff);
+    expect(statusVisual([st('haste')], 0).tint).not.toBeNull();
+  });
   it('has no effects with no statuses', () => {
     expect(statusVisual([], 0)).toEqual({ alpha: 1, tint: null, bubble: false, embers: false, stars: false, vines: false, muted: false, ice: false, marked: false, steam: false, stone: false, ward: false });
   });

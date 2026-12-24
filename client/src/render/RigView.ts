@@ -2,9 +2,9 @@ import { ITEM_GRIP, isHeldKind, itemKey, itemScale, type HeldKind } from './item
 import Phaser from 'phaser';
 import { TICK_HZ, skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
-import { fxKey, skinTextureKey } from './skins';
-import { glowPulse, type AuraStyle } from './aura';
-import { carryHeight, cycleFrame, cyclePhase, frameTextureKey, handOffset, overlayFrame, type FrameSet } from './frames';
+import { fxKey, skinTextureKey, type FxSprite } from './skins';
+import { HAND_AURAS, glowPulse, type AuraStyle } from './aura';
+import { carryHeight, cycleFrame, cyclePhase, frameTextureKey, handOffset, overlayFrame, sideFrame, type FrameSet, type HandElement } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -18,7 +18,7 @@ const JET = { speed: 150, life: 260, rate: 70, burstMs: 260, burst: 1.7 };
 /** Cosmetic extras for one view: the skin's signature gear and/or an element aura. */
 export interface ViewExtras { gear: boolean; aura: AuraStyle | null }
 
-interface AuraParticle { x: number; y: number; vx: number; vy: number; age: number; color: number; spin: number; life: number; size: number }
+interface AuraParticle { x: number; y: number; vx: number; vy: number; age: number; color: number; spin: number; life: number; size: number; tex: FxSprite }
 
 /**
  * Draws a solved cutout rig. Part shapes extend from the pivot (sprite px, origin top-left, y down).
@@ -50,7 +50,7 @@ export class RigView {
   private poseMs = 0;
   private overSkip = false;
   /** lit hands of the frame on screen (FrameImage.fire), screen px and unit direction (y down) */
-  private fire: { x: number; y: number; dx: number; dy: number }[] = [];
+  private fire: { x: number; y: number; dx: number; dy: number; el?: HandElement }[] = [];
   private jetMs = -1;
   /** pixel flames on the lit hands (fx `flame1..4`, or `jet1..4` when both hands are lit) */
   private readonly flames: Phaser.GameObjects.Image[] = [];
@@ -209,7 +209,7 @@ export class RigView {
   draw(pose: Pose, facing: 1 | -1, screenX: number, screenY: number, depth: number, poseName?: string, cycleTick = 0, travel?: number): void {
     const fp = poseName && this.frames ? this.frames.poses[poseName] : undefined;
     const phase = fp?.cycle ? cyclePhase(fp.cycle, cycleTick, travel) : 0;
-    const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, phase) : fp.frame] : undefined;
+    const fi = fp && this.frames ? sideFrame(this.frames, fp.cycle ? cycleFrame(fp.cycle, phase) : fp.frame, facing) : undefined;
     this.heldImg.setVisible(false);
     const hand = this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, phase);
     if (poseName !== this.lastPose) {
@@ -251,20 +251,23 @@ export class RigView {
     if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth, spriteMode ? hand : undefined);
   }
 
+  /** Two hands lit with the same element blow jets; hands with an element of their own each burn quietly. */
+  private jets(): boolean { return this.fire.length > 1 && !this.fire[0]!.el; }
+
   /** Hand fire of the frame on screen: a flame resting on one palm, or a jet from each hand that flares as it ignites. */
   private drawFlames(depth: number): void {
-    const now = this.scene.time.now, jets = this.fire.length > 1;
+    const now = this.scene.time.now, jets = this.jets();
     if (!jets) this.jetMs = -1;
     else if (this.jetMs < 0) this.jetMs = now;
     const age = jets ? (now - this.jetMs) / JET.burstMs : 1;
     this.flames.forEach((img, i) => {
       const h = this.fire[i], set = this.frames!;
       // the grip hand (first) is busy while it holds an item
-      if (!h || (i === 0 && this.heldKind)) { img.setVisible(false); return; }
+      if (!h || h.el === 'ice' || (i === 0 && this.heldKind)) { img.setVisible(false); return; }
       const f = set.fx![`${jets ? 'jet' : 'flame'}${(Math.floor(now / 70) + i * 2) % 4 + 1}`]!;
       const k = set.scale * this.scale * (age < 1 ? 1 + (JET.burst - 1) * (1 - age) : 1);
       img.setTexture(frameTextureKey(set, f.image)).setOrigin(f.anchor[0] / f.size[0], f.anchor[1] / f.size[1]).setScale(k).setPosition(h.x, h.y)
-        .setAngle((Math.atan2(h.dx, -h.dy) * 180) / Math.PI).setAlpha(this.alpha).setDepth(depth + (i === 0 ? 0.056 : 0.046) + this.depthBias).setVisible(true);
+        .setAngle((Math.atan2(h.dx, -h.dy) * 180) / Math.PI).setAlpha(this.alpha).setDepth(depth + (i === 0 || h.el ? 0.056 : 0.046) + this.depthBias).setVisible(true);
     });
   }
 
@@ -306,9 +309,9 @@ export class RigView {
     img.setVisible(true).setScale(k)
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
       .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
-    this.fire = (f.fire ?? []).map(([fx, fy, deg]) => {
+    this.fire = (f.fire ?? []).map(([fx, fy, deg, el]) => {
       const a = (deg * Math.PI) / 180;
-      return { x: sx + facing * (fx - f.anchor[0]) * k, y: y + (fy - f.anchor[1]) * k, dx: facing * Math.cos(a), dy: -Math.sin(a) };
+      return { x: sx + facing * (fx - f.anchor[0]) * k, y: y + (fy - f.anchor[1]) * k, dx: facing * Math.cos(a), dy: -Math.sin(a), el };
     });
     // a frame with no grip point (kicks, rolls) is drawn without the weapon: the sprite is never swapped for the rig
     const at = handOffset(f, fp.rotate);
@@ -363,13 +366,13 @@ export class RigView {
       return { t, p: this.at(t, [0, -len * 0.55], facing, sx, sy) };
     });
     const pulse = glowPulse(now) * this.alpha;
-    const jets = this.fire.length > 1;
+    const jets = this.jets();
     const flare = jets && now - this.jetMs < JET.burstMs ? JET.burst : 1;
     const lit = this.fire.slice(this.heldKind ? 1 : 0); // the grip hand is busy while it holds an item
     this.glows.forEach((g, i) => g.setVisible(this.fire.length > 0 || hand === undefined || (hand !== null && i === 0)));
     if (this.fire.length) this.glows.forEach((g, i) => {
       const h = this.fire[i];
-      g.setPosition(h?.x ?? 0, h?.y ?? 0).setDepth(depth + (i === 0 ? 0.055 : 0.045) + this.depthBias).setAlpha(h && lit.includes(h) ? Math.min(1, pulse * flare) : 0);
+      g.setTint(h?.el ? HAND_AURAS[h.el].glow : aura.glow).setPosition(h?.x ?? 0, h?.y ?? 0).setDepth(depth + (i === 0 || h?.el ? 0.055 : 0.045) + this.depthBias).setAlpha(h && lit.includes(h) ? Math.min(1, pulse * flare) : 0);
     });
     else if (hand) this.glows[0]!.setPosition(hand[0], hand[1]).setDepth(depth + 0.055 + this.depthBias).setAlpha(pulse);
     else fists.forEach((f, i) => {
@@ -395,11 +398,12 @@ export class RigView {
       if (this.fire.length) {
         const h = lit[this.emitN++ % Math.max(1, lit.length)];
         if (!h) continue;
+        const style = h.el ? HAND_AURAS[h.el] : aura;
         const v = jets ? JET.speed * flare * r(0.7, 1.1) : r(35, 65), j = r(-0.18, 0.18);
         this.particles.push({
           x: h.x + r(-1.5, 1.5) * this.scale, y: h.y + r(-1.5, 1.5) * this.scale, vx: (h.dx - h.dy * j) * v, vy: (h.dy + h.dx * j) * v,
-          age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: (Math.atan2(h.dx, -h.dy) * 180) / Math.PI,
-          life: jets ? JET.life : aura.life * 0.7, size: jets ? aura.size * 1.1 * flare : aura.size,
+          age: 0, tex: style.tex, color: style.colors[Math.floor(Math.random() * style.colors.length)]!, spin: (Math.atan2(h.dx, -h.dy) * 180) / Math.PI,
+          life: jets ? JET.life : style.life * 0.7, size: jets ? style.size * 1.1 * flare : style.size,
         });
         continue;
       }
@@ -407,7 +411,7 @@ export class RigView {
       const sp = aura.spread * this.scale;
       this.particles.push({
         x: px + r(-sp, sp), y: py + r(-sp, sp), vx: r(aura.vx[0], aura.vx[1]) * facing, vy: r(aura.vy[0], aura.vy[1]),
-        age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360), life: aura.life, size: aura.size,
+        age: 0, tex: aura.tex, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360), life: aura.life, size: aura.size,
       });
     }
     if (this.emitAcc > 1) this.emitAcc = 1;
@@ -419,7 +423,7 @@ export class RigView {
       if (!p) { img.setVisible(false); return; }
       const k = 1 - p.age / p.life;
       const fade = Math.min(1, k * 2.5) * Math.min(1, (p.age / p.life) * 6 + 0.3);
-      img.setVisible(true).setPosition(p.x, p.y).setTint(p.color).setAlpha(aura.alpha * fade * this.alpha)
+      img.setTexture(fxKey(p.tex)).setVisible(true).setPosition(p.x, p.y).setTint(p.color).setAlpha(aura.alpha * fade * this.alpha)
         .setAngle(p.spin + aura.spin * (p.age / 1000)).setScale((p.size * this.scale * (0.6 + 0.4 * k)) / img.width)
         .setDepth(depth + 0.06 + this.depthBias);
     });
