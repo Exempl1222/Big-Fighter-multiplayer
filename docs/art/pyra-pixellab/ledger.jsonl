@@ -1,0 +1,4 @@
+{"stage": 1, "what": "base bright", "job": "8a44babd-91b7-4497-b159-5974e35f6145", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base line", "job": "fc92056a-1d8d-44c3-88da-e7048d43a250", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "16 skeleton estimates", "usage": {"generations": 1.6}}
+{"stage": 1, "what": "clip test seed 32", "job": "ffb7a26e-f514-4db0-9e56-362034229f24", "usage": {"type": "generations", "generations": 4.0}}
