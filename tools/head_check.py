@@ -19,7 +19,7 @@ from slice_sheet import components  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle'}  # a new fighter: add its upright idle frame here (or pass --ref)
 THRESH = {'kael': 56, 'pyra': 95, 'tide': 95}  # max channel below this counts as hair (or pass --thresh)
-BALD = {'brakka', 'sable'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair): checked by eye
+BALD = {'brakka', 'sable', 'vesh'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask): checked by eye
 PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
 
 

@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Attack and move skeletons from animation principles, for a fighter with no pose pictures (the attack-sheet counterpart of gait.py).
+
+Each pose is joint angles on the fighter's own bone lengths (read from its anchor skeleton), and each move is played as the
+classic beats: anticipation (coil away from the strike, or the crouch squash), strike (full extension along the line of action,
+body stretched forward), follow-through (the striking limb overshoots past the target) and settle. Nothing here calls PixelLab
+unless --send is given; the owner approves the mockups first (the cycle-mockups rule applies to attacks too).
+
+  python3 tools/pixellab/moves.py --fighter vesh --kp anchor_kp.json --anchor anchor.png --out out/    # free: sheet, GIFs, arcs, keypoints
+  python3 tools/pixellab/moves.py ... --send ground --seed 32 --out out/                                 # animate-with-skeleton-v3 (4 per 15 frames)
+
+Angles in degrees, image y down. A limb at angle a points along (sin a, cos a): 0 = straight down, 90 = forward (facing right),
+180 = straight up, -90 = back. Arm: s = upper arm, e = elbow bend (forearm at s + e). Leg: h = thigh, k = knee bend (shin at h - k).
+L = the near side (front, yellow in the sheet; LEFT in PixelLab), R = far (back, blue; RIGHT). lean: + = torso tipped forward.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+FEET_Y = 248   # soles on the 256 canvas
+TICK_MS = 1000 / 30
+
+# pose -> (lean, dx, drop, lift, L arm (s, e), R arm (s, e), L leg, R leg)
+#   drop: px the hips sit below standing (the squash); lift: px airborne (then both legs are free)
+#   leg: ('p', fx) = foot planted fx px ahead of the hips (+) or behind (-), knee solved by two-bone IK and bent forward;
+#        (h, k) = free leg by angles
+POSES = {
+    'vesh': {
+        # anticipation: the striking (near) claw cocked overhead, elbow raised above the shoulder and the claw drawn back
+        # behind the head (a throwing arm, in human range); the far arm reaches forward as the guide, weight on the back leg.
+        # The strike then arcs down and forward into punchHit.
+        'punchWind':    (-10, -6, 8, 0, (150, 75), (75, 15), ('p', 22), ('p', -30)),
+        # contact: near claw fully extended at shoulder height, hips driven forward, back leg straight (stretch)
+        'punchHit':     (18, 10, 10, 0, (95, 0), (-40, 70), ('p', 40), ('p', -40)),
+        # wide rake: the far claw sweeps across high, near arm thrown back (counter-rotation), deeper front knee
+        'slashWide':    (22, 8, 12, 0, (-55, 20), (115, 15), ('p', 42), ('p', -36)),
+        # rising crescent: near leg sweeps up high, body leans back, arms flung wide for balance
+        'risingSpin':   (-22, 0, 2, 0, (-35, 20), (150, 30), (140, 15), ('p', -4)),
+        # follow-through of a rise: lands with soft knees, the high arm still coming down (overshoot, then settle)
+        'recoverRaise': (5, 0, 14, 0, (140, 30), (-35, 30), ('p', 24), ('p', -24)),
+        # follow-through of a lunge: the striking claw carries on up past the target
+        'recoverHigh':  (8, 4, 6, 0, (150, 20), (-45, 20), ('p', 26), ('p', -26)),
+        # landing low: near claw touches the floor, far arm back, both knees deep
+        'recoverLow':   (35, 6, 32, 0, (35, 0), (-60, 30), ('p', 30), ('p', -36)),
+        # ninja dash: low and long, both arms swept back
+        'dash':         (40, 10, 16, 0, (-70, 10), (-60, 10), ('p', 34), ('p', -46)),
+        # diving claw (run and jump attack): body near level, both claws reaching ahead, legs trailing
+        'dive':         (70, 10, 0, 60, (100, 0), (108, 0), (-70, 30), (-85, 10)),
+        # the dive's airborne wind-up (sent only to lead the air clip): knees tucked, both claws cocked back
+        'diveWind':     (10, 0, 0, 50, (-60, 40), (-55, 40), (60, 110), (40, 110)),
+        # rising claw uppercut: the near claw drives up and finishes in front of the face, just above head height,
+        # up on the toes (the stretch after the crouch squash)
+        'uppercutHit':  (-4, 4, -3, 0, (125, 35), (-35, 30), ('p', 10), (-20, 50)),
+        # Shadow Bind: near palm slammed down-forward at the floor, far arm raised behind, deep knees
+        'palmDown':     (30, 8, 28, 0, (40, 0), (-85, 40), ('p', 34), ('p', -30)),
+        # Low Claw: a claw rake at ankle height (not a kick), back leg stretched out behind
+        'sweepKick':    (38, 12, 36, 0, (75, 0), (-80, 20), ('p', 30), ('p', -55)),
+        # items: both hands overhead, a throw's follow-through, drink, read
+        'holdOverhead': (-4, 0, 4, 0, (170, 20), (165, 25), ('p', 18), ('p', -18)),
+        'throwRelease': (25, 8, 10, 0, (60, 0), (70, 10), ('p', 36), ('p', -38)),
+        'handsToHead':  (-5, 0, 2, 0, (40, 130), (30, 135), ('p', 10), ('p', -12)),
+        'spreadArms':   (0, 0, 2, 0, (100, 5), (-55, 10), ('p', 12), ('p', -12)),
+    },
+}
+# move -> its frames (pose, ticks) as data/characters/<fighter>.json plays them; poses with art already draw the art
+MOVES = ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'umbralClaw', 'nightfallRise', 'shadowBind', 'lowClaw', 'wraithRake', 'throw']
+AIR = ['diveWind', 'dive', 'dive']  # the airborne clip (flat airborne poses broke up in mixed batches, Brakka); the call takes 3 to 15 frames
+CLAW = 12              # claw length past the wrist, px (the mockups draw it to show reach)
+
+
+def anchor_px(kp, size=256):
+    return {k['label']: (k['x'] * size, k['y'] * size) for k in kp}
+
+
+def bones(P):
+    d = lambda a, b: math.dist(P[a], P[b])  # noqa: E731
+    L = {k: max(d(f'LEFT {a}', f'LEFT {b}'), d(f'RIGHT {a}', f'RIGHT {b}')) for k, (a, b) in
+         {'thigh': ('HIP', 'KNEE'), 'shin': ('KNEE', 'LEG'), 'upper': ('SHOULDER', 'ELBOW'), 'fore': ('ELBOW', 'ARM')}.items()}
+    L['fore'] = max(L['fore'], 0.85 * L['upper'])  # a bent guard foreshortens the forearm in the estimate
+    return L
+
+
+def vec(a, n):
+    r = math.radians(a)
+    return math.sin(r) * n, math.cos(r) * n
+
+
+def ik(hip, foot, t, sh):
+    """Knee for a two-bone leg from hip to foot, bent forward (+x); the foot is pulled in if out of reach."""
+    d = math.dist(hip, foot)
+    if d > t + sh - 0.5:
+        k = (t + sh - 0.5) / d
+        foot = (hip[0] + (foot[0] - hip[0]) * k, hip[1] + (foot[1] - hip[1]) * k)
+        d = t + sh - 0.5
+    base = math.atan2(foot[1] - hip[1], foot[0] - hip[0])
+    off = math.acos(max(-1.0, min(1.0, (t * t + d * d - sh * sh) / (2 * t * d))))
+    knees = [(hip[0] + t * math.cos(base + o), hip[1] + t * math.sin(base + o)) for o in (off, -off)]
+    return max(knees, key=lambda q: q[0]), foot
+
+
+def solve(spec, P):
+    """18 joints (pixel coordinates) for one pose spec on the anchor's proportions."""
+    lean, dx, drop, lift, la, ra, ll, rl = spec
+    L = bones(P)
+    hip0 = ((P['LEFT HIP'][0] + P['RIGHT HIP'][0]) / 2, (P['LEFT HIP'][1] + P['RIGHT HIP'][1]) / 2)
+    neck0 = P['NECK']
+    lean0 = math.degrees(math.atan2(neck0[0] - hip0[0], hip0[1] - neck0[1]))
+    tl = math.dist(neck0, hip0)
+    ankle_y = max(P['LEFT LEG'][1], P['RIGHT LEG'][1])  # the ankle point sits this high above the soles when planted
+    free = {}
+    for s, leg in (('LEFT', ll), ('RIGHT', rl)):
+        if leg[0] != 'p':
+            h, k = leg
+            kx, ky = vec(h, L['thigh'])
+            sx, sy = vec(h - k, L['shin'])
+            free[s] = ((kx, ky), (kx + sx, ky + sy))
+    if lift:  # airborne: the lowest foot clears the ground by lift
+        hip_y = ankle_y - max(f[1][1] for f in free.values()) - lift
+    else:
+        hip_y = hip0[1] + drop
+    hip = (hip0[0] + dx, hip_y)
+    nx, ny = vec(180 - lean, tl)   # torso points up, tipped forward by lean
+    neck = (hip[0] + nx, hip[1] + ny)
+    turn = math.radians(lean - lean0)
+    rot = lambda v, a: (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))  # noqa: E731
+    out = {'NECK': neck}
+    for s, (sa, e), leg in (('LEFT', la, ll), ('RIGHT', ra, rl)):
+        o = rot((P[f'{s} SHOULDER'][0] - neck0[0], P[f'{s} SHOULDER'][1] - neck0[1]), turn)
+        sh = (neck[0] + o[0], neck[1] + o[1])
+        ux, uy = vec(sa, L['upper'])
+        el = (sh[0] + ux, sh[1] + uy)
+        fx, fy = vec(sa + e, L['fore'])
+        out[f'{s} SHOULDER'], out[f'{s} ELBOW'], out[f'{s} ARM'] = sh, el, (el[0] + fx, el[1] + fy)
+        out[f'_{s} CLAW'] = (el[0] + fx * (1 + CLAW / L['fore']), el[1] + fy * (1 + CLAW / L['fore']))
+        ho = (P[f'{s} HIP'][0] - hip0[0], P[f'{s} HIP'][1] - hip0[1])
+        hp = (hip[0] + ho[0], hip[1] + ho[1])
+        if leg[0] == 'p':
+            knee, foot = ik(hp, (hip[0] + leg[1], ankle_y), L['thigh'], L['shin'])
+        else:
+            (kx, ky), (ax, ay) = free[s]
+            knee, foot = (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
+        out[f'{s} HIP'], out[f'{s} KNEE'], out[f'{s} LEG'] = hp, knee, foot
+    for lab in P:  # face points ride on the neck, turned with the lean
+        if lab not in out:
+            v = rot((P[lab][0] - neck0[0], P[lab][1] - neck0[1]), turn * 0.7)
+            out[lab] = (neck[0] + v[0], neck[1] + v[1])
+    return out
+
+
+# joint ranges a human body can reach (degrees, the conventions above); a trained fighter's high kick gets the top of the hip range
+LIMITS = {'shoulder': (-60, 180), 'elbow': (0, 150), 'hip': (-50, 145), 'knee': (0, 155)}
+
+
+def anatomy(name, spec, px):
+    """Warnings for joints outside human range: shoulder past full extension, an elbow or knee bent backwards."""
+    lean, dx, drop, lift, la, ra, ll, rl = spec
+    bad = []
+    for side, (sa, e) in (('near', la), ('far', ra)):
+        rel = sa + lean  # the arm's angle measured from the torso, not the floor
+        if not LIMITS['shoulder'][0] <= rel <= LIMITS['shoulder'][1]:
+            bad.append(f'{side} shoulder {rel:.0f} from the torso')
+        if not LIMITS['elbow'][0] <= e <= LIMITS['elbow'][1]:
+            bad.append(f'{side} elbow {e}')
+    for side, s in (('near', 'LEFT'), ('far', 'RIGHT')):
+        h, k = px[f'{s} HIP'], px[f'{s} KNEE']
+        f = px[f'{s} LEG']
+        th = math.degrees(math.atan2(k[0] - h[0], k[1] - h[1]))
+        sh = math.degrees(math.atan2(f[0] - k[0], f[1] - k[1]))
+        knee = th - sh
+        hip = th + lean
+        if not LIMITS['hip'][0] <= hip <= LIMITS['hip'][1]:
+            bad.append(f'{side} hip {hip:.0f} from the torso')
+        if not LIMITS['knee'][0] - 1 <= knee <= LIMITS['knee'][1]:
+            bad.append(f'{side} knee {knee:.0f}')
+    return [f'{name}: {b}' for b in bad]
+
+
+def to_kp(px, kp, size=256):
+    return [{'label': k['label'], 'x': round(px[k['label']][0] / size, 4), 'y': round(px[k['label']][1] / size, 4),
+             'z_index': int(round(k.get('z_index', 0)))} for k in kp]
+
+
+BONES = [('NECK', 'NOSE'), ('NECK', 'SHOULDER'), ('SHOULDER', 'ELBOW'), ('ELBOW', 'ARM'), ('NECK', 'HIP'), ('HIP', 'KNEE'), ('KNEE', 'LEG')]
+COL = {'RIGHT': (0, 170, 235), 'LEFT': (255, 205, 0)}
+
+
+def draw(px, ghost=None, label='', size=256):
+    im = Image.new('RGBA', (size, size), (52, 55, 66, 255))
+    if ghost is not None:
+        g = ghost.copy()
+        g.putalpha(g.getchannel('A').point(lambda a: a * 40 // 255))
+        im.alpha_composite(g)
+    d = ImageDraw.Draw(im)
+    d.line([(0, FEET_Y), (size, FEET_Y)], fill=(120, 125, 140), width=1)
+    for side in ('RIGHT', 'LEFT'):  # far side first, near side on top
+        for a, b in BONES:
+            pa = px[a if a in ('NECK', 'NOSE') else f'{side} {a}']
+            pb = px[b if b in ('NECK', 'NOSE') else f'{side} {b}']
+            d.line([pa, pb], fill=COL[side], width=4)
+        d.line([px[f'{side} ARM'], px[f'_{side} CLAW']], fill=(235, 235, 245), width=2)
+        f = px[f'{side} LEG']
+        d.ellipse([f[0] - 4, f[1] - 4, f[0] + 4, f[1] + 4], fill=COL[side])
+    n = px['NOSE']
+    d.ellipse([n[0] - 12, n[1] - 14, n[0] + 10, n[1] + 10], outline=(230, 230, 230), width=2)
+    d.text((4, 4), label, fill='white')
+    return im
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fighter', required=True)
+    ap.add_argument('--kp', required=True, help='anchor skeleton (estimate-skeleton on the idle anchor)')
+    ap.add_argument('--anchor', required=True)
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--send', choices=['ground', 'air'], help='animate-with-skeleton-v3: the grounded poses, or the airborne ones')
+    ap.add_argument('--seed', type=int, default=32)
+    ap.add_argument('--description', default='hooded black ninja with a face mask, metal forehead plate, short silver claws on both hands')
+    a = ap.parse_args()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    kp = json.load(open(a.kp))
+    P = anchor_px(kp)
+    anchor = Image.open(a.anchor).convert('RGBA')
+    specs = POSES[a.fighter]
+    px = {n: solve(s, P) for n, s in specs.items()}
+    warn = [w for n in specs for w in anatomy(n, specs[n], px[n])]
+    print('anatomy:', '; '.join(warn) if warn else 'every joint in human range')
+    json.dump({n: to_kp(p, kp) for n, p in px.items()}, open(out / 'moves_kp.json', 'w'))
+
+    # 1. the pose sheet
+    names = list(specs)
+    cols = 6
+    sheet = Image.new('RGBA', (cols * 256, -(-len(names) // cols) * 256), (40, 42, 50, 255))
+    for i, n in enumerate(names):
+        sheet.alpha_composite(draw(px[n], anchor, n), ((i % cols) * 256, (i // cols) * 256))
+    sheet.save(out / 'poses_mockup.png')
+
+    # 2. each move at game timing, art where the fighter already has it, and the claw-tip arc of the move
+    ch = json.load(open(ROOT / 'data/characters' / f'{a.fighter}.json'))
+    vendor = ROOT / 'assets/vendor' / f'pixellab-{a.fighter}'
+    files = {'idle': 'idle_1', 'crouch': 'crouch_1', 'lunge': 'lunge_1', 'jump': 'jump_5'}
+    arcs = Image.new('RGBA', (6 * 256, -(-len(MOVES) // 6) * 256), (40, 42, 50, 255))
+    for mi, mv in enumerate(MOVES):
+        frames, tips = [], []
+        for f in ch['moves'][mv]['frames']:
+            p = f['pose']
+            if p in px:
+                im = draw(px[p], anchor, f'{mv}: {p}')
+                tips.append(max((px[p]['_LEFT CLAW'], px[p]['_RIGHT CLAW']), key=lambda q: q[0]))
+            else:
+                im = Image.new('RGBA', (256, 256), (52, 55, 66, 255))
+                im.alpha_composite(Image.open(vendor / f"{files.get(p, 'idle_1')}.png").convert('RGBA'))
+                ImageDraw.Draw(im).text((4, 4), f'{mv}: {p} (art)', fill='white')
+            frames += [im] * max(1, f['ticks'])
+        frames[0].save(out / f'{mv}.gif', save_all=True, append_images=frames[1:], duration=round(TICK_MS), loop=0, disposal=2)
+        tile = draw(px[next(f['pose'] for f in ch['moves'][mv]['frames'] if f['pose'] in px)], anchor, f'{mv} claw arc')
+        if len(tips) > 1:
+            ImageDraw.Draw(tile).line(tips, fill=(255, 90, 90), width=2)
+        arcs.alpha_composite(tile, ((mi % 6) * 256, (mi // 6) * 256))
+    arcs.save(out / 'arcs.png')
+    print(f'{len(names)} poses -> {out / "poses_mockup.png"}; {len(MOVES)} move GIFs at game timing; claw arcs -> {out / "arcs.png"}')
+
+    if not a.send:
+        return
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    import pl
+    pick = AIR if a.send == 'air' else [n for n in names if n not in AIR]
+    fkp = [{'label': q['label'], 'x': q['x'], 'y': q['y'], 'z_index': int(round(q.get('z_index', 0)))} for q in kp]  # estimate returns halves; the call wants ints
+    for i in range(0, len(pick), 15):
+        part = pick[i:i + 15]
+        r = pl.call('POST', '/animate-with-skeleton-v3', {
+            'description': a.description, 'action': 'diving claw attack' if a.send == 'air' else 'ninja claw fighting poses',
+            'direction': 'east', 'view': 'side', 'first_frame': pl.b64(a.anchor), 'first_frame_keypoints': fkp,
+            'keypoints': [to_kp(px[n], kp) for n in part], 'seed': a.seed})
+        if 'background_job_id' not in r:
+            sys.exit(f'job not started: {r}')
+        res = pl.wait(r['background_job_id'])
+        print(res.get('status'), res.get('usage'), r['background_job_id'])
+        for j, (n, img) in enumerate(zip(part, (res.get('last_response') or {}).get('images') or [])):
+            pl.save(img, out / f'{n}{"_" + str(j) if part.count(n) > 1 else ""}_s{a.seed}.png')
+
+
+if __name__ == '__main__':
+    main()
