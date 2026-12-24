@@ -62,6 +62,7 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Malcor: the mace head drifted off the handle and the handle bent | PixelLab redraws a long prop in every frame | let it draw empty fists, then set one rigid prop on in code with a drawn hand over it | `docs/art/malcor-pixellab/add3.py` |
 | Malcor: two-handed swings looked impossible | wrists and forearms were posed past human limits | check the joints in 3D before drawing | `docs/art/malcor-pixellab/mech.py` |
 | Malcor: "the head wanders" on a steady walk | the mace above his head was measured as his head (the mask moved 1.0 px) | mark the drawn face in the pack | `tools/pack_check.py`, `head` |
+| Solstice: in the run the ice glow (and a held sword) sat on her elbow | the marks came from the skeleton, but PixelLab bent the arm another way | look at every mark on the art before shipping; read moved hands off the frame | `tools/hand_sheet.py`, `AT` in `docs/art/solstice-pixellab/vendor.py` |
 
 ## Rules for the next fighter
 
