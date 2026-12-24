@@ -71,6 +71,7 @@ def kp(q): return [{'label':l,'x':round(min(max(x/256,0),1),4),'y':round(min(max
 def crisp(s,a):
     if abs(a)<1: return s
     r=s.resize((s.width*6,s.height*6),0).rotate(a,Image.NEAREST).resize(s.size,Image.BOX);r.putalpha(r.getchannel('A').point(lambda v:255 if v>127 else 0));return r
+LONG=6 # extra shaft between his upper hand and the head (the other 4 px of the longer mace sit below the grip)
 BEHIND={'jabWind','smashWind','swingWind','diveWind','exileWind'} # the mace passes behind head or body
 FIX={} # frame -> (dx, dy, turn): nudge read off a finished frame whose fists left the plan
 def add(im,q,off=(0,0),fix=None,name=''): # halo, body, the one rigid mace, then the hands (and the near forearm) back on top
@@ -79,7 +80,7 @@ def add(im,q,off=(0,0),fix=None,name=''): # halo, body, the one rigid mace, then
     def layer(p,piv,at,a): # p turned by a (ccw) with its pivot at `at`
         s=Image.new('RGBA',(220,220));s.alpha_composite(p,(110-piv[0],110-piv[1]));s=crisp(s,a);o=Image.new('RGBA',im.size);o.paste(s,(round(at[0]+off[0]-110),round(at[1]+off[1]-110)));return o
     dx,dy,turn=FIX.get(fix,(0,0,0));d=ang(q['prop bottom'],q['prop top'])+turn;w=q['LEFT ARM'];f=(w[0]+(w[0]-q['LEFT ELBOW'][0])/FA*FIST,w[1]+(w[1]-q['LEFT ELBOW'][1])/FA*FIST)
-    r=math.dist(f,q['prop top']);at=go((f[0]+dx,f[1]+dy),d,r);m=layer(mace,(16,39),at,d-90);out=layer(halo,(40,40),c,ha)
+    r=math.dist(f,q['prop top'])+LONG;at=go((f[0]+dx,f[1]+dy),d,r);m=layer(mace,(16,39),at,d-90);out=layer(halo,(40,40),c,ha)
     if name in BEHIND: out.alpha_composite(m);out.alpha_composite(im);return out
     out.alpha_composite(im);out.alpha_composite(m)
     k=Image.new('L',im.size,0);D=ImageDraw.Draw(k);O=lambda p:(p[0]+off[0],p[1]+off[1])

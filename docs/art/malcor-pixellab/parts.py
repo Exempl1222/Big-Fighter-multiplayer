@@ -12,7 +12,7 @@ def halo():
     return b
 O,DK,MD,GD,LT,HI,VI=(16,10,14),(74,44,18),(134,86,28),(186,132,44),(226,176,66),(250,222,120),(122,66,170)
 S0,S1,S2,S3=(30,28,36),(46,44,54),(66,64,78),(92,90,106) # blackened steel, dark to light
-ML,MC=96,16 # whole mace: length, centre column
+ML,MC=106,16 # whole mace: length, centre column
 def mace(): # one rigid piece, head up. Proportions from the Met's gilt flanged maces (32223, 21945): diamond flanges, thick ringed shaft, ball pommel
     n=np.zeros((ML,33,4),'uint8');c=MC
     def row(y,h,f): # outlined row of half width h; f(d) gives the colour
@@ -38,8 +38,8 @@ def mace(): # one rigid piece, head up. Proportions from the Met's gilt flanged 
     for y in range(38,ML-6): row(y,2,steel)
     def ring(y,h=3):
         for k in(0,1,2): row(y+k,h if k==1 else h-0,lambda d,h=h:metal(d,h) if k<2 else MD)
-    ring(38,4);ring(56);ring(ML-29)
-    for y in range(ML-25,ML-7):                                                           # wrapped grip: slanted cord
+    ring(38,4);ring(59);ring(ML-32)
+    for y in range(ML-28,ML-7):                                                           # wrapped grip: slanted cord
         row(y,2,lambda d,y=y:(58,40,70) if (y+d)%4<2 else (36,26,46))
     for y,h in((ML-7,2),(ML-6,3),(ML-5,3),(ML-4,3),(ML-3,3),(ML-2,2)): row(y,h,lambda d,h=h:metal(d,h))
     n[ML-1,c-1:c+2]=(*O,255);return Image.fromarray(n)
