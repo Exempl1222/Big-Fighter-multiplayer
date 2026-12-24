@@ -257,6 +257,21 @@ PACKS: dict[str, dict] = {
                                      'slashWide', 'uppercutHit', 'sweepKick', 'palmDown', 'pushPalms', 'orbHold', 'castUp',
                                      'spreadArms', 'staffVault', 'staffSpike', 'ward')},
         },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up). The staff stays in the front hand, so a
+        # pickup trails low from the free hand (200); where both hands are on the staff (strikes, guard) it lies along the staff at the front
+        # hand. walk1, walk2 (free hand hidden) use the cycle mean. Found by the skin blob nearest an eyeballed point
+        'grips': {
+            'idle1': [102.9, 183.4, 200], 'idle2': [106.3, 184.8, 200], 'idle3': [110.1, 185.2, 200], 'idle4': [112.4, 182.5, 200], 'walk3': [111.7, 182.4, 200],
+            'walk4': [114.0, 186.0, 200], 'walk5': [103.3, 187.0, 200], 'walk6': [111.1, 182.6, 200], 'run1': [133.0, 173.5, 200], 'run2': [130.4, 179.1, 200],
+            'run3': [116.4, 178.1, 200], 'run4': [106.5, 181.0, 200], 'run5': [102.8, 187.6, 200], 'run6': [114.9, 182.3, 200], 'run7': [123.4, 177.5, 200],
+            'run8': [131.7, 173.3, 200], 'jumpRise': [91.7, 117.5, 110], 'jumpApex': [68.4, 142.0, 160], 'blockRaise': [170.9, 159.1, 65], 'blockHold': [175.4, 152.0, 65],
+            'hurt': [87.7, 176.2, 200], 'fallBack': [42.6, 195.1, 200], 'crouch': [122.8, 179.3, 170], 'punchWind': [124.4, 153.8, 165], 'recoverHigh': [122.5, 173.4, 200],
+            'recoverLow': [97.9, 183.3, 200], 'recoverRaise': [103.0, 182.0, 200], 'dash': [83.8, 105.3, 150], 'holdOverhead': [103.7, 73.1, 110], 'throwRelease': [159.1, 163.5, 0],
+            'cast': [100.7, 181.9, 200], 'orbToss': [79.0, 169.0, 200], 'lunge': [178.0, 168.7, 6], 'uppercutHit': [130.4, 89.6, 60], 'sweepKick': [141.2, 220.3, 0],
+            'palmDown': [154.3, 171.7, -50], 'pushPalms': [171.7, 144.1, 2], 'orbHold': [155.8, 144.8, 65], 'castUp': [158.0, 97.4, 80], 'spreadArms': [57.3, 125.3, 150],
+            'staffVault': [153.5, 126.1, 60], 'staffSpike': [160.2, 191.7, -45], 'ward': [165.3, 150.4, 3], 'walk1': [110.0, 184.5, 200], 'walk2': [110.0, 184.5, 200],
+            'jumpFall': [98, 150, 170], 'slashWide': [148, 141, -6],
+        },
         'roll_from': 'tuck_1',
         'poses': {
             'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
@@ -275,9 +290,11 @@ PACKS: dict[str, dict] = {
             'morrowOrbGather': {'frame': 'orbHold'}, 'morrowStarCall': {'frame': 'castUp'},
             'morrowGlyphDraw': {'frame': 'palmDown'}, 'morrowWard': {'frame': 'ward'},
             'morrowNova': {'frame': 'spreadArms'}, 'morrowForcePush': {'frame': 'pushPalms'},
+            # item poses he has no art for: throw and boomerang hit, spear dive, drink
+            'punchHit': {'frame': 'lunge'}, 'dive': {'frame': 'staffSpike'}, 'handsToHead': {'frame': 'orbHold'},
             'pushGather': {'frame': 'punchWind'},  # force wave wind-up: borrows the staff draw-back
         },
-        'todo': ['pushGather'],
+        'todo': ['pushGather', 'punchHit', 'dive', 'handsToHead'],
     },
 }
 
