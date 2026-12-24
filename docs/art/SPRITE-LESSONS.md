@@ -39,6 +39,13 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Brakka: walk and run looked janky | the rig-blend cycles had no up pose, unpinned feet and a 300 steps/min run | `gait.py` skeletons from real gait curves, owner approves the mockups, then PixelLab | `tools/pixellab/gait.py` |
 | Brakka: the planted foot skated up to 11 px a frame in the new walk | even phase spacing does not give even foot travel | solve the stance hip knots for equal travel; `gait_motion.py` prints the slip and shows it moving at game speed | `tools/pixellab/gait_motion.py` |
 | Brakka: the run's arm folded across his face in 3 frames | forward arm pump plus a deep elbow bend lifted the wrist to the chin | cap `arm_max` and `elbow` (42 and 70); `gait_motion.py` warns when a wrist reaches the chin | same |
+| Echo: a gather pose came out as a second slam | neighbouring skeletons in one batch bleed into each other | low and airborne poses go in their own clips (`META`/`MOVES` in `moves.py`) | `tools/pixellab/moves.py` |
+| Echo: the uppercut read as "arm straight up", the same as the cast | a lone raised arm has one silhouette whatever it is called | a boxer's rear uppercut: elbow about 90 degrees, fist at chin height, the `turn` extra to bring the back shoulder through, back heel up; compare every raised-arm pose side by side | same |
+| Echo: cast hands were fists | skeletons have no finger points | one `inpaint` per hand on the 256 canvas (10 generations each, 4 of 4 first time); plan it before stage 2 | playbook |
+| Echo: a longer stride made the planted foot slide again | scaling the hip curve bends the stance path | `gait.py` `FIGHTERS` styles (stride, shoulder roll, hip tilt, per-side arms, head) re-solve the stance; the shared gait is unchanged | `tools/pixellab/gait.py` |
+| Echo: grey back hair and washed-out headphones in three frames | small head detail drifts on low poses | found by a zoomed head comparison; paste the back of the head from a clean frame (free) | process |
+| Echo: head check could not see hair over a black hood | it measures dark pixels | `PURPLE` in `head_check.py` counts the hair colour; a pose where an arm hides hair goes in `pack_check.HAIR_HIDDEN` | `tools/head_check.py` |
+| Echo: his clone still wore the old cutout | `HelperView` never got the frame set | clones and afterimages now draw the owner's frames; playtest every special that spawns a copy | `client/src/render/HelperView.ts` |
 
 ## Rules for the next fighter
 

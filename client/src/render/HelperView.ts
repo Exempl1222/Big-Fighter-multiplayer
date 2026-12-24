@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { nearestEnemy, type Fighter, type Helper, type Pose, type RigDef, type World } from '@bf/shared';
 import { RigView } from './RigView';
+import { framesFor } from './frames';
+import { fighterPoseRef, spritePose } from './pose';
 import { skinFor } from './skins';
 import { afterimageEntry } from './visuals';
 
@@ -9,6 +11,12 @@ type PoseFn = (rig: RigDef, f: Fighter) => Pose;
 const AFTERIMAGE_ALPHA = 0.4;
 /** A clone is solid enough to read as a fighter, but see-through and accent-tinted so it is never mistaken for the real one. */
 const CLONE_ALPHA = 0.7;
+
+/** The sprite pose for a clone or afterimage, so it wears its owner's frames like the real fighter; the rig pose name when there are none. */
+function spriteName(f: Fighter): string {
+  const cur = fighterPoseRef(f).cur, set = framesFor(f.def.id);
+  return set ? spritePose(f, cur, (p) => p in set.poses) : cur;
+}
 
 /** Per-helper views keyed by helper id: turrets are drawn shapes, afterimages are a ghost rig built from the tape. */
 export class HelperViews {
@@ -72,7 +80,7 @@ export class HelperViews {
       return;
     }
     if (!v) {
-      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent);
+      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent, undefined, framesFor(owner.def.id));
       v.setLook(null, AFTERIMAGE_ALPHA);
       this.ghosts.set(h.id, v);
       for (const o of v.objects()) this.onCreate(o);
@@ -82,7 +90,7 @@ export class HelperViews {
     shadows.fillEllipse(sx, gy, 60 * owner.def.rigScale * 0.7, 10);
     // tape entries carry the move/frame but not the in-frame tick: show the frame's own pose
     const ghost = { ...owner, ...e, frameTick: 0, stateTick: 0 } as Fighter;
-    v.draw(this.poseOf(this.rig, ghost), e.facing, sx, sy, e.z);
+    v.draw(this.poseOf(this.rig, ghost), e.facing, sx, sy, e.z, spriteName(ghost));
   }
 
   private drawClone(w: World, h: Extract<Helper, { kind: 'clone' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
@@ -90,7 +98,7 @@ export class HelperViews {
     if (!owner) return;
     let v = this.clones.get(h.id);
     if (!v) {
-      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent);
+      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent, undefined, framesFor(owner.def.id));
       this.clones.set(h.id, v);
       for (const o of v.objects()) this.onCreate(o);
     }
@@ -101,7 +109,8 @@ export class HelperViews {
     const [sx, sy] = project(b.x, b.y, b.z);
     const [, gy] = project(b.x, 0, b.z);
     shadows.fillEllipse(sx, gy, 60 * owner.def.rigScale * 0.7, 10);
-    v.draw(this.poseOf(this.rig, { ...owner, ...b } as unknown as Fighter), b.facing, sx, sy, b.z);
+    const body = { ...owner, ...b } as unknown as Fighter;
+    v.draw(this.poseOf(this.rig, body), b.facing, sx, sy, b.z, spriteName(body), body.stateTick);
   }
 
   destroy(): void {

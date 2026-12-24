@@ -67,7 +67,7 @@ per-pose route) and keeps each move's intent. The full steps, budget and gotchas
      (CLAUDE.md: CC0 or self-made, and lookalike risk).
    - **Mockups (free, no PixelLab):** `python3 tools/pixellab/gait.py --fighter <id> --kp anchor_kp.json --anchor anchor.png --out out/ --compare old_walk.json,old_run.json`
      writes `walk_mockup.png`, `run_mockup.png` and GIFs at game speed, pins the stance foot to the ground, and prints the no-skate step and cadence.
-     Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing).
+     Targets: walk about 110 to 125 steps/min, run about 170 to 190 for a heavy body. Tune the curves at the top of `gait.py` per fighter (stride, lean, arm swing). A fighter's own body language goes in `FIGHTERS` there (stride, shoulder roll, hip tilt, per-side arms, head jerks; Echo is the example), never in the shared curves.
      Send the sheet and an old-vs-new GIF; batch the owner's notes into one round.
    - **Sense check against real photos and in motion (owner asked, December 2026):** the Muybridge plates are on Wellcome Collection (public domain, host already
      allowed): man walking `ctm6mbj9`, man running `w8unj8ex` (`api.wellcomecollection.org/catalogue/v2/works/<id>?include=items`, then the IIIF image).

@@ -27,6 +27,12 @@ PAD = 2
 ATK_VESH = ['punchWind', 'punchHit', 'slashWide', 'risingSpin', 'recoverRaise', 'recoverHigh', 'recoverLow', 'dash', 'dive',
             'uppercutHit', 'palmDown', 'sweepKick', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms']
 
+# Echo's reaction, move and signature poses, one frame each
+ECHO_MOVES = ['glitchTwitch', 'punchWind', 'punchHit', 'recoverHigh', 'uppercutHit', 'lunge', 'dash', 'spreadArms',
+              'handsToHead', 'castUp', 'pushGather', 'pushPalms', 'slam', 'echoStaticSweep', 'kickHit', 'dive',
+              'crouch', 'hurt', 'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'slashWide', 'echoStutterHook',
+              'echoMute', 'echoPlayback', 'echoCloneSplit', 'echoRewindStep']
+
 PACKS: dict[str, dict] = {
     'sable': {
         'frames': {
@@ -162,6 +168,40 @@ PACKS: dict[str, dict] = {
                 'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
         },
         'todo': [],  # spreadArms (item:read) has no side-view source art yet: the rig draws it
+    },
+    'echo': {
+        # skeleton route: pose skeletons in tools/pixellab/moves.py, reactions read from Kael's and Tide's frames, cycles from gait.py
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'jumpRise': 'jumpRise_1', 'jumpApex': 'jumpApex_1', 'jumpFall': 'jumpFall_1', 'blockHold': 'defend_1', 'blockImpact': 'defendHit_1',
+            **{n: f'{n}_1' for n in ECHO_MOVES},
+        },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist of the skeleton
+        # each frame was drawn from (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'grips': {
+            'idle1': [168.2, 171.7, 65], 'idle2': [169.2, 177.7, 65], 'idle3': [170.6, 176.3, 65], 'idle4': [168.2, 178.0, 65], 'walk1': [125.6, 180.5, 65],
+            'walk2': [131.3, 178.6, 65], 'walk3': [149.6, 177.2, 65], 'walk4': [166.7, 170.8, 65], 'walk5': [171.6, 163.3, 65], 'walk6': [159.3, 173.0, 65],
+            'walk7': [134.4, 178.3, 65], 'walk8': [124.7, 178.7, 65], 'run1': [173.4, 185.1, 65], 'run2': [187.6, 163.4, 65], 'run3': [190.6, 155.4, 65],
+            'run4': [190.7, 152.7, 65], 'run5': [189.6, 166.0, 65], 'run6': [181.2, 168.1, 65], 'run7': [157.0, 184.3, 65], 'run8': [148.7, 183.1, 65],
+            'jumpRise': [189.1, 112.1, 65], 'jumpApex': [195.9, 146.5, 65], 'jumpFall': [168.0, 152.0, 65], 'blockHold': [171.6, 121.7, 65], 'blockImpact': [144.6, 134.9, 65],
+            'glitchTwitch': [153.7, 90.9, 106], 'punchWind': [170.7, 158.1, 65], 'punchHit': [207.7, 136.5, 3], 'recoverHigh': [185.2, 145.8, 65], 'uppercutHit': [178.4, 116.3, 82],
+            'lunge': [226.5, 153.2, 8], 'dash': [211.9, 175.9, 65], 'spreadArms': [193.4, 131.4, 12], 'handsToHead': [146.8, 123.2, 65], 'castUp': [147.7, 77.3, 86],
+            'pushGather': [161.1, 160.6, 65], 'pushPalms': [214.4, 148.1, 2], 'slam': [191.7, 233.5, -30], 'echoStaticSweep': [158.1, 175.3, 20], 'kickHit': [125.4, 85.8, 65],
+            'dive': [225.6, 155.2, 12], 'crouch': [168.1, 178.3, 65], 'hurt': [95.9, 156.5, 65], 'fallBack': [141.7, 99.4, 38], 'lying': [137.3, 238.8, 3],
+            'holdOverhead': [137.4, 74.7, 95], 'throwRelease': [180.0, 122.7, -1], 'slashWide': [152.8, 84.4, 89], 'echoStutterHook': [193.7, 172.8, 0], 'echoMute': [187.8, 100.8, 42],
+            'echoPlayback': [188.3, 128.0, 8], 'echoCloneSplit': [164.3, 100.1, 38], 'echoRewindStep': [162.3, 147.2, 8],
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle4', 'idle3'], 'ticks': 7, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.2), 'run': ('run', 8, 3, 0, 32.0),  # owner-approved gait.py skeletons, bob baked into the frames
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'blockHold'}, 'defend:hit': {'frame': 'blockImpact'},
+            **{n: {'frame': n} for n in ECHO_MOVES},
+        },
+        'todo': [],
     },
 }
 

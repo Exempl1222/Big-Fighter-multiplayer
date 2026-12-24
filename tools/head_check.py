@@ -17,17 +17,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = {'kael': 'guard', 'pyra': 'idle1', 'tide': 'idle'}  # a new fighter: add its upright idle frame here (or pass --ref)
-THRESH = {'kael': 75, 'pyra': 95, 'tide': 95}  # max channel below this counts as hair (or pass --thresh)
+REF = {'kael': 'guard', 'pyra': 'idle1', 'tide': 'idle', 'echo': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
+THRESH = {'kael': 75, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below this counts as hair (or pass --thresh)
+PURPLE = {'echo'}  # coloured hair over dark clothes: count the purple, not the dark (the black hood would join the hair)
 BALD = {'brakka', 'sable', 'vesh'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask): checked by eye
 
 
-def head_height(path: Path, thresh: int) -> float:
+def head_height(path: Path, thresh: int, purple: bool = False) -> float:
     im = np.asarray(Image.open(path).convert('RGBA')).astype(int)
     a = im[..., 3] > 200
     ys, xs = np.nonzero(a)
     top, bot = ys.min(), ys.max()
     dark = a & (im[..., :3].max(axis=2) < thresh)
+    if purple:
+        r, g, b = im[..., 0], im[..., 1], im[..., 2]
+        dark = a & (b > g + 25) & (r > g + 8) & (b > r + 10)
+        blobs = components(dark, 0)
+        if not blobs:
+            return 0.0
+        cy, cx = (q.mean() for q in np.nonzero(max(blobs, key=lambda q: q.sum())))
+        yy, xx = np.indices(dark.shape)
+        return float((dark & (np.hypot(yy - cy, xx - cx) < 34)).sum()) ** 0.5  # the headphones split the hair: all purple around the main blob
     dark[int(top + 0.25 * (bot - top)):] = False
     blobs = components(dark, 0)
     if not blobs:
@@ -39,10 +49,10 @@ def head_height(path: Path, thresh: int) -> float:
 def measure(who: str, ref: str | None = None, thresh: int | None = None) -> tuple[str, dict[str, float]]:
     """(reference frame, frame -> head size ratio to it) for a fighter's built frames; used by tools/pack_check.py."""
     ref = ref or REF[who]
-    thresh = thresh or THRESH[who]
+    thresh = THRESH[who] if thresh is None else thresh
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh) for n, f in d['frames'].items()}
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh, who in PURPLE) for n, f in d['frames'].items()}
     return ref, {n: v / sizes[ref] for n, v in sizes.items()}
 
 
@@ -56,7 +66,7 @@ def main() -> None:
         THRESH[who] = int(opts['thresh'])
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who]) for n, f in d['frames'].items()}
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who], who in PURPLE) for n, f in d['frames'].items()}
     ref = sizes[REF[who]]
     print(f'{who}: reference {REF[who]} head {ref}px')
     bad = []
@@ -65,7 +75,7 @@ def main() -> None:
         flag = ' <-- off' if abs(r - 1) > 0.05 else ''
         if flag:
             bad.append(n)
-        print(f'  {n:14s} {v:4d} {r:5.2f}{flag}')
+        print(f'  {n:14s} {v:6.1f} {r:5.2f}{flag}')
     print('off by more than 5%:', ', '.join(bad) or 'none')
 
 

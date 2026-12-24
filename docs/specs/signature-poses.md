@@ -101,16 +101,16 @@ Do not wire a fighter before their art exists: a pose with no frame falls back t
 | Rook | `rookWrenchSwing` | `slashWide` | `wrenchSwing[1]` | wide horizontal wrench swing finished across the body at chest height |
 | Rook | `rookGearTrip` | `sweepKick` | `gearTrip[1]` | crouched, wrench swept along the floor at ankle height |
 | Echo | `echoStutterJab` | `punchHit` | `attack1[2]`, `glitchJab[1]` | jab with the head tilted at an odd angle and the shoulders out of line, as if the frame skipped |
-| Echo | `echoStutterHook` | `punchHit` | `attack2[1]` | short hook with the hips off-centre, the other hand frozen mid-wave |
+| Echo | `echoStutterHook` | wired | `attack2[1]` | short hook with the hips off-centre, the other hand frozen mid-wave |
 | Echo | `echoSonicBurst` | `spreadArms` | `attack3[0]`, `attack3[1]` | arms flung wide to both sides, mouth open shouting, headphones on, knees bent |
 | Echo | `echoGlitchRush` | `lunge` | `runAttack[1]` | leaning impossibly far forward mid-step, lead fist out, the back foot frozen in the air |
 | Echo | `echoScratchKick` | `kickHit` | `jumpAttack[1]` | airborne spinning kick, one hand pressed to a headphone like scratching a record |
 | Echo | `echoDropRaise` | `castUp` | `bassDrop[0]` | one fist raised high like dropping the beat, the other hand on the headphones |
 | Echo | `echoBassDrop` | `slam` | `bassDrop[1]` | fist slammed into the floor, deep crouch, head down |
 | Echo | `echoHeadphonesOn` | `handsToHead` | `mutePulse[0]` | both hands pressing the headphones onto the ears, eyes shut |
-| Echo | `echoMute` | `castUp` | `mutePulse[1]` | one arm straight up, the other hand with a finger to the lips |
-| Echo | `echoPlayback` | `spreadArms` | `playback[1]` | one finger pointed forward like pressing play, the other hand cupping the ear |
+| Echo | `echoMute` | wired | `mutePulse[1]` | one arm straight up, the other hand with a finger to the lips |
+| Echo | `echoPlayback` | wired | `playback[1]` | one finger pointed forward like pressing play, the other hand cupping the ear |
 | Echo | `echoSampleGrab` | `pushPalms` | `sample[1]` | open hand snatching forward at chest height, palm up, body leaning in |
-| Echo | `echoCloneSplit` | `spreadArms` | `echoClone[1]` | leaning to one side, both arms mirrored out to the sides, one foot raised |
-| Echo | `echoRewindStep` | `dash` | `rewind[1]` | stepping backwards, body leaning back, arms trailing forward |
-| Echo | `echoStaticSweep` | `glitchTwitch` | `staticSweep[1]` | low crouch sweep, lead leg swept flat along the floor, one hand on the ground |
+| Echo | `echoCloneSplit` | wired | `echoClone[1]` | leaning to one side, both arms mirrored out to the sides, one foot raised |
+| Echo | `echoRewindStep` | wired | `rewind[1]` | stepping backwards, body leaning back, arms trailing forward |
+| Echo | `echoStaticSweep` | wired | `staticSweep[1]` | low crouch sweep, lead leg swept flat along the floor, one hand on the ground |
