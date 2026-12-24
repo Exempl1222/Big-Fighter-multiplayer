@@ -38,6 +38,15 @@ STAGES = {
             ('dummy', 540, 0.75), ('rack', 350, 0.75), ('lantern', -720, 0.62), ('lantern', 720, 0.62),
         ],
     },
+    # background only so far: the drawn floor stays until the pixel floor and props are made
+    'old-market': {
+        'scenery': {
+            'sky': {'cut': 250, 'shift': 130, 'up': 170, 'scroll': 0.03, 'y': 314},
+            'far': {'cut': 240, 'shift': 300, 'down': 50, 'scroll': 0.12, 'y': 256},
+            'middle': {'cut': 272, 'shift': 200, 'scroll': 0.35, 'y': 254},
+            'near': {'cut': 300, 'shift': 0, 'scroll': 1, 'y': 314},
+        },
+    },
 }
 
 
@@ -117,22 +126,27 @@ def build(stage: str) -> None:
     for name, o in cfg['scenery'].items():
         images[name] = scenery(load(name), o)
         layers.append({'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE, 'repeat': True})
-    images['ground'] = floor(load('floor'), cfg['floor'])
-    layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
-    images['ring'] = ring(cfg['ring'])
-    layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
-    for name, dx, k in cfg['props']:
-        if name not in images:
-            im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
-            images[name] = im.crop(im.getbbox())
-        layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
+    path = ROOT / f'data/backdrops/{stage}.json'
+    if 'floor' in cfg:
+        images['ground'] = floor(load('floor'), cfg['floor'])
+        layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
+        images['ring'] = ring(cfg['ring'])
+        layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
+        for name, dx, k in cfg['props']:
+            if name not in images:
+                im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
+                images[name] = im.crop(im.getbbox())
+            layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
+    else:
+        layers.append(next(l for l in json.loads(path.read_text())['layers'] if l['image'] == 'ground'))
+        images['ground'] = Image.open(out / 'ground.png').copy()
     for old in out.glob('*.png'):
         old.unlink()
     for name, im in images.items():
         im.save(out / f'{name}.png', optimize=True)
     r, g, b, _ = row_colour(images['sky'], EDGE)
     data = {'id': stage, 'fill': r << 16 | g << 8 | b, 'layers': layers}
-    (ROOT / f'data/backdrops/{stage}.json').write_text(json.dumps(data, indent=2) + '\n')
+    path.write_text(json.dumps(data, indent=2) + '\n')
     from stage_preview import render
     render(sd, data, [200, sd['width'] - 200], guides=False).convert('RGB').resize((240, 135), Image.LANCZOS).save(out / 'thumb.jpg', quality=88)
     print(f'built {stage}: {len(layers)} layers')
