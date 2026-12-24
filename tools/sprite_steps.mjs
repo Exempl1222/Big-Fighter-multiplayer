@@ -43,7 +43,7 @@ const SCEN = {
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   ...(def.phases ? { phaseChange: [['shoot', 1], ['hp', def.phases[0].below - 0.01], ['shoot', 60]] } : {}), // the boss crosses its health line: roar, then the new look
-  ...Object.fromEntries(Object.entries(def.commands).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', 22]]])),
+  ...Object.fromEntries(Object.entries(def.commands).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', Math.max(22, (def.moves[m]?.frames ?? []).reduce((n, f) => n + f.ticks, 0) + 4)]]])),
 };
 for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep', 'ember-shrine']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
 

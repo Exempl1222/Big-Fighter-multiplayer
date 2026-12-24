@@ -39,6 +39,8 @@ export interface FxContext {
   position(id: number): { x: number; y: number; z: number };
   /** Hurtbox height of a fighter, for torso-height status particles. */
   bodyHeight(id: number): number;
+  /** The element a hit is drawn in (render/elementFx.ts `elementOf`); omitted = the event's own. */
+  elementOf?(attacker: number, source: string | undefined, element: string): string;
   /** True when the hit came from a special (by attacker id and hit `source`); omitted = plain hits only. */
   isSpecialHit?(attacker: number, source: string | undefined): boolean;
 }
@@ -81,7 +83,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
       const up = e.launch ? { up: true } : {}; // launchers throw their particles upward, with the target
       if (!e.defended && ctx.isSpecialHit?.(e.attacker, e.source)) {
-        const el = elementFx(e.element);
+        const el = elementFx(ctx.elementOf?.(e.attacker, e.source, e.element) ?? e.element);
         const [px, ms] = e.knockdown ? SPECIAL_HIT.shakeKnockdown : SPECIAL_HIT.shake;
         const size = Math.min(SPECIAL_HIT.maxBurst, Math.max(SPECIAL_HIT.minBurst, burstSize(e.damage, false) * SPECIAL_HIT.burstMult));
         out.push({ kind: 'shake', px, ms });
@@ -98,7 +100,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       if (e.knockdown) out.push({ kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS });
       out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color, size: burstSize(e.damage, e.defended) });
       // the attacker's element decides what flies off the hit (wisps, rock chunks, drops, runes...); crates spark
-      const el = elementFx(e.element);
+      const el = elementFx(ctx.elementOf?.(e.attacker, e.source, e.element) ?? e.element);
       const style = e.defended ? 'spark' : el.impact;
       out.push({ kind: 'particles', style, x: e.x, y: e.y, z: e.z, count: hitCount(e.damage, e.defended), color: style === 'spark' && el.impact === 'spark' ? color : el.colors[0], ...up });
       if (e.knockdown) {

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { addFighter, createWorld, type Fighter } from '@bf/shared';
-import { REGISTRY, loadStage } from '../src/gameData';
+import { LOCAL_REGISTRY, REGISTRY, loadStage } from '../src/gameData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
-import { DEFAULT_FX, ELEMENT_FX, elementFx, isSpecialSource, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
+import { DEFAULT_FX, ELEMENT_FX, elementFx, elementOf, isSpecialSource, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
 import { SPECIAL_HIT } from '../src/fx';
 
 const fighter = (id: string): Fighter => {
   const w = createWorld(loadStage(), 1);
-  const f = addFighter(w, REGISTRY[id]!, 0, 0);
+  const f = addFighter(w, LOCAL_REGISTRY[id]!, 0, 0);
   f.x = 500; f.z = 100; f.facing = 1;
   return f;
 };
@@ -24,6 +24,16 @@ describe('element bending styles', () => {
     for (const e of elements) expect(ELEMENT_FX[e], e).toBeDefined();
     expect(new Set(elements.map((e) => ELEMENT_FX[e]!.shape)).size).toBe(elements.length);
     expect(elementFx('crate')).toBe(DEFAULT_FX);
+  });
+
+  it('Solstice draws each move and projectile in ice or ember, in both phases; everyone else keeps their element', () => {
+    for (const id of ['solstice', 'solstice@2']) {
+      const def = LOCAL_REGISTRY[id]!;
+      for (const m of ['attack1', 'rimeLock', 'rimeRing', 'frostfireBolts', 'equinox', 'frostBolt', 'icePillar']) expect(elementOf(def, m), m).toBe('ice');
+      for (const m of ['attack2', 'attack3', 'flareStep', 'pillarOfAsh', 'cinderSweep', 'fireBolt', 'flamePillar', 'ashPillar']) expect(elementOf(def, m), m).toBe('ember');
+    }
+    expect(elementOf(REGISTRY.pyra!, 'attack1')).toBe('fire');
+    expect(swooshFor(onHitbox(fighter('solstice'), 'rimeRing'))!.colors).toEqual(ELEMENT_FX.ice!.colors);
   });
 
   it('special moves: command targets and everything they lead to, never basics', () => {

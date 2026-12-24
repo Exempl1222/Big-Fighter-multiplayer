@@ -5,7 +5,7 @@ import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
+import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
@@ -233,6 +233,7 @@ export class MatchView {
     };
     const ctx: FxContext = {
       accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
+      elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
     for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
@@ -336,7 +337,7 @@ export class MatchView {
       const s = swooshFor(f);
       if (s) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, f.def.theme.element, proj);
+        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, elementOf(f.def, f.moveId), proj);
         if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
       const diving = f.state === 'move' && f.moveId === 'infernoDive';
@@ -356,7 +357,7 @@ export class MatchView {
         this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
       }
       this.diveAir[f.id] = diving && f.y > 0;
-      const el = elementFx(f.def.theme.element);
+      const el = elementFx(elementOf(f.def, f.moveId));
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
         this.applyEffect({ kind: 'particles', style: el.cast, x: f.x, y, z: f.z, count: 10, color: el.colors[1] });
@@ -373,9 +374,15 @@ export class MatchView {
     if (!newTick) return;
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
-      const el = elementFx(p.def.element);
+      const el = elementFx(this.projElement(p, w));
       this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
     }
+  }
+
+  /** The element a projectile is drawn in: Solstice's are ice or ember, whoever throws them (`defFrom`). */
+  private projElement(p: World['projectiles'][number], w: World): string {
+    const from = w.fighters[p.defFrom];
+    return from ? elementOf(from.def, p.defKey, p.def.element) : p.def.element;
   }
 
   /** Debug overlay: each box as an outline at its depth, with its depth reach as a floor band (hit and grab boxes). */
@@ -503,7 +510,7 @@ export class MatchView {
         .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
-    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
+    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w));
     this.drawParticles();
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));
