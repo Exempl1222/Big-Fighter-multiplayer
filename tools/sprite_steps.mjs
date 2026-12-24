@@ -21,7 +21,10 @@ const def = JSON.parse(readFileSync(path.join(root, `data/characters/${id}.json`
 // each step: hold/release keys, tick n (no shot) or shoot n ticks
 const tap = (k) => [['down', KEY[k]], ['tick', 2], ['up', KEY[k]], ['tick', 1]];
 const cmd = (seq) => [...seq].flatMap(tap);
+// combo follow-ups (branches): Attack `n` times, then the direction plus Attack
+const branch = (n, dir) => [...Array.from({ length: n }, () => [...tap('A'), ['tick', 4]]).flat(), ['down', KEY[dir]], ['down', KEY.A], ['tick', 1], ['up', KEY.A], ['shoot', 18], ['up', KEY[dir]]];
 const SCEN = {
+  branchUp1: branch(1, '^'), branchForward2: branch(2, '>'), branchDown2: branch(2, 'v'),
   idle: [['shoot', 2]],
   walk: [['down', KEY['>']], ['tick', 6], ['shoot', 30]],
   run: [...tap('>'), ['down', KEY['>']], ['tick', 8], ['shoot', 24]],
