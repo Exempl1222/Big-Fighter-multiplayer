@@ -4,7 +4,7 @@
 // Writes <out>/<scenario>_<nn>.png (crops at 2x) and <out>/log.json with the state, move and frame index behind every shot.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const KEY = { '<': 'KeyA', D: 'KeyL', '>': 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
-const def = JSON.parse(readFileSync(path.join(root, `data/characters/${id}.json`), 'utf8'));
+const file = ['characters', 'bosses'].map((d) => path.join(root, `data/${d}/${id}.json`)).find(existsSync); // campaign bosses live in data/bosses
+const def = JSON.parse(readFileSync(file, 'utf8'));
 
 // each step: hold/release keys, tick n (no shot) or shoot n ticks
 const tap = (k) => [['down', KEY[k]], ['tick', 2], ['up', KEY[k]], ['tick', 1]];

@@ -22,8 +22,14 @@ C={ # stage 3. The stage 1 test clips (test, fire) were sent from base/anchor_br
 'lying2':(3,'lying flat on her back on the floor, face up, one hand resting on her belly','fallBack,getup1,lying,lying,lying'),
 'body2':(3,'armoured warrior in martial arts poses, open hands, both feet on the ground','recoverHigh,recoverHigh,punchWind,punchWind,armsRaised,holdOverhead,holdOverhead'),
 'dive2':(3,'armoured warrior diving forward through the air, her burnt orange far arm stretched ahead, near leg blue, far leg orange','solsticeFlareLunge,solsticeFlareStep,solsticeEmberDive,solsticeEmberDive,solsticeEmberDive'),
+# fix pass
+'palm':(3,'armoured warrior casting with her burnt orange far arm, wide open hand with spread fingers, both feet on the ground','solsticeEmberCross,cast,cast,solsticeAshPillar,solsticeAshPillar,powerBurst,powerBurst,uppercutHit,uppercutHit,recoverRaise,solsticeEquinoxHold,solsticeEquinoxHold'),
+'kneel':(3,'armoured warrior kneeling and crouching low, open hands, front foot flat on the ground','crouch,crouch,getup3,getup3,solsticeRimeGather,solsticeRimeGather,solsticeRimeGather,solsticeRoar,solsticeRoar,solsticeRoar'),
+'rise':(3,'armoured warrior getting up from the floor, far arm and far leg burnt orange, near arm and near leg blue','crouch,getup3,getup2,getup2,getup1,getup1,getup1'),
+'low3':(3,'armoured warrior crouching low, her blue near hand pressed flat on the ground, then curling into a tight ball hugging her shins','crouch,getup3,solsticeRimeGather,solsticeRimeGather,solsticeRimeGather,tuck,tuck,tuck'),
+'roll':(3,'crouching down into a small tight ball, head tucked, knees against her chest, far leg burnt orange, near leg blue','crouch,getup3,tuck,tuck,tuck'),
 }
-FIRE={'fireA','fireB','fireC','carry','dive2'} # clips that start from the frame with the far arm forward in orange
+FIRE={'fireA','fireB','fireC','carry','dive2','palm'} # clips that start from the frame with the far arm forward in orange
 def run(j):
     c,seed=j;stage,act,fr=C[c];desc=DESC;fr=fr.split(',')
     for t in range(20):

@@ -36,7 +36,7 @@ SPEC={ # n = near arm/leg = ICE (leads), f = far arm/leg = FIRE. tw = shoulder t
 'cast':dict(tw=-.8,t=94,n=(-140,-52),f=(22,20),nl=(-62,-90),fl=(-108,-124)),                   # fire bolt
 'solsticeFlareStep':dict(plant=0,tw=-.9,t=44,n=(-162,-168),f=(-14,68),nl=(-24,-104),fl=(-146,-160)),
 'solsticeAshPillar':dict(tw=-.9,t=84,n=(-128,-95),f=(42,62),nl=(-56,-94),fl=(-114,-130)),
-'solsticeRimeGather':dict(plant=0,t=36,n=(-78,-84),f=(168,150),free=1,nl=(4,-118),fl=(-92,-168),h=24),  # Rime Ring tell: ice palm on the floor, fire arm high behind
+'solsticeRimeGather':dict(plant=0,t=14,n=(0,0),f=(140,122),free=1,nl=(8,-118),fl=(-84,-170),h=46,fix=(('RIGHT',' LEG',237,-8),('RIGHT',' ARM',236,-26))),  # Rime Ring tell: ice palm on the floor, fire arm high behind
 'solsticeRimeSpikes':dict(t=100,n=(52,66),f=(-140,-128),nl=(-72,-90),fl=(-106,-116)),
 'powerFlex':dict(tw=.2,t=78,n=(-70,72),f=(-62,88),nl=(-40,-106),fl=(-98,-138)),
 'armsRaised':dict(t=94,n=(8,86),f=(172,94),free=1,nl=(-62,-90),fl=(-116,-126),h=4),
@@ -44,7 +44,7 @@ SPEC={ # n = near arm/leg = ICE (leads), f = far arm/leg = FIRE. tw = shoulder t
 'groundRaise':dict(t=60,n=(-24,-18),f=(168,140),free=1,nl=(-30,-106),fl=(-128,-150)),          # Equinox 2: ice palm presses the ice row out
 'solsticeEquinoxHold':dict(tw=-.4,t=84,n=(-32,40),f=(-6,52),nl=(-48,-104),fl=(-104,-134)),      # Equinox 3: both hands gather in front
 'powerBurst':dict(tw=-.9,t=88,n=(-168,-176),f=(28,34),nl=(-44,-94),fl=(-120,-136)),            # Equinox 4: fire hand rips up and forward
-'solsticeRoar':dict(tw=.2,t=58,n=(-64,82),f=(-50,98),nl=(-30,-116),fl=(-84,-146),h=-10),       # phase change: folds over
+'solsticeRoar':dict(tw=.9,t=54,n=(-84,-24),f=(-172,-96),nl=(-30,-116),fl=(-84,-146),h=-14),       # phase change: folds over
 'solsticeMeltdown':dict(t=112,n=(34,40),f=(146,140),nl=(-48,-86),fl=(-124,-132),h=18),         # then bursts open
 # reactions
 'defend':dict(tw=-.5,t=98,n=(-28,72),f=(-8,84),nl=(-62,-92),fl=(-104,-124)),
@@ -52,14 +52,14 @@ SPEC={ # n = near arm/leg = ICE (leads), f = far arm/leg = FIRE. tw = shoulder t
 'hurt':dict(t=126,n=(8,0),f=(-150,-140),nl=(-48,-84),fl=(-84,-132),h=34),
 'fallBack':dict(h=15,plant=0,t=150,n=(52,50),f=(36,30),nl=(-26,-48),fl=(-8,-30),g=220),
 'lying':dict(g=246,free=1,h=37,plant=0,t=178,n=(24,-22),f=(-6,4),nl=(-2,-4),fl=(4,-2),x=134),
-'getup1':dict(plant=0,t=150,n=(-118,-100),f=(-104,-88),nl=(28,-96),fl=(6,-14),h=-14),
-'getup2':dict(plant=0,t=112,n=(-124,-108),f=(-60,-34),nl=(18,-104),fl=(-10,-128),h=-8),
-'getup3':dict(plant=0,t=70,n=(-62,-20),f=(-120,-92),nl=(-6,-112),fl=(-84,-168)),
-'crouch':dict(plant=0,t=62,n=(-50,15),f=(-110,-40),nl=(-15,-118),fl=(-78,-160)),
+'getup1':dict(plant=0,t=150,n=(-66,-24),f=(-112,-88),nl=(28,-96),fl=(6,-14),h=-14,fix=(('RIGHT',' LEG',237,4),)),
+'getup2':dict(plant=0,t=104,n=(-84,-24),f=(-116,-92),nl=(18,-104),fl=(-10,-128),h=-8,fix=(('RIGHT',' LEG',237,8),('LEFT',' LEG',235,-6))),
+'getup3':dict(plant=0,t=70,n=(-62,-20),f=(-120,-92),nl=(-6,-112),fl=(-84,-168),fix=(('RIGHT',' LEG',237,2),)),
+'crouch':dict(plant=0,t=62,n=(-50,15),f=(-110,-40),nl=(-15,-118),fl=(-78,-160),fix=(('RIGHT',' LEG',237,4),)),
 'jumpRise':dict(plant=0,t=86,n=(-118,-100),f=(-138,-122),nl=(-14,-106),fl=(-98,-114),h=8),
 'jumpApex':dict(plant=0,t=80,n=(-32,18),f=(-150,-118),nl=(-8,-128),fl=(-50,-150)),
 'jumpFall':dict(plant=0,t=92,n=(20,46),f=(158,132),free=1,nl=(-58,-104),fl=(-96,-132)),
-'tuck':dict(plant=0,t=56,n=(-58,-30),f=(-48,-24),nl=(12,-146),fl=(20,-138),h=-12),
+'tuck':dict(plant=0,t=48,n=(-72,-128),f=(-60,-120),nl=(40,-112),fl=(30,-120),h=-20,free=1),
 # items (weapon in the near, ice hand)
 'punchWind':dict(free=1,t=98,n=(172,100),f=(-126,-52),nl=(-62,-94),fl=(-102,-122)),
 'punchHit':dict(t=72,n=(4,-6),f=(-142,-122),nl=(-52,-96),fl=(-122,-138)),
@@ -106,6 +106,13 @@ def solve(name,s,ground=None):
         low+=[q[S+' LEG'][1]+11,q[S+' KNEE'][1]+6,q[S+' ARM'][1]+4+10*max(0,-math.sin(math.radians(s[c][1])))]
     low+=[q['LEFT HIP'][1]+9,q['NECK'][1]+9,q['NOSE'][1]+9,q['RIGHT EAR'][1]+13]
     g=ground or s.get('g') or (248);dy=g-max(low)
+    # floor contact for kneeling and rising poses: fix=(limb,floor y,x shift) moves an ankle or wrist to the floor with two-bone IK
+    for S,end,y,sx in s.get('fix',()):
+        a,m,L1,L2=(' HIP',' KNEE',TH,SH) if end==' LEG' else (' SHOULDER',' ELBOW',UA,FA)
+        hx,hy=q[S+a];fx,fy=q[S+end][0]+sx,y-dy;D=math.dist((hx,hy),(fx,fy));r=min(D,L1+L2-1)
+        if D>r: fx,fy=hx+(fx-hx)*r/D,hy+(fy-hy)*r/D;print('SHORT',name,S+end,round(D-r))
+        g0=math.atan2(-(fy-hy),fx-hx);k=math.acos(max(-1,min(1,(L1*L1+r*r-L2*L2)/(2*L1*r))))*(1 if end==' LEG' else -1)
+        q[S+m]=(hx+L1*math.cos(g0+k),hy-L1*math.sin(g0+k));q[S+end]=(fx,fy)
     return [{'label':l,'x':q[l][0]/256,'y':(q[l][1]+dy)/256,'z_index':Z[l]} for l in L]
 DY=(0,1,3,2)
 def idle(i): # breathing: the body sinks DY px over planted feet, the lead hand drifts with it
