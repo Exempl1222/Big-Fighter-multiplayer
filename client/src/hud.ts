@@ -27,7 +27,7 @@ class Panel {
     const { x, y, w, left, compact } = lay;
     this.g = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
     this.name = scene.add
-      .text(left ? x : x + w, y, f.def.name.toUpperCase(), { fontSize: compact ? '11px' : '16px', color: '#ffffff' })
+      .text(left ? x : x + w, y, f.def.name.toUpperCase(), { fontSize: compact ? '11px' : '16px', color: '#ffffff', stroke: '#1d1410', strokeThickness: compact ? 3 : 4 })
       .setOrigin(left ? 0 : 1, 0)
       .setDepth(HUD_DEPTH);
   }

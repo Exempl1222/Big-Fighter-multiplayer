@@ -53,6 +53,8 @@ def render(stage, back, xs, guides=True):
                 tiled.paste(src, (x, 0))
             src = tiled
         else:
+            if l.get('scale'):
+                src = src.resize((round(src.width * l['scale']), round(src.height * l['scale'])), Image.LANCZOS)
             w, h = src.width, src.height
             left = l['x'] if 'x' in l else stage['width'] / 2 - w / 2
             bottom = l['y']

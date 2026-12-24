@@ -11,6 +11,7 @@ export interface BackdropLayer {
   /** world x of the left edge (default: centred on the stage); for scroll 0, the screen x of the centre */ x?: number;
   /** tile horizontally across the whole view */ repeat?: boolean;
   /** stretch to width x height (a gradient strip) */ stretch?: boolean; width?: number; height?: number;
+  /** draw scale of a one-off prop (art drawn finer than 1 px per world px) */ scale?: number;
 }
 export interface BackdropDef { id: string; /** colour under and around the layers */ fill: number; layers: BackdropLayer[] }
 
@@ -27,6 +28,7 @@ export function backdropErrors(json: unknown): string[] {
     if (typeof l.image !== 'string') errors.push(`${p}.image: expected string`);
     if (typeof l.scroll !== 'number' || l.scroll < 0 || l.scroll > 2) errors.push(`${p}.scroll: expected 0..2`);
     if (typeof l.y !== 'number') errors.push(`${p}.y: expected number`);
+    if (l.scale !== undefined && !(typeof l.scale === 'number' && l.scale > 0)) errors.push(`${p}.scale: expected a positive number`);
     if (l.stretch && (typeof l.width !== 'number' || typeof l.height !== 'number')) errors.push(`${p}: stretch needs width and height`);
   });
   return errors;
@@ -85,7 +87,7 @@ export function createBackdrop(scene: Phaser.Scene, stageId: string, stageWidth:
         .setScrollFactor(l.scroll, 1).setDepth(depth);
     }
     const img = scene.add.image((l.x ?? stageWidth / 2) + px, l.y, key).setOrigin(l.x === undefined ? 0.5 : 0, 1);
-    return img.setScrollFactor(l.scroll, 1).setDepth(depth);
+    return img.setScale(l.scale ?? 1).setScrollFactor(l.scroll, 1).setDepth(depth);
   });
 }
 

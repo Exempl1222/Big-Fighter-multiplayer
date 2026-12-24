@@ -29,5 +29,6 @@ describe('stage backdrops', () => {
     expect(backdropErrors({ id: 'x', fill: 0, layers: [] })).not.toEqual([]);
     expect(backdropErrors({ id: 'x', fill: 0, layers: [{ image: 'a', scroll: 5, y: 0 }] })).not.toEqual([]);
     expect(backdropErrors({ id: 'x', fill: 0, layers: [{ image: 'a', scroll: 0, y: 0, stretch: true }] })).not.toEqual([]);
+    expect(backdropErrors({ id: 'x', fill: 0, layers: [{ image: 'a', scroll: 1, y: 0, scale: 0 }] })).not.toEqual([]);
   });
 });
