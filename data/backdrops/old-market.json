@@ -6,13 +6,13 @@
       "image": "sky",
       "scroll": 0.03,
       "y": 316,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "far",
       "scroll": 0.12,
       "y": 258,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "middle",

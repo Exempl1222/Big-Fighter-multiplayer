@@ -24,11 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 EDGE = 2  # clear rows above and below a looping layer: its texture wraps, and without them the bottom row shows as a hairline on top
 STAGES = {
     'training-yard': {
-        # layer: cut (column with no tree, peak or cloud), shift (px), up / down (px of flat colour added), scroll, y (bottom edge)
+        'haze': (236, 240, 232),
+        # layer: up / down (px of flat colour added), scroll, y (bottom edge)
         'scenery': {
-            'sky': {'cut': 250, 'shift': 130, 'up': 160, 'scroll': 0.03, 'y': 304},
-            'far': {'cut': 285, 'shift': 390, 'down': 40, 'scroll': 0.12, 'y': 208},
-            'middle': {'cut': 205, 'shift': 270, 'scroll': 0.35, 'y': 304},
+            'sky': {'walk': [(240, 630), (508, 370), (161, 10), (95, 508), (119, 500)], 'up': 160, 'scroll': 0.03, 'y': 304},
+            'far': {'walk': [(210, 410), (76, 184), (294, 588), (409, 698), (295, 12), (366, 20)], 'down': 40, 'scroll': 0.12, 'y': 208,
+                    'behind': ([(300, 1400)], 1.4, 0.45)},
+            'middle': {'walk': [(150, 416), (66, 188), (265, 578), (416, 266), (189, 67), (416, 700), (229, 66), (416, 200)], 'scroll': 0.35, 'y': 304},
             'near': {'scroll': 1, 'y': 304},
         },
         # crop: columns with no crack or joint near them, so the mirror lines do not show; muted towards `tint` so fighters read clearly on it; the slabs cover the fighting depth, the kerb sits just in front of it
@@ -41,9 +43,11 @@ STAGES = {
         ],
     },
     'old-market': {
+        'haze': (253, 236, 210),
         'scenery': {
-            'sky': {'cut': 250, 'shift': 130, 'up': 170, 'scroll': 0.03, 'y': 314},
-            'far': {'cut': 240, 'shift': 300, 'trim': 3, 'down': 53, 'scroll': 0.12, 'y': 256},
+            'sky': {'walk': [(300, 666), (226, 764), (704, 100)], 'up': 170, 'scroll': 0.03, 'y': 314},
+            'far': {'walk': [(212, 652), (341, 218), (292, 146), (193, 340), (140, 342), (652, 290), (243, 600)], 'trim': 3, 'down': 53, 'scroll': 0.12, 'y': 256,
+                    'behind': ([(1100, 0)], 1.45, 0.35)},
             # one strip wider than the camera ever sees at this scroll (1520 px), so no house repeats on screen
             'middle': {'strip': 'town', 'scroll': 0.35, 'x': -203, 'y': 314},
             # openings (centre from the stage's middle, width): the oasis shows through the first, the arch stands in the second
@@ -63,7 +67,8 @@ STAGES = {
             ('stall_fruit', -205, 0.85), ('stall_fabric', 205, 0.85), ('lantern_post', 325, 0.8), ('stall_pottery', 450, 0.85), ('sacks', 565, 0.5),
         ],
     },
-    # walk: the source columns a strip runs through, turning round at each number (no mirror halves; put a piece over the turns).
+    # walk: the source columns a strip runs through, turning round at each number (no mirror halves; put a piece over the turns),
+    # or (from, to) runs that jump between columns that look alike. behind: (walk, scale, haze) of a second, farther copy.
     # pieces: (image, px from the stage's middle as seen with the camera centred, world y of its foot, scale (minus = flipped), haze)
     'harbour-docks': {
         'haze': (205, 222, 228),
@@ -265,10 +270,10 @@ def scenery(im: Image.Image, o: dict) -> Image.Image:
 
 
 def walked(im: Image.Image, turns: list, width: int) -> Image.Image:
-    """Lay the looping picture out by walking along its columns, turning round at each entry of `turns`."""
+    """Lay the looping picture out by walking along its columns, turning round at each entry of `turns` (or run by run, for pairs)."""
     out = Image.new('RGBA', (width, im.height))
     x = 0
-    for a, b in zip(turns, turns[1:]):
+    for a, b in turns if isinstance(turns[0], tuple) else zip(turns, turns[1:]):
         run = Image.new('RGBA', (abs(b - a), im.height))
         for sx in range(-(min(a, b) % im.width), run.width, im.width):
             run.paste(im, (sx, 0))
@@ -293,6 +298,13 @@ def strip(load, cfg: dict, name: str, o: dict, sd: dict) -> tuple[Image.Image, i
     centre = (sd['width'] / 2 - 480) * o['scroll'] + 480 - x0
     top = -230
     im = Image.new('RGBA', (x1 - x0, o['y'] - top))
+    if 'behind' in o:
+        turns, k, haze = o['behind']
+        far = walked(scenery(load(name), o), turns, math.ceil(im.width / k))
+        far = far.resize((round(far.width * k), round(far.height * k)), Image.LANCZOS).crop((0, 0, im.width, round(far.height * k)))
+        pale = Image.blend(far.convert('RGB'), Image.new('RGB', far.size, cfg['haze']), haze)
+        pale.putalpha(far.getchannel('A'))
+        im.alpha_composite(pale, (0, im.height - pale.height))
     if 'walk' in o:
         base = walked(scenery(load(name), o), o['walk'], im.width)
         im.alpha_composite(base, (0, max(0, im.height - base.height)), (0, max(0, base.height - im.height)))

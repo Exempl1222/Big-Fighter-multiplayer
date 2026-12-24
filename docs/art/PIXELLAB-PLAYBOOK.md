@@ -221,6 +221,8 @@ Scripts and receipts: `docs/art/solstice-pixellab/`. What differs from the roste
 7. **No mirrored halves** (owner: "too symmetrical"). Give each scenery layer a `walk` (it runs through the looping picture and turns round at uneven
    points), put landmarks over the turns, keep them off centre, space props unevenly, and `slide` the floor's rows. Only a stage's one main landmark may sit in the
    middle (Ember Shrine's volcano).
+   Better still, give `walk` as `(from, to)` runs that jump between columns that nearly match (compare every pair of columns, three wide), and put a larger, paler
+   copy of the range `behind` it (Training Yard, Old Market): no turning point shows and it costs no generations.
 8. **Landmarks** come as one wide cut-out (`generate-image-v2`, transparent, 15). Hide its cut edges behind the next layer.
 9. **Dark stages:** test with Vesh (black outfit) and mute the floor towards a lighter `tint` until the legs read.
 10. **Night for free:** `night` repaints dusk layers as a violet night, `glow` puts banded light behind a prop, `flash` layers are lightning (at least 5 s
