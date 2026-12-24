@@ -321,7 +321,7 @@
         },
         {
           "ticks": 3,
-          "pose": "lunge",
+          "pose": "morrowStaffPoke",
           "hitbox": {
             "x": 10,
             "y": 45,
@@ -367,7 +367,7 @@
         },
         {
           "ticks": 3,
-          "pose": "slashWide",
+          "pose": "morrowStaffSweep",
           "hitbox": {
             "x": 0,
             "y": 5,
@@ -415,11 +415,11 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "cast"
+          "pose": "morrowStaffPlant"
         },
         {
           "ticks": 4,
-          "pose": "orbToss",
+          "pose": "morrowRangePop",
           "hitbox": {
             "x": 40,
             "y": 30,
@@ -453,7 +453,7 @@
         },
         {
           "ticks": 4,
-          "pose": "kickHit",
+          "pose": "morrowStaffVault",
           "vx": 5,
           "hitbox": {
             "x": 10,
@@ -487,7 +487,7 @@
         },
         {
           "ticks": 6,
-          "pose": "palmDown",
+          "pose": "morrowStaffSpike",
           "hitbox": {
             "x": 0,
             "y": -10,
@@ -513,7 +513,7 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "orbHold"
+          "pose": "morrowOrbGather"
         },
         {
           "ticks": 3,
@@ -539,7 +539,7 @@
       "frames": [
         {
           "ticks": 8,
-          "pose": "castUp",
+          "pose": "morrowStarCall",
           "requires": "target",
           "spawn": {
             "projectile": "starfall"
@@ -564,7 +564,7 @@
         },
         {
           "ticks": 3,
-          "pose": "palmDown",
+          "pose": "morrowGlyphDraw",
           "spawn": {
             "projectile": "glyph"
           }
@@ -584,7 +584,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "barrierRaise",
+          "pose": "morrowWard",
           "allyStatus": {
             "status": {
               "kind": "shield",
@@ -605,11 +605,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "orbHold"
+          "pose": "morrowOrbGather"
         },
         {
           "ticks": 5,
-          "pose": "spreadArms",
+          "pose": "morrowNova",
           "hitbox": {
             "x": -160,
             "y": 0,
@@ -648,7 +648,7 @@
         },
         {
           "ticks": 3,
-          "pose": "pushPalms",
+          "pose": "morrowForcePush",
           "spawn": {
             "projectile": "forceWave"
           }
@@ -671,7 +671,7 @@
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "morrowStaffLift",
           "hitbox": {
             "x": 10,
             "y": 20,
@@ -701,11 +701,11 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "cast"
+          "pose": "morrowStaffPlant"
         },
         {
           "ticks": 2,
-          "pose": "orbToss",
+          "pose": "morrowRangePop",
           "spawn": {
             "projectile": "arcBolt"
           }
@@ -728,7 +728,7 @@
         },
         {
           "ticks": 4,
-          "pose": "sweepKick",
+          "pose": "morrowStaffTrip",
           "hitbox": {
             "x": 10,
             "y": 0,

@@ -53,6 +53,13 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 8. **Contact sheet every round** (all rows, frame numbers, 2x nearest-neighbour) sent to the owner. Keep picks and re-rolls in the scratchpad, and only picks in `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`.
 9. **Script hygiene:** convert every PIL image (`.convert('RGBA')`) before sharing it across threads. A lazily loaded image raced and crashed two jobs, and one had to be paid for twice. A poll that times out does not cancel the job: fetch `GET /v2/background-jobs/{id}` again later instead of paying for a re-run.
 
+## Generate: hybrid route (new fighter with a held prop; Morrow)
+
+About 140 generations against about 580 per-pose. Steps and evidence in `docs/art/PIXELLAB-PLAYBOOK.md`, "Hybrid route":
+base frame as step 1 above (owner picks), then skeleton clips through `tools/pixellab/prop_clip.py` (the prop as two rig
+joints, angle and grip per pose), every pose first, 3 seeds; per-pose `generate-image-v2` only for the frames the skeleton
+loses. Wire the signature poses (`tools/wire_signature.py`) in the same commit.
+
 ## Generate: skeleton route (fighters that already have frames)
 
 For Kael, Pyra, Tide (Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the

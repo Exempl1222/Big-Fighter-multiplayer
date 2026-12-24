@@ -37,6 +37,23 @@ def run():
     return [_far_arm(x) for x in half + [mirror(x) for x in half]]
 
 
+def shuffle():
+    """Old man's hurried shuffle (Morrow's run): hunched, knees always bent, short quick steps, feet stay low (no flight
+    frame), the near (Front) arm steady out front on the staff, the far arm in a small bent swing. 8 frames: contact,
+    down, passing, push-off for the near foot, then the same four with the far foot planted."""
+    base = dict(torso=-25, head=16, armFrontUpper=45, armFrontLower=45, rootY=-4)
+    # Leg angles solved per frame for foot targets (stride +-33 px from the hip, 0.40 x height, which keeps up with
+    # Morrow's runX without the feet sliding; swing foot 3 to 8 px up, planted foot flat, hips 51 to 62 px up, lowest on
+    # the down frame and highest passing: knees bent) on Morrow's anchor with a 25 degree stoop (checked against
+    # Muybridge's cane walk, Animal Locomotion plate 559: widest steps measured 0.35-0.40 x height by hand, feet barely
+    # clear). The second step is solved too, not mirrored: the far leg sits on another hip, and a mirrored copy left the
+    # planted far foot hovering while the swinging near foot dragged on the floor.
+    legs = [(54, -4, 9, -15), (72, -74, 45, -73), (39, -44, 59, -50), (16, -35, 57, -6), (-1, -33, 58, 0), (25, -64, 50, 0), (56, -76, 34, -5), (70, -58, 19, -10)]
+    arms = [12, 4, -6, -14, -12, -4, 6, 14]
+    return [dict(base, legFrontUpper=fu, legFrontLower=fl, legBackUpper=bu, legBackLower=bl, armBackUpper=a, armBackLower=60)
+            for (fu, fl, bu, bl), a in zip(legs, arms)]
+
+
 def _far_arm(p, upper=20, lower=25):
     """The far (Back) arm swinging forward crosses the chest on a three-quarter anchor; cap how far forward it goes."""
     q = dict(p)
@@ -46,4 +63,4 @@ def _far_arm(p, upper=20, lower=25):
     return q
 
 
-CYCLES = {"walk": walk, "run": run}
+CYCLES = {"walk": walk, "run": run, "shuffle": shuffle}
