@@ -1,45 +1,174 @@
 {
   "id": "hollow-keep",
-  "fill": 3487560,
+  "fill": 3548750,
   "layers": [
     {
       "image": "sky",
-      "scroll": 0,
-      "x": 480,
-      "y": 330,
-      "width": 8000,
-      "height": 1200,
-      "stretch": true
+      "scroll": 0.03,
+      "y": 316,
+      "x": -215
+    },
+    {
+      "image": "bolt_left",
+      "scroll": 0.03,
+      "y": 190,
+      "x": 11,
+      "flash": 11
+    },
+    {
+      "image": "bolt_right",
+      "scroll": 0.03,
+      "y": 176,
+      "x": 641,
+      "flash": 17
     },
     {
       "image": "clouds",
       "scroll": 0.05,
-      "y": 220,
-      "repeat": true
+      "y": 316,
+      "x": -215
     },
     {
       "image": "far",
-      "scroll": 0.15,
-      "y": 306,
-      "repeat": true
+      "scroll": 0.1,
+      "y": 246,
+      "x": -215
     },
     {
-      "image": "mid",
-      "scroll": 0.4,
-      "y": 312,
-      "repeat": true
+      "image": "keep",
+      "scroll": 0.2,
+      "y": 316,
+      "x": -215
     },
     {
-      "image": "backwall",
+      "image": "walls",
+      "scroll": 0.35,
+      "y": 316,
+      "x": -215
+    },
+    {
+      "image": "near",
       "scroll": 1,
-      "x": -900,
-      "y": 314
+      "y": 316,
+      "repeat": true
     },
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 770
+      "y": 792,
+      "repeat": true
+    },
+    {
+      "image": "fence",
+      "scroll": 1,
+      "x": 757,
+      "y": 315,
+      "scale": 0.7
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 628,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "knight",
+      "scroll": 1,
+      "x": 604,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "gate",
+      "scroll": 1,
+      "x": 1121,
+      "y": 315,
+      "scale": 1.1
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 993,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 1213,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "fence",
+      "scroll": 1,
+      "x": 902,
+      "y": 315,
+      "scale": 0.7
+    },
+    {
+      "image": "gargoyle",
+      "scroll": 1,
+      "x": 490,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "crown_banner",
+      "scroll": 1,
+      "x": 402,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 258,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "fence",
+      "scroll": 1,
+      "x": 189,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "gargoyle_flip",
+      "scroll": 1,
+      "x": 95,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "gargoyle_flip",
+      "scroll": 1,
+      "x": 1365,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "crown_banner",
+      "scroll": 1,
+      "x": 1462,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "knight_flip",
+      "scroll": 1,
+      "x": 1554,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 1573,
+      "y": 315,
+      "scale": 0.8
     }
   ]
 }
