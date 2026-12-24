@@ -124,12 +124,13 @@ def idle(i): # breathing: the body sinks DY px over planted feet, the lead hand 
     return [{'label':l,'x':q[l][0]/256,'y':q[l][1]/256,'z_index':Z[l]} for l in L]
 def all_(): return {'anchor':RAW['anchor'],**{f'idle{i+1}':idle(i) for i in range(4)},**{n:solve(n,s) for n,s in SPEC.items()}}
 SEG=[(s+' '+a,s+' '+b) for s in('LEFT','RIGHT') for a,b in(('SHOULDER','ELBOW'),('ELBOW','ARM'),('HIP','KNEE'),('KNEE','LEG'))]
-def dummy(kp,z=2): # coloured mannequin: orange = fire (far), blue = ice (near)
+def dummy(kp,z=2,flank=False): # coloured mannequin: orange = fire (far), blue = ice (near)
     from PIL import Image,ImageDraw
     p={l:(x*z,y*z) for l,(x,y) in P(kp).items()};im=Image.new('RGB',(256*z,256*z),(108,118,128));d=ImageDraw.Draw(im);d.line([(0,248*z),(256*z,248*z)],fill=(70,78,86),width=2)
     e=lambda c,r,f:d.ellipse((c[0]-r*z,c[1]-r*z,c[0]+r*z,c[1]+r*z),fill=f)
     def limb(a,b,w,c): d.line([p[a],p[b]],fill=c,width=round(w*z));e(p[a],w/2,c);e(p[b],w/2,c)
-    F1,F2,I1,I2=(236,112,36),(196,70,30),(190,220,240),(116,166,212)
+    F1,F2,I1,I2=(236,112,36),(196,70,30),(190,220,240),(116,166,212);body=(150,195,225)
+    if flank: F1,F2,I1,I2,body=I1,I2,F1,F2,(214,92,40)
     hp=mid({k:v for k,v in p.items()});hc=((p['NOSE'][0]+p['RIGHT EAR'][0])/2-2*z,(p['NOSE'][1]+p['RIGHT EAR'][1])/2-2*z)
     a0=ang(p['RIGHT EAR'],p['NOSE'])-ANG0
     d2=lambda s,lo,up:(limb(s+' HIP',s+' KNEE',14,up),limb(s+' KNEE',s+' LEG',11,lo),e((p[s+' LEG'][0]+3*z,p[s+' LEG'][1]+4*z),6,lo))
@@ -138,7 +139,7 @@ def dummy(kp,z=2): # coloured mannequin: orange = fire (far), blue = ice (near)
     for k in range(8):
         a=math.radians(-90+45*k+a0+90);b=lambda r,o:(hc[0]+r*z*math.cos(a+o),hc[1]-r*z*math.sin(a+o));deg=(45*k)%360
         d.polygon([b(18,-.28),b(18,.28),b(38,0)],fill=(120,185,225) if deg in(0,45,315) else (250,190,60)) if deg!=270 else None
-    d.line([p['NECK'],hp],fill=(150,195,225),width=24*z);d2('RIGHT',I1,I2);e(hc,17,(150,50,36));e(((hc[0]*2+p['NOSE'][0]*3)/5,(hc[1]*2+p['NOSE'][1]*3)/5),9,(240,246,250));ar('RIGHT',I1,I2)
+    d.line([p['NECK'],hp],fill=body,width=24*z);d2('RIGHT',I1,I2);e(hc,17,(150,50,36));e(((hc[0]*2+p['NOSE'][0]*3)/5,(hc[1]*2+p['NOSE'][1]*3)/5),9,(240,246,250));ar('RIGHT',I1,I2)
     return im
 NAME=dict(solsticeFrostWind='Frost Jab wind-up',solsticeFrostJab='Frost Jab',solsticeEmberWind='Ember Cross wind-up',solsticeEmberCross='Ember Cross',solsticeThermalWind='Thermal Upper wind-up',uppercutHit='Thermal Upper',
  recoverHigh='recover (mid)',recoverLow='recover (low)',recoverRaise='recover (raise)',dash='run attack start',solsticeFlareLunge='run attack',solsticeDiveWind='jump attack wind-up',solsticeEmberDive='jump attack',pushGather='RIME LOCK TELL',pushPalms='Rime Lock',

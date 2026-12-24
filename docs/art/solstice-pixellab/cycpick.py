@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 import pick
-SRC = {'walk': 36, 'run': 36, 'walk_flank': 37, 'run_flank': 36}
+from swaptest import flank_im
+SRC = {'walk': 36, 'run': 36}  # the fire side is these frames colour-swapped (swaptest.flank_im), so both sides move alike
 FAR = {'walk': 'hu', 'run': 'hu', 'walk_flank': 'hu', 'run_flank': ''}
 def far(im, p, what, to):
     m = Image.new('L', (256, 256)); d = ImageDraw.Draw(m); C = pick.capsule; s, e, w = p['LEFT SHOULDER'], p['LEFT ELBOW'], p['LEFT ARM']
@@ -23,7 +24,7 @@ def build():
             a = np.array(Image.open(f).convert('RGBA')); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); a[a[..., 3] == 0] = 0
             p = {j['label']: (j['x'] * 256, j['y'] * 256) for j in q}; im = Image.fromarray(a)
             if FAR[k] and not (k == 'run' and i > 5): im = far(im, p, FAR[k], 'ice' if 'flank' in k else 'fire')
-            im.save(f'cyc/{k}{i+1}.png'); out[k].append(im)
+            im.save(f'cyc/{k}{i+1}.png'); out[k].append(im); g = flank_im(im, q); g.save(f'cyc/{k}_flank{i+1}.png'); out.setdefault(k + '_flank', []).append(g)
     return out
 if __name__ == '__main__':
     D = build(); o = Image.new('RGB', (8 * 300, 4 * 310), (108, 118, 128)); d = ImageDraw.Draw(o); N = {'walk': 'walk, ice side', 'walk_flank': 'walk, fire side', 'run': 'run, ice side', 'run_flank': 'run, fire side'}

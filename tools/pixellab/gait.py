@@ -81,11 +81,10 @@ FIGHTERS = {
         "run": dict(style=dict(face_lean=5, stride=1.18, lean=22, lean_uneven=4, arm_max=44, arm_side={"LEFT": 1.0, "RIGHT": 0.7}, elbow=62, elbow_side={"RIGHT": -22},
                     roll=8, roll_bias=6, hip_tilt=3, hip_bias=2, hips_fwd=3, head=[-4, 4, -8, -2, 6, -4, 2, -10])),
     },
-    "solstice": {  # boss, two halves that disagree. RIGHT is her near side here (her anchor's labels): the ice arm is held still, palm open ahead
-        # (walk) or laid back like a blade (run), while the far, fire arm swings and pumps for both. Tall, level and unhurried
+    "solstice": {  # boss: tall, level, unhurried. The walk swings both arms (a stiff ice arm held ahead looked odd once drawn: owner, stage 6).
+        # The run lays the near arm (RIGHT here, her anchor's labels) back; her fire side is the same cycle colour-swapped, not a second one
         "walk": dict(step=0.56, front=0.42, knee={.125: 17, .25: 14, .375: 10, .5: 22, .6: 48},
-                     style=dict(hip_spread=0.0, lean=2, lean_wobble=0.5, face_lean=2, arm_gain=1.0, arm_max=30, elbow=18, elbow_fwd=20, arm_side={"RIGHT": 0.3, "LEFT": 1.15},
-                                arm_bias={"RIGHT": 22}, elbow_side={"RIGHT": 30}, roll=3)),
+                     style=dict(hip_spread=0.0, lean=2, lean_wobble=0.5, face_lean=2, arm_gain=0.95, arm_max=26, elbow=16, elbow_fwd=20, roll=2, arm_bias={"RIGHT": -10, "LEFT": 5})),
         "run": dict(step=0.98, front=0.48, knee={.125: 33, .45: 98, .6: 96, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50},
                     style=dict(hip_spread=0.0, lean=19, lean_wobble=2, face_lean=9, arm_gain=1.0, arm_max=40, elbow=64, lift=9, arm_side={"RIGHT": 0.3, "LEFT": 1.05},
                                arm_bias={"RIGHT": -84}, elbow_side={"RIGHT": -58})),
