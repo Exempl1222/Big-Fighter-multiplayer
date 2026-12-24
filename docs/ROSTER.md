@@ -16,7 +16,7 @@ Kael also has `airJumps: 1` (Tempest Step, see 3b); every other fighter has none
 | Pyra | Burst | Fire | 480 | 4.2 | 2.6 | 9.5 | 13 | 1.0 | 36×88 | 1.00 | 0x2ecc71 | 0xc8ffd4 | none |
 | Sable | Swordsman | Steel | 520 | 4 | 2.5 | 9 | 12.5 | 1.1 | 38×90 | 1.03 | 0x9aa3ad | 0xe9eef2 | blade (len 44) |
 | Wren | Archer | Forest | 450 | 4.3 | 2.7 | 9.5 | 13.5 | 0.95 | 34×86 | 0.98 | 0x4f8a3c | 0xd8c58a | bow (len 36) |
-| Rook *(new)* | Summoner | Clockwork | 540 | 3.6 | 2.3 | 8 | 12 | 1.2 | 40×92 | 1.05 | 0xb5862e | 0x5e4a2a | wrench (len 26) |
+| Rook *(new)* | Summoner | Clockwork | 540 | 3.6 | 2.3 | 8 | 12 | 1.2 | 46×104 | 1.19 | 0xb5862e | 0x5e4a2a | wrench (len 26) |
 | Echo *(new)* | Mimic | Sound/Glitch | 460 | 4.4 | 2.7 | 10 | 13 | 0.95 | 34×86 | 0.98 | 0xd64fa3 | 0x6ff0e6 | none |
 
 Basic attacks (attack1-3, runAttack, jumpAttack) are per fighter: see section 3e.
