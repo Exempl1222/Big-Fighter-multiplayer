@@ -71,10 +71,11 @@ export class SelectScene extends Phaser.Scene {
 
     this.add.text(480, 14, 'CHOOSE YOUR FIGHTER', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
+    // portraits start below the thickest cursor border (P2's, locked), so it never cuts across a head
     ROSTER.forEach((def, i) => {
       const r = tileRect(i);
       g.fillStyle(0x34344a, 1).fillRect(r.x, r.y, r.w, r.h);
-      addPortrait(this, def.id, r.x, r.y + 4, r.w, 108);
+      addPortrait(this, def.id, r.x, r.y + 10, r.w, 102);
       this.add.text(r.x + r.w / 2, r.y + 114, def.name.toUpperCase(), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(r.x + r.w / 2, r.y + 132, ARCHETYPES[i]!, { fontSize: '12px', color: '#b8b8d0' }).setOrigin(0.5, 0);
     });
@@ -82,7 +83,7 @@ export class SelectScene extends Phaser.Scene {
     BOSSES.forEach((def, k) => {
       const r = tileRect(BOSS_TILE0 + k);
       g.fillStyle(0x4a2230, 1).fillRect(r.x, r.y, r.w, r.h);
-      addPortrait(this, def.id, r.x + 2, r.y + 4, 54, 60);
+      addPortrait(this, def.id, r.x + 2, r.y + 9, 54, 55, def.id === 'malcor' ? 13 : 0); // his raised mace, outside the crop, stands above his crown
       this.add.text(r.x + 58, r.y + 14, def.name.toUpperCase(), { fontSize: '15px', color: '#ffffff' });
       this.add.text(r.x + 58, r.y + 36, 'BOSS', { fontSize: '12px', color: '#ff9a9a' });
     });

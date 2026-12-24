@@ -78,7 +78,7 @@ export class LobbyScene extends Phaser.Scene {
     ROSTER.forEach((def, i) => {
       const { x, y } = this.tile(i);
       this.add.rectangle(x + TILE_W / 2, y + TILE_H / 2, TILE_W, TILE_H, 0x34344a);
-      addPortrait(this, def.id, x, y + 4, TILE_W, 94);
+      addPortrait(this, def.id, x, y + 9, TILE_W, 89);
       this.add.text(x + TILE_W / 2, y + 100, def.name.toUpperCase(), { fontSize: '13px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(x + TILE_W / 2, y + 114, ARCHETYPES[i]!, { fontSize: '10px', color: '#b8b8d0' }).setOrigin(0.5, 0);
       this.add.zone(x + TILE_W / 2, y + TILE_H / 2, TILE_W, TILE_H).setInteractive().on('pointerdown', () => { this.cursor[0] = i; this.pick(0); this.refresh(); });
