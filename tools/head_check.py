@@ -17,15 +17,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = {'kael': 'guard', 'pyra': 'idle1', 'tide': 'idle', 'echo': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
-THRESH = {'kael': 75, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below this counts as hair (or pass --thresh)
+REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle', 'echo': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
+THRESH = {'kael': 56, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below this counts as hair (or pass --thresh)
 PURPLE = {'echo'}  # coloured hair over dark clothes: count the purple, not the dark (the black hood would join the hair)
 BALD = {'brakka', 'sable', 'vesh'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask): checked by eye
+PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
 
 
-def head_height(path: Path, thresh: int, purple: bool = False) -> float:
+def head_height(path: Path, thresh: int, pixel: bool = False, purple: bool = False) -> float:
     im = np.asarray(Image.open(path).convert('RGBA')).astype(int)
     a = im[..., 3] > 200
+    if pixel:  # fill 1 px hair highlights, strip anything up to 6 px thick (outlines, braids), then the hair is the largest dark blob left, in any pose
+        grow, shrink = (lambda m, f=f: f([np.roll(m, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0) for f in (np.max, np.min))
+        a, im = np.pad(a, 4), np.pad(im, ((4, 4), (4, 4), (0, 0)))
+        m = shrink(grow(a & (im[..., :3].max(axis=2) < thresh))) & a
+        for _ in range(3):
+            m = shrink(m)
+        m = max(components(m, 0), key=lambda b: b.sum(), default=m)
+        for _ in range(3):
+            m = grow(m)
+        return float(m.sum()) ** 0.5
     ys, xs = np.nonzero(a)
     top, bot = ys.min(), ys.max()
     dark = a & (im[..., :3].max(axis=2) < thresh)
@@ -52,7 +63,7 @@ def measure(who: str, ref: str | None = None, thresh: int | None = None) -> tupl
     thresh = THRESH[who] if thresh is None else thresh
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh, who in PURPLE) for n, f in d['frames'].items()}
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh, who in PIXEL, who in PURPLE) for n, f in d['frames'].items()}
     return ref, {n: v / sizes[ref] for n, v in sizes.items()}
 
 
@@ -66,7 +77,7 @@ def main() -> None:
         THRESH[who] = int(opts['thresh'])
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who], who in PURPLE) for n, f in d['frames'].items()}
+    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who], who in PIXEL, who in PURPLE) for n, f in d['frames'].items()}
     ref = sizes[REF[who]]
     print(f'{who}: reference {REF[who]} head {ref}px')
     bad = []

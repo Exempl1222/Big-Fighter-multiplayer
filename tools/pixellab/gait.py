@@ -46,37 +46,63 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
     "walk": dict(lean=5, lean_wobble=1, arm_gain=0.9, arm_max=28, elbow=20, elbow_fwd=32, lift=0),
     "run": dict(lean=20, lean_wobble=3, arm_gain=1.1, arm_max=42, elbow=70, elbow_fwd=0, lift=7),
 }
-# Per-fighter character on top of the same leg mechanics (knee and stance curves are shared; only stride scales the hip).
+# Per-fighter profile over the defaults above (which are Brakka's, a heavy body). `step` is the step length x standing height;
+# `front` is the share of the stance travel ahead of the hip; the stance hip knots are solved from the fighter's own leg lengths.
+# Body language keys for `style`, on top of the leg mechanics (use `stride` with no `step`, or `step`, not both):
 #   stride: factor on the hip swing (longer steps, lower cadence); the stance is re-solved so the foot still does not slide
 #   arm_side: {side: factor} on that arm's swing        elbow_side: {side: extra elbow bend}
 #   roll: px the shoulders see-saw once a cycle          roll_bias: px the LEFT shoulder always rides above the right
 #   hip_tilt: px the pelvis drops on the swinging side   hip_bias: px the RIGHT hip always sits lower (an uneven, off-centre step)
 #   hips_fwd: px the shoulders trail behind the hips     lean_uneven: degrees more lean on one step than on the other
+#   face_lean: the lean at which the face sits as on the anchor (default: the walk's own lean)
 #   head: extra head tilt in degrees for each of the 8 frames (+ = chin down)
 FIGHTERS = {
+    # `hip_spread` scales the anchor's near/far hip offset: a slightly turned anchor otherwise makes one step longer than the other (a limp)
+    "kael": {  # light and quick: longer step, softer knee load, upright walk, looser arms, more air in the run
+        "walk": dict(step=0.52, front=0.38, knee={.125: 16, .25: 8, .5: 18, .6: 46}, style=dict(hip_spread=0.2, lean=3, arm_gain=1.0, arm_max=32, elbow=28, elbow_fwd=30)),
+        "run": dict(step=0.95, front=0.48, knee={.125: 34, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50}, style=dict(hip_spread=0.2, lean=17, arm_gain=1.15, arm_max=42, elbow=70, lift=10)),
+    },
     "echo": {  # loose street swagger: hips lead, one shoulder rides high, one arm swings and the other barely moves, the head jerks off the beat
-        "walk": dict(stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
-                     roll=9, roll_bias=6, hip_tilt=4, hip_bias=2, hips_fwd=6, head=[6, 10, 4, -6, 2, 12, 6, -2]),
-        "run": dict(stride=1.18, lean=22, lean_uneven=4, arm_max=44, arm_side={"LEFT": 1.0, "RIGHT": 0.7}, elbow=62, elbow_side={"RIGHT": -22},
-                    roll=8, roll_bias=6, hip_tilt=3, hip_bias=2, hips_fwd=3, head=[-4, 4, -8, -2, 6, -4, 2, -10]),
+        "walk": dict(style=dict(face_lean=5, stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
+                     roll=9, roll_bias=6, hip_tilt=4, hip_bias=2, hips_fwd=6, head=[6, 10, 4, -6, 2, 12, 6, -2])),
+        "run": dict(style=dict(face_lean=5, stride=1.18, lean=22, lean_uneven=4, arm_max=44, arm_side={"LEFT": 1.0, "RIGHT": 0.7}, elbow=62, elbow_side={"RIGHT": -22},
+                    roll=8, roll_bias=6, hip_tilt=3, hip_bias=2, hips_fwd=3, head=[-4, 4, -8, -2, 6, -4, 2, -10])),
     },
 }
+GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
 FEET_Y = 248  # canvas y of the soles
 
 
-def use(fighter):
-    """Apply a fighter's own style (no entry: the shared one)."""
-    for kind, over in FIGHTERS.get(fighter, {}).items():
-        STYLE[kind].update(over)
+def game_scale(anchor: Image.Image, rig_scale: float) -> float:
+    """Game px per canvas px once this anchor is built (not the scale of the frames it replaces)."""
+    bb = anchor.getchannel("A").getbbox()
+    return GAME_HEIGHT / (bb[3] - bb[1]) * rig_scale
 
 
-def frame_scale(root, fighter, anchor):
-    """Sprite scale of the built pack; before the first build, what the builder will use (88 game px over the anchor's height)."""
-    f = root / f"data/frames/{fighter}.json"
-    if f.exists():
-        return json.load(open(f))["scale"]
-    bb = Image.open(anchor).convert("RGBA").getchannel("A").getbbox()
-    return 88 / (bb[3] - bb[1])
+def configure(fighter, kp, height, size=256):
+    """Apply a fighter's profile: style, knee and hip knots, and stance hip knots solved for equal planted-foot travel."""
+    for kind, prof in FIGHTERS.get(fighter, {}).items():
+        g = WALK if kind == "walk" else RUN
+        STYLE[kind].update(prof.get("style", {}))
+        g["knee"] = [(t, prof.get("knee", {}).get(t, v)) for t, v in g["knee"]]
+        if "step" not in prof:
+            continue  # keeps the shared stance (hip_knots re-solves it for a `stride`)
+        L = bones(kp, size)[1]["LEFT"]
+        per = prof["step"] * height / 4
+        ts = [t for t, _ in g["hip"] if t <= (.5 if kind == "walk" else .25)]
+        solved = dict(prof.get("hip", {}))
+        for j, t in enumerate(ts):
+            x, k = per * ((len(ts) - 1) * prof["front"] - j), math.radians(curve(g["knee"], t))
+            lo, hi = -math.pi / 3, math.pi / 3
+            for _ in range(40):  # ankle x rises with the hip angle: bisect
+                mid = (lo + hi) / 2
+                if math.sin(mid) * L["thigh"] + math.sin(mid - k) * L["shin"] < x:
+                    lo = mid
+                else:
+                    hi = mid
+            solved[t] = round(math.degrees(lo), 1)
+        solved[1] = solved[0]
+        g["hip"] = [(t, solved.get(t, v)) for t, v in g["hip"]]
 
 
 def curve(knots, t):
@@ -158,7 +184,7 @@ def pose(kind, t, kp, size):
     neck = (hip[0] - st.get("hips_fwd", 0) + math.sin(lean) * neck_len, hip[1] - math.cos(lean) * neck_len)
     rot = lambda v, a: (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))  # noqa: E731
     out = {"NECK": neck}
-    tilt = lean - math.radians(5)  # the anchor already leans a little
+    tilt = lean - math.radians(st.get("face_lean", STYLE["walk"]["lean"]))  # the anchor already leans a little
     for s in phase:
         o = rot((P[f"{s} SHOULDER"][0] - P["NECK"][0], P[f"{s} SHOULDER"][1] - P["NECK"][1]), tilt)
         roll = (st.get("roll_bias", 0) + st.get("roll", 0) * math.cos(2 * math.pi * t)) / 2
@@ -173,7 +199,8 @@ def pose(kind, t, kp, size):
         el = (sh[0] + math.sin(ar) * L[s]["upper"], sh[1] + math.cos(ar) * L[s]["upper"])
         wr = (el[0] + math.sin(er) * L[s]["fore"], el[1] + math.cos(er) * L[s]["fore"])
         out[f"{s} SHOULDER"], out[f"{s} ELBOW"], out[f"{s} ARM"] = sh, el, wr
-        ho = (P[f"{s} HIP"][0] - hip0[0], P[f"{s} HIP"][1] - hip0[1])
+        k = st.get("hip_spread", 1)
+        ho = ((P[f"{s} HIP"][0] - hip0[0]) * k, (P[f"{s} HIP"][1] - hip0[1]) * k)
         hp = (hip[0] + ho[0], hip[1] + ho[1] + drop[s])
         (kx, ky), (ax, ay) = legs[s]
         out[f"{s} HIP"], out[f"{s} KNEE"], out[f"{s} LEG"] = hp, (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
@@ -238,17 +265,21 @@ def main():
     ap.add_argument("--old-ms", default="207,50", help="old walk,run frame times in ms for the comparison GIF")
     a = ap.parse_args()
     root = Path(__file__).resolve().parents[2]
-    use(a.fighter)
     speed = scale = None
+    if a.fighter and not a.anchor:
+        ap.error("--fighter needs --anchor (its height sets the game scale)")
     if a.fighter:
         ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
         speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-        scale = frame_scale(root, a.fighter, a.anchor) * ch.get("rigScale", 1)
+        scale = game_scale(Image.open(a.anchor).convert("RGBA"), ch.get("rigScale", 1))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kp = json.load(open(a.kp))
     size = 256
     img = Image.open(a.anchor).convert("RGBA") if a.anchor else None
+    if a.fighter:
+        bb = img.getchannel("A").getbbox()
+        configure(a.fighter, kp, bb[3] - bb[1], size)
     old = a.compare.split(",") if a.compare else [None, None]
     old_ms = [int(x) for x in a.old_ms.split(",")]
     for i, kind in enumerate(("walk", "run")):

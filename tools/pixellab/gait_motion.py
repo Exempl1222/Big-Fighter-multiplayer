@@ -67,6 +67,22 @@ def stance_travel(kind: str, frames: list[dict]) -> tuple[float, list[float]]:
     return per, slip
 
 
+def sprite_cycle(root: Path, fighter: str, kind: str, height: int, speed: float) -> tuple[list[Image.Image], float]:
+    """The cycle the game draws today, at the anchor's height, and its ms a frame at game speed."""
+    import from_frames as ff
+    ff.BODY_H, ff.FEET_Y = height, gait.FEET_Y
+    cyc = json.load(open(root / f"data/frames/{fighter}.json"))["poses"][f"{kind}1"]["cycle"]
+    out = []
+    for i, n in enumerate(cyc["frames"]):
+        im = Image.new("RGBA", (P, P), (52, 55, 66, 255))
+        im.alpha_composite(ff.compose(fighter, n))
+        d = ImageDraw.Draw(im)
+        d.line([(0, gait.FEET_Y), (P, gait.FEET_Y)], fill=(120, 125, 140))
+        d.text((4, 4), f"in game now {kind}{i + 1}", fill="white")
+        out.append(im)
+    return out, cyc["step"] / speed * 1000 / 30
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fighter", required=True, help="reads walkX/runX, rigScale and the frame scale for game-speed timing")
@@ -74,6 +90,7 @@ def main() -> None:
     ap.add_argument("--anchor", required=True)
     ap.add_argument("--old", help="old walk,run keypoint json files (lists of frames)")
     ap.add_argument("--old-ms", default="207,50", help="old walk,run ms a frame")
+    ap.add_argument("--old-sprites", action="store_true", help="no --old skeletons: show the fighter's built walk and run sprites instead (free)")
     ap.add_argument("--cache", default="/tmp/muybridge", help="where the two photo plates are kept")
     ap.add_argument("--out", required=True, help="the GIF")
     ap.add_argument("--seconds", type=float, default=4.0)
@@ -81,12 +98,12 @@ def main() -> None:
     root = Path(__file__).resolve().parents[2]
     ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
     speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-    gait.use(a.fighter)
-    scale = gait.frame_scale(root, a.fighter, a.anchor) * ch.get("rigScale", 1)
     kp = json.load(open(a.kp))
     anchor = Image.open(a.anchor).convert("RGBA")
+    scale = gait.game_scale(anchor, ch.get("rigScale", 1))
     bb = anchor.getchannel("A").getbbox()
     height = bb[3] - bb[1]
+    gait.configure(a.fighter, kp, height, P)
     old = a.old.split(",") if a.old else [None, None]
     old_ms = [int(x) for x in a.old_ms.split(",")]
     rows = {}
@@ -109,6 +126,8 @@ def main() -> None:
                  bare=[gait.draw(f, P, None, "") for f in frames], old=[], old_ms=old_ms[i])
         if old[i]:
             r["old"] = [gait.draw(gait.kp_px(f, P), P, None, f"old {kind}{j + 1}") for j, f in enumerate(json.load(open(old[i])))]
+        elif a.old_sprites:
+            r["old"], r["old_ms"] = sprite_cycle(root, a.fighter, kind, height, speed[kind])
         rows[kind] = r
     TW = 640
     rw = max(r["real"][0].width for r in rows.values())

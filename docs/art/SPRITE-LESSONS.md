@@ -46,6 +46,10 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Echo: grey back hair and washed-out headphones in three frames | small head detail drifts on low poses | found by a zoomed head comparison; paste the back of the head from a clean frame (free) | process |
 | Echo: head check could not see hair over a black hood | it measures dark pixels | `PURPLE` in `head_check.py` counts the hair colour; a pose where an arm hides hair goes in `pack_check.HAIR_HIDDEN` | `tools/head_check.py` |
 | Echo: his clone still wore the old cutout | `HelperView` never got the frame set | clones and afterimages now draw the owner's frames; playtest every special that spawns a copy | `client/src/render/HelperView.ts` |
+| Kael (PixelLab): `defend` came back as the pose before it | a mixed skeleton clip lags a frame when neighbours differ a lot | group similar poses, send risky ones twice, keep the second | playbook, Gotchas |
+| Kael: one walk step was longer than the other | the anchor's slightly turned hips went into the gait skeleton | `hip_spread` per fighter | `tools/pixellab/gait.py` |
+| Kael: 15 false head size failures | dark pixel-art outlines joined the hair to sleeves and wraps | fill highlights, strip lines up to 6 px, then measure the hair | `tools/head_check.py` (`PIXEL`) |
+| Playtest shots missed the hit frames | screenshots are slower than the 30 Hz sim in a cloud container | freeze Playwright's clock (`clock.pauseAt`) and step one tick a shot | process |
 
 ## Rules for the next fighter
 
