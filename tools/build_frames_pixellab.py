@@ -114,6 +114,46 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'tide': {
+        # skeleton route: poses read from her Gemini frames (missing ones from Kael's), wallRaise and palmPull posed by angle (tools/pixellab/moves.py solver)
+        'frames': {
+            'idle1': 'idle_1',
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in (
+                'recoverHigh', 'throwRelease', 'palmPull', 'pushGather', 'pushPalms', 'wallRaise', 'groundRaise', 'castUp',
+                'recoverRaise', 'waveSweep', 'recoverLow', 'grabReach', 'ribbonPush', 'dash', 'lunge', 'kneel',
+                'sweepKick', 'tideKick', 'punchWind', 'defend', 'punchHit', 'slashWide', 'spreadArms', 'handsToHead',
+                'holdOverhead', 'hurt', 'jumpRise', 'jumpApex', 'jumpFall', 'dive', 'fallBack', 'lying',
+                'getup1', 'getup2', 'getup3', 'crouch')},
+        },
+        # leading hand per frame (vendor canvas px, degrees), from the skeletons that drew the frames; kicks and ground poses hold nothing
+        'grips': {
+            'idle1': [155.6, 175.0, 65], 'recoverHigh': [189.1, 129.1, 65], 'throwRelease': [197.2, 128.2, 11], 'palmPull': [158.6, 150.5, 10], 'pushGather': [180.2, 144.3, 7],
+            'pushPalms': [177.9, 148.6, 9], 'wallRaise': [169.8, 95.0, 80], 'groundRaise': [187.1, 103.5, 80], 'castUp': [179.4, 98.5, 80], 'recoverRaise': [176.3, 123.4, 80],
+            'waveSweep': [172.2, 184.9, -43], 'recoverLow': [164.2, 166.3, 65], 'grabReach': [188.6, 181.4, -22], 'ribbonPush': [196.7, 140.3, 12], 'dash': [201.6, 169.6, 65],
+            'lunge': [180.2, 206.7, -39], 'kneel': [181.5, 202.5, -19], 'sweepKick': [181.6, 208.1, -25], 'punchWind': [176.4, 114.7, 80], 'defend': [169.5, 124.0, 80],
+            'punchHit': [188.6, 119.2, -2], 'slashWide': [191.6, 142.2, 7], 'holdOverhead': [149.7, 37.9, 80], 'hurt': [163.5, 154.7, 65], 'jumpRise': [98.5, 168.9, 65],
+            'jumpApex': [174.3, 160.4, 65], 'jumpFall': [169.4, 155.0, 65], 'dive': [173.4, 156.4, 17], 'crouch': [170.1, 231.8, 65], 'walk1': [133.8, 189.8, 60],
+            'walk2': [140.9, 183.7, 60], 'walk3': [149.2, 182.7, 60], 'walk4': [167.2, 178.6, 60], 'walk5': [173.1, 174.8, 60], 'walk6': [164.2, 175.9, 60],
+            'walk7': [145.0, 183.5, 60], 'walk8': [136.2, 188.7, 60], 'run1': [166.5, 184.7, 35], 'run2': [181.4, 165.8, 35], 'run3': [187.8, 164.4, 35],
+            'run4': [189.0, 157.3, 35], 'run5': [187.0, 167.7, 35], 'run6': [174.8, 171.7, 35], 'run7': [151.3, 190.3, 35], 'run8': [147.5, 183.7, 35],
+        },
+        'roll_from': 'tuck_1',
+        'cycle_ground': True,
+        'poses': {
+            'idle': {'frame': 'idle1'},
+            'walk': ('walk', 8, 3, 0, 20.93), 'run': ('run', 8, 2, 0, 36.81),  # gait.py skeletons (owner-approved), bob baked into the frames
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            **{p: {'frame': p} for p in (
+                'recoverHigh', 'throwRelease', 'palmPull', 'pushGather', 'pushPalms', 'wallRaise', 'groundRaise', 'castUp',
+                'recoverRaise', 'waveSweep', 'recoverLow', 'grabReach', 'ribbonPush', 'dash', 'lunge', 'kneel',
+                'sweepKick', 'tideKick', 'punchWind', 'defend', 'punchHit', 'slashWide', 'spreadArms', 'handsToHead',
+                'holdOverhead', 'hurt', 'dive', 'fallBack', 'lying', 'crouch')},
+        },
+        'todo': [],
+    },
     'vesh': {
         # base set (2026-12-21): knuckle claws on both hands; attack sheet (2026-12-23): skeleton route, tools/pixellab/moves.py
         'frames': {

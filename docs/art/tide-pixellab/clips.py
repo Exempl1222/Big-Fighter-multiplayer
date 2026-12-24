@@ -16,6 +16,8 @@ C={
 'fixkick':('high front kick with open palms, hands flat','tideKick,tideKick,tideKick'),
 'fixground':('sitting up and pushing herself up from the ground','getup3,getup2,getup2,getup1,getup1'),
 'fixg2':('sitting on the ground pushing herself up with one open hand','getup2,getup2,getup2'),
+'fixsize':('calm flowing open-palm water healer movements, face visible in profile','punchHitFix,punchHitFix,slashWideFix,slashWideFix,ribbonPushFix,ribbonPushFix,groundRaiseFix,groundRaiseFix,castUpFix,castUpFix,kneelFix,kneelFix,diveFix,diveFix'),
+'fixkneel':('kneeling on one knee, calm, open palms','kneelFix,kneelFix,kneelFix'),
 'lying':('knocked down, lying flat on her back','fallBack,lying,lying'),
 }
 def run(j):

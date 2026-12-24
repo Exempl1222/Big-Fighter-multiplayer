@@ -17,10 +17,44 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slice_sheet import components  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle'}  # a new fighter: add its upright idle frame here (or pass --ref)
+REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
 THRESH = {'kael': 56, 'pyra': 95, 'tide': 95}  # max channel below this counts as hair (or pass --thresh)
 BALD = {'brakka', 'sable', 'vesh'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask): checked by eye
 PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
+
+CIRCLE = {'tide'}  # long hair and a flying braid: hair area swings 0.6x to 1.3x with the pose while the face stays the same size, so fit a circle in the head instead
+
+
+def head_circle(path: Path, thresh: int) -> float:
+    """Radius of the largest circle inside the head (hair plus face skin). Braids, locks, hands and outlines are too thin to hold it."""
+    im = np.asarray(Image.open(path).convert('RGBA')).astype(int)
+    r, g, b = im[..., 0], im[..., 1], im[..., 2]
+    m = np.pad((im[..., 3] > 128) & ((im[..., :3].max(axis=2) < thresh) | ((r > 150) & (r - b > 45) & (g > 85))), 2)
+    grow, shrink = (lambda q, f=f: f([np.roll(q, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0) for f in (np.max, np.min))
+    m = shrink(grow(m))
+    seen = m.copy()
+    for start in zip(*np.nonzero(~m)):  # fill holes up to 150 px: hair highlights and the eye
+        if seen[start]:
+            continue
+        hole, todo = [], [start]
+        seen[start] = True
+        while todo:
+            y, x = todo.pop()
+            hole.append((y, x))
+            for p in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= p[0] < m.shape[0] and 0 <= p[1] < m.shape[1] and not seen[p]:
+                    seen[p] = True
+                    todo.append(p)
+        if len(hole) <= 150:
+            m[tuple(np.array(hole).T)] = True
+    edge = m & ~np.min([np.roll(m, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))], axis=0)
+    ys, xs = np.nonzero(m)
+    by, bx = np.nonzero(edge)
+    return float(np.hypot(ys[:, None] - by[None], xs[:, None] - bx[None]).min(axis=1).max()) + 0.5
+
+
+def head_size(who: str, path: Path, thresh: int) -> float:
+    return head_circle(path, thresh) if who in CIRCLE else head_height(path, thresh, who in PIXEL)
 
 
 def head_height(path: Path, thresh: int, pixel: bool = False) -> float:
@@ -53,7 +87,7 @@ def measure(who: str, ref: str | None = None, thresh: int | None = None) -> tupl
     thresh = thresh or THRESH[who]
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', thresh, who in PIXEL) for n, f in d['frames'].items()}
+    sizes = {n: head_size(who, d_dir / f'{f["image"]}.png', thresh) for n, f in d['frames'].items()}
     return ref, {n: v / sizes[ref] for n, v in sizes.items()}
 
 
@@ -67,16 +101,16 @@ def main() -> None:
         THRESH[who] = int(opts['thresh'])
     d = json.loads((ROOT / 'data' / 'frames' / f'{who}.json').read_text())
     d_dir = ROOT / 'assets' / 'characters' / who / 'frames'
-    sizes = {n: head_height(d_dir / f'{f["image"]}.png', THRESH[who], who in PIXEL) for n, f in d['frames'].items()}
+    sizes = {n: head_size(who, d_dir / f'{f["image"]}.png', THRESH[who]) for n, f in d['frames'].items()}
     ref = sizes[REF[who]]
-    print(f'{who}: reference {REF[who]} head {ref}px')
+    print(f'{who}: reference {REF[who]} head {ref:.1f}px')
     bad = []
     for n, v in sizes.items():
         r = v / ref
         flag = ' <-- off' if abs(r - 1) > 0.05 else ''
         if flag:
             bad.append(n)
-        print(f'  {n:14s} {v:4d} {r:5.2f}{flag}')
+        print(f'  {n:14s} {v:6.1f} {r:5.2f}{flag}')
     print('off by more than 5%:', ', '.join(bad) or 'none')
 
 

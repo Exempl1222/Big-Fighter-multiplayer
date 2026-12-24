@@ -5,12 +5,12 @@ description: Generate and check a fighter's sprites for Big Fighter. Use when th
 
 # Sprite check (and PixelLab generation)
 
-Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini packs (Kael, Pyra, Tide) stay until they are redone; Brakka is redone (sharp skeleton route, on main December 2026).
+Works on one fighter (default: the fighter the user names; ask if none). **Every fighter now moves to PixelLab** (owner decision, 2026-12-21; Sable is the worked example). The Gemini pack (Pyra) stays until it is redone; Kael, Tide and Brakka are redone (sharp skeleton route, on main December 2026).
 Source of truth: `docs/art/SPRITE-PIPELINE.md` (read it first: the "PixelLab route" section, then `docs/art/SPRITE-LESSONS.md`, the why behind each step).
 
 ## Redo a fighter end to end (the Brakka process, December 2026)
 
-Use this order for every fighter that already has frames (Kael, Tide, then Pyra and the weapon fighters). Each **gate** is an owner review: send the
+Use this order for every fighter that already has frames (Kael and Tide done, then Pyra and the weapon fighters). Each **gate** is an owner review: send the
 sheet or GIF, batch their notes into one round, and spend nothing on the next stage until they say go. Brakka by job receipts: about 180 generations.
 
 | Stage | What | Cost | Gate |
@@ -55,7 +55,7 @@ PixelLab is a connected service in cloud sessions (`api.pixellab.ai`, the proxy 
 
 ## Generate: skeleton route (fighters that already have frames)
 
-For Kael, Pyra, Tide (Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the
+For Pyra (Kael, Tide, Brakka done) this is cheaper (about 180 generations with the sharp anchor and a fix pass, against about 580 for a whole fighter on the
 per-pose route) and keeps each move's intent. The full steps, budget and gotchas: `docs/art/PIXELLAB-PLAYBOOK.md`. Tools: `tools/pixellab/`. In short:
 1. **Anchor (sharp recipe):** `generate-image-v2` at 168x168 from the lineup crop with Sable's idle as `style_image`, padded onto 256 with feet on y=248; `run_clip.py --estimate` reads its skeleton. Never the old 128 px `/image-to-pixelart` anchor: it looks soft next to Sable (playbook, "Sharp recipe").
 2. **Moves and reactions:** `from_frames.py --fighter <id> --root <worktree of the old frames> --body-h <anchor height> --feet-y 248` (or `--images <folder>` of pose pictures) reads each old frame's

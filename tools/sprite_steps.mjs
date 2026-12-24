@@ -1,0 +1,96 @@
+// Step-exact sprite captures: freezes the page clock and advances one sim tick per shot, so no hit frame is missed (screenshots are slower
+// than the 30 Hz sim). The foe is kept beside the fighter, so the camera holds still on both.
+//   node tools/sprite_steps.mjs <fighter> <out dir> [scenario,...] [foe]      (needs `npm run build` first; scenarios run in parallel pages)
+// Writes <out>/<scenario>_<nn>.png (crops at 2x) and <out>/log.json with the state, move and frame index behind every shot.
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRequire('/opt/node-tools/')('playwright')); }
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const KEY = { D: 'KeyL', '>': 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
+const def = JSON.parse(readFileSync(path.join(root, `data/characters/${id}.json`), 'utf8'));
+
+// each step: hold/release keys, tick n (no shot) or shoot n ticks
+const tap = (k) => [['down', KEY[k]], ['tick', 2], ['up', KEY[k]], ['tick', 1]];
+const cmd = (seq) => [...seq].flatMap(tap);
+const SCEN = {
+  idle: [['shoot', 2]],
+  walk: [['down', KEY['>']], ['tick', 6], ['shoot', 30]],
+  run: [...tap('>'), ['down', KEY['>']], ['tick', 8], ['shoot', 24]],
+  jump: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['shoot', 22]],
+  chain: [...tap('A'), ['shoot', 4], ...tap('A'), ['shoot', 5], ...tap('A'), ['shoot', 12]],
+  runAttack: [...tap('>'), ['down', KEY['>']], ['tick', 6], ['down', KEY.A], ['shoot', 14]],
+  jumpAttack: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['tick', 5], ['down', KEY.A], ['shoot', 12]],
+  defend: [['down', KEY.D], ['tick', 3], ['shoot', 3]],
+  getUp: [['state', 'lying'], ['shoot', 2], ['until', 'getUp'], ['shoot', 14]],
+  roll: [['state', 'lying'], ['down', KEY['>']], ['until', 'getUp'], ['shoot', 16]],
+  sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
+  crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
+  ...Object.fromEntries(Object.entries(def.commands).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', 22]]])),
+};
+for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
+
+const port = await new Promise((r) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: path.join(root, 'client'), stdio: 'ignore' });
+for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/`)).ok) break; } catch { /* not up */ } await new Promise((r) => setTimeout(r, 200)); }
+const browser = await chromium.launch();
+const log = {};
+const errors = [];
+
+async function run(name) {
+  const steps = SCEN[name];
+  const stage = steps.find((s) => s[0] === 'stage')?.[1] ?? 'training-yard';
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+  page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
+  await page.clock.install();
+  await page.goto(`http://127.0.0.1:${port}/?test=1&p1=${id}&p2=${foe}&stage=${stage}&res=2`);
+  await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 30000 });
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  let z = 110;
+  const hold = () => page.evaluate(([zz, first]) => {
+    const w = window.__bf.world; const [a, b] = w.fighters;
+    if (first) { a.x = 700; a.z = zz; a.mp = 300; a.hp = 9999; a.state = 'idle'; a.moveId = null; w.items.length = 0; }
+    b.x = a.x + 170; b.z = zz; b.y = 0; b.hp = 9999; b.state = 'idle'; b.moveId = null;
+    return w.tick;
+  }, [z, false]);
+  const tick = async () => {
+    const t0 = await hold();
+    for (let i = 0; i < 12; i++) { await page.clock.runFor(17); if ((await page.evaluate(() => window.__bf.world.tick)) > t0) return; }
+    throw new Error(`${name}: the sim did not step`);
+  };
+  await page.evaluate(() => { const w = window.__bf.world; const a = w.fighters[0]; a.x = 700; a.z = 110; a.mp = 300; a.hp = 9999; w.items.length = 0; });
+  for (let i = 0; i < 45; i++) await tick(); // let the camera settle
+  let n = 0;
+  log[name] = [];
+  for (const [op, v] of steps) {
+    if (op === 'down') await page.keyboard.down(v);
+    else if (op === 'up') await page.keyboard.up(v);
+    else if (op === 'tick') for (let i = 0; i < v; i++) await tick();
+    else if (op === 'z') { z = v; await page.evaluate((q) => { window.__bf.world.fighters[0].z = q; }, v); }
+    else if (op === 'item') await page.evaluate((k) => { const a = window.__bf.world.fighters[0]; window.__bf.item(k, a.x + 12, a.z); }, v);
+    else if (op === 'state') await page.evaluate((s) => { const f = window.__bf.world.fighters[0]; f.state = s; f.stateTick = 0; f.moveId = null; }, v);
+    else if (op === 'until') { for (let i = 0; i < 90 && (await page.evaluate(() => window.__bf.world.fighters[0].state)) !== v; i++) await tick(); }
+    else if (op === 'shoot') for (let i = 0; i < v; i++) {
+      await tick();
+      await page.screenshot({ path: path.join(out, `${name}_${String(n++).padStart(2, '0')}.png`), clip: { x: 230, y: name.startsWith('stage') ? 60 : 200, width: 420, height: name.startsWith('stage') ? 440 : 300 } });
+      log[name].push(await page.evaluate(() => { const f = window.__bf.world.fighters[0]; return [f.state, f.moveId, f.frame ?? f.moveFrame ?? null, Math.round(f.x), Math.round(f.y)]; }));
+    }
+  }
+  await page.close();
+}
+
+const todo = (only ? only.split(',') : Object.keys(SCEN)).filter((n) => SCEN[n]);
+await Promise.all(Array.from({ length: 4 }, async () => { while (todo.length) { const n = todo.shift(); try { await run(n); } catch (e) { errors.push(`${n}: ${e.message}`); } } }));
+writeFileSync(path.join(out, 'log.json'), JSON.stringify(log));
+for (const [n, l] of Object.entries(log)) console.log(n.padEnd(22), l.map((x) => x[1] ?? x[0]).filter((v, i, a) => v !== a[i - 1]).join(' > '), l.length);
+console.log('errors:', errors.length, errors.slice(0, 5));
+await browser.close();
+server.kill();
