@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Trial copy of tools/pixellab/gait.py (Echo branch version) with a "rook" style at the bottom; fold into the tool once the branches merge.
+# Trial copy of tools/pixellab/gait.py (Echo branch version) with a "rook" style (clanker, v2) at the bottom; fold into the tool once the branches merge.
 """Walk and run skeletons from real gait mechanics, pushed for weight (the hybrid reference).
 
 Mechanics: the standard sagittal joint curves of human walking and running (hip and knee angle through one cycle),
@@ -243,7 +243,7 @@ def main():
     speed = scale = None
     if a.fighter:
         ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
-        speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
+        speed = {"walk": ch["stats"]["walkX"]*1.05/1.12, "run": ch["stats"]["runX"]*1.05/1.12}
         scale = frame_scale(root, a.fighter, a.anchor) * ch.get("rigScale", 1)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -286,19 +286,24 @@ def main():
 
 # ---- Rook: heavy clockwork walk, wrench arm carried steady ----
 FIGHTERS["rook"] = {
-    "walk": dict(stride=1.36, lean=4, lean_wobble=2, arm_gain=0.8, arm_max=22, elbow=18, elbow_fwd=14, hip_tilt=2, roll=4),
-    "run": dict(stride=1.3, lean=20, lean_wobble=3, arm_max=38, elbow=62, lift=5, hip_tilt=2, roll=4),
+    "walk": dict(stride=1.34, lean=1, lean_wobble=0, arm_gain=0, arm_max=1, elbow=0, elbow_fwd=0, hip_tilt=4, roll=9),
+    "run": dict(stride=1.3, lean=11, lean_wobble=0, arm_max=1, elbow=0, lift=3, hip_tilt=4, roll=8),
 }
-WALK["hip"] = [(0, 26), (.125, 18), (.25, -2), (.375, -19), (.5, -26), (.62, -10), (.75, 20), (.88, 33), (1, 26)]
-WALK["knee"] = [(0, 6), (.125, 22), (.25, 10), (.375, 6), (.5, 34), (.6, 54), (.72, 70), (.85, 40), (.95, 8), (1, 6)]
-CARRY = {"walk": (18, 44, 26), "run": (22, 62, 34)}  # wrench arm: shoulder, elbow, wrench angle
+# stiff stance knee, then a high knee lift that slams down
+WALK["hip"] = [(0, 26), (.125, 18), (.25, -2), (.375, -19), (.5, -26), (.62, 2), (.75, 40), (.88, 42), (1, 26)]
+WALK["knee"] = [(0, 4), (.125, 16), (.25, 4), (.375, 4), (.5, 26), (.6, 58), (.72, 88), (.85, 58), (.95, 10), (1, 4)]
+RUN["hip"] = [(0, 36), (.125, 20), (.25, -14), (.34, -34), (.45, -4), (.6, 34), (.75, 54), (.88, 50), (1, 36)]
+RUN["knee"] = [(0, 12), (.125, 34), (.25, 18), (.34, 26), (.45, 80), (.6, 92), (.75, 78), (.88, 36), (1, 12)]
+RS = 1.12
+JOLT = {0: 0, 1: 6, 2: 1, 3: -2}   # torso degrees per key: snaps forward on the slam, rights itself, rocks back
+CARRY = {"walk": (8, 82, 10), "run": (10, 84, 18)}  # wrench arm: shoulder, elbow, wrench angle
 WL, GRIP = 64.9, 0.74
 _pose, _draw, _to = pose, draw, to_kp
 def pose(kind, t, kp, size):
-    o = _pose(kind, t, kp, size); _, L = bones(kp, size)
-    s, e, w = CARRY[kind]; b = 5 * math.cos(4 * math.pi * t)   # a small dip on every footfall, no swing
+    STYLE[kind]["lean"] = FIGHTERS["rook"][kind]["lean"] + JOLT[round(t * 8) % 4]; o = _pose(kind, t, kp, size); _, L = bones(kp, size)
+    s, e, w = CARRY[kind]; b = -JOLT[round(t * 8) % 4] * .8   # a small dip on every footfall, no swing
     # free arm: swings against the near leg, biased back so the forearm stays off the chest (it blurs there)
-    amp, bias, bend = {"walk": (20, -10, 18), "run": (30, -26, 48)}[kind]
+    amp, bias, bend = {"walk": (24, -12, 34), "run": (30, -28, 62)}[kind]
     f1 = math.radians(bias + amp * math.cos(2 * math.pi * t)); f2 = f1 + math.radians(bend)
     rs = o["RIGHT SHOULDER"]; re_ = (rs[0] + math.sin(f1) * L["RIGHT"]["upper"], rs[1] + math.cos(f1) * L["RIGHT"]["upper"])
     o["RIGHT ELBOW"], o["RIGHT ARM"] = re_, (re_[0] + math.sin(f2) * L["RIGHT"]["fore"], re_[1] + math.cos(f2) * L["RIGHT"]["fore"])
