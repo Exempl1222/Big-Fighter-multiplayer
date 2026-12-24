@@ -8,3 +8,5 @@
 {"stage": 1, "what": "clip heavyA seed 31", "job": "e49a64a6-2524-489f-ada8-1b6d4fbccc88", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 1, "what": "clip heavyA seed 32", "job": "5626cdcc-8326-40dd-9aa1-345bf240ed6b", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 1, "what": "clip upA seed 31", "job": "d366d3d0-d314-453a-bdb6-030377d9657c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip upA seed 31", "job": "e5b9ebda-8547-45d8-a5fd-e94344d5ca26", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip heavyA seed 31", "job": "6ea97607-5476-4d8c-9f22-6a54e249f657", "usage": {"type": "generations", "generations": 3.0}}

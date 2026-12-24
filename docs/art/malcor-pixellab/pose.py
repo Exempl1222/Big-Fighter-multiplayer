@@ -4,26 +4,26 @@ p = (direction of the staff's HEAD end, grip as a fraction from the head end). t
 import json,math,sys
 from PIL import Image,ImageDraw
 A0=json.load(open('kp_est.json'));Z={q['label']:int(round(q['z_index'])) for q in A0};A={q['label']:(q['x']*256,q['y']*256) for q in A0};L=list(A)
-TOP0,BOT0=(163.5,131.),(150.,246.);PL=math.dist(TOP0,BOT0);FIST=9
+TOP0,BOT0=(164.5,124.),(158.5,182.);PL=math.dist(TOP0,BOT0);FIST=9
 ang=lambda a,b:math.degrees(math.atan2(a[1]-b[1],b[0]-a[0]))
 mid=lambda p:tuple((x+y)/2 for x,y in zip(p['LEFT HIP'],p['RIGHT HIP']))
 AH=mid(A);TORSO=math.dist(A['NECK'],AH);T0=ang(AH,A['NECK']);UA,FA,TH,SH=22,23,35,31
 SPEC={
-'jabWind':dict(t=92,f=(-150,-15),n=(-112,-70),nl=(-104,-118),fl=(-66,-92),p=(4,.2)),
-'jab':dict(t=80,f=(-6,0),n=(-135,-95),nl=(-118,-130),fl=(-58,-90),p=(2,.13)),
-'backhand':dict(t=78,f=(-18,-14),n=(-150,-120),nl=(-118,-132),fl=(-54,-92),p=(-22,.15)),
-'smashWind':dict(t=100,f=(70,120),n=(110,100),two=.62,nl=(-108,-122),fl=(-64,-88),p=(128,.42),free=1),
-'smash':dict(t=56,f=(-34,-30),n=(-60,-30),two=.6,nl=(-122,-146),fl=(-36,-104),p=(-44,.34)),
-'drive':dict(t=54,f=(-4,-2),n=(-160,-150),nl=(-142,-152),fl=(-24,-106),p=(0,.1)),
-'exile':dict(t=96,f=(48,62),n=(-122,-100),nl=(-112,-128),fl=(-62,-90),p=(66,.27)),
-'gravemark':dict(plant=0,t=46,f=(-48,-34),n=(-165,-140),nl=(-98,-168),fl=(-14,-118),p=(-24,.17)),
-'lances':dict(t=92,f=(-85,-20),n=(6,10),nl=(-108,-122),fl=(-70,-92),p=(84,'plant')),
-'grasp':dict(t=98,f=(-120,-20),n=(-22,62),nl=(-112,-126),fl=(-64,-92),p=(84,'plant')),
-'collapseWind':dict(t=98,f=(62,84),n=(92,78),two=.6,nl=(-106,-116),fl=(-68,-86),p=(92,.4),free=1),
-'collapseHit':dict(plant=0,t=58,f=(-30,-10),n=(-10,24),two=.5,nl=(-92,-172),fl=(-8,-104),p=(-90,'smite')),
-'hurt':dict(t=122,f=(-30,0),n=(-20,30),nl=(-92,-128),fl=(-50,-84),p=(74,'plant'),h=20),
-'crouch':dict(plant=0,t=66,f=(-70,-5),n=(-110,-50),nl=(-84,-158),fl=(-18,-116),p=(82,'plant')),
-'dive':dict(plant=0,t=48,f=(-12,-22),n=(-170,-150),nl=(-128,-168),fl=(-62,-150),p=(-34,.13),g=214),
+'jabWind':dict(t=94,f=(-140,35),n=(-116,-80),nl=(-104,-118),fl=(-66,-92),p=(62,.68)),
+'jab':dict(t=80,f=(-28,14),n=(-135,-95),nl=(-118,-130),fl=(-58,-90),p=(4,.4)),
+'backhand':dict(t=74,f=(-22,-18),n=(-155,-125),nl=(-120,-134),fl=(-50,-92),p=(-30,.45)),
+'smashWind':dict(t=100,f=(84,112),n=(-128,-60),nl=(-108,-122),fl=(-64,-88),p=(142,.72),free=1),
+'smash':dict(t=54,f=(-30,-34),n=(-165,-140),nl=(-122,-146),fl=(-34,-104),p=(-38,.5)),
+'drive':dict(t=54,f=(-26,12),n=(-160,-150),nl=(-142,-152),fl=(-24,-106),p=(2,.35)),
+'exile':dict(t=98,f=(46,62),n=(-122,-100),nl=(-112,-128),fl=(-62,-90),p=(66,.72)),
+'gravemark':dict(plant=0,t=46,f=(-62,-22),n=(-165,-140),nl=(-98,-168),fl=(-14,-118),p=(-16,.4)),
+'lances':dict(t=92,f=(-112,-80),n=(2,6),nl=(-108,-122),fl=(-70,-92),p=(-66,.4)),
+'grasp':dict(t=100,f=(28,78),n=(-64,8),nl=(-112,-126),fl=(-62,-92),p=(84,.72)),
+'collapseWind':dict(t=104,f=(78,92),n=(-24,-8),nl=(-104,-116),fl=(-62,-86),p=(92,.76),free=1),
+'collapseHit':dict(plant=0,t=52,f=(-44,-24),n=(-150,-125),nl=(-92,-172),fl=(-8,-104),p=(-90,'smite')),
+'hurt':dict(t=120,f=(-8,20),n=(-70,-20),nl=(-92,-128),fl=(-50,-84),p=(58,.6),h=20),
+'crouch':dict(plant=0,t=66,f=(-60,10),n=(-110,-50),nl=(-84,-158),fl=(-18,-116),p=(78,.7)),
+'dive':dict(plant=0,t=48,f=(-40,-14),n=(-170,-150),nl=(-128,-168),fl=(-62,-150),p=(-34,.38),g=214),
 }
 HEAD=('NOSE','LEFT EYE','RIGHT EYE','LEFT EAR','RIGHT EAR')
 def rot(v,a): a=math.radians(a);x,y=v;return(x*math.cos(a)+y*math.sin(a),-x*math.sin(a)+y*math.cos(a))
@@ -59,14 +59,27 @@ def solve(name,s):
     return {k:(x+dx,y+dy) for k,(x,y) in q.items()}
 def anchor(): return {**A,'prop top':TOP0,'prop bottom':BOT0}
 def kp(q): return [{'label':l,'x':round(min(max(x/256,0),1),4),'y':round(min(max(y/256,0),1),4),'z_index':Z.get(l,Z['LEFT ARM'])} for l,(x,y) in q.items()]
-def add(im,q,base=None,off=(0,0)): # halo behind the head, mace on the staff's top joint; im None = skeleton preview
+def crisp(s,a):
+    if abs(a)<1: return s
+    r=s.resize((s.width*6,s.height*6),0).rotate(a,Image.NEAREST).resize(s.size,Image.BOX);r.putalpha(r.getchannel('A').point(lambda v:255 if v>127 else 0));return r
+def collar(im,q,off): # where the drawn handle really ends: gold pixels near the planned joint, then the line from the fist
+    import numpy as np
+    n=np.array(im).astype(int);j=(q['prop top'][0]+off[0],q['prop top'][1]+off[1]);e,w=q['LEFT ELBOW'],q['LEFT ARM'];l=math.dist(e,w);f=(w[0]+(w[0]-e[0])/l*FIST+off[0],w[1]+(w[1]-e[1])/l*FIST+off[1])
+    d=ang(q['prop bottom'],q['prop top']);ux,uy=math.cos(math.radians(d)),-math.sin(math.radians(d));Y,X=np.mgrid[:n.shape[0],:n.shape[1]]
+    u=(X-j[0])*ux+(Y-j[1])*uy;v=(X-j[0])*uy-(Y-j[1])*ux;g=(n[...,3]>127)&(n[...,0]>150)&(n[...,1]>95)&(n[...,2]<120)&(abs(u+4)<14)&(abs(v)<9)
+    if g.sum()<10: return q['prop top'],d,False
+    c=(X[g].mean(),Y[g].mean());a=ang(f,c) if math.dist(f,c)>12 else d
+    if abs((a-d+180)%360-180)>14: a=d
+    return (c[0]-off[0]+4*math.cos(math.radians(a)),c[1]-off[1]-4*math.sin(math.radians(a))),a,True
+FIX={'upA_s31/07_lances':((166,196),-48)} # collar position and head direction read off the frame, where the handle left the plan
+def add(im,q,track=True,off=(0,0),fix=None): # halo behind the head, mace on the staff's top joint; im None = skeleton preview
     halo=Image.open('parts/halo.png').convert('RGBA');mace=Image.open('parts/mace.png').convert('RGBA');W=im.width
     ha=ang(q['NECK'],q['RIGHT EAR'])-ang(A['NECK'],A['RIGHT EAR']);hd=rot((115-A['RIGHT EAR'][0],119-A['RIGHT EAR'][1]),ha);c=(q['RIGHT EAR'][0]+hd[0],q['RIGHT EAR'][1]+hd[1])
     out=Image.new('RGBA',im.size)
     def put(p,piv,at,a): # paste p rotated by a (ccw) with its pivot at `at`
-        s=Image.new('RGBA',(160,160));s.alpha_composite(p,(80-piv[0],80-piv[1]));s=s.rotate(a,Image.BICUBIC) if abs(a)>1 else s
+        s=Image.new('RGBA',(160,160));s.alpha_composite(p,(80-piv[0],80-piv[1]));s=crisp(s,a)
         out.alpha_composite(s,(0,0),(0,0)) if 0 else out.paste(Image.alpha_composite(out.crop((x0:=round(at[0]+off[0]-80),y0:=round(at[1]+off[1]-80),x0+160,y0+160)),s),(x0,y0))
-    put(halo,(40,40),c,ha);out.alpha_composite(im);put(mace,(14,43),q['prop top'],ang(q['prop bottom'],q['prop top'])-ang(BOT0,TOP0));return out
+    put(halo,(40,40),c,ha);out.alpha_composite(im);at,a,ok=(*FIX[fix],True) if fix in FIX else collar(im,q,off) if track else (q['prop top'],ang(q['prop bottom'],q['prop top']),True);add.info=(round(math.dist(at,q['prop top']),1),round(a-ang(q['prop bottom'],q['prop top']),1),ok);put(mace,(18,42),at,a-90);return out
 def dummy(q,o=70): # canvas 256 plus a margin
     im=Image.new('RGBA',(256+2*o,256+o));d=ImageDraw.Draw(im);p={k:(x+o,y+o) for k,(x,y) in q.items()}
     def limb(a,b,w,c):
@@ -78,7 +91,7 @@ def dummy(q,o=70): # canvas 256 plus a margin
     x,y=p['RIGHT EAR'];d.ellipse((x-13,y-16,x+15,y+16),fill=(26,26,32));x,y=p['NOSE'];d.ellipse((x-6,y-9,x+4,y+9),fill=(214,165,60))
     limb('RIGHT SHOULDER','RIGHT ELBOW',12,N);limb('RIGHT ELBOW','RIGHT ARM',11,N)
     for S in('LEFT','RIGHT'): x,y=p[S+' LEG'];d.ellipse((x-6,y-1,x+16,y+10),fill=F if S=='LEFT' else N)
-    return add(im,q,off=(o,o))
+    return add(im,q,track=False,off=(o,o))
 if __name__=='__main__':
     K={'anchor':anchor(),**{n:solve(n,s) for n,s in SPEC.items()}};json.dump({n:kp(q) for n,q in K.items()},open('kp.json','w'));json.dump(K,open('kp_px.json','w'))
     c=6;w,h=396,326;s=Image.new('RGB',(c*w,-(-len(K)//c)*h),(112,117,132));d=ImageDraw.Draw(s)

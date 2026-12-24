@@ -7,9 +7,9 @@ import pl
 from prop_clip import PARENT
 kp=json.load(open('kp.json'))
 DESC=("tall heavy king in black plate armour with gold trim, black hood with gold edge and violet lining, smooth gold face mask in profile, raised gold ribs on the breastplate, long pleated black armoured skirt with gold hem, black armoured boots, "
-"long black cape with gold brocade border behind him, holding one long straight black staff with a plain gold collar at the top and a small gold cap at the bottom, bare hood with nothing on top")
-C={'upA':(1,'armoured king striking with his staff in one hand, both feet on the ground','jabWind,jab,jab,backhand,backhand,drive,drive,lances,lances,grasp,exile,exile,hurt,hurt'),
-'heavyA':(1,'armoured king swinging a heavy staff in slow crushing blows','smashWind,smashWind,collapseWind,collapseWind,smash,smash,collapseHit,collapseHit,gravemark,gravemark,crouch,crouch,dive,dive')}
+"long black cape with gold brocade border behind him, holding one short straight black rod, a mace handle, with a plain gold collar at the top end and a small gold cap at the bottom end, bare hood with nothing on top")
+C={'upA':(1,'armoured king striking with a short mace handle in one hand, both feet on the ground','jabWind,jab,jab,backhand,backhand,drive,drive,lances,lances,grasp,exile,exile,hurt,hurt'),
+'heavyA':(1,'armoured king swinging a short heavy mace in slow crushing one-handed blows','smashWind,smashWind,collapseWind,collapseWind,smash,smash,collapseHit,collapseHit,gravemark,gravemark,crouch,crouch,dive,dive')}
 side=lambda n:'near' if n.startswith('RIGHT') else 'far' if n.startswith('LEFT') else 'mid'
 RIG=[{'name':n,'parent':p,'side':side(n),'estimate':n} for n,p in PARENT.items()]+[{'name':n,'parent':'LEFT ARM','side':'far','estimate':None} for n in('prop top','prop bottom')]
 def run(j):

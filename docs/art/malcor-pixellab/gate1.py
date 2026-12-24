@@ -3,9 +3,9 @@ import sys
 from pathlib import Path
 from PIL import Image,ImageDraw
 import sheet
-PICK=[('Sceptre Jab wind-up','upA_s31/00_jabWind'),('Sceptre Jab','upA_s31/02_jab'),('Backhand','upA_s31/04_backhand'),('Crown Breaker wind-up','heavyA_s32/01_smashWind'),('Crown Breaker','heavyA_s31/05_smash'),
-('Sceptre Drive','upA_s31/06_drive'),('Exile','upA_s31/11_exile'),('Gravemark','heavyA_s31/09_gravemark'),('Crown Lances','upA_s31/08_lances'),('Hollow Grasp','upA_s31/09_grasp'),
-('Collapse wind-up','heavyA_s32/03_collapseWind'),('Collapse','heavyA_s31/07_collapseHit'),('Hurt','upA_s31/13_hurt'),('Crouch','heavyA_s31/11_crouch'),('Jump attack','heavyA_s31/13_dive')]
+PICK=[('Sceptre Jab wind-up','upA_s31/00_jabWind'),('Sceptre Jab','upA_s31/02_jab'),('Backhand','upA_s31/04_backhand'),('Crown Breaker wind-up','heavyA_s31/01_smashWind'),('Crown Breaker','heavyA_s31/04_smash'),
+('Sceptre Drive','upA_s31/06_drive'),('Exile','upA_s31/11_exile'),('Gravemark','heavyA_s31/09_gravemark'),('Crown Lances','upA_s31/07_lances'),('Hollow Grasp','upA_s31/09_grasp'),
+('Collapse wind-up','heavyA_s31/03_collapseWind'),('Collapse','heavyA_s31/07_collapseHit'),('Hurt','upA_s31/12_hurt'),('Crouch','heavyA_s31/11_crouch'),('Jump attack','heavyA_s31/13_dive')]
 F={n:sheet.full(f'clips/{p}.png',p.split('/')[1][3:]) for n,p in PICK}
 F['idle']=__import__('pose').add((lambda c:(c.paste(Image.open('anchor.png').convert('RGBA'),(40,40)),c)[1])(Image.new('RGBA',(336,296))),sheet.K['anchor'],off=(40,40))
 W=2400;s=Image.new('RGB',(W,3*470+2*560),(112,117,132));d=ImageDraw.Draw(s)
