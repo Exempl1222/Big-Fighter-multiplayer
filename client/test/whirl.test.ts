@@ -19,8 +19,8 @@ describe('fighters caught in a whirlwind', () => {
   it('keeps three neighbours apart and never draws them far from their real place', () => {
     for (let tick = 0; tick < 80; tick++) {
       const [a, b, c] = [1, 2, 3].map((id) => whirlOffset(id, tick, 1));
-      for (const o of [a!, b!, c!]) expect(Math.hypot(o.dx, o.dy)).toBeLessThan(47);
-      expect(Math.max(a!.dx, b!.dx, c!.dx) - Math.min(a!.dx, b!.dx, c!.dx)).toBeGreaterThan(40);
+      for (const o of [a!, b!, c!]) expect(Math.hypot(o.dx, o.dy)).toBeLessThan(24);
+      expect(Math.max(a!.dx, b!.dx, c!.dx) - Math.min(a!.dx, b!.dx, c!.dx)).toBeGreaterThan(20);
     }
   });
   it('eases on and off, and drawing a tick twice moves nobody', () => {

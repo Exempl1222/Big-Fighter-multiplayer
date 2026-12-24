@@ -793,7 +793,7 @@
       "rehit": 12,
       "zRange": 40,
       "pull": 3,
-      "pullRange": 160,
+      "pullRange": 100,
       "spawn": {
         "x": 40,
         "y": 0

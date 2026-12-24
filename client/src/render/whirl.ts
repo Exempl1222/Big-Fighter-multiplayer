@@ -4,7 +4,7 @@ import { Z_HIT_RANGE, type Fighter, type World } from '@bf/shared';
 
 /** Projectiles (by defKey) that carry fighters round. */
 export const WHIRLS: ReadonlySet<string> = new Set(['tornado']);
-const RADIUS = 38, LIFT = 26, TURN = 0.17; // game px, game px, radians a tick
+const RADIUS = 19, LIFT = 13, TURN = 0.17; // game px, game px, radians a tick
 /** Turn between one fighter id and the next: the golden angle keeps any group apart without knowing who else is in it. */
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 /** Share of the gap to the wanted pull closed per tick, so nobody jumps on or off the ring. */

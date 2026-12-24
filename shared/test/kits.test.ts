@@ -568,12 +568,12 @@ const rows: Row[] = [
       expect(hpLoss(dummies[0]!)).toBe(20);
       expect(dummies[0]!.statuses.find((x) => x.kind === 'mark')).toMatchObject({ amount: a.id });
     } },
-  { label: 'Kael DvJ Tornado (slow pulling vortex, lifts)', fighter: 'kael', cmd: 'DvJ', moveId: 'tornado', mp: 80, spots: [{ dx: 150 }], ticks: 75,
+  { label: 'Kael DvJ Tornado (slow pulling vortex, lifts)', fighter: 'kael', cmd: 'DvJ', moveId: 'tornado', mp: 80, spots: [{ dx: 130 }], ticks: 75,
     check: ({ def, move, dummies, hits, x0 }) => {
-      expect(def.projectiles!.tornado).toMatchObject({ w: 70, h: 120, speed: 3, ttl: 75, pierce: 99, rehit: 12, zRange: 40, pull: 3, pullRange: 160,
+      expect(def.projectiles!.tornado).toMatchObject({ w: 70, h: 120, speed: 3, ttl: 75, pierce: 99, rehit: 12, zRange: 40, pull: 3, pullRange: 100,
         hit: { damage: 12, knockback: [0, 6], hitstun: 10, fall: 30 } });
       expect(move.frames.map((f) => f.ticks)).toEqual([5, 3, 3, 7]);
-      expect(dummies[0]!.x).toBeGreaterThan(x0 + 150); // caught and carried along by the travelling vortex
+      expect(dummies[0]!.x).toBeGreaterThan(x0 + 130); // caught and carried along by the travelling vortex
       expect(hits).toBe(6); // re-hits every 12 ticks; the third lifts it and the vortex juggles it until it fades
       expect(hpLoss(dummies[0]!)).toBe(72);
       expect(['fall', 'lying', 'getUp']).toContain(dummies[0]!.state);
