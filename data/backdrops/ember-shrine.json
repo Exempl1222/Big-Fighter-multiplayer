@@ -1,39 +1,30 @@
 {
   "id": "ember-shrine",
-  "fill": 3019286,
+  "fill": 5056049,
   "layers": [
     {
       "image": "sky",
-      "scroll": 0,
-      "x": 480,
-      "y": 320,
-      "width": 8000,
-      "height": 1200,
-      "stretch": true
-    },
-    {
-      "image": "moon",
-      "scroll": 0.04,
-      "y": 260,
+      "scroll": 0.03,
+      "y": 306,
       "repeat": true
     },
     {
-      "image": "volcano",
+      "image": "far",
       "scroll": 0.12,
-      "y": 270,
+      "y": 208,
       "repeat": true
     },
     {
-      "image": "cliffs",
-      "scroll": 0.38,
-      "y": 296,
+      "image": "middle",
+      "scroll": 0.35,
+      "y": 241,
       "repeat": true
     },
     {
-      "image": "backwall",
+      "image": "near",
       "scroll": 1,
-      "x": -900,
-      "y": 304
+      "y": 306,
+      "repeat": true
     },
     {
       "image": "ground",

@@ -61,6 +61,40 @@ STAGES = {
             ('stall_fruit', -205, 0.85), ('stall_fabric', 205, 0.85), ('lantern_post', 325, 0.8), ('stall_pottery', 450, 0.85), ('sacks', 565, 0.5),
         ],
     },
+    # the four below: backgrounds only so far, the drawn floor stays until the pixel floor and props are made
+    'harbour-docks': {
+        'scenery': {
+            'sky': {'cut': 275, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 334},
+            'far': {'cut': 360, 'shift': 300, 'scroll': 0.08, 'y': 147},
+            'middle': {'cut': 290, 'shift': 200, 'scroll': 0.3, 'y': 334},
+            'near': {'scroll': 1, 'y': 334},
+        },
+    },
+    'watchtower-road': {
+        'scenery': {
+            'sky': {'cut': 100, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 284},
+            'far': {'cut': 215, 'shift': 300, 'down': 60, 'scroll': 0.12, 'y': 257},
+            # the trees run off the top of the picture: repeat their upper part for the zoomed-out camera
+            'middle': {'cut': 245, 'shift': 200, 'taller': 160, 'scroll': 0.35, 'y': 283},
+            'near': {'cut': 293, 'shift': 0, 'scroll': 1, 'y': 284},
+        },
+    },
+    'ember-shrine': {
+        'scenery': {
+            'sky': {'cut': 256, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 304},
+            'far': {'cut': 230, 'shift': 300, 'down': 50, 'scroll': 0.12, 'y': 206},
+            'middle': {'cut': 240, 'shift': 200, 'scroll': 0.35, 'y': 239},
+            'near': {'cut': 256, 'shift': 0, 'scroll': 1, 'y': 304},
+        },
+    },
+    'hollow-keep': {
+        'scenery': {
+            'sky': {'cut': 256, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 314},
+            'far': {'cut': 245, 'shift': 300, 'trim': 12, 'down': 50, 'scroll': 0.12, 'y': 244},
+            'middle': {'cut': 225, 'shift': 200, 'scroll': 0.35, 'y': 314},
+            'near': {'cut': 239, 'shift': 0, 'scroll': 1, 'y': 314},
+        },
+    },
 }
 
 
@@ -84,6 +118,11 @@ def edged(im: Image.Image) -> Image.Image:
 
 def scenery(im: Image.Image, o: dict) -> Image.Image:
     im = im.crop((0, im.getbbox()[1], im.width, im.getbbox()[3] - o.get('trim', 0)))
+    if 'taller' in o:
+        tall = Image.new('RGBA', (im.width, im.height + o['taller']))
+        tall.paste(im, (0, 0))
+        tall.paste(im, (0, o['taller']))
+        im = tall
     if 'cut' in o:
         im = mirrored(im, o['cut'], o['shift'])
     up, down = o.get('up', 0), o.get('down', 0)
@@ -199,12 +238,17 @@ def build(stage: str) -> None:
             images[name] = wall(images[name], sd['width'], o['gaps'])
         layers.append({**layer, 'x': o.get('x', 0)} if 'gaps' in o or 'strip' in o else {**layer, 'repeat': True})
     path = ROOT / f'data/backdrops/{stage}.json'
-    images['ground'] = floor(load('floor'), cfg['floor'])
-    layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
+    path = ROOT / f'data/backdrops/{stage}.json'
+    if 'floor' in cfg:
+        images['ground'] = floor(load('floor'), cfg['floor'])
+        layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
+    else:
+        layers.append(next(l for l in json.loads(path.read_text())['layers'] if l['image'] == 'ground'))
+        images['ground'] = Image.open(out / 'ground.png').copy()
     if 'ring' in cfg:
         images['ring'] = ring(cfg['ring'])
         layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
-    for name, dx, k in cfg['props']:
+    for name, dx, k in cfg.get('props', []):
         if name not in images:
             im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
             images[name] = im.crop(im.getbbox())

@@ -1,33 +1,30 @@
 {
   "id": "harbour-docks",
-  "fill": 3112912,
+  "fill": 13295343,
   "layers": [
     {
       "image": "sky",
-      "scroll": 0,
-      "x": 480,
-      "y": 350,
-      "width": 8000,
-      "height": 1400,
-      "stretch": true
+      "scroll": 0.03,
+      "y": 336,
+      "repeat": true
     },
     {
       "image": "far",
       "scroll": 0.08,
-      "y": 360,
+      "y": 149,
       "repeat": true
     },
     {
-      "image": "mid",
-      "scroll": 0.35,
-      "y": 332,
+      "image": "middle",
+      "scroll": 0.3,
+      "y": 336,
       "repeat": true
     },
     {
-      "image": "quay",
+      "image": "near",
       "scroll": 1,
-      "x": -900,
-      "y": 334
+      "y": 336,
+      "repeat": true
     },
     {
       "image": "ground",
