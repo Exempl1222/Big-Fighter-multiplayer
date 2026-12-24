@@ -135,6 +135,8 @@ export class MatchView {
   /** Parallax art layers (empty when the stage has none). */
   private readonly layers: Phaser.GameObjects.GameObject[];
   private flash: number[] = [];
+  /** colour of each fighter's current hit blink: solid white, or a soft tint */
+  private readonly flashTint: number[] = [];
   /** per fighter: distance moved in the current state (walk and run sprite cycles play by it), keyed by fighter id */
   private travel = new Map<number, { state: string; x: number; z: number; dist: number }>();
   /** per fighter: how far above its real height an item held overhead is drawn, so it rests on the drawn hands (game px) */
@@ -255,7 +257,7 @@ export class MatchView {
   }
 
   private applyEffect(fx: Effect): void {
-    if (fx.kind === 'flash') this.flash[fx.fighter] = fx.frames;
+    if (fx.kind === 'flash') { this.flash[fx.fighter] = fx.frames; this.flashTint[fx.fighter] = fx.tint ?? 0xffffff; }
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
     else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360 });
     else {
@@ -492,7 +494,7 @@ export class MatchView {
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
+      view.setLook(flashing ? this.flashTint[f.id] ?? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);

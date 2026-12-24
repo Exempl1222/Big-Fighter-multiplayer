@@ -44,5 +44,8 @@ describe('fighters caught in a whirlwind', () => {
     expect(bursts('tornado')).toHaveLength(1);
     expect(bursts('tornado')[0]).toMatchObject({ size: 0.6 });
     expect(bursts('geyser').length).toBeGreaterThan(1);
+    const flash = (source: string) => effectsFor({ ...hit, source }, ctx).find((e) => e.kind === 'flash');
+    expect(flash('tornado')).toHaveProperty('tint'); // soft tint
+    expect(flash('geyser')).not.toHaveProperty('tint'); // solid white
   });
 });
