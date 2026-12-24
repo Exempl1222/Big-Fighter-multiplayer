@@ -15,7 +15,7 @@ import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
-import { statusVisual } from './visuals';
+import { launchLift, statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
 import { backdropFill, createBackdrop } from './backdrop';
 import { soundsFor, WorldSounds } from '../audio/sounds';
@@ -367,7 +367,7 @@ export class MatchView {
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
       const el = elementFx(p.def.element);
-      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
+      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
     }
   }
 

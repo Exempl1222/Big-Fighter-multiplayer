@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
-import { projectileVisual } from './visuals';
+import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
@@ -29,10 +29,11 @@ export class ProjectileViews {
         this.onCreate(g);
       }
       const vis = projectileVisual(p);
-      const [sx, sy] = project(p.x, p.y, p.z);
+      const lift = launchLift(p);
+      const [sx, sy] = project(p.x, p.y + lift.y, p.z);
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
-      g.clear().setPosition(sx, sy).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
+      g.clear().setPosition(sx, sy).setRotation(lift.tilt).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
         let glow = this.glows.get(p.id);
         if (!glow) {

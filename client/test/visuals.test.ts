@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Projectile, Status } from '@bf/shared';
-import { projectileVisual, statusVisual, weaponShape, afterimageEntry, INVISIBLE_ALPHA, STONE_TINT } from '../src/render/visuals';
+import { launchLift, projectileVisual, statusVisual, weaponShape, afterimageEntry, INVISIBLE_ALPHA, STONE_TINT } from '../src/render/visuals';
 
 const proj = (element: string, def: Partial<Projectile['def']> = {}, p: Partial<Projectile> = {}): Projectile => ({
   id: 1, ownerId: 0, creditId: 0, defFrom: 0, team: 0, defKey: 'k',
@@ -79,5 +79,25 @@ describe('afterimageEntry', () => {
     expect(afterimageEntry(tape, 99)).toEqual({ n: 3 });
     expect(afterimageEntry(tape, 0)).toEqual({ n: 1 });
     expect(afterimageEntry([], 1)).toBeUndefined();
+  });
+});
+
+describe('launchLift', () => {
+  const at = (p: Partial<Projectile>) => launchLift(proj('forest', {}, { defKey: 'quickShot', vx: 16, ...p }));
+  it('draws an arrow from the bow hand, then settles onto its real height within 8 ticks', () => {
+    const ys = Array.from({ length: 10 }, (_, age) => at({ age }).y);
+    expect(ys[0]).toBe(22);
+    for (let i = 1; i < 8; i++) expect(ys[i]).toBeLessThan(ys[i - 1]!);
+    expect(ys.slice(8)).toEqual([0, 0]);
+    expect(at({ age: 8 }).tilt).toBe(0);
+  });
+  it('tips the point down whichever way it flies', () => {
+    expect(at({}).tilt).toBeGreaterThan(0);
+    expect(at({ vx: -16 }).tilt).toBe(-at({}).tilt);
+  });
+  it('leaves other projectiles, reflected arrows and copied arrows alone', () => {
+    expect(at({ defKey: 'thorn' })).toEqual({ y: 0, tilt: 0 });
+    expect(at({ creditId: 1 })).toEqual({ y: 0, tilt: 0 });
+    expect(at({ defFrom: 1 })).toEqual({ y: 0, tilt: 0 });
   });
 });
