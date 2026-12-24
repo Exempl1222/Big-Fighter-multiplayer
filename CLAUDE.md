@@ -81,7 +81,7 @@ client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/l
 client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points, wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
-client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves)
+client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate (carriesOverhead)
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
