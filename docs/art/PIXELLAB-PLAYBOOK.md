@@ -159,6 +159,15 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
   (free), then `GET /objects/{new id}/spritesheet` returns a zip with the PNG through the API host.
 - Cracks are baked by `tools/build_items.py`. Check with `node tools/item_playtest.mjs <outdir>`.
 
+## Stages (Training Yard: 145 generations)
+
+1. **Background (90):** `POST /create-parallax-background`, `height` 384, one line per layer (sky, far, middle, near). Ask for soft hazy colours, low contrast,
+   no landmark. `fix_layers` (70 more) was not needed. Layer files download from `backblaze.pixellab.ai`; allow that host first.
+2. **Owner approves the background in a real match** before anything else is generated.
+3. **Props (15 per 4):** `create-1-direction-object`, 168 px crop of the background as the style image. Draw at scale 1 to 0.6 so nothing towers over an 88 px fighter.
+4. **Floor (25):** `generate-image-v2` 512x288 with the background as `style_image`. It came back too orange and contrasty: the build mutes it.
+5. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
+
 ## Tools
 
 | File | Does |
