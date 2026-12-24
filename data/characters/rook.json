@@ -2,7 +2,7 @@
   "id": "rook",
   "name": "Rook",
   "rig": "humanoid",
-  "rigScale": 1.05,
+  "rigScale": 1.19,
   "theme": {
     "element": "clockwork",
     "tint": 11896366,
@@ -16,8 +16,8 @@
     "jumpVy": 12,
     "weight": 1.2,
     "hurtbox": {
-      "w": 40,
-      "h": 92
+      "w": 46,
+      "h": 104
     }
   },
   "weapon": {
@@ -260,7 +260,7 @@
         },
         {
           "ticks": 3,
-          "pose": "punchHit",
+          "pose": "rookWrenchTap",
           "hitbox": {
             "x": 10,
             "y": 45,
@@ -306,7 +306,7 @@
         },
         {
           "ticks": 2,
-          "pose": "slashWide",
+          "pose": "rookRatchetA",
           "hitbox": {
             "x": 0,
             "y": 20,
@@ -323,7 +323,7 @@
         },
         {
           "ticks": 2,
-          "pose": "slashWide",
+          "pose": "rookRatchetB",
           "hitbox": {
             "x": 0,
             "y": 20,
@@ -371,11 +371,11 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "slam"
+          "pose": "rookGearWindup"
         },
         {
           "ticks": 4,
-          "pose": "groundPunch",
+          "pose": "rookGearSlam",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -409,7 +409,7 @@
         },
         {
           "ticks": 5,
-          "pose": "lunge",
+          "pose": "rookSteamRam",
           "vx": 6,
           "hitbox": {
             "x": 10,
@@ -443,7 +443,7 @@
         },
         {
           "ticks": 7,
-          "pose": "stomp",
+          "pose": "rookPistonDrop",
           "vy": -6,
           "hitbox": {
             "x": -10,
@@ -470,11 +470,11 @@
       "frames": [
         {
           "ticks": 8,
-          "pose": "kneel"
+          "pose": "rookTurretBuild"
         },
         {
           "ticks": 4,
-          "pose": "kneel",
+          "pose": "rookTurretBuild",
           "helper": {
             "kind": "turret"
           }
@@ -490,7 +490,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "powerFlex",
+          "pose": "rookOverclock",
           "selfStatus": {
             "kind": "haste",
             "ticks": 120
@@ -510,7 +510,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "pushGather",
+          "pose": "rookRecall",
           "requires": "turret",
           "helper": {
             "command": "recall"
@@ -532,7 +532,7 @@
         },
         {
           "ticks": 3,
-          "pose": "throwRelease",
+          "pose": "rookWrenchHurl",
           "spawn": {
             "projectile": "wrench"
           }
@@ -556,7 +556,7 @@
         },
         {
           "ticks": 10,
-          "pose": "pushPalms",
+          "pose": "rookVentBlast",
           "hitbox": {
             "x": -210,
             "y": 0,
@@ -592,7 +592,7 @@
         },
         {
           "ticks": 2,
-          "pose": "barrierRaise",
+          "pose": "rookEmpCharge",
           "emp": {
             "range": 180
           }
@@ -611,7 +611,7 @@
         },
         {
           "ticks": 4,
-          "pose": "slashWide",
+          "pose": "rookWrenchSwing",
           "hitbox": {
             "x": 0,
             "y": 20,
@@ -645,7 +645,7 @@
         },
         {
           "ticks": 4,
-          "pose": "sweepKick",
+          "pose": "rookGearTrip",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -678,7 +678,7 @@
         },
         {
           "ticks": 3,
-          "pose": "uppercutHit",
+          "pose": "rookBoltJab",
           "hitbox": {
             "x": 10,
             "y": 20,
