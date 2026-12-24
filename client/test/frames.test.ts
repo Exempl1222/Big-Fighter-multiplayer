@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { FRAME_SETS, cycleFrame, cyclePhase, overlayFrame, frameErrors, type FrameCycle } from '../src/render/frames';
+import { existsSync, readFileSync } from 'node:fs';
+import { FRAME_SETS, cycleFrame, cyclePhase, overlayFrame, frameErrors, framesFor, sideFrame, type FrameCycle } from '../src/render/frames';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
 const rigPoses = Object.keys(load('../../data/rigs/humanoid.json').poses);
@@ -9,7 +9,10 @@ describe('sprite frames', () => {
   it('Kael has a frame set', () => expect(FRAME_SETS.has('kael')).toBe(true));
   for (const [id, set] of FRAME_SETS) {
     const used = new Set<string>();
-    for (const m of Object.values(load(`../../data/characters/${id}.json`).moves as Record<string, { frames: { pose: string }[] }>)) for (const f of m.frames) used.add(f.pose);
+    type Kit = { moves?: Record<string, { frames?: { pose: string }[] }> };
+    // campaign bosses live in data/bosses, and their later phases overlay moves of their own
+    const def = load([`../../data/bosses/${id}.json`, `../../data/characters/${id}.json`].find((p) => existsSync(new URL(p, import.meta.url)))!) as Kit & { phaseKits?: Record<string, Kit> };
+    for (const kit of [def, ...Object.values(def.phaseKits ?? {})]) for (const m of Object.values(kit.moves ?? {})) for (const f of m.frames ?? []) used.add(f.pose);
     it(`${id}: every frame resolves and every pose the moves use has art (todo poses borrow a frame)`, () => {
       expect(frameErrors(set, rigPoses, [...used])).toEqual([]);
     });
@@ -57,6 +60,33 @@ describe('cycle playback', () => {
       if (id === 'pyra') continue; // floats: the glide is timed
       for (const p of ['walk1', 'walk2', 'run1', 'run2']) expect(set.poses[p]?.cycle?.step, `${id} ${p}`).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('boss art', () => {
+  const p1 = framesFor('solstice')!, p2 = framesFor('solstice@2')!;
+  it('both phases find the pack: phase 2 has the same poses in its own colours, and every image exists', () => {
+    expect(p1).toBeTruthy();
+    expect(p2.poses).toBe(p1.poses);
+    expect(p2.frames['idle1']!.image).toBe('idle1_phase2');
+    expect(frameErrors(p2, rigPoses, [])).toEqual([]);
+    expect(framesFor('solstice@2')).toBe(p2); // same object every call: MatchView rebuilds a view when it changes
+  });
+  it('a phase without its own look keeps the base art; an unknown fighter has none', () => {
+    expect(framesFor('kael@2')).toBe(framesFor('kael'));
+    expect(framesFor('nobody@2')).toBeNull();
+  });
+  it('Solstice shows her other side when she faces left, and each hand keeps its element', () => {
+    for (const n of Object.keys(p1.frames).filter((k) => !k.endsWith('_flank'))) {
+      expect(sideFrame(p1, n, 1)!.image, n).toBe(n);
+      expect(sideFrame(p1, n, -1)!.image, n).toBe(`${n}_flank`);
+    }
+    expect(sideFrame(p1, 'solsticeEmberCross', 1)!.fire!.map((h) => h[3])).toEqual(['ice', 'ember']); // near hand first
+    expect(sideFrame(p1, 'solsticeFrostJab', -1)!.fire!.map((h) => h[3])).toEqual(['ember', 'ice']);
+  });
+  it('a fighter with one side is mirrored', () => {
+    const k = framesFor('kael')!;
+    expect(sideFrame(k, 'idle1', -1)).toBe(k.frames['idle1']);
   });
 });
 

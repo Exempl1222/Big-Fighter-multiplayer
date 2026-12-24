@@ -39,6 +39,8 @@ def render(stage, back, xs, guides=True):
         return ((wx - sx * sf - SW / 2) * zoom + SW / 2, (wy - sy - SH / 2) * zoom + SH / 2)
 
     for l in back['layers']:
+        if 'flash' in l:
+            continue
         src = Image.open(ROOT / 'assets' / 'stages' / stage['id'] / f"{l['image']}.png").convert('RGBA')
         sf = l['scroll']
         if l.get('stretch'):

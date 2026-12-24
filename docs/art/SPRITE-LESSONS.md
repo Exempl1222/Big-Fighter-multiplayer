@@ -56,6 +56,9 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Playtest shots missed the hit frames | screenshots are slower than the 30 Hz sim in a cloud container | freeze Playwright's clock (`clock.pauseAt`) and step one tick a shot | process |
 | Pyra (PixelLab): 11 false head size failures, and one real one hidden behind them | dark hair, sleeves and outlines merged into one blob; idle3 and idle4 really had shrunk heads (0.89, 0.87) | measure the head by her hair colour; paste the base's head on the idle frames | `tools/head_check.py` `HAIR_RGB`, `docs/art/pyra-pixellab/clean.py` |
 | Pyra: hand jets made of particles read as thin white dashes | small additive particles wash out on light floors | small pixel flame sprites at the drawn hands, particles only as trailing embers | `docs/art/pyra-pixellab/flame.py`, `RigView.drawFlames` |
+| Solstice: a far arm reaching forward came out in the near arm's colour | the model colours whatever arm is in front like the near side | start from an anchor whose far arm already reaches forward in its own colour; repaint small leftovers along the skeleton's bones | `docs/art/solstice-pixellab/anchors3.py`, `pick.py` |
+| Solstice: a stiff "regal" ice arm looked odd once drawn, though the skeleton mockup had been approved | a coloured stick hides how a held arm reads on a body | swing both arms naturally unless a hand holds something; put character in the stride and lean | `tools/pixellab/gait.py` |
+| Solstice: a repainted patch left old colours on arms | a mask for one part (a crest spike) also covered the arm crossing it | zoom in on every recoloured frame; take the arms out of a mask before using it | `docs/art/solstice-pixellab/swaptest.py` |
 
 ## Rules for the next fighter
 

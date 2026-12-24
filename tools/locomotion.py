@@ -19,6 +19,8 @@ import json
 import sys
 from pathlib import Path
 
+from fighter_data import char_json
+
 ROOT = Path(__file__).resolve().parent.parent
 TICK_HZ = 30
 GAME_HEIGHT = 88.0          # game px: standing height of a rigScale 1 fighter (Kael's guard measures 87.7)
@@ -65,7 +67,7 @@ def display_height(fid: str) -> float | None:
 
 
 def fighter_targets(fid: str) -> dict:
-    c = json.loads((ROOT / 'data' / 'characters' / f'{fid}.json').read_text())
+    c = char_json(fid)
     h = display_height(fid)
     return targets(c['stats'], h / GAME_HEIGHT if h else c.get('rigScale', 1.0))
 

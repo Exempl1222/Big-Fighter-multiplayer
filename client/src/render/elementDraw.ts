@@ -1,7 +1,7 @@
 // Draws each element's swoosh shape (render/elementFx.ts) over an active hitbox. Screen space, one Graphics per frame.
 import type Phaser from 'phaser';
 import { fxHash } from '../fx';
-import type { Swoosh } from './elementFx';
+import { ELEMENT_FX, type Swoosh } from './elementFx';
 
 type G = Phaser.GameObjects.Graphics;
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -137,7 +137,7 @@ const SHAPES: Record<Swoosh['shape'], (g: G, b: Box, c1: number, c2: number, a: 
       g.fillStyle(c1, a).fillTriangle(x - 13, b.gy, x + 13, b.gy, x + b.dir * 4, b.gy - hh);
       g.fillStyle(c2, a * 0.8).fillTriangle(x - 3, b.gy, x + 6, b.gy, x + b.dir * 4, b.gy - hh);
     }
-    g.lineStyle(2, 0x5a4422, a * 0.8).lineBetween(b.l - 6, b.gy, b.r + 6, b.gy);
+    if (c1 === ELEMENT_FX.earth!.colors[0]) g.lineStyle(2, 0x5a4422, a * 0.8).lineBetween(b.l - 6, b.gy, b.r + 6, b.gy);
   },
   /** fire: flickering flame tongues leaping out of the strike */
   flames(g, b, c1, c2, a, _t, time) {

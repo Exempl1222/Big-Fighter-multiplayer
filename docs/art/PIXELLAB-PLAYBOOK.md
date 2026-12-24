@@ -171,6 +171,20 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **Keys:** the API key lives in the environment's network secrets (the proxy adds it). Never paste it in chat or commit it;
   `pl.py` reads `PIXELLAB_TOKEN` only if it is set.
 
+## Bosses (Solstice, December 2026: 164 generations for both sides)
+
+Scripts and receipts: `docs/art/solstice-pixellab/`. What differs from the roster:
+
+- **Design first.** A boss has no lineup crop: draw 3 or 4 directions, show them at true game size with black silhouettes, and let the owner pick before any base.
+- **Data folder.** Bosses live in `data/bosses/` with moves in `phaseKits`; `tools/fighter_data.py` finds them for every tool.
+- **Phases.** `framesFor` resolves `solstice@2` by its base id. `'phase2': True` in the pack writes each image again as `<image>_phase2.png` (`melt`, a recolour), and
+  `MatchView` rebuilds the view when the def swaps. A pack without it keeps its phase 1 art.
+- **Two different sides.** Mirroring swaps the colours of a fighter whose left and right differ. `'flank': True` gives every frame a `<name>_flank` twin drawn when facing left.
+  With symmetrical armour the twin is mostly free: swap the two colours in code, and let paired moves trade places (Ember Cross swapped is Frost Jab from the other side).
+  50 of 57 poses came that way; only the 7 whose arms have no paired pose were drawn.
+- **Two elements.** A lit hand in `fire` can name its own element (`ember` or `ice`), near hand first.
+- **Check in game:** `tools/sprite_steps.mjs <boss> <out> [scenarios] [--left] [--phase2]` and `tools/boss_playtest.mjs <boss> <stage index> <out>`.
+
 ## Items (all 13 for 30 generations)
 
 - One `POST /create-1-direction-object` call makes many different objects: `size` 84 gives 16 slots, one line each in `item_descriptions` (15 generations).
@@ -191,7 +205,16 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
    wider than the camera sees (view at zoom 0.7 + camera travel x scroll), with 4 extra buildings (15) over the joins: `town` in the build tool.
 6. **Give each stage one landmark in the middle distance** (Old Market: an oasis, 15, through an opening in the wall) and colour in the props.
    Old Market: 90 background + 85 = 175 generations. Submit at most 4 jobs at once: the fifth was refused, and free to resend.
-7. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
+7. **No mirrored halves** (owner: "too symmetrical"). Give each scenery layer a `walk` (it runs through the looping picture and turns round at uneven
+   points), put landmarks over the turns, keep them off centre, space props unevenly, and `slide` the floor's rows. Only a stage's one main landmark may sit in the
+   middle (Ember Shrine's volcano).
+8. **Landmarks** come as one wide cut-out (`generate-image-v2`, transparent, 15). Hide its cut edges behind the next layer.
+9. **Dark stages:** test with Vesh (black outfit) and mute the floor towards a lighter `tint` until the legs read.
+10. **Night for free:** `night` repaints dusk layers as a violet night, `glow` puts banded light behind a prop, `flash` layers are lightning (at least 5 s
+    apart, off with "reduce motion"). Darken the style image the same way before asking for new night props (Hollow Keep: 70 for keep, walls, props, sky).
+11. **Build:** `tools/build_stage_pixellab.py <stage>` builds layers, floor, props and thumbnail. Look at close, wide, left and right views, and a moving clip.
+
+   Cost of the last four, without a single retry: 90 background + 55 to 70 for landmarks, props and floor each.
 
 ## Tools
 

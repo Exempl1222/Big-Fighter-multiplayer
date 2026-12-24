@@ -19,6 +19,9 @@ export const ELEMENT_FX: Readonly<Record<string, ElementFx>> = {
   wind: { impact: 'wisp', shape: 'spiral', cast: 'wisp', trail: 'wisp', colors: [0xbff5ea, 0xffffff] },
   earth: { impact: 'rock', shape: 'spikes', cast: 'rock', trail: 'puff', colors: [0x9a7a4a, 0xd9c08c] },
   fire: { impact: 'ember', shape: 'flames', cast: 'ember', trail: 'ember', colors: [0x2ecc71, 0xc8ffd4] },
+  // Solstice's two halves (elementOf): orange fire and pale ice; Pyra keeps her green
+  ember: { impact: 'ember', shape: 'flames', cast: 'ember', trail: 'ember', colors: [0xff7a22, 0xffd68a] },
+  ice: { impact: 'frost', shape: 'spikes', cast: 'frost', trail: 'frost', colors: [0x8fdcff, 0xf2fbff] },
   water: { impact: 'drop', shape: 'wave', cast: 'drop', trail: 'drop', colors: [0x3f9bff, 0xdff4ff] },
   arcane: { impact: 'rune', shape: 'glyph', cast: 'rune', trail: 'rune', colors: [0xb48cff, 0xeee6ff] },
   shadow: { impact: 'smoke', shape: 'claws', cast: 'smoke', trail: 'smoke', colors: [0x2a2240, 0xb69bff] },
@@ -32,6 +35,29 @@ export const ELEMENT_FX: Readonly<Record<string, ElementFx>> = {
 export const DEFAULT_FX: ElementFx = { impact: 'spark', shape: 'crescent', cast: 'spark', trail: 'spark', colors: [0xffffff, 0xffffff] };
 
 export const elementFx = (element: string): ElementFx => ELEMENT_FX[element] ?? DEFAULT_FX;
+
+const COLD: ReadonlySet<string> = new Set(['slow', 'freeze']);
+const coldCache = new WeakMap<CharacterDef, Map<string, boolean>>();
+
+/** Does this move or projectile chill? Read from what it does: a hit or area that slows or freezes, or a move whose first projectile is ice. */
+function isCold(def: CharacterDef, source: string): boolean {
+  let m = coldCache.get(def);
+  if (!m) coldCache.set(def, (m = new Map()));
+  const known = m.get(source);
+  if (known !== undefined) return known;
+  const frames = def.moves[source]?.frames ?? [];
+  const spawned = frames.find((f) => f.spawn)?.spawn?.projectile;
+  const cold = def.projectiles?.[source]?.element === 'water' || (spawned !== undefined && def.projectiles?.[spawned]?.element === 'water')
+    || frames.some((f) => COLD.has(f.hitbox?.status?.kind ?? '') || COLD.has(f.areaStatus?.status.kind ?? ''));
+  m.set(source, cold);
+  return cold;
+}
+
+/** The element an effect is drawn in: the given one, except for Solstice, whose moves and projectiles are each `ice` or `ember`. Looks only. */
+export function elementOf(def: CharacterDef, source: string | null | undefined, element: string = def.theme.element): string {
+  if (def.id.split('@')[0] !== 'solstice') return element;
+  return source && isCold(def, source) ? 'ice' : 'ember';
+}
 
 export const BASIC_MOVES: ReadonlySet<string> = new Set(['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']);
 
@@ -102,7 +128,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const special = specialMoves(f.def).has(f.moveId);
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
   if (!special && !weapon && !BASIC_MOVES.has(f.moveId)) return null;
-  const fx = weapon ? WEAPON_FX : elementFx(f.def.theme.element);
+  const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w;
   return {
     shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : weapon ? 0.7 : basicAlpha(f.def), special,

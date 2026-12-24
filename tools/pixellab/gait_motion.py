@@ -96,13 +96,12 @@ def main() -> None:
     ap.add_argument("--seconds", type=float, default=4.0)
     a = ap.parse_args()
     root = Path(__file__).resolve().parents[2]
-    ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
+    ch = gait.char_def(root, a.fighter)
     speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
     kp = json.load(open(a.kp))
     anchor = Image.open(a.anchor).convert("RGBA")
-    scale = gait.game_scale(anchor, ch.get("rigScale", 1))
-    bb = anchor.getchannel("A").getbbox()
-    height = bb[3] - bb[1]
+    scale = gait.game_scale(anchor, ch.get("rigScale", 1), a.fighter)
+    height = gait.body_h(anchor, a.fighter)
     gait.configure(a.fighter, kp, height, P)
     old = a.old.split(",") if a.old else [None, None]
     old_ms = [int(x) for x in a.old_ms.split(",")]

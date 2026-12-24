@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
-import { framesFor } from './frames';
+import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
+import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
@@ -101,6 +101,8 @@ export class MatchView {
   readonly hud: Hud;
   private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
   private readonly views: RigView[] = [];
+  /** the frame set each view was built with: a boss phase with its own art rebuilds the view */
+  private readonly viewSets: (FrameSet | null)[] = [];
   private readonly shadows: Phaser.GameObjects.Graphics;
   /** one Graphics per item id, created when the item first appears (drops, waves) */
   private readonly crates: Phaser.GameObjects.Image[] = [];
@@ -176,17 +178,22 @@ export class MatchView {
 
   /** Views for fighters and items that appeared since the last frame (campaign waves, summons, item drops). */
   private ensureViews(w: World): void {
-    for (let i = this.views.length; i < w.fighters.length; i++) {
-      const f = w.fighters[i]!;
+    for (const f of w.fighters) {
+      const old = this.views[f.id], set = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
+      if (old && set === this.viewSets[f.id]) continue;
+      old?.destroy(); // a boss changed phase and its new phase has its own art
       const hollow = f.def.id.startsWith('hollow-');
       const tint = this.tints?.[f.id] ?? (hollow ? HOLLOW_TINT : f.def.theme.tint);
       // skinned fighters keep their art colours unless a seat override (or the Hollowed curse) tints them
       const skin = skinFor(hollow ? f.def.id.slice('hollow-'.length) : f.def.id);
-      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), hollow ? null : framesFor(f.def.id));
+      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), set);
+      this.views[f.id] = v;
+      this.viewSets[f.id] = set;
+      this.hudCam.ignore(v.objects());
+      if (old) continue;
       const st = new StatusView(this.scene);
-      this.views.push(v);
       this.statusViews.push(st);
-      this.hudCam.ignore([...v.objects(), st.gfx]);
+      this.hudCam.ignore(st.gfx);
     }
     for (let i = this.crates.length; i < w.items.length; i++) {
       const g = this.scene.add.image(0, 0, itemKey(w.items[i]!.kind));
@@ -226,6 +233,7 @@ export class MatchView {
     };
     const ctx: FxContext = {
       accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
+      elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
     for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
@@ -329,7 +337,7 @@ export class MatchView {
       const s = swooshFor(f);
       if (s) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, f.def.theme.element, proj);
+        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, elementOf(f.def, f.moveId), proj);
         if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
       const diving = f.state === 'move' && f.moveId === 'infernoDive';
@@ -349,7 +357,7 @@ export class MatchView {
         this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
       }
       this.diveAir[f.id] = diving && f.y > 0;
-      const el = elementFx(f.def.theme.element);
+      const el = elementFx(elementOf(f.def, f.moveId));
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
         this.applyEffect({ kind: 'particles', style: el.cast, x: f.x, y, z: f.z, count: 10, color: el.colors[1] });
@@ -366,9 +374,15 @@ export class MatchView {
     if (!newTick) return;
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
-      const el = elementFx(p.def.element);
+      const el = elementFx(this.projElement(p, w));
       this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
     }
+  }
+
+  /** The element a projectile is drawn in: Solstice's are ice or ember, whoever throws them (`defFrom`). */
+  private projElement(p: World['projectiles'][number], w: World): string {
+    const from = w.fighters[p.defFrom];
+    return from ? elementOf(from.def, p.defKey, p.def.element) : p.def.element;
   }
 
   /** Debug overlay: each box as an outline at its depth, with its depth reach as a floor band (hit and grab boxes). */
@@ -446,7 +460,7 @@ export class MatchView {
       const x = f.x + o.dx, y = f.y + o.dy, z = f.z + o.dz;
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
-      const look = statusVisual(f.statuses, w.tick);
+      const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]?.frames['idle1_flank']);
       const fade = goneFade(w, f, w.tick);
       // the shadow fades with the body: a KO'd NPC's shadow stayed behind after its body had gone, and those stacked
       // up into dark patches where enemies fell
@@ -496,7 +510,7 @@ export class MatchView {
         .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
-    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows);
+    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w));
     this.drawParticles();
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));

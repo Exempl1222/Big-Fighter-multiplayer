@@ -81,15 +81,36 @@ FIGHTERS = {
         "run": dict(style=dict(face_lean=5, stride=1.18, lean=22, lean_uneven=4, arm_max=44, arm_side={"LEFT": 1.0, "RIGHT": 0.7}, elbow=62, elbow_side={"RIGHT": -22},
                     roll=8, roll_bias=6, hip_tilt=3, hip_bias=2, hips_fwd=3, head=[-4, 4, -8, -2, 6, -4, 2, -10])),
     },
+    "solstice": {  # boss: tall, level, unhurried. The walk swings both arms (a stiff ice arm held ahead looked odd once drawn: owner, stage 6).
+        # The run lays the near arm (RIGHT here, her anchor's labels) back; her fire side is the same cycle colour-swapped, not a second one
+        "walk": dict(step=0.56, front=0.42, knee={.125: 17, .25: 14, .375: 10, .5: 22, .6: 48},
+                     style=dict(hip_spread=0.0, lean=2, lean_wobble=0.5, face_lean=2, arm_gain=0.95, arm_max=26, elbow=16, elbow_fwd=20, roll=2, arm_bias={"RIGHT": -10, "LEFT": 5})),
+        "run": dict(step=0.98, front=0.48, knee={.125: 33, .45: 98, .6: 96, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50},
+                    style=dict(hip_spread=0.0, lean=19, lean_wobble=2, face_lean=9, arm_gain=1.0, arm_max=40, elbow=64, lift=9, arm_side={"RIGHT": 0.3, "LEFT": 1.05},
+                               arm_bias={"RIGHT": -84}, elbow_side={"RIGHT": -58})),
+    },
 }
 GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
 FEET_Y = 248  # canvas y of the soles
 
 
-def game_scale(anchor: Image.Image, rig_scale: float) -> float:
-    """Game px per canvas px once this anchor is built (not the scale of the frames it replaces)."""
+BODY_H = {"solstice": 158}  # canvas px from head to sole where a tall crest or crown makes the image taller than the body
+
+
+def body_h(anchor: Image.Image, fighter: str = "") -> int:
     bb = anchor.getchannel("A").getbbox()
-    return GAME_HEIGHT / (bb[3] - bb[1]) * rig_scale
+    return BODY_H.get(fighter, bb[3] - bb[1])
+
+
+def game_scale(anchor: Image.Image, rig_scale: float, fighter: str = "") -> float:
+    """Game px per canvas px once this anchor is built (not the scale of the frames it replaces)."""
+    return GAME_HEIGHT / body_h(anchor, fighter) * rig_scale
+
+
+def char_def(root: Path, fighter: str) -> dict:
+    """A fighter's data file; campaign bosses live in data/bosses."""
+    p = root / f"data/characters/{fighter}.json"
+    return json.load(open(p if p.exists() else root / f"data/bosses/{fighter}.json"))
 
 
 def configure(fighter, kp, height, size=256):
@@ -289,17 +310,16 @@ def main():
     if a.fighter and not a.anchor:
         ap.error("--fighter needs --anchor (its height sets the game scale)")
     if a.fighter:
-        ch = json.load(open(root / f"data/characters/{a.fighter}.json"))
+        ch = char_def(root, a.fighter)
         speed = {"walk": ch["stats"]["walkX"], "run": ch["stats"]["runX"]}
-        scale = game_scale(Image.open(a.anchor).convert("RGBA"), ch.get("rigScale", 1))
+        scale = game_scale(Image.open(a.anchor).convert("RGBA"), ch.get("rigScale", 1), a.fighter)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kp = json.load(open(a.kp))
     size = 256
     img = Image.open(a.anchor).convert("RGBA") if a.anchor else None
     if a.fighter:
-        bb = img.getchannel("A").getbbox()
-        configure(a.fighter, kp, bb[3] - bb[1], size)
+        configure(a.fighter, kp, body_h(img, a.fighter), size)
     old = a.compare.split(",") if a.compare else [None, None]
     old_ms = [int(x) for x in a.old_ms.split(",")]
     for i, kind in enumerate(("walk", "run")):

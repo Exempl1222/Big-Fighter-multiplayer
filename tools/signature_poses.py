@@ -8,6 +8,23 @@ Weapon fighters hold their weapon unless the description says otherwise.
 from __future__ import annotations
 
 SIGNATURE: dict[str, list[tuple[str, list[tuple[str, int]], str]]] = {
+    'solstice': [
+        ('solsticeFrostWind', [('attack1', 0)], 'ice arm drawn back at the shoulder, fire hand low'),
+        ('solsticeFrostJab', [('attack1', 1)], 'open ice palm driven straight forward'),
+        ('solsticeEmberWind', [('attack2', 0)], 'fire arm cocked at the hip, body coiled'),
+        ('solsticeEmberCross', [('attack2', 1)], 'open fire palm across the body, ice arm folded'),
+        ('solsticeThermalWind', [('attack3', 0)], 'deep crouch, fire hand by the front knee'),
+        ('solsticeFlareLunge', [('runAttack', 1)], 'long lunge behind the fire palm'),
+        ('solsticeDiveWind', [('jumpAttack', 0)], 'knees tucked, one arm raised'),
+        ('solsticeEmberDive', [('jumpAttack', 1)], 'flat dive behind the fire hand'),
+        ('solsticeFlareStep', [('flareStep', 1)], 'low sprinting step, both arms streaming'),
+        ('solsticeAshPillar', [('pillarOfAsh', 1)], 'fire palm thrust to the sky'),
+        ('solsticeRimeGather', [('rimeRing', 0)], 'freeze tell: ice palm pressed to the floor, fire arm high behind'),
+        ('solsticeRimeSpikes', [('rimeRing', 1)], 'ice palm ripped upward'),
+        ('solsticeEquinoxHold', [('equinox', 2)], 'both hands held together in front'),
+        ('solsticeRoar', [('phaseRoar', 0)], 'hunched, both hands clawing'),
+        ('solsticeMeltdown', [('phaseRoar', 1)], 'arms flung wide, head back'),
+    ],
     'brakka': [
         ('brakkaShoveWind', [('attack1', 0)], 'sinks into a wide horse stance, both palms drawn back to the hips, chin down'),
         ('brakkaPalmShove', [('attack1', 1)], 'both palms driven forward together at chest height, rear leg braced straight, lead knee deep'),

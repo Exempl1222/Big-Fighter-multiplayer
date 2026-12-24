@@ -332,11 +332,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "solsticeFrostWind"
         },
         {
           "ticks": 3,
-          "pose": "punchHit",
+          "pose": "solsticeFrostJab",
           "hitbox": {
             "x": 10,
             "y": 45,
@@ -378,11 +378,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "solsticeEmberWind"
         },
         {
           "ticks": 3,
-          "pose": "punchHit",
+          "pose": "solsticeEmberCross",
           "hitbox": {
             "x": 10,
             "y": 40,
@@ -429,7 +429,7 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "punchWind",
+          "pose": "solsticeThermalWind",
           "armor": true
         },
         {
@@ -477,7 +477,7 @@
         },
         {
           "ticks": 4,
-          "pose": "lunge",
+          "pose": "solsticeFlareLunge",
           "vx": 8,
           "hitbox": {
             "x": 10,
@@ -511,11 +511,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "solsticeDiveWind"
         },
         {
           "ticks": 7,
-          "pose": "dive",
+          "pose": "solsticeEmberDive",
           "vx": 5,
           "vy": -5,
           "hitbox": {
@@ -665,7 +665,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "powerBurst",
+          "pose": "solsticeRoar",
           "invuln": true,
           "selfStatus": {
             "kind": "haste",
@@ -674,7 +674,7 @@
         },
         {
           "ticks": 20,
-          "pose": "armsRaised",
+          "pose": "solsticeMeltdown",
           "invuln": true
         }
       ]
@@ -711,7 +711,7 @@
         },
         {
           "ticks": 6,
-          "pose": "dash",
+          "pose": "solsticeFlareStep",
           "vx": 14,
           "hitbox": {
             "x": 0,
@@ -755,7 +755,7 @@
         },
         {
           "ticks": 4,
-          "pose": "castUp",
+          "pose": "solsticeAshPillar",
           "spawn": {
             "projectile": "ashPillar"
           }
@@ -778,7 +778,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "spreadArms",
+          "pose": "solsticeRimeGather",
           "areaStatus": {
             "status": {
               "kind": "slow",
@@ -789,7 +789,7 @@
         },
         {
           "ticks": 4,
-          "pose": "groundRaise",
+          "pose": "solsticeRimeSpikes",
           "hitbox": {
             "x": -130,
             "y": 0,
@@ -867,7 +867,7 @@
         },
         {
           "ticks": 20,
-          "pose": "groundRaise"
+          "pose": "solsticeEquinoxHold"
         },
         {
           "ticks": 4,

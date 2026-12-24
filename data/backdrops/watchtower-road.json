@@ -1,39 +1,92 @@
 {
   "id": "watchtower-road",
-  "fill": 6262089,
+  "fill": 12175306,
   "layers": [
     {
       "image": "sky",
-      "scroll": 0,
-      "x": 480,
-      "y": 300,
-      "width": 8000,
-      "height": 1200,
-      "stretch": true
+      "scroll": 0.03,
+      "y": 286,
+      "x": -215
     },
     {
-      "image": "ridges",
+      "image": "far",
       "scroll": 0.12,
-      "y": 276,
-      "repeat": true
+      "y": 259,
+      "x": -215
     },
     {
-      "image": "forest",
-      "scroll": 0.4,
-      "y": 282,
-      "repeat": true
+      "image": "middle",
+      "scroll": 0.35,
+      "y": 285,
+      "x": -215
     },
     {
-      "image": "props",
+      "image": "near",
       "scroll": 1,
-      "x": -900,
-      "y": 284
+      "y": 286,
+      "repeat": true
     },
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 780
+      "y": 762,
+      "repeat": true
+    },
+    {
+      "image": "signpost",
+      "scroll": 1,
+      "x": 813,
+      "y": 285,
+      "scale": 0.85
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 970,
+      "y": 285,
+      "scale": 0.8
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 1098,
+      "y": 285,
+      "scale": 0.65
+    },
+    {
+      "image": "weapon_rack",
+      "scroll": 1,
+      "x": 411,
+      "y": 285,
+      "scale": 0.75
+    },
+    {
+      "image": "boulders",
+      "scroll": 1,
+      "x": 162,
+      "y": 285,
+      "scale": 0.85
+    },
+    {
+      "image": "tent",
+      "scroll": 1,
+      "x": 1269,
+      "y": 285,
+      "scale": 0.95
+    },
+    {
+      "image": "boulders_flip",
+      "scroll": 1,
+      "x": 1482,
+      "y": 285,
+      "scale": 0.6
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 33,
+      "y": 285,
+      "scale": 0.75
     }
   ]
 }
