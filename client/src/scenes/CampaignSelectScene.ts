@@ -4,6 +4,7 @@ import { AUDIO } from '../audio/audio';
 import { CAMPAIGN, CAMPAIGN_MAX_SEATS, DIFFICULTIES, DIFFICULTY_LABEL, type CampaignRun } from '../campaignData';
 import { viewExtras } from '../render/aura';
 import { RigView } from '../render/RigView';
+import { framesFor } from '../render/frames';
 import { skinFor } from '../render/skins';
 import { RIG, ROSTER } from '../roster';
 import { onKeyDown } from '../ui';
@@ -108,8 +109,8 @@ export class CampaignSelectScene extends Phaser.Scene {
       this.previews[i] = null;
       if (i >= this.players) continue;
       const def = ROSTER[this.picks[i]!]!;
-      const v = new RigView(this, RIG, def.theme.tint, 1.4, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
-      v.draw(RIG.poses.idle!, i === 0 ? 1 : -1, i === 0 ? 150 : 810, 360, 10);
+      const v = new RigView(this, RIG, def.theme.tint, 1.4, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element), framesFor(def.id));
+      v.draw(RIG.poses.idle!, i === 0 ? 1 : -1, i === 0 ? 150 : 810, 360, 10, 'idle');
       this.previews[i] = v;
     }
   }
