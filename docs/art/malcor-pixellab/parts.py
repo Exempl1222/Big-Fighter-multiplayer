@@ -23,7 +23,7 @@ def mace(): # one rigid piece, head up. Proportions from the Met's gilt flanged 
     for y,h in((1,1),(2,2),(3,2),(4,1),(5,3)): row(y,h,lambda d,h=h:metal(d,h))          # knob
     top,wide,bot=6,20,37
     for y in range(top,bot+1):                                                            # four flanges: two in profile, one edge-on, two foreshortened between
-        h=round(4+(14-4)*(y-top)/(wide-top)) if y<=wide else round(14-(14-4)*(y-wide)/(bot-wide))
+        h=round(3+(12-3)*(y-top)/(wide-top)) if y<=wide else round(12-(12-3)*(y-wide)/(bot-wide))
         i=round(h*.52)
         def f(d,h=h,i=i,y=y):
             u=abs(d);l=d<0
@@ -35,13 +35,13 @@ def mace(): # one rigid piece, head up. Proportions from the Met's gilt flanged 
             if u>=h-1: return HI if l else GD                                             # profile flange rim
             return GD if l else MD
         row(y,h,f)
-    for y in range(38,ML-6): row(y,3 if y<ML-26 else 3,steel)
-    def ring(y,h=4):
+    for y in range(38,ML-6): row(y,2,steel)
+    def ring(y,h=3):
         for k in(0,1,2): row(y+k,h if k==1 else h-0,lambda d,h=h:metal(d,h) if k<2 else MD)
-    ring(38,5);ring(56);ring(ML-29)
+    ring(38,4);ring(56);ring(ML-29)
     for y in range(ML-25,ML-7):                                                           # wrapped grip: slanted cord
-        row(y,3,lambda d,y=y:(58,40,70) if (y+d)%4<2 else (36,26,46))
-    for y,h in((ML-7,3),(ML-6,4),(ML-5,4),(ML-4,4),(ML-3,3),(ML-2,2)): row(y,h,lambda d,h=h:metal(d,h))
+        row(y,2,lambda d,y=y:(58,40,70) if (y+d)%4<2 else (36,26,46))
+    for y,h in((ML-7,2),(ML-6,3),(ML-5,3),(ML-4,3),(ML-3,3),(ML-2,2)): row(y,h,lambda d,h=h:metal(d,h))
     n[ML-1,c-1:c+2]=(*O,255);return Image.fromarray(n)
 def anchor(): # base 2 with the ball gone and the staff cut to a mace handle: collar raised, everything under the fist's lower edge removed, end cap moved up
     a=o('base/bare2.png');a.paste((0,0,0,0),(101,0,168,47));c=Image.new('RGBA',(256,256));c.alpha_composite(a,(40,248-165))
