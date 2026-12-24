@@ -58,8 +58,13 @@
         { "enemies": [["npc-duelist", 3], ["npc-lancer", 2], ["npc-marksman", 2]], "items": [{ "kind": "potion", "x": 800, "z": 100 }] },
         { "enemies": [["npc-bruiser", 3], ["npc-duelist", 2], ["npc-marksman", 3]], "items": [{ "kind": "boomerang", "x": 900, "z": 60 }] },
         { "enemies": [["npc-lancer", 3], ["npc-duelist", 3], ["npc-marksman", 2], ["npc-bruiser", 2]], "items": [{ "kind": "milk", "x": 1000, "z": 140 }] },
-        { "bosses": ["vesh", "echo"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] },
-        { "bosses": ["malcor"], "items": [{ "kind": "potion", "x": 900, "z": 100 }, { "kind": "beer", "x": 600, "z": 60 }] }
+        { "bosses": ["vesh", "echo"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] }
+      ]
+    },
+    {
+      "id": "c6", "stage": "hollow-throne", "name": "Stage 6: The Hollow Throne",
+      "waves": [
+        { "bosses": ["malcor"], "items": [{ "kind": "potion", "x": 900, "z": 100 }, { "kind": "beer", "x": 500, "z": 60 }] }
       ]
     }
   ]

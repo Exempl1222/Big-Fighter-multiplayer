@@ -12,6 +12,8 @@ with no visible seam. `shift` then moves the mirror line away from the middle of
 zoomed-out camera, and the mountains downwards so no sky shows between them and the hills.
 """
 import json
+import math
+import random
 import sys
 from collections import Counter
 from pathlib import Path
@@ -128,6 +130,28 @@ STAGES = {
                   ('gargoyle', -325, 0.85), ('crown_banner', -420, 0.85), ('torch', -500, 0.8), ('fence', -595, 0.8), ('gargoyle', -720, -0.85),
                   ('gargoyle', 550, -0.85), ('crown_banner', 640, 0.85), ('knight', 735, -0.85), ('torch', 815, 0.8)],
     },
+    'hollow-throne': {
+        'haze': (52, 40, 82),
+        'night': ('sky',),
+        'borrow': {'sky': 'hollow-keep', 'moon': 'hollow-keep', 'bolt': 'hollow-keep', 'cloud': 'hollow-keep', 'cloud_bank': 'hollow-keep', 'keep': 'hollow-keep'},
+        'glow': ('brazier', (150, 92, 255)),
+        'masonry': 'wall',
+        'scenery': {  # the storm outside, seen through the hall's windows
+            'sky': {'walk': [60, 1700], 'up': 190, 'scroll': 0.03, 'y': 314, 'pieces': [('moon', -262, 150, 1.6, 0.1)]},
+            'bolt_left': {'flash': 13, 'scroll': 0.03, 'dx': -120, 'y': 200, 'scale': 1.2},
+            'bolt_right': {'flash': 17, 'scroll': 0.03, 'dx': 300, 'y': 210, 'scale': -1.2},
+            'clouds': {'scroll': 0.05, 'y': 314, 'pieces': [('cloud_bank', -420, 120, 2.0, 0.1), ('cloud_bank', 130, 110, -2.3, 0.05), ('cloud', 420, 150, 1.5, 0.1), ('cloud', -110, 90, -1.6, 0.1)]},
+            'spires': {'scroll': 0.12, 'y': 314, 'pieces': [('keep@0-182', -330, 330, 1.2, 0.15), ('keep@245-424', 340, 330, 1.2, 0.15), ('keep@0-182', 60, 350, -1.0, 0.25)]},
+            'wall': {'scroll': 0.8, 'y': 314, 'ceiling': -54, 'pieces': [(f'wall@{c}', -929 + 143 * i, 314, k, 0.12) for i, (c, k) in enumerate((
+                ('91-201', 1.3), ('311-421', 1.3), ('201-311', 1.3), ('91-201', 1.3), ('201-311', -1.3), ('311-421', 1.3), ('91-201', 1.3), ('201-311', 1.3),
+                ('91-201', -1.3), ('201-311', 1.3), ('311-421', -1.3), ('91-201', 1.3), ('201-311', 1.3), ('311-421', 1.3)))]},
+        },
+        'floor': {'crop': (60, 440), 'tint': (98, 88, 112), 'mix': 0.45, 'contrast': 0.85, 'soil': 222, 'slide': (12, 40, 70, 100, 134, 174, 221)},
+        'carpet': {'top': 134, 'bottom': 196, 'length': 196},
+        'props': [('crown_chandelier', -262, 1.2, -62), ('crown_chandelier', 330, -1.05, -62), ('pillar', -455, 1.17), ('pillar', 470, 1.17), ('pillar', -790, 1.17), ('pillar', 830, 1.17),
+                  ('throne', 0, 1.0), ('brazier', -190, 0.85), ('brazier', 190, 0.85), ('knight', -275, 0.85), ('knight', 285, -0.85), ('banner', -355, 0.95), ('relic', 372, 0.75),
+                  ('candles', -560, 0.75), ('fallen_king', -665, 0.7), ('banner', 580, 0.95), ('relic', 670, 0.7), ('candles', 735, 0.7)],
+    },
 }
 
 
@@ -161,6 +185,50 @@ def lightning(im: Image.Image, k: float) -> Image.Image:
     out = banded_light((360, 300), (180, 110), 170, (150, 120, 230), (22, 38, 56, 76))
     out.alpha_composite(im, (180 - im.width // 2, 300 - im.height))
     return out
+
+
+def masonry(im: Image.Image) -> Image.Image:
+    """The hall wall came with holes round its windows as well as in them: brick up every hole wider than a window light."""
+    im, w, h = im.copy(), im.width, im.height
+    hole, px, seen = im.getchannel('A').load(), im.load(), set()
+    for start in ((x, y) for x in range(w) for y in range(h)):
+        if start in seen or hole[start] > 127:
+            continue
+        seen.add(start)
+        part = todo = [start]
+        for x, y in todo:  # grows while it is walked: a flood fill
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= n[0] < w and 0 <= n[1] < h and n not in seen and hole[n] <= 127:
+                    seen.add(n)
+                    todo.append(n)
+        if max(x for x, _ in part) - min(x for x, _ in part) > 40:
+            for x, y in part:
+                joint = y % 12 == 0 or (x + 11 * (y // 12 % 2)) % 22 == 0
+                px[x, y] = (22, 17, 34, 255) if joint else (36, 28, 52, 255)
+    return im
+
+
+def carpet(o: dict) -> Image.Image:
+    """The throne's carpet running down over the floor to the front, widening a little, with a gold hem."""
+    im = Image.new('RGBA', (o['bottom'], o['length']))
+    d = ImageDraw.Draw(im)
+    for y in range(o['length']):
+        half = (o['top'] + (o['bottom'] - o['top']) * y / o['length']) / 2
+        end = y > o['length'] - 6
+        for inset, c in ((0, (112, 82, 46)), (3, (50, 33, 66)), (9, (112, 82, 46)), (11, (60, 41, 76))):
+            d.line((im.width / 2 - half + inset, y, im.width / 2 + half - inset - 1, y), fill=(112, 82, 46, 255) if end else (*c, 255))
+    cx, cy, gold = im.width / 2, o['length'] * 0.6, (92, 68, 58, 255)  # his sunburst woven in, flat on the floor and faint
+    for i in range(16):
+        a, far = math.pi * i / 8, 1 if i % 2 else 0.78
+        x, y = math.cos(a), math.sin(a) * 0.6
+        d.polygon([(cx + 28 * x - 4 * y, cy + 28 * y + 3 * x), (cx + 28 * x + 4 * y, cy + 28 * y - 3 * x), (cx + 62 * far * x, cy + 62 * far * y)], fill=gold)
+    d.ellipse((cx - 25, cy - 15, cx + 25, cy + 15), outline=gold, width=3)
+    worn = random.Random(6)
+    for _ in range(150):  # wear, in the pattern of the pixel art round it
+        x, y = worn.randrange(26, im.width - 26), worn.randrange(4, o['length'] - 10)
+        if im.getpixel((x, y))[:3] == (60, 41, 76):
+            d.line((x, y, x + worn.randrange(2, 9), y), fill=(53, 36, 68, 255))
+    return im
 
 
 def mirrored(im: Image.Image, cut: int, shift: int) -> Image.Image:
@@ -227,6 +295,8 @@ def strip(load, cfg: dict, name: str, o: dict, sd: dict) -> tuple[Image.Image, i
     if 'walk' in o:
         base = walked(scenery(load(name), o), o['walk'], im.width)
         im.alpha_composite(base, (0, max(0, im.height - base.height)), (0, max(0, base.height - im.height)))
+    if 'ceiling' in o:
+        ImageDraw.Draw(im).rectangle((0, 0, im.width, o['ceiling'] - top), fill=(16, 12, 24, 255))
     for piece, dx, foot, k, haze in o.get('pieces', []):
         piece, _, part = piece.partition('@')  # 'walls@225-400': only those columns
         p = glitch() if piece == 'glitch' else load(piece)
@@ -239,7 +309,7 @@ def strip(load, cfg: dict, name: str, o: dict, sd: dict) -> tuple[Image.Image, i
         tinted = Image.blend(p.convert('RGB'), Image.new('RGB', p.size, cfg['haze']), haze)
         tinted.putalpha(p.getchannel('A'))
         layer = Image.new('RGBA', im.size)
-        layer.paste(tinted, (round(centre + dx - p.width / 2), foot - top - p.height))
+        layer.paste(tinted, (math.floor(centre + dx - p.width / 2), foot - top - p.height))  # floor: round() would leave gaps at .5
         im = Image.alpha_composite(im, layer)
     return edged(im), x0
 
@@ -352,10 +422,13 @@ def build(stage: str) -> None:
     sd = json.loads((ROOT / f'data/stages/{stage}.json').read_text())
 
     def load(n: str) -> Image.Image:
-        im = Image.open(src / f'{n}.png').convert('RGBA')
+        im = Image.open((src.parent / cfg['borrow'][n] if n in cfg.get('borrow', {}) else src) / f'{n}.png').convert('RGBA')
+        if n == cfg.get('masonry'):
+            return walls
         return night(im) if n in cfg.get('night', ()) else im
 
     top, mid = sd['horizonY'], sd['width'] / 2
+    walls = masonry(Image.open(src / f"{cfg['masonry']}.png").convert('RGBA')) if 'masonry' in cfg else None
     images, layers = {}, []
     for name, o in cfg['scenery'].items():
         if 'flash' in o:
@@ -378,7 +451,10 @@ def build(stage: str) -> None:
     if 'ring' in cfg:
         images['ring'] = ring(cfg['ring'])
         layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
-    for name, dx, k in cfg['props']:
+    if 'carpet' in cfg:
+        images['carpet'] = carpet(cfg['carpet'])
+        layers.append({'image': 'carpet', 'scroll': 1, 'x': mid - images['carpet'].width / 2, 'y': top + 4 + images['carpet'].height})
+    for name, dx, k, *hang in cfg['props']:  # `hang`: world y of the top edge of something hanging from the ceiling
         source, flip, k = name, k < 0, abs(k)
         if flip:
             name += '_flip'
@@ -390,7 +466,7 @@ def build(stage: str) -> None:
                 lit.alpha_composite(im, (115 - im.width // 2, 60))
                 im = lit
             images[name] = ImageOps.mirror(im) if flip else im
-        layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
+        layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': round(hang[0] + images[name].height * k) if hang else top + 5, **({'scale': k} if k != 1 else {})})
     for old in out.glob('*.png'):
         old.unlink()
     for name, im in images.items():

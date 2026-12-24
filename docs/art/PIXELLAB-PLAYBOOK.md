@@ -198,7 +198,9 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 9. **Dark stages:** test with Vesh (black outfit) and mute the floor towards a lighter `tint` until the legs read.
 10. **Night for free:** `night` repaints dusk layers as a violet night, `glow` puts banded light behind a prop, `flash` layers are lightning (at least 5 s
     apart, off with "reduce motion"). Darken the style image the same way before asking for new night props (Hollow Keep: 70 for keep, walls, props, sky).
-11. **Build:** `tools/build_stage_pixellab.py <stage>` builds layers, floor, props and thumbnail. Look at close, wide, left and right views, and a moving clip.
+11. **Indoor stages** (Hollow Throne, 105) need no parallax background job: one flat back wall with see-through windows (`generate-image-v2`, laid out in bays),
+    the main piece, a pillar, two prop sets and a floor. `borrow` puts another stage's sky behind the windows.
+12. **Build:** `tools/build_stage_pixellab.py <stage>` builds layers, floor, props and thumbnail. Look at close, wide, left and right views, and a moving clip.
 
    Cost of the last four, without a single retry: 90 background + 55 to 70 for landmarks, props and floor each.
 

@@ -513,7 +513,7 @@ describe('botAi', () => {
 describe('data', () => {
   it('every stage has 8 distinct valid spawns inside bounds; the yard keeps its first two', () => {
     const { stages, registry } = loadGameData();
-    expect(stages.map((s) => s.id)).toEqual(['ember-shrine', 'harbour-docks', 'hollow-keep', 'old-market', 'training-yard', 'watchtower-road']);
+    expect(stages.map((s) => s.id)).toEqual(['ember-shrine', 'harbour-docks', 'hollow-keep', 'hollow-throne', 'old-market', 'training-yard', 'watchtower-road']);
     for (const stage of stages) {
       expect(validateStage(stage).ok, stage.id).toBe(true);
       expect(stage.spawns, stage.id).toHaveLength(8);

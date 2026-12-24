@@ -39,7 +39,7 @@ assets/LICENSES.md           asset licence log
 data/rigs/humanoid.json      shared cutout rig: parts + named poses
 data/characters/kael.json    Kael frame data
 data/characters/brakka.json  Brakka frame data
-data/stages/<stage>.json     6 arena stages (training-yard + the 5 campaign stages); client menu order in client/src/gameData.ts
+data/stages/<stage>.json     7 arena stages (training-yard + the 6 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
 data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
 data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by tools/build_frames.py); a fighter or pose without one draws the rig

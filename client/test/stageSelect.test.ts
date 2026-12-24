@@ -20,13 +20,13 @@ describe('stage select cursor (7 tiles: 3, 3, 1)', () => {
 
 describe('stages in the client', () => {
   it('lists every stage in menu order, Training Yard first', () => {
-    expect(STAGE_IDS).toEqual(['training-yard', 'old-market', 'harbour-docks', 'watchtower-road', 'ember-shrine', 'hollow-keep']);
+    expect(STAGE_IDS).toEqual(['training-yard', 'old-market', 'harbour-docks', 'watchtower-road', 'ember-shrine', 'hollow-keep', 'hollow-throne']);
     expect(loadStage('nope').id).toBe('training-yard');
     expect(stageName(RANDOM_STAGE)).toBe('Random');
     expect(stageName('harbour-docks')).toBe('Harbour Docks');
   });
   it('cycles choices with Random after the last stage', () => {
-    expect(nextStageChoice('hollow-keep')).toBe(RANDOM_STAGE);
+    expect(nextStageChoice('hollow-throne')).toBe(RANDOM_STAGE);
     expect(nextStageChoice(RANDOM_STAGE)).toBe('training-yard');
     expect(nextStageChoice('training-yard', -1)).toBe(RANDOM_STAGE);
   });

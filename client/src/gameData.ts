@@ -12,7 +12,7 @@ export const EXTRA_DEFS: CharacterRegistry = Object.fromEntries([...NPCS, ...BOS
 export const LOCAL_REGISTRY: CharacterRegistry = { ...REGISTRY, ...EXTRA_DEFS };
 
 /** Menu order (stages missing here go last, by id). */
-export const STAGE_ORDER: readonly string[] = ['training-yard', 'old-market', 'harbour-docks', 'watchtower-road', 'ember-shrine', 'hollow-keep'];
+export const STAGE_ORDER: readonly string[] = ['training-yard', 'old-market', 'harbour-docks', 'watchtower-road', 'ember-shrine', 'hollow-keep', 'hollow-throne'];
 
 const stageJson = import.meta.glob<unknown>('../../data/stages/*.json', { eager: true, import: 'default' });
 
@@ -48,10 +48,11 @@ export function nextStageChoice(id: string, dir: 1 | -1 = 1): string {
 export const HOME_STAGE: Readonly<Record<string, string>> = {
   kael: 'training-yard', brakka: 'old-market', tide: 'harbour-docks', rook: 'harbour-docks', sable: 'watchtower-road',
   wren: 'watchtower-road', pyra: 'ember-shrine', morrow: 'ember-shrine', vesh: 'hollow-keep', echo: 'hollow-keep',
+  malcor: 'hollow-throne',
 };
 
-/** Names of the fighters whose home is `stageId`, in roster order. */
-export const homeFighters = (stageId: string): string[] => ROSTER.filter((c) => HOME_STAGE[c.id] === stageId).map((c) => c.name);
+/** Names of the fighters (then bosses) whose home is `stageId`, in roster order. */
+export const homeFighters = (stageId: string): string[] => [...ROSTER, ...BOSS_DEFS].filter((c) => HOME_STAGE[c.id] === stageId).map((c) => c.name);
 
 /** Hash of this build's character + stage data. Sent when creating/joining a room; the server refuses a different one. */
 export const clientDataVersion = (): number =>

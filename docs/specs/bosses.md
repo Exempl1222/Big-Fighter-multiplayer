@@ -6,7 +6,7 @@ and `combos-kael.md` (Part 3), and fill the T6 slot in the campaign design (`doc
 | | **Malcor, the Hollow Crown** | **Solstice** (name TBD) |
 |---|---|---|
 | Concept | The heavy ranged and teleport boss | The fire-and-ice boss: both elements at once, no element switch |
-| Where | Stage 5 Hollow Keep, final wave (final boss) | Stage 4 Ember Shrine, final wave |
+| Where | Stage 6 Hollow Throne (final boss) | Stage 4 Ember Shrine, final wave |
 | Story | Wears the crown that hollows the roster | The crown fused Pyra's fire and Tide's ice into one fighter |
 | HP (Normal, solo) | 1,480 (3x roster mean 494) | 1,000 (2x roster mean) |
 | Phases | 2 (HP 50%) | 2 (enrage at 40%) |
@@ -56,7 +56,9 @@ HP still scales by difficulty (0.8 / 1.0 / 1.2) and co-op (`× (1 + 0.6(n−1))`
 
 - **Stage 4, Ember Shrine** (new in `data/campaign/campaign.json`): 3 waves, then **Hollowed Morrow** alone, then **Solstice**.
   Solstice replaces the Hollowed Pyra and Tide pair (Tide was already Stage 2's boss).
-- **Stage 5, Hollow Keep**: 3 waves, then the **Hollowed Vesh and Echo** pair, then **Malcor**.
+- **Stage 5, Hollow Keep**: 3 waves, then the **Hollowed Vesh and Echo** pair.
+- **Stage 6, Hollow Throne** (Dec 2026): **Malcor** alone, so a loss retries only his fight. Players start it at full health; lives carry over.
+  Planned: he rises from the throne in the intro, once his PixelLab pack has a seated and a rising pose.
 - Waves use the existing NPCs until the Hexer and Captain NPCs get their own spec. Use the Stage 3 mix scaled up.
 - **Testing:** both bosses are on the local character select (bottom row: Malcor, Random, Solstice; never rolled by Random,
   never in the online lobby). `?test=1&p1=malcor&p2=solstice` skips the menus.
@@ -235,7 +237,7 @@ path, so the roar's armour or haste actually applies.
 - **Clear-rate sim:** a headless run of the boss wave against 1 and 4 Normal bots (fixed seeds): the bots should win
   40 to 70% of the time solo with lives, and the fight should last 60 to 120 s. Tune HP and AI, never the bands.
 - `npm test`, `npm run build`, `npm run smoke`, then a manual play of each boss wave
-  (`?test=1&campaign=normal&p1=kael&cstage=3` and `cstage=4`).
+  (`?test=1&campaign=normal&p1=kael&cstage=3` and `cstage=5`).
 
 ## 7. Risks and open decisions
 
