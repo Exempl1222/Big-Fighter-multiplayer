@@ -1,4 +1,32 @@
 {
+ "ash": {
+  "cell": [
+   143,
+   201
+  ],
+  "frames": 24,
+  "fps": 20,
+  "body": [
+   11,
+   12,
+   121,
+   185
+  ]
+ },
+ "force": {
+  "cell": [
+   89,
+   174
+  ],
+  "frames": 16,
+  "fps": 16,
+  "body": [
+   35,
+   4,
+   49,
+   166
+  ]
+ },
  "freeze": {
   "cell": [
    123,
@@ -116,5 +144,246 @@
    "hold": 6,
    "shatter": 4
   }
+ },
+ "iceWall": {
+  "cell": [
+   92,
+   154
+  ],
+  "frames": 13,
+  "fps": 30,
+  "body": [
+   6,
+   6,
+   82,
+   144
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 6,
+   "shatter": 4
+  }
+ },
+ "rock1": {
+  "cell": [
+   104,
+   72
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   20,
+   6,
+   67,
+   62
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "rock2": {
+  "cell": [
+   163,
+   83
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   37,
+   5,
+   94,
+   74
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "rock3": {
+  "cell": [
+   83,
+   64
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   12,
+   6,
+   54,
+   54
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "rock4": {
+  "cell": [
+   133,
+   92
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   30,
+   6,
+   92,
+   82
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "thorn1": {
+  "cell": [
+   87,
+   82
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   8,
+   4,
+   75,
+   74
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "thorn2": {
+  "cell": [
+   96,
+   88
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   11,
+   4,
+   81,
+   80
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "thorn3": {
+  "cell": [
+   85,
+   78
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   10,
+   4,
+   71,
+   70
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "thorn4": {
+  "cell": [
+   101,
+   92
+  ],
+  "frames": 8,
+  "fps": 30,
+  "body": [
+   11,
+   4,
+   86,
+   84
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 1,
+   "shatter": 4
+  }
+ },
+ "geyser": {
+  "cell": [
+   166,
+   153
+  ],
+  "frames": 8,
+  "fps": 12,
+  "body": [
+   16,
+   8,
+   134,
+   141
+  ]
+ },
+ "flame": {
+  "cell": [
+   145,
+   169
+  ],
+  "frames": 3,
+  "fps": 10,
+  "body": [
+   4,
+   4,
+   137,
+   161
+  ]
+ },
+ "hand": {
+  "cell": [
+   87,
+   76
+  ],
+  "frames": 4,
+  "fps": 8,
+  "body": [
+   4,
+   4,
+   79,
+   68
+  ]
+ },
+ "blade": {
+  "cell": [
+   102,
+   114
+  ],
+  "frames": 2,
+  "fps": 12,
+  "body": [
+   4,
+   4,
+   94,
+   106
+  ]
+ },
+ "wrench": {
+  "cell": [
+   68,
+   68
+  ],
+  "frames": 1,
+  "fps": 1,
+  "body": [
+   4,
+   4,
+   60,
+   60
+  ]
  }
 }

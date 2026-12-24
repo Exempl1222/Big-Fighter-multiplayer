@@ -15,20 +15,44 @@ export interface FxAnim {
   /** a ground burst (PROJECTILE_BURSTS): frames of its thrust, hold and shatter */ phases?: { thrust: number; hold: number; shatter: number };
 }
 export const FX_ANIMS: Readonly<Record<FxAnimName, FxAnim>> = effectsJson;
-export type BurstName = Extract<FxAnimName, `iceSpike${number}`>;
 
 const urls = import.meta.glob<string>('../../../assets/fxanim/*.png', { eager: true, query: '?url', import: 'default' });
 export const fxAnimKey = (name: FxAnimName): string => `fxanim:${name}`;
 
-/** Projectiles (by defKey) drawn by an animated effect instead of the code shape in ProjectileView. */
-export const PROJECTILE_ANIMS: Readonly<Record<string, FxAnimName>> = { tidalWave: 'wave', tornado: 'tornado' };
+/**
+ * Projectiles (by defKey) drawn by one effect instead of the code shape in ProjectileView. The art is fitted to the hit box
+ * height (`height`: a multiple of it) and stands on the floor, or on the box's own bottom edge when it `floats`.
+ */
+export interface AnimLook {
+  name: FxAnimName; height?: number; floats?: boolean;
+  /** a strike that stays put: shoots up out of the floor and drops back, instead of fading */ erupts?: boolean;
+  /** its front edge sits on the box's front edge, and the rest streams behind */ leads?: boolean;
+  /** degrees a tick: a thrown thing tumbling about its middle */ spin?: number;
+}
+export const PROJECTILE_ANIMS: Readonly<Record<string, AnimLook>> = {
+  tidalWave: { name: 'wave' },
+  tornado: { name: 'tornado' },
+  geyser: { name: 'geyser', erupts: true },
+  ashPillar: { name: 'ash', erupts: true },
+  forceWave: { name: 'force' },
+  severingWave: { name: 'blade', floats: true, leads: true },
+  grasp: { name: 'hand', floats: true, leads: true, height: 1.25 },
+  grasp2: { name: 'hand', floats: true, leads: true, height: 1.25 },
+  wrench: { name: 'wrench', floats: true, height: 1.5, spin: 28 },
+};
+
+/** Height factor of a strike that `erupts`: up in 3 ticks with a little overshoot, gone over its last 5. */
+export function eruptHeight(age: number, ticksLeft: number): number {
+  const up = age >= 4 ? 1 : [0.45, 0.8, 1.06, 1.03][Math.max(0, age)]!;
+  return up * Math.min(1, Math.max(0.05, ticksLeft / 5));
+}
 
 /**
  * A row of ground strikes drawn as one surge running away from the caster: each strike of a cast gets its own picture, size
  * and place, so the row is uneven, leans the way it was cast and builds to its last burst. `height` is game px, `dx` along the
  * cast, `dz` in depth. Looks only: every strike still hits its own box, so keep the art over it (test: fxAnim.test.ts).
  */
-export interface BurstLook { name: BurstName; height: number; dx: number; dz: number }
+export interface BurstLook { name: FxAnimName; height: number; dx: number; dz: number; /** a looping effect (no `phases`): ticks into its loop, so a row is not in step */ offset?: number }
 export const PROJECTILE_BURSTS: Readonly<Record<string, readonly BurstLook[]>> = {
   icePillar: [
     { name: 'iceSpike1', height: 70, dx: -4, dz: 6 },
@@ -36,7 +60,48 @@ export const PROJECTILE_BURSTS: Readonly<Record<string, readonly BurstLook[]>> =
     { name: 'iceSpike3', height: 82, dx: -5, dz: 5 },
     { name: 'iceSpike4', height: 112, dx: -10, dz: -2 },
   ],
+  flamePillar: [
+    { name: 'flame', height: 82, dx: 0, dz: 5, offset: 0 },
+    { name: 'flame', height: 102, dx: 3, dz: -6, offset: 4 },
+    { name: 'flame', height: 90, dx: -3, dz: 4, offset: 1 },
+    { name: 'flame', height: 112, dx: 0, dz: -2, offset: 7 },
+  ],
+  thorn: [
+    { name: 'thorn1', height: 40, dx: -2, dz: 6 },
+    { name: 'thorn2', height: 44, dx: 3, dz: -8 },
+    { name: 'thorn3', height: 42, dx: -3, dz: 7 },
+    { name: 'thorn4', height: 46, dx: 2, dz: -4 },
+    { name: 'thorn1', height: 46, dx: -3, dz: 3 },
+  ],
+  iceWall: [{ name: 'iceWall', height: 104, dx: 2, dz: 0 }],
 };
+
+/** A crack racing along the floor (Fault Line): slabs burst up at fixed spots as it passes and crumble behind it. */
+export const PROJECTILE_FISSURES: Readonly<Record<string, readonly BurstLook[]>> = {
+  faultLine: [
+    { name: 'rock1', height: 34, dx: 0, dz: 4 },
+    { name: 'rock2', height: 42, dx: 3, dz: -6 },
+    { name: 'rock3', height: 30, dx: -3, dz: 7 },
+    { name: 'rock4', height: 46, dx: 2, dz: -2 },
+  ],
+};
+/** Game px between slabs, and ticks each one stands. */
+export const FISSURE_STEP = 30, FISSURE_LIFE = 13;
+/** Slabs break the floor this far ahead of the projectile's middle: at the front of its hit box. */
+const FISSURE_LEAD = 18;
+
+/** The slabs standing now: `k` counts them from the cast, `x` is where, `since` the ticks since the crack reached it. */
+export function fissure(p: Pick<Projectile, 'x' | 'vx' | 'age'>): { k: number; x: number; since: number }[] {
+  const speed = Math.abs(p.vx), out: { k: number; x: number; since: number }[] = [];
+  if (speed === 0) return out;
+  const start = p.x - p.vx * p.age;
+  for (let k = Math.floor((p.age * speed + FISSURE_LEAD) / FISSURE_STEP); k >= 0; k--) {
+    const since = Math.floor(p.age - (k * FISSURE_STEP - FISSURE_LEAD) / speed);
+    if (since >= FISSURE_LIFE) break;
+    out.push({ k, x: start + Math.sign(p.vx) * k * FISSURE_STEP, since });
+  }
+  return out;
+}
 
 /** Which strike of its cast `p` is (0 = nearest the caster): a cast's projectiles are spawned together with ids in a row. */
 export function castIndex(all: readonly Projectile[], p: Projectile): number {
@@ -45,6 +110,9 @@ export function castIndex(all: readonly Projectile[], p: Projectile): number {
   return i;
 }
 
+/** Ticks between glints on a burst that stands a long time (Ice Wall). */
+const GLINT_EVERY = 50;
+
 /** Frame of a burst: tips in the floor while it waits, a thrust as it arms, held with a glint, shattering over its last ticks. */
 export function burstFrame(phases: { thrust: number; hold: number; shatter: number }, armedFor: number, ticksLeft: number): number {
   const { thrust, hold, shatter } = phases;
@@ -52,7 +120,7 @@ export function burstFrame(phases: { thrust: number; hold: number; shatter: numb
   if (ticksLeft < shatter) return thrust + hold + (shatter - 1 - Math.max(0, ticksLeft));
   if (armedFor < thrust - 1) return 1 + armedFor; // it hits as soon as it arms, so it is mostly out on that very tick
   const t = armedFor - (thrust - 1);
-  return thrust + (t < hold ? t : 0);
+  return thrust + (t % GLINT_EVERY < hold ? t % GLINT_EVERY : 0);
 }
 
 /** Sheet frame at `ticks` sim ticks into the loop. */

@@ -2,13 +2,16 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
-import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, burstFrame, castIndex, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type BurstLook, type FxAnimName } from './fxAnim';
+import { FISSURE_LIFE, FISSURE_STEP, FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type AnimLook, type BurstLook, type FxAnimName } from './fxAnim';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
 
 /** Ground effects and walls get no halo; everything in flight glows in its element colour. */
 const NO_GLOW = new Set(['pool', 'marker', 'slab', 'spike', 'crack', 'tornado']);
+
+/** Images a fissure cycles through: enough for every slab that can stand at once, at any speed up to 20 px a tick. */
+const FISSURE_IMAGES = Math.ceil((FISSURE_LIFE * 20) / FISSURE_STEP) + 1;
 
 /** One Graphics (plus a glow sprite when loaded) per live projectile, keyed by id; destroyed when the id disappears. */
 export class ProjectileViews {
@@ -17,8 +20,8 @@ export class ProjectileViews {
   /** fx sprites (spriteFx.ts) per projectile id */
   private readonly sprites = new Map<number, Phaser.GameObjects.Container[]>();
 
-  /** animated effect (fxAnim.ts) per projectile id */
-  private readonly anims = new Map<number, Phaser.GameObjects.Image>();
+  /** effect images (fxAnim.ts) per projectile id: one, or one per slab of a fissure */
+  private readonly anims = new Map<number, Phaser.GameObjects.Image[]>();
   /** ground bursts: the look a strike was given when it appeared, and the age it arms at */
   private readonly bursts = new Map<number, { look: BurstLook; armAt: number }>();
 
@@ -42,8 +45,10 @@ export class ProjectileViews {
       g.clear().setPosition(sx, sy).setRotation(lift.tilt).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
       const looks = PROJECTILE_BURSTS[p.defKey];
       if (looks && hasFxAnim(this.scene, looks[0]!.name)) { this.drawBurst(p, looks, projectiles, project); continue; }
+      const slabs = PROJECTILE_FISSURES[p.defKey];
+      if (slabs && hasFxAnim(this.scene, slabs[0]!.name)) { this.drawFissure(p, slabs, project); continue; }
       const anim = PROJECTILE_ANIMS[p.defKey];
-      if (anim && hasFxAnim(this.scene, anim)) { this.drawAnim(p, anim, sx, gy); continue; }
+      if (anim && hasFxAnim(this.scene, anim.name)) { this.drawAnim(p, anim, sx, project); continue; }
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
         let glow = this.glows.get(p.id);
         if (!glow) {
@@ -65,12 +70,24 @@ export class ProjectileViews {
     for (const [id, g] of this.glows) {
       if (!live.has(id)) { g.destroy(); this.glows.delete(id); }
     }
-    for (const [id, img] of this.anims) {
-      if (!live.has(id)) { img.destroy(); this.anims.delete(id); this.bursts.delete(id); }
+    for (const [id, list] of this.anims) {
+      if (!live.has(id)) { for (const o of list) o.destroy(); this.anims.delete(id); this.bursts.delete(id); }
     }
     for (const [id, list] of this.sprites) {
       if (!live.has(id)) { for (const o of list) o.destroy(); this.sprites.delete(id); }
     }
+  }
+
+  /** The `i`th image of a projectile's effect, made the first time it is asked for. */
+  private fxImage(id: number, i: number, name: FxAnimName): Phaser.GameObjects.Image {
+    let list = this.anims.get(id);
+    if (!list) this.anims.set(id, (list = []));
+    let img = list[i];
+    if (!img) {
+      img = list[i] = this.scene.add.image(0, 0, fxAnimKey(name));
+      this.onCreate(img);
+    }
+    return img;
   }
 
   /** One strike of a surge (PROJECTILE_BURSTS), leaning and thrusting the way it was cast. */
@@ -78,29 +95,37 @@ export class ProjectileViews {
     let b = this.bursts.get(p.id);
     if (!b) this.bursts.set(p.id, (b = { look: looks[castIndex(all, p) % looks.length]!, armAt: 0 }));
     if (!p.armed) b.armAt = p.age + p.delayLeft;
-    const { name, height, dx, dz } = b.look;
-    let img = this.anims.get(p.id);
-    if (!img) {
-      img = this.scene.add.image(0, 0, fxAnimKey(name));
-      this.anims.set(p.id, img);
-      this.onCreate(img);
-    }
+    const { name, height, dx, dz, offset } = b.look;
+    const img = this.fxImage(p.id, 0, name), a = FX_ANIMS[name];
     const [sx, gy] = project(p.x + dx * p.facing, 0, p.z + dz);
-    const frame = burstFrame(FX_ANIMS[name].phases!, p.armed ? p.age - b.armAt : -1, p.def.ttl - p.age);
-    placeFxFrame(img, name, frame, sx, gy, height, p.facing < 0).setDepth(p.z + dz + 0.3);
+    const armedFor = p.armed ? p.age - b.armAt : -1, left = p.def.ttl - p.age;
+    if (a.phases) placeFxFrame(img, name, burstFrame(a.phases, armedFor, left), sx, gy, height, p.facing < 0);
+    else placeFxAnim(img, name, p.age + (offset ?? 0), sx, gy, height * eruptHeight(armedFor, left), p.facing < 0);
+    img.setDepth(p.z + dz + 0.3);
   }
 
-  /** The projectile as its animated effect, as tall as its hit box: it swells up out of the ground and fades at the end. */
-  private drawAnim(p: Projectile, name: FxAnimName, sx: number, gy: number): void {
-    let img = this.anims.get(p.id);
-    if (!img) {
-      img = this.scene.add.image(0, 0, fxAnimKey(name));
-      this.anims.set(p.id, img);
-      this.onCreate(img);
+  /** A crack racing along the floor (PROJECTILE_FISSURES): slabs stay where they came up and crumble behind it. */
+  private drawFissure(p: Projectile, looks: readonly BurstLook[], project: Project): void {
+    const dir = Math.sign(p.vx) || p.facing;
+    for (const img of this.anims.get(p.id) ?? []) img.setVisible(false);
+    for (const s of fissure(p)) {
+      const { name, height, dx, dz } = looks[s.k % looks.length]!;
+      const [sx, gy] = project(s.x + dx * dir, 0, p.z + dz);
+      const img = this.fxImage(p.id, s.k % FISSURE_IMAGES, name);
+      placeFxFrame(img, name, burstFrame(FX_ANIMS[name].phases!, s.since, FISSURE_LIFE - 1 - s.since), sx, gy, height, dir < 0).setDepth(p.z + dz + 0.3);
     }
-    const dir = p.vx !== 0 ? Math.sign(p.vx) : p.facing;
-    const rise = Math.min(1, (p.age + 2) / 6);
-    placeFxAnim(img, name, p.age, sx, gy, p.def.h * rise, dir < 0).setDepth(p.z + 0.3).setAlpha(Math.max(0, Math.min(1, (p.def.ttl - p.age) / 8)));
+  }
+
+  /** The projectile as its animated effect, fitted to its hit box: it swells up as it appears, then fades (or drops back) at the end. */
+  private drawAnim(p: Projectile, look: AnimLook, sx: number, project: Project): void {
+    const img = this.fxImage(p.id, 0, look.name);
+    const flip = (p.vx !== 0 ? Math.sign(p.vx) : p.facing) < 0, left = p.def.ttl - p.age;
+    const height = p.def.h * (look.height ?? 1) * (look.erupts ? eruptHeight(p.age, left) : look.spin ? 1 : Math.min(1, (p.age + 2) / 6));
+    // taller than its box: the extra is shared above and below it
+    const [, base] = project(p.x, look.floats ? p.y - (p.def.h * ((look.height ?? 1) - 1)) / 2 : 0, p.z);
+    const a = FX_ANIMS[look.name], behind = look.leads ? ((a.body[2]! * height) / a.body[3]! - p.def.w) / 2 : 0;
+    placeFxAnim(img, look.name, p.age, sx + (flip ? behind : -behind), base, height, flip).setDepth(p.z + 0.3).setAlpha(look.erupts ? 1 : Math.max(0, Math.min(1, left / 8)));
+    if (look.spin) img.setOrigin(0.5, 0.5).setPosition(sx, project(p.x, p.y + p.def.h / 2, p.z)[1]).setAngle(p.age * look.spin * (flip ? -1 : 1));
   }
 
   private hideSprites(id: number): void { for (const o of this.sprites.get(id) ?? []) o.setVisible(false); }
@@ -153,7 +178,7 @@ export class ProjectileViews {
     for (const g of this.views.values()) g.destroy();
     for (const g of this.glows.values()) g.destroy();
     for (const list of this.sprites.values()) for (const o of list) o.destroy();
-    for (const img of this.anims.values()) img.destroy();
+    for (const list of this.anims.values()) for (const o of list) o.destroy();
     this.anims.clear();
     this.bursts.clear();
     this.sprites.clear();

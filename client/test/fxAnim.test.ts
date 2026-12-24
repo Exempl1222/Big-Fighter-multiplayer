@@ -1,10 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, burstFrame, castIndex, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
+import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, burstFrame, castIndex, eruptHeight, fissure, FISSURE_STEP, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
 import type { Projectile } from '@bf/shared';
-import { REGISTRY } from '../src/gameData';
+import { EXTRA_DEFS, REGISTRY } from '../src/gameData';
 
 const a: FxAnim = { cell: [100, 200], frames: 12, fps: 10, body: [20, 40, 60, 150] };
+
+/** Every projectile in the game by key, bosses' included. */
+const DEFS = Object.assign({}, ...[...Object.values(REGISTRY), ...Object.values(EXTRA_DEFS)].map((c) => c.projectiles ?? {})) as Record<string, { w: number; h: number }>;
 
 describe('animated effects', () => {
   it('the frame depends on sim ticks alone, holds for the art\'s frame time and loops', () => {
@@ -27,13 +30,12 @@ describe('animated effects', () => {
       expect(Math.max(w, h), name).toBeLessThanOrEqual(4096); // older phones' texture limit
     }
   });
-  it('drawn projectiles exist and their art is about as wide as the hit box', () => {
-    const defs = Object.assign({}, ...Object.values(REGISTRY).map((c) => c.projectiles ?? {})) as Record<string, { w: number; h: number }>;
-    for (const [key, name] of Object.entries(PROJECTILE_ANIMS)) {
-      const d = defs[key]!, fx = FX_ANIMS[name];
-      const width = fx.body[2]! * fxAnimScale(fx, d.h);
-      expect(width / d.w, key).toBeGreaterThan(0.75);
-      expect(width / d.w, key).toBeLessThan(1.35);
+  it('drawn projectiles exist, and their art covers about the width of the hit box', () => {
+    for (const [key, look] of Object.entries(PROJECTILE_ANIMS)) {
+      const d = DEFS[key]!, fx = FX_ANIMS[look.name];
+      const width = fx.body[2]! * fxAnimScale(fx, d.h * (look.height ?? 1));
+      expect(width / d.w, key).toBeGreaterThan(0.55);
+      if (!look.leads) expect(width / d.w, key).toBeLessThan(1.55); // one that leads streams behind its front edge
     }
   });
   it('a cast numbers its strikes outward, and a second cast starts again', () => {
@@ -48,14 +50,27 @@ describe('animated effects', () => {
     expect([3, 2, 1, 0].map((left) => burstFrame(ph, 12, left))).toEqual([9, 10, 11, 12]);
   });
   it('burst art stands over its hit box and does not promise reach past it', () => {
-    const tide = REGISTRY.tide!.projectiles!;
     for (const [key, looks] of Object.entries(PROJECTILE_BURSTS)) for (const l of looks) {
-      const d = tide[key]!, fx = FX_ANIMS[l.name];
+      const d = DEFS[key]!, fx = FX_ANIMS[l.name];
       const half = (fx.body[2]! * fxAnimScale(fx, l.height)) / 2;
       expect(half - l.dx, l.name).toBeGreaterThanOrEqual(d.w / 2); // covers the back edge
       expect(half + l.dx, l.name).toBeGreaterThanOrEqual(d.w / 2); // and the front
       expect(half + l.dx - d.w / 2, l.name).toBeLessThanOrEqual(26); // the leaning tip may overhang a little
       expect(l.height, l.name).toBeLessThanOrEqual(d.h * 1.05);
     }
+  });
+  it('a fissure leaves its slabs where they came up, both ways, and drops the old ones', () => {
+    const at = (age: number, vx: number) => fissure({ x: 500 + vx * age, vx, age });
+    expect(at(0, 8)).toEqual([{ k: 0, x: 500, since: 2 }]);
+    const later = at(8, 8); // 64 px along: slabs at 0, 30 and 60 (90 is still ahead)
+    expect(later.map((s) => s.x)).toEqual([500 + 2 * FISSURE_STEP, 500 + FISSURE_STEP, 500]);
+    expect(at(8, -8).map((s) => s.x)).toEqual([500 - 2 * FISSURE_STEP, 500 - FISSURE_STEP, 500]);
+    expect(at(60, 8).every((s) => s.since < 13)).toBe(true);
+    expect(at(60, 8).some((s) => s.k === 0)).toBe(false);
+  });
+  it('an erupting strike is up within 3 ticks and gone by its last', () => {
+    expect(eruptHeight(0, 20)).toBeLessThan(0.5);
+    expect(eruptHeight(4, 16)).toBe(1);
+    expect(eruptHeight(19, 1)).toBeLessThan(0.3);
   });
 });

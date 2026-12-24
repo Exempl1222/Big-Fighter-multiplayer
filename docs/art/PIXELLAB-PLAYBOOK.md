@@ -153,6 +153,12 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
   upright copies. Ice Pillars: one `generate-image-v2` at 168 px (15) gave four different lunging clusters (`docs/art/vfx-pilot/ice_spikes.py`);
   `build_fx_pixellab.py` adds the thrust, glint and shatter for free (`STILLS`), and `PROJECTILE_BURSTS` sets each strike's size and place.
   Check with `node tools/sprite_steps.mjs tide out sp_icePillars kael --gap=380` (and `--left`).
+- **Draw first, animate second (batch 2):** `tools/pixellab/stills.py` (`generate-image-v2`: 15 a call at 168 px for 4 pictures, 10 at 112 px, 15 at
+  84 px for 9) beats `/vfx` pro for anything with a strong shape. Pro's geyser was a vine, its blade a mushroom, its fire a slab; the drawn ones worked
+  first time. Pro is still fine for soft or simple things (force wave, ash).
+- **Free animation:** the pictures of one call are near twins, so play them as a loop (`LOOPS`: fire, grasping hand, blade). For more, `animate-with-text-v3`
+  with the picture as first and last frame (geyser: 8 frames for 4).
+- **Small items:** `create-image-pixen` at 64 px costs 1 (Rook's wrench).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.
 

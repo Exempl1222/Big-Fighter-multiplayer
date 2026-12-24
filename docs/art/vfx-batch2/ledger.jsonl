@@ -1,0 +1,14 @@
+{"name": "geyser", "artist": "pro", "quoted": 6, "usage": {"type": "generations", "generations": 6.0}, "status": "completed", "canvas": {"h": 210, "w": 158}, "frames": 24, "fps": 24, "anchor": {"x": 49, "y": 190, "kind": "origin"}, "effect_id": "4098ffb5-e9e4-4d5b-803c-9fb6ef5a171e"}
+{"name": "flame", "artist": "pro", "quoted": 6, "usage": {"type": "generations", "generations": 6.0}, "status": "completed", "canvas": {"h": 246, "w": 156}, "frames": 24, "fps": 24, "anchor": {"x": 53, "y": 228, "kind": "origin"}, "effect_id": "2165e919-3924-4827-8e51-c943f701e6ab"}
+{"name": "ash", "artist": "pro", "quoted": 6, "usage": {"type": "generations", "generations": 6.991531250000001}, "status": "completed", "canvas": {"h": 228, "w": 158}, "frames": 24, "fps": 20, "anchor": {"x": 49, "y": 219, "kind": "origin"}, "effect_id": "29f2ceb4-780b-4c64-ab30-4228c9501893"}
+{"name": "force", "artist": "pro", "quoted": 6, "usage": {"type": "generations", "generations": 6.0}, "status": "completed", "canvas": {"h": 175, "w": 88}, "frames": 16, "fps": 16, "anchor": {"x": 44, "y": 87, "kind": "origin"}, "effect_id": "f9012cf8-1eda-4941-a565-6eda8f11c838"}
+{"name": "blade", "artist": "pro", "quoted": 6, "usage": {"type": "generations", "generations": 6.0}, "status": "completed", "canvas": {"h": 116, "w": 76}, "frames": 12, "fps": 16, "anchor": {"x": 38, "y": 58, "kind": "origin"}, "effect_id": "7fdaefb5-1ccf-4e78-bf29-3282501732d8"}
+{"name": "thorn", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "rock", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "hand", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 9}
+{"name": "wall", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "blade2", "status": "completed", "usage": {"type": "generations", "generations": 10.0}, "images": 4}
+{"name": "geyser2", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "geyser2 animate-with-text-v3", "usage": {"type": "generations", "generations": 4.0}}
+{"name": "flame2", "status": "completed", "usage": {"type": "generations", "generations": 15.0}, "images": 4}
+{"name": "wrench x3 create-image-pixen", "usage": {"type": "generations", "generations": 3.0}}
