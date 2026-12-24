@@ -50,6 +50,19 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
   return errs;
 }
 
+/** Where the leading hand is in frame `f`: frame px from the anchor, x forward and y down, turned `rotate` degrees with the frame. Null = no grip point. */
+export function handOffset(f: FrameImage, rotate = 0): [number, number] | null {
+  if (!f.grip) return null;
+  const x = f.grip[0] - f.anchor[0], y = f.grip[1] - f.anchor[1], a = (rotate * Math.PI) / 180;
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+}
+
+/** Height of the raised hands above the feet (game px, rigScale 1) in the arms-up frame; null without that frame. No grip point: the hands are the top of the figure. */
+export function carryHeight(set: FrameSet): number | null {
+  const p = set.poses['holdOverhead'], f = p && set.frames[p.frame];
+  return f ? -(handOffset(f)?.[1] ?? -f.anchor[1]) * set.scale : null;
+}
+
 export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(json).map((s) => [s.id, s]));
 export const framesFor = (fighterId: string): FrameSet | null => FRAME_SETS.get(fighterId) ?? null;
 export const frameTextureKey = (set: FrameSet, image: string): string => `frame:${set.id}:${image}`;

@@ -166,7 +166,11 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 2. **Owner approves the background in a real match** before anything else is generated.
 3. **Props (15 per 4):** `create-1-direction-object`, 168 px crop of the background as the style image. Draw at scale 1 to 0.6 so nothing towers over an 88 px fighter.
 4. **Floor (25):** `generate-image-v2` 512x288 with the background as `style_image`. It came back too orange and contrasty: the build mutes it.
-5. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
+5. **Buildings never loop.** Trees and mountains hide a mirrored loop; houses with doors and windows do not (owner's feedback on Old Market). Compose one strip
+   wider than the camera sees (view at zoom 0.7 + camera travel x scroll), with 4 extra buildings (15) over the joins: `town` in the build tool.
+6. **Give each stage one landmark in the middle distance** (Old Market: an oasis, 15, through an opening in the wall) and colour in the props.
+   Old Market: 90 background + 85 = 175 generations. Submit at most 4 jobs at once: the fifth was refused, and free to resend.
+7. **Build:** `tools/build_stage_pixellab.py <stage>` (mirror loops, hairline fix, ring, thumbnail). A drawn stage that moves here loses its `tools/stages/` module.
 
 ## Tools
 

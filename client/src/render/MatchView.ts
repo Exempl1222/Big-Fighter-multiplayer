@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
-import { fighterPose, fighterPoseRef, spritePose } from './pose';
+import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
@@ -27,6 +27,8 @@ import { RES } from './resolution';
 export { SCREEN_H, SCREEN_W };
 const FLOOR_MARGIN = 60; // world px of ground kept visible below the floor's front edge
 const BURST_LIFE_MS = 220;
+/** Ticks a thrown item takes to ease from the hands it left onto its real flight path. */
+const THROW_EASE_TICKS = 8;
 /** Camera easing time constants (seconds to cover ~63% of the gap): pans and zooms glide instead of snapping when a
  *  fighter spawns, dashes or turns. Zooming out is quicker than zooming in so a newcomer is not off screen for long. */
 const CAMERA_PAN_TAU = 0.3;
@@ -129,6 +131,8 @@ export class MatchView {
   private flash: number[] = [];
   /** per fighter: distance moved in the current state (walk and run sprite cycles play by it), keyed by fighter id */
   private travel = new Map<number, { state: string; x: number; z: number; dist: number }>();
+  /** per fighter: how far above its real height an item held overhead is drawn, so it rests on the drawn hands (game px) */
+  private readonly lifts: number[] = [];
   private particles: Particle[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
@@ -462,7 +466,11 @@ export class MatchView {
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
-      view.draw(fighterPose(this.rig, f), f.facing, sx, sy, z, fset ? spritePose(f, fighterPoseRef(f).cur, (p) => p in fset.poses) : fighterPoseRef(f).cur, f.stateTick, this.travelled(f));
+      const carrying = carriesOverhead(w, f), cur = fighterPoseRef(f).cur, travel = this.travelled(f);
+      const poseName = fset ? spritePose(f, cur, (p) => p in fset.poses, carrying) : cur;
+      const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') ? carryBob(travel) : 0;
+      view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, z, poseName, f.stateTick, travel);
+      this.lifts[f.id] = carrying || poseName === 'holdOverhead' ? this.overheadLift(f.id, w) + bob : 0;
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
@@ -480,7 +488,11 @@ export class MatchView {
       const spin = c.thrownBy !== null ? (ITEM_SPIN[c.kind] ?? 0) * c.age * Math.sign(c.vx || 1) : 0;
       const flip = c.thrownBy !== null && c.vx < 0 ? -1 : 1;
       const k = itemScale(g, c.kind);
-      g.setVisible(true).setPosition(sx, sy - (g.height * k) / 2).setAngle(spin).setScale(flip * k, k)
+      // drawn resting on the raised hands; a throw eases from there onto the sim's path
+      const lift = c.heldBy !== null ? this.lifts[c.heldBy] ?? 0
+        : c.thrownBy !== null && ITEM_SPECS[c.kind].use === 'throw' && c.age < THROW_EASE_TICKS
+          ? this.overheadLift(c.thrownBy, w) * (1 - c.age / THROW_EASE_TICKS) : 0;
+      g.setVisible(true).setPosition(sx, sy - lift - (g.height * k) / 2).setAngle(spin).setScale(flip * k, k)
         .setDepth(c.heldBy !== null ? c.z + 0.5 : c.z);
     }
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
@@ -489,6 +501,12 @@ export class MatchView {
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));
     this.hud.update(w, confirmed?.fighters);
+  }
+
+  /** How far the fighter's raised hands are drawn above its hurtbox, where the sim carries an overhead item (game px). */
+  private overheadLift(id: number, w: World): number {
+    const f = w.fighters[id], view = this.views[id];
+    return f && view ? view.carryHeight - f.def.stats.hurtbox.h : 0;
   }
 
   /**
