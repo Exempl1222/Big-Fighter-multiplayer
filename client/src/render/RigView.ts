@@ -4,7 +4,7 @@ import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type 
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { cycleFrame, cyclePhase, frameTextureKey, type FrameSet } from './frames';
+import { carryHeight, cycleFrame, cyclePhase, frameTextureKey, handOffset, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -43,6 +43,8 @@ export class RigView {
   private emitAcc = 0;
   private emitN = 0;
   private lastMs = -1;
+  /** height of the raised hands above the feet while carrying something overhead (game px) */
+  readonly carryHeight: number;
   private frameImgs = new Map<string, Phaser.GameObjects.Image>();
 
   constructor(
@@ -65,6 +67,9 @@ export class RigView {
     for (const part of this.rig.parts) {
       this.objs.set(part.name, this.make(scene, part, baseTint, spriteTint));
     }
+    const up = solveRig(this.rig, skinPose(rig.poses['holdOverhead'] ?? {}, skin), 1, scale).find((t) => t.name === 'armFrontLower');
+    const set = frames ? carryHeight(frames) : null;
+    this.carryHeight = set !== null ? set * scale : up ? -this.at(up, [0, -this.rig.parts.find((p) => p.name === 'armFrontLower')!.length], 1, 0, 0)[1] : 0;
     this.lowerArm = (this.rig.parts.find((p) => p.name === 'armFrontLower')?.length ?? 16) * scale;
     this.heldImg = scene.add.image(0, 0, itemKey('sword')).setVisible(false);
     this.weapon = weaponShape(weapon, scale);
@@ -194,7 +199,7 @@ export class RigView {
     const phase = fp?.cycle ? cyclePhase(fp.cycle, cycleTick, travel) : 0;
     const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, phase) : fp.frame] : undefined;
     this.heldImg.setVisible(false);
-    this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, phase);
+    const hand = this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, phase);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
     for (const o of this.objs.values()) o.setVisible(!spriteMode);
@@ -224,14 +229,15 @@ export class RigView {
         o.setOrigin(facing === -1 ? 1 - ox : ox, oy);
       }
     }
-    if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth);
+    if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth, spriteMode ? hand : undefined);
   }
 
-  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, phase: number): void {
+  /** Draws the frame (or hides them all) and returns the screen point of its leading hand, null when the frame has none marked. */
+  private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, phase: number): [number, number] | null {
     for (const [name, img] of this.frameImgs) {
       if (!f || name !== f.image) img.setVisible(false);
     }
-    if (!f || !fp || !this.frames) return;
+    if (!f || !fp || !this.frames) return null;
     const img = this.frameImgs.get(f.image)!;
     const k = this.frames.scale * this.scale;
     let y = sy;
@@ -251,10 +257,14 @@ export class RigView {
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
       .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
     // a frame with no grip point (kicks, rolls) is drawn without the weapon: the sprite is never swapped for the rig
-    if (this.heldKind && f.grip) {
-      const [gx, gy, deg] = f.grip;
-      this.placeHeld(this.heldKind, sx + facing * (gx - f.anchor[0]) * k, y + (gy - f.anchor[1]) * k, facing === 1 ? -deg : 180 + deg, facing, depth + 0.06 + this.depthBias);
+    const at = handOffset(f, fp.rotate);
+    if (!at || !f.grip) return null;
+    const hand: [number, number] = [sx + facing * at[0] * k, y + at[1] * k];
+    if (this.heldKind) {
+      const deg = f.grip[2];
+      this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + 0.06 + this.depthBias);
     }
+    return hand;
   }
 
   /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */
@@ -266,7 +276,11 @@ export class RigView {
     return [sx + t.x + dx, sy - (t.y + dy)];
   }
 
-  private drawExtras(solved: PartTransform[], facing: 1 | -1, sx: number, sy: number, depth: number): void {
+  /**
+   * Costume gear and the element aura. `hand`: undefined on the rig (the glow sits on both of its fists); with a sprite, the
+   * drawn leading hand, or null when the frame has none marked (rolls, kicks): then the fists do not glow. Frames mark one hand only.
+   */
+  private drawExtras(solved: PartTransform[], facing: 1 | -1, sx: number, sy: number, depth: number, hand?: [number, number] | null): void {
     const now = this.scene.time.now;
     const dt = this.lastMs < 0 || now - this.lastMs > 100 ? 0 : (now - this.lastMs) / 1000;
     this.lastMs = now;
@@ -295,14 +309,16 @@ export class RigView {
       return { t, p: this.at(t, [0, -len * 0.55], facing, sx, sy) };
     });
     const pulse = glowPulse(now) * this.alpha;
-    fists.forEach((f, i) => {
+    this.glows.forEach((g, i) => g.setVisible(hand === undefined || (hand !== null && i === 0)));
+    if (hand) this.glows[0]!.setPosition(hand[0], hand[1]).setDepth(depth + 0.055 + this.depthBias).setAlpha(pulse);
+    else fists.forEach((f, i) => {
       this.glows[i]!.setPosition(f.p[0], f.p[1]).setDepth(layerDepth(f.t.layer) + 0.004).setAlpha(i === 0 ? pulse : pulse * 0.6);
     });
 
     // spawn
     const src = (): [number, number] => {
       const n = this.emitN++;
-      if (aura.source === 'fists') return fists[n % 2]!.p;
+      if (aura.source === 'fists') return hand ?? fists[n % 2]!.p;
       if (aura.source === 'feet') {
         const name = n % 2 ? 'legFrontLower' : 'legBackLower';
         const t = byName.get(name)!;
@@ -312,7 +328,7 @@ export class RigView {
       return this.at(byName.get('torso')!, [0, torso.length * 0.45], facing, sx, sy);
     };
     const r = (lo: number, hi: number) => lo + Math.random() * (hi - lo); // cosmetic only, never the sim
-    this.emitAcc += aura.rate * dt;
+    if (aura.source !== 'fists' || hand !== null) this.emitAcc += aura.rate * dt;
     while (this.emitAcc >= 1 && this.particles.length < AURA_POOL && this.alpha > 0.3) {
       this.emitAcc -= 1;
       const [px, py] = src();

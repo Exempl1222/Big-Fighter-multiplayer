@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle1', 'echo': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
 THRESH = {'kael': 56, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below this counts as hair (or pass --thresh)
 PURPLE = {'echo'}  # coloured hair over dark clothes: count the purple, not the dark (the black hood would join the hair)
-BALD = {'brakka', 'sable', 'vesh', 'morrow'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask; Morrow: the hat hides it and a raised staff reads as hair): checked by eye
+BALD = {'brakka', 'sable', 'vesh', 'morrow', 'rook'}  # no hair to measure (Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask; Morrow: the hat hides it and a raised staff reads as hair; Rook: a brass robot): checked by eye
 PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
 
 CIRCLE = {'tide'}  # long hair and a flying braid: hair area swings 0.6x to 1.3x with the pose while the face stays the same size, so fit a circle in the head instead
