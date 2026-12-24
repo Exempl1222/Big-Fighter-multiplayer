@@ -27,6 +27,12 @@ PAD = 2
 ATK_VESH = ['punchWind', 'punchHit', 'slashWide', 'risingSpin', 'recoverRaise', 'recoverHigh', 'recoverLow', 'dash', 'dive',
             'uppercutHit', 'palmDown', 'sweepKick', 'holdOverhead', 'throwRelease', 'handsToHead', 'spreadArms']
 
+# Echo's reaction, move and signature poses, one frame each
+ECHO_MOVES = ['glitchTwitch', 'punchWind', 'punchHit', 'recoverHigh', 'uppercutHit', 'lunge', 'dash', 'spreadArms',
+              'handsToHead', 'castUp', 'pushGather', 'pushPalms', 'slam', 'echoStaticSweep', 'kickHit', 'dive',
+              'crouch', 'hurt', 'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'slashWide', 'echoStutterHook',
+              'echoMute', 'echoPlayback', 'echoCloneSplit', 'echoRewindStep']
+
 PACKS: dict[str, dict] = {
     'sable': {
         'frames': {
@@ -241,6 +247,94 @@ PACKS: dict[str, dict] = {
                 'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
         },
         'todo': [],  # spreadArms (item:read) has no side-view source art yet: the rig draws it
+    },
+    'echo': {
+        # skeleton route: pose skeletons in tools/pixellab/moves.py, reactions read from Kael's and Tide's frames, cycles from gait.py
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'jumpRise': 'jumpRise_1', 'jumpApex': 'jumpApex_1', 'jumpFall': 'jumpFall_1', 'blockHold': 'defend_1', 'blockImpact': 'defendHit_1',
+            **{n: f'{n}_1' for n in ECHO_MOVES},
+        },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist of the skeleton
+        # each frame was drawn from (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'grips': {
+            'idle1': [168.2, 171.7, 65], 'idle2': [169.2, 177.7, 65], 'idle3': [170.6, 176.3, 65], 'idle4': [168.2, 178.0, 65], 'walk1': [125.6, 180.5, 65],
+            'walk2': [131.3, 178.6, 65], 'walk3': [149.6, 177.2, 65], 'walk4': [166.7, 170.8, 65], 'walk5': [171.6, 163.3, 65], 'walk6': [159.3, 173.0, 65],
+            'walk7': [134.4, 178.3, 65], 'walk8': [124.7, 178.7, 65], 'run1': [173.4, 185.1, 65], 'run2': [187.6, 163.4, 65], 'run3': [190.6, 155.4, 65],
+            'run4': [190.7, 152.7, 65], 'run5': [189.6, 166.0, 65], 'run6': [181.2, 168.1, 65], 'run7': [157.0, 184.3, 65], 'run8': [148.7, 183.1, 65],
+            'jumpRise': [189.1, 112.1, 65], 'jumpApex': [195.9, 146.5, 65], 'jumpFall': [168.0, 152.0, 65], 'blockHold': [171.6, 121.7, 65], 'blockImpact': [144.6, 134.9, 65],
+            'glitchTwitch': [153.7, 90.9, 106], 'punchWind': [170.7, 158.1, 65], 'punchHit': [207.7, 136.5, 3], 'recoverHigh': [185.2, 145.8, 65], 'uppercutHit': [178.4, 116.3, 82],
+            'lunge': [226.5, 153.2, 8], 'dash': [211.9, 175.9, 65], 'spreadArms': [193.4, 131.4, 12], 'handsToHead': [146.8, 123.2, 65], 'castUp': [147.7, 77.3, 86],
+            'pushGather': [161.1, 160.6, 65], 'pushPalms': [214.4, 148.1, 2], 'slam': [191.7, 233.5, -30], 'echoStaticSweep': [158.1, 175.3, 20], 'kickHit': [125.4, 85.8, 65],
+            'dive': [225.6, 155.2, 12], 'crouch': [168.1, 178.3, 65], 'hurt': [95.9, 156.5, 65], 'fallBack': [141.7, 99.4, 38], 'lying': [137.3, 238.8, 3],
+            'holdOverhead': [137.4, 74.7, 95], 'throwRelease': [180.0, 122.7, -1], 'slashWide': [152.8, 84.4, 89], 'echoStutterHook': [193.7, 172.8, 0], 'echoMute': [187.8, 100.8, 42],
+            'echoPlayback': [188.3, 128.0, 8], 'echoCloneSplit': [164.3, 100.1, 38], 'echoRewindStep': [162.3, 147.2, 8],
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle4', 'idle3'], 'ticks': 7, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.2), 'run': ('run', 8, 3, 0, 32.0),  # owner-approved gait.py skeletons, bob baked into the frames
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'blockHold'}, 'defend:hit': {'frame': 'blockImpact'},
+            **{n: {'frame': n} for n in ECHO_MOVES},
+        },
+        'todo': [],
+    },
+    # Morrow: hybrid route (docs/art/PIXELLAB-PLAYBOOK.md). Skeleton clips with the staff as rig joints
+    # (tools/pixellab/prop_clip.py), best of 3 seeds per frame; per-pose generate-image-v2 for the vault, spike,
+    # rune trip, ward and the roll tuck; idle loop from animate-with-text-v3.
+    'morrow': {
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 7)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            'jumpRise': 'jumpRise_1', 'jumpApex': 'jumpApex_1', 'jumpFall': 'jumpFall_1',
+            'blockRaise': 'defend_1', 'blockHold': 'defendHold_1',
+            **{n: f'{n}_1' for n in ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh', 'recoverLow',
+                                     'recoverRaise', 'dash', 'holdOverhead', 'throwRelease', 'cast', 'orbToss', 'lunge',
+                                     'slashWide', 'uppercutHit', 'sweepKick', 'palmDown', 'pushPalms', 'orbHold', 'castUp',
+                                     'spreadArms', 'staffVault', 'staffSpike', 'ward')},
+        },
+        # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up). The staff stays in the front hand, so a
+        # pickup trails low from the free hand (200); where both hands are on the staff (strikes, guard) it lies along the staff at the front
+        # hand. walk1, walk2 (free hand hidden) use the cycle mean. Found by the skin blob nearest an eyeballed point
+        'grips': {
+            'idle1': [102.9, 183.4, 200], 'idle2': [106.3, 184.8, 200], 'idle3': [110.1, 185.2, 200], 'idle4': [112.4, 182.5, 200], 'walk3': [111.7, 182.4, 200],
+            'walk4': [114.0, 186.0, 200], 'walk5': [103.3, 187.0, 200], 'walk6': [111.1, 182.6, 200], 'run1': [133.0, 173.5, 200], 'run2': [130.4, 179.1, 200],
+            'run3': [116.4, 178.1, 200], 'run4': [106.5, 181.0, 200], 'run5': [102.8, 187.6, 200], 'run6': [114.9, 182.3, 200], 'run7': [123.4, 177.5, 200],
+            'run8': [131.7, 173.3, 200], 'jumpRise': [91.7, 117.5, 110], 'jumpApex': [68.4, 142.0, 160], 'blockRaise': [170.9, 159.1, 65], 'blockHold': [175.4, 152.0, 65],
+            'hurt': [87.7, 176.2, 200], 'fallBack': [42.6, 195.1, 200], 'crouch': [122.8, 179.3, 170], 'punchWind': [124.4, 153.8, 165], 'recoverHigh': [122.5, 173.4, 200],
+            'recoverLow': [97.9, 183.3, 200], 'recoverRaise': [103.0, 182.0, 200], 'dash': [83.8, 105.3, 150], 'holdOverhead': [103.7, 73.1, 110], 'throwRelease': [159.1, 163.5, 0],
+            'cast': [100.7, 181.9, 200], 'orbToss': [79.0, 169.0, 200], 'lunge': [178.0, 168.7, 6], 'uppercutHit': [130.4, 89.6, 60], 'sweepKick': [141.2, 220.3, 0],
+            'palmDown': [154.3, 171.7, -50], 'pushPalms': [171.7, 144.1, 2], 'orbHold': [155.8, 144.8, 65], 'castUp': [158.0, 97.4, 80], 'spreadArms': [57.3, 125.3, 150],
+            'staffVault': [153.5, 126.1, 60], 'staffSpike': [160.2, 191.7, -45], 'ward': [165.3, 150.4, 3], 'walk1': [110.0, 184.5, 200], 'walk2': [110.0, 184.5, 200],
+            'jumpFall': [98, 150, 170], 'slashWide': [148, 141, -6],
+        },
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 6, 4, 1.0), 'run': ('run', 8, 2, 0.5, 19.0),  # old-man shuffle: planted foot ~19 canvas px a frame (the staff tip overstates the spread); floored to 1.5 x runX
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'blockHold'},
+            **{p: {'frame': p} for p in ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh', 'recoverLow',
+                                         'recoverRaise', 'dash', 'holdOverhead', 'throwRelease', 'cast', 'orbToss',
+                                         'lunge', 'slashWide', 'spreadArms')},  # also the item:* weapon moves
+            # signature poses (docs/specs/signature-poses.md, wired by tools/wire_signature.py)
+            'morrowStaffPoke': {'frame': 'lunge'}, 'morrowStaffSweep': {'frame': 'slashWide'},
+            'morrowStaffPlant': {'frame': 'cast'}, 'morrowRangePop': {'frame': 'orbToss'},
+            'morrowStaffVault': {'frame': 'staffVault'}, 'morrowStaffSpike': {'frame': 'staffSpike'},
+            'morrowStaffLift': {'frame': 'uppercutHit'}, 'morrowStaffTrip': {'frame': 'sweepKick'},
+            'morrowOrbGather': {'frame': 'orbHold'}, 'morrowStarCall': {'frame': 'castUp'},
+            'morrowGlyphDraw': {'frame': 'palmDown'}, 'morrowWard': {'frame': 'ward'},
+            'morrowNova': {'frame': 'spreadArms'}, 'morrowForcePush': {'frame': 'pushPalms'},
+            # item poses he has no art for: throw and boomerang hit, spear dive, drink
+            'punchHit': {'frame': 'lunge'}, 'dive': {'frame': 'staffSpike'}, 'handsToHead': {'frame': 'orbHold'},
+            'pushGather': {'frame': 'punchWind'},  # force wave wind-up: borrows the staff draw-back
+        },
+        'todo': ['pushGather', 'punchHit', 'dive', 'handsToHead'],
     },
 }
 

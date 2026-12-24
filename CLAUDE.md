@@ -78,7 +78,7 @@ client/src/scenes/VersusScene.ts            local 2-player match (?test=1&p1=&p2
 client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
-client/src/render/itemDraw.ts               every item kind drawn in code
+client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points, wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves)
@@ -117,7 +117,7 @@ tools/pack_check.py          offline: quality gate for a fighter's sprite pack (
 tools/locomotion.py          offline: walk/run rules for every fighter (stride from speed, profile lock, arms per frame), the motion gate, --patches writes docs/art/LOCOMOTION-PATCHES.md
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
-tools/pixellab/              PixelLab skeleton route: rig poses or existing frames -> skeleton keypoints -> animate one pixel anchor (run_clip.py, from_frames.py; --dry-run is free); how-to docs/art/PIXELLAB-PLAYBOOK.md, evidence docs/art/PIXELLAB-TEST.md
+tools/pixellab/              PixelLab skeleton route: rig poses or existing frames -> skeleton keypoints -> animate one pixel anchor (run_clip.py, from_frames.py, prop_clip.py for a held prop as rig joints; --dry-run is free); how-to docs/art/PIXELLAB-PLAYBOOK.md, evidence docs/art/PIXELLAB-TEST.md
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
 tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
@@ -131,5 +131,7 @@ tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
+tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
+tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```
