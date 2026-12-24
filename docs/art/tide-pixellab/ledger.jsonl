@@ -1,0 +1,4 @@
+{"stage": 1, "what": "base orig", "job": "915bc900-def8-482b-afe1-bf8448c04b69", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base cur", "job": "4cc40125-2a9f-4956-83ff-4b86ea3004ab", "usage": {"type": "generations", "generations": 15.0}}
+{"stage":1,"what":"15-pose test batch, seed 32","usage":{"generations":4.0}}
+{"stage":1,"what":"skeleton estimates (15 old frames + anchor, 0.1 each)","usage":{"generations":1.6}}
