@@ -2,3 +2,18 @@
 {"stage": 1, "what": "base cur", "job": "4cc40125-2a9f-4956-83ff-4b86ea3004ab", "usage": {"type": "generations", "generations": 15.0}}
 {"stage":1,"what":"15-pose test batch, seed 32","usage":{"generations":4.0}}
 {"stage":1,"what":"skeleton estimates (15 old frames + anchor, 0.1 each)","usage":{"generations":1.6}}
+{"stage": 2, "what": "23 skeleton estimates", "usage": {"generations": 2.3}}
+{"stage": 2, "what": "clip air seed 33", "job": "d5763d2f-b9ea-4434-a284-3a8b3c493084", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip air seed 32", "job": "65c81b81-3a8b-41b4-bd59-a4854221cdfa", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip palms seed 33", "job": "8dc40b77-a15e-4063-bc1e-1ccf2f0904fb", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip palms seed 32", "job": "5c580ea6-9c66-4598-b10c-3accb18de883", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip low seed 33", "job": "c639fab9-731a-4d73-93b0-09b84a6bd172", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip guard seed 32", "job": "ae15830a-c0de-4437-bac4-1e03cafac486", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip kick seed 32", "job": "b357c1a6-441c-4611-8a35-66b1293059e6", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip low seed 32", "job": "6f2f9167-85bf-4c85-ad58-38d0dc2fad50", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip lying seed 32", "job": "199ce56c-07c4-4902-96b3-a8f43a12dc00", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip kick seed 33", "job": "b83a2090-253d-488c-963f-228d97344f9d", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip ground seed 32", "job": "26202e04-d201-473b-8e16-76e73e7af2a3", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip lying seed 33", "job": "48b70856-0e9b-4bc0-8db2-d378265e5fc9", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip guard seed 33", "job": "390ee43f-c47f-425f-a37f-5a27cea7b1b9", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 2, "what": "clip ground seed 33", "job": "7b8a589d-e80d-41f6-acde-2dccf3870494", "usage": {"type": "generations", "generations": 3.0}}
