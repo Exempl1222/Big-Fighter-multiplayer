@@ -30,7 +30,7 @@ STAGES = {
             'near': {'scroll': 1, 'y': 304},
         },
         # crop: columns with no crack or joint near them, so the mirror lines do not show; muted towards `tint` so fighters read clearly on it; the slabs cover the fighting depth, the kerb sits just in front of it
-        'floor': {'crop': (85, 423), 'tint': (205, 196, 176), 'mix': 0.42, 'contrast': 0.8},
+        'floor': {'crop': (85, 423), 'tint': (205, 196, 176), 'mix': 0.42, 'contrast': 0.8, 'soil': 268},
         'ring': {'rx': 330, 'ry': 78, 'inner': (60, 14)},
         # prop: [(centre x from the stage's middle, vendor image)], scale
         'props': [
@@ -38,14 +38,28 @@ STAGES = {
             ('dummy', 540, 0.75), ('rack', 350, 0.75), ('lantern', -720, 0.62), ('lantern', 720, 0.62),
         ],
     },
-    # background only so far: the drawn floor stays until the pixel floor and props are made
     'old-market': {
         'scenery': {
             'sky': {'cut': 250, 'shift': 130, 'up': 170, 'scroll': 0.03, 'y': 314},
-            'far': {'cut': 240, 'shift': 300, 'down': 50, 'scroll': 0.12, 'y': 256},
-            'middle': {'cut': 272, 'shift': 200, 'scroll': 0.35, 'y': 254},
-            'near': {'cut': 300, 'shift': 0, 'scroll': 1, 'y': 314},
+            'far': {'cut': 240, 'shift': 300, 'trim': 3, 'down': 53, 'scroll': 0.12, 'y': 256},
+            # one strip wider than the camera ever sees at this scroll (1520 px), so no house repeats on screen
+            'middle': {'strip': 'town', 'scroll': 0.35, 'x': -203, 'y': 314},
+            # openings (centre from the stage's middle, width): the oasis shows through the first, the arch stands in the second
+            'near': {'cut': 300, 'shift': 0, 'scroll': 1, 'y': 314, 'gaps': [(0, 300), (690, 84)]},
         },
+        'town': {
+            'width': 1660, 'row_y': 60,  # houses stand this far above the strip's bottom, on sand
+            'haze': ((240, 214, 178), 0.2),
+            'rows': [(0, 640, 130, False), (1045, 1660, 60, True)],  # from, to, first source column, mirrored
+            # (image, centre x in the strip, height of its foot above the strip's bottom, scale)
+            'pieces': [('balcony_house', 130, 54, 0.8), ('hall', 395, 50, 0.86), ('shade_house', 610, 52, 0.8), ('tower', 1068, 54, 0.9),
+                       ('balcony_house', 1290, 54, 0.74), ('shade_house', 1560, 52, 0.76), ('oasis', 830, 4, 1.0)],
+        },
+        'floor': {'rows': (0, 15, 45, 75, 103, 132, 161, 190, 220, 248), 'tint': (205, 192, 170), 'mix': 0.3, 'contrast': 0.8, 'soil': 248},
+        'props': [
+            ('arch', 690, 1.15), ('lantern_post', -580, 0.8), ('well', -705, 0.75), ('stall_spice', -450, 0.85), ('sacks', -335, 0.6),
+            ('stall_fruit', -205, 0.85), ('stall_fabric', 205, 0.85), ('lantern_post', 325, 0.8), ('stall_pottery', 450, 0.85), ('sacks', 565, 0.5),
+        ],
     },
 }
 
@@ -69,7 +83,7 @@ def edged(im: Image.Image) -> Image.Image:
 
 
 def scenery(im: Image.Image, o: dict) -> Image.Image:
-    im = im.crop((0, im.getbbox()[1], im.width, im.getbbox()[3]))
+    im = im.crop((0, im.getbbox()[1], im.width, im.getbbox()[3] - o.get('trim', 0)))
     if 'cut' in o:
         im = mirrored(im, o['cut'], o['shift'])
     up, down = o.get('up', 0), o.get('down', 0)
@@ -80,12 +94,67 @@ def scenery(im: Image.Image, o: dict) -> Image.Image:
     return edged(im)
 
 
+def town(load, o: dict) -> Image.Image:
+    """One wide picture: sand, two runs of the generated house row, then the one-off buildings and the oasis over the joins."""
+    row = load('middle')
+    row = row.crop(row.getbbox())
+    im = Image.new('RGBA', (o['width'], 260))
+    h = im.height
+    im.paste(row_colour(load('floor'), 270), (0, h - o['row_y'] - 4, im.width, h))
+    for x0, x1, start, flip in o['rows']:
+        run = Image.new('RGBA', (x1 - x0, row.height))
+        for x in range(-start, run.width, row.width):
+            run.alpha_composite(row, (max(x, 0), 0), (max(-x, 0), 0))
+        im.alpha_composite(ImageOps.mirror(run) if flip else run, (x0, h - o['row_y'] - row.height))
+    for name, x, foot, k in o['pieces']:
+        p = load(name)
+        p = p.crop(p.getbbox())
+        p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS)
+        if name != 'oasis':
+            hazy = Image.blend(p.convert('RGB'), Image.new('RGB', p.size, o['haze'][0]), o['haze'][1])
+            hazy.putalpha(p.getchannel('A'))
+            p = hazy
+        im.alpha_composite(p, (x - p.width // 2, h - foot - p.height))
+    return edged(im)
+
+
+def wall(im: Image.Image, width: int, gaps: list) -> Image.Image:
+    """The looping wall laid out across the whole stage with openings cut in it."""
+    out = Image.new('RGBA', (width, im.height))
+    for x in range(0, width, im.width):
+        out.paste(im, (x, 0))
+    for dx, w in gaps:
+        x = round(width / 2 + dx - w / 2)
+        out.paste((0, 0, 0, 0), (x, 0, x + w, out.height))
+    return out
+
+
+def joint_to_joint(src: Image.Image, im: Image.Image, rows: tuple) -> Image.Image:
+    """Cobbles: cut every row of stones at a sandy joint on both sides (and stretch it a little to one width), so mirroring never merges two
+    stones. `rows` are the y of the joints between the rows; the joints are the columns where red most exceeds blue."""
+    out = im.crop((26, 0, 486, im.height))
+    for y0, y1 in zip(rows, rows[1:]):
+        q = (y1 - y0) // 4
+        band = src.crop((0, y0 + q, src.width, y1 - q))
+        warm = [sum(r - b for r, _, b in (band.getpixel((x, y)) for y in range(band.height))) for x in range(band.width)]
+        left, right = max(range(0, 85), key=warm.__getitem__), max(range(427, 512), key=warm.__getitem__)
+        out.paste(im.crop((left, y0, right + 1, y1)).resize((out.width, y1 - y0), Image.LANCZOS), (0, y0))
+    return out
+
+
 def floor(im: Image.Image, o: dict) -> Image.Image:
+    """`soil` is the first grass or sand row: it keeps its own colour."""
     rgb = ImageEnhance.Contrast(im.convert('RGB')).enhance(o['contrast'])
-    grass = 268  # first grass row: keeps its own colour
     muted = Image.blend(rgb, Image.new('RGB', rgb.size, o['tint']), o['mix'])
-    rgb.paste(muted.crop((0, 0, rgb.width, grass)), (0, 0))
-    im = mirrored(rgb.crop((o['crop'][0], 0, o['crop'][1], rgb.height)).convert('RGBA'), 0, 0)
+    rgb.paste(muted.crop((0, 0, rgb.width, o['soil'])), (0, 0))
+    if 'rows' in o:
+        rgb = joint_to_joint(im.convert('RGB'), rgb, o['rows'])
+    else:
+        rgb = rgb.crop((o['crop'][0], 0, o['crop'][1], rgb.height))
+    im = mirrored(rgb.convert('RGBA'), 0, 0)
+    rows = o.get('rows', ())
+    for i, (y0, y1) in enumerate(zip(rows, rows[1:])):  # slide each row by a different amount, or the joints line up into a grid
+        im.paste(ImageChops.offset(im.crop((0, y0, im.width, y1)), 151 * i + 28 * (i % 2), 0), (0, y0))
     shade = Image.new('RGBA', im.size)
     d = ImageDraw.Draw(shade)
     for y, a in ((0, 80), (6, 55), (12, 32), (18, 14)):  # the fence's shadow, in steps like the rest of the pixel art
@@ -124,22 +193,22 @@ def build(stage: str) -> None:
     top, mid = sd['horizonY'], sd['width'] / 2
     images, layers = {}, []
     for name, o in cfg['scenery'].items():
-        images[name] = scenery(load(name), o)
-        layers.append({'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE, 'repeat': True})
+        images[name] = town(load, cfg[o['strip']]) if 'strip' in o else scenery(load(name), o)
+        layer = {'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE}
+        if 'gaps' in o:
+            images[name] = wall(images[name], sd['width'], o['gaps'])
+        layers.append({**layer, 'x': o.get('x', 0)} if 'gaps' in o or 'strip' in o else {**layer, 'repeat': True})
     path = ROOT / f'data/backdrops/{stage}.json'
-    if 'floor' in cfg:
-        images['ground'] = floor(load('floor'), cfg['floor'])
-        layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
+    images['ground'] = floor(load('floor'), cfg['floor'])
+    layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
+    if 'ring' in cfg:
         images['ring'] = ring(cfg['ring'])
         layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
-        for name, dx, k in cfg['props']:
-            if name not in images:
-                im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
-                images[name] = im.crop(im.getbbox())
-            layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
-    else:
-        layers.append(next(l for l in json.loads(path.read_text())['layers'] if l['image'] == 'ground'))
-        images['ground'] = Image.open(out / 'ground.png').copy()
+    for name, dx, k in cfg['props']:
+        if name not in images:
+            im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
+            images[name] = im.crop(im.getbbox())
+        layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
     for old in out.glob('*.png'):
         old.unlink()
     for name, im in images.items():

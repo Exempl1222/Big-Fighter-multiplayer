@@ -17,20 +17,90 @@
     {
       "image": "middle",
       "scroll": 0.35,
-      "y": 256,
-      "repeat": true
+      "y": 316,
+      "x": -203
     },
     {
       "image": "near",
       "scroll": 1,
       "y": 316,
-      "repeat": true
+      "x": 0
     },
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 770
+      "y": 792,
+      "repeat": true
+    },
+    {
+      "image": "arch",
+      "scroll": 1,
+      "x": 1508,
+      "y": 315,
+      "scale": 1.15
+    },
+    {
+      "image": "lantern_post",
+      "scroll": 1,
+      "x": 280,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "well",
+      "scroll": 1,
+      "x": 145,
+      "y": 315,
+      "scale": 0.75
+    },
+    {
+      "image": "stall_spice",
+      "scroll": 1,
+      "x": 384,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "sacks",
+      "scroll": 1,
+      "x": 521,
+      "y": 315,
+      "scale": 0.6
+    },
+    {
+      "image": "stall_fruit",
+      "scroll": 1,
+      "x": 628,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "stall_fabric",
+      "scroll": 1,
+      "x": 1035,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "lantern_post",
+      "scroll": 1,
+      "x": 1185,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "stall_pottery",
+      "scroll": 1,
+      "x": 1281,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "sacks",
+      "scroll": 1,
+      "x": 1428,
+      "y": 315,
+      "scale": 0.5
     }
   ]
 }
