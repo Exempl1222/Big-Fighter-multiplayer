@@ -23,5 +23,13 @@
  "wave_pro": {
   "description": "A tall curling ocean wave rolling right, side view, 120 px wide, 160 px tall, on the ground. Detailed 16-bit fighting game pixel art: layered blue water with 5 shades, foam streaks flowing up the face, thick churning white foam crest curling over, splashing spray at the base, dark outline. No glow. Seamless loop, churns in place.",
   "artist": "pro"
+ },
+ "tornado_pro": {
+  "description": "A tornado standing on the ground, side view, 120 px wide at the top, narrow foot, 210 px tall. Detailed 16-bit fighting game pixel art: a solid swirling funnel of dense wind, layered curved bands in 5 shades of pale teal, grey and white, ragged cloudy edges, torn wisps, leaves whirling round, dust cloud at the foot. Dark outline. No glow, no wire lines. Seamless loop, spins in place.",
+  "artist": "pro"
+ },
+ "freeze_pro": {
+  "description": "A solid upright block of ice, 115 px wide, 175 px tall, nothing inside it. Detailed 16-bit fighting game pixel art: one filled slab of translucent pale blue ice, about 45% see-through all over, faceted planes in 4 shades, jagged crystal top, cracks, bright opaque rim, opaque frost and small icicle shards at the base. Dark blue outline. No hole, no glow. Loop: a glint slides across.",
+  "artist": "pro"
  }
 }

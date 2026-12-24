@@ -1,16 +1,25 @@
 import Phaser from 'phaser';
 import type { Fighter } from '@bf/shared';
 import { statusVisual } from './visuals';
+import { fxAnimKey, hasFxAnim, placeFxAnim } from './fxAnim';
 
 const BODY_H = 90;
+/** Ice block height as a multiple of the body's. */
+const ICE_HEIGHT = 1.15;
 
 /** Overlay effects for one fighter (bubble, stone plates, embers, stars, vines, silence ring). Tint and alpha are applied by RigView.setLook. */
 export class StatusView {
   readonly gfx: Phaser.GameObjects.Graphics;
 
+  /** the ice block over a frozen fighter (null when its sheet is not loaded: the code slab is drawn) */
+  private readonly ice: Phaser.GameObjects.Image | null;
+
   constructor(scene: Phaser.Scene) {
     this.gfx = scene.add.graphics();
+    this.ice = hasFxAnim(scene, 'freeze') ? scene.add.image(0, 0, fxAnimKey('freeze')).setVisible(false) : null;
   }
+
+  objects(): Phaser.GameObjects.GameObject[] { return this.ice ? [this.gfx, this.ice] : [this.gfx]; }
 
   /** `sx, sy` is the fighter's feet on screen. */
   draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1): void {
@@ -18,7 +27,9 @@ export class StatusView {
     const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5).setAlpha(alpha);
     const h = BODY_H * f.def.rigScale;
     const w = 44 * f.def.rigScale;
-    if (v.ice) { // ice block: pale translucent slab with bright edges and a glint
+    this.ice?.setVisible(false);
+    if (v.ice && this.ice) placeFxAnim(this.ice, 'freeze', tick, sx, sy + 4, h * ICE_HEIGHT).setDepth(f.z + 0.49).setAlpha(alpha);
+    else if (v.ice) { // ice block: pale translucent slab with bright edges and a glint
       const bw = w * 1.5, bh = h * 1.1;
       g.fillStyle(0xbfe6ff, 0.35).fillRect(-bw / 2, -bh, bw, bh);
       g.lineStyle(2, 0xeaf8ff, 0.9).strokeRect(-bw / 2, -bh, bw, bh);
@@ -91,6 +102,7 @@ export class StatusView {
 
   destroy(): void {
     this.gfx.destroy();
+    this.ice?.destroy();
   }
 }
 

@@ -24,6 +24,8 @@ const SCEN = {
   icepillars: { p1: 'tide', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyJ'], at: [[300, 120], [480, 120]], shots: [300, 500, 800] },
   tidalwave: { p1: 'tide', p2: 'kael', keys: ['KeyL', 'KeyD', 'KeyK'], at: [[300, 120], [700, 120]], shots: [250, 500, 800] },
   tornado: { p1: 'kael', p2: 'brakka', keys: ['KeyL', 'KeyS', 'KeyK'], at: [[300, 120], [560, 120]], shots: [300, 600, 1000] },
+  tidalwave_left: { p1: 'tide', p2: 'kael', keys: ['KeyL', 'KeyA', 'KeyK'], at: [[700, 120], [300, 120]], shots: [250, 500, 800] },
+  freeze_brakka: { p1: 'tide', p2: 'brakka', keys: ['KeyL', 'KeyS', 'KeyJ'], at: [[300, 120], [480, 120]], shots: [300, 500, 800] },
   // 2026-12-05 fixes (docs/CHARACTER-FIXES.md); run with FXQ='&boxes=1' to see the sim's boxes under the effects
   steamvent: { p1: 'rook', p2: 'kael', keys: ['KeyL', 'KeyS', 'KeyK'], at: [[400, 120], [560, 120]], shots: [200, 300, 450, 700] },
   nightfall: { p1: 'vesh', p2: 'kael', keys: ['KeyL', 'KeyW', 'KeyJ'], at: [[300, 120], [350, 120]], shots: [130, 200, 300, 500] },
@@ -50,7 +52,7 @@ try {
     await page.goto(`${base}?test=1&p1=${s.p1}&p2=${s.p2}&stage=training-yard${process.env.FXQ ?? ""}`);
     await page.waitForFunction(() => window.__bf?.world, null, { timeout: 30000 });
     await page.waitForTimeout(1500);
-    await page.evaluate(([a, b]) => { const w = window.__bf.world; window.__bf.place(0, a[0], a[1]); window.__bf.place(1, b[0], b[1]); w.fighters[0].mp = 999; w.fighters[1].hp = 9999; w.fighters[1].mp = 0; }, s.at);
+    await page.evaluate(([a, b]) => { const w = window.__bf.world; window.__bf.place(0, a[0], a[1]); window.__bf.place(1, b[0], b[1]); w.fighters[0].facing = a[0] > b[0] ? -1 : 1; w.fighters[0].mp = 999; w.fighters[1].hp = 9999; w.fighters[1].mp = 0; }, s.at);
     for (const k of s.keys) await page.keyboard.down(k);
     await page.waitForTimeout(s.charge ?? 120);
     for (const k of [...s.keys].reverse()) await page.keyboard.up(k);

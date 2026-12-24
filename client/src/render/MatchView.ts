@@ -202,7 +202,7 @@ export class MatchView {
       if (old) continue;
       const st = new StatusView(this.scene);
       this.statusViews.push(st);
-      this.hudCam.ignore(st.gfx);
+      this.hudCam.ignore(st.objects());
     }
     for (let i = this.crates.length; i < w.items.length; i++) {
       const g = this.scene.add.image(0, 0, itemKey(w.items[i]!.kind));

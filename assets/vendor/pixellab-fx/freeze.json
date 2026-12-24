@@ -1,0 +1,651 @@
+{
+ "frames": [
+  {
+   "filename": "bf-freeze-pro 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 1.png",
+   "frame": {
+    "x": 139,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 2.png",
+   "frame": {
+    "x": 278,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 3.png",
+   "frame": {
+    "x": 417,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 4.png",
+   "frame": {
+    "x": 556,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 5.png",
+   "frame": {
+    "x": 0,
+    "y": 199,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 6.png",
+   "frame": {
+    "x": 139,
+    "y": 199,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 7.png",
+   "frame": {
+    "x": 278,
+    "y": 199,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 8.png",
+   "frame": {
+    "x": 417,
+    "y": 199,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 9.png",
+   "frame": {
+    "x": 556,
+    "y": 199,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 10.png",
+   "frame": {
+    "x": 0,
+    "y": 398,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 11.png",
+   "frame": {
+    "x": 139,
+    "y": 398,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 12.png",
+   "frame": {
+    "x": 278,
+    "y": 398,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 13.png",
+   "frame": {
+    "x": 417,
+    "y": 398,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 14.png",
+   "frame": {
+    "x": 556,
+    "y": 398,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 15.png",
+   "frame": {
+    "x": 0,
+    "y": 597,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 16.png",
+   "frame": {
+    "x": 139,
+    "y": 597,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 17.png",
+   "frame": {
+    "x": 278,
+    "y": 597,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 18.png",
+   "frame": {
+    "x": 417,
+    "y": 597,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 19.png",
+   "frame": {
+    "x": 556,
+    "y": 597,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 20.png",
+   "frame": {
+    "x": 0,
+    "y": 796,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 21.png",
+   "frame": {
+    "x": 139,
+    "y": 796,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 22.png",
+   "frame": {
+    "x": 278,
+    "y": 796,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  },
+  {
+   "filename": "bf-freeze-pro 23.png",
+   "frame": {
+    "x": 417,
+    "y": 796,
+    "w": 139,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 139,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 139,
+    "h": 199
+   },
+   "pivot": {
+    "x": 0.49640287769784175,
+    "y": 0.9396984924623115
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "bf-freeze-pro.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 695,
+   "h": 995
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 69,
+   "y": 187
+  },
+  "frameTags": [
+   {
+    "name": "bf-freeze-pro",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ }
+}

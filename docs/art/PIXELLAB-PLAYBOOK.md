@@ -139,7 +139,7 @@ a cane: Morrow's staff timing, widest step 0.35-0.40 x height), 152 (running hig
 Morrow's shuffle keeps Muybridge's step and adds what an old man changes: stoop 25 degrees, knees never straight, feet
 only 2-4% of height off the floor, no flight frame, staff planted on the second step (`prop_clip.py` grip `"plant"`).
 
-## Effects: `/vfx` (pilot, December 2026: 18.8 generations)
+## Effects: `/vfx` (pilot, December 2026: 32.4 generations)
 
 `tools/pixellab/vfx.py jobs.json out/`. Prompts, ledger, the pro wave and a comparison sheet are in `docs/art/vfx-pilot/`.
 - **Use `artist: pro`** (6.4 for the wave): layered shading and foam. **Lite (1 to 1.4) is flat vector shapes**: the tornado was a wire helix, the empty ice block a hoop.
@@ -147,7 +147,10 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
 - **No sprite needed for free-standing effects.** For one that wraps a fighter (freeze), sending the sprite made lite see-through instead of hollow;
   the fighter is baked into the sheet it returns, so ask for `game_pack` to get the layers.
 - **Under 400 characters** or pro costs more. The charge can run over the quote (the lite wave: 1.4 on a quote of 1).
-- Not tried: pro on the tornado and freeze, and anything wired into the game.
+- **Pro worked first time on all three** (wave 6.4, tornado 7.3, freeze 6.4). For something hollow or see-through say what fills it
+  ("one filled slab, about 45% see-through all over, no hole"); "no wire lines" fixed the tornado.
+- **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
+  projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.
 
 ## Budget per fighter (computed)
 

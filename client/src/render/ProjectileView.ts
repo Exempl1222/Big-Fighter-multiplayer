@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
+import { PROJECTILE_ANIMS, fxAnimKey, hasFxAnim, placeFxAnim, type FxAnimName } from './fxAnim';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -15,6 +16,9 @@ export class ProjectileViews {
   private readonly glows = new Map<number, Phaser.GameObjects.Image>();
   /** fx sprites (spriteFx.ts) per projectile id */
   private readonly sprites = new Map<number, Phaser.GameObjects.Container[]>();
+
+  /** animated effect (fxAnim.ts) per projectile id */
+  private readonly anims = new Map<number, Phaser.GameObjects.Image>();
 
   constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
 
@@ -34,6 +38,8 @@ export class ProjectileViews {
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
       g.clear().setPosition(sx, sy).setRotation(lift.tilt).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
+      const anim = PROJECTILE_ANIMS[p.defKey];
+      if (anim && hasFxAnim(this.scene, anim)) { this.drawAnim(p, anim, sx, gy); continue; }
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
         let glow = this.glows.get(p.id);
         if (!glow) {
@@ -55,9 +61,25 @@ export class ProjectileViews {
     for (const [id, g] of this.glows) {
       if (!live.has(id)) { g.destroy(); this.glows.delete(id); }
     }
+    for (const [id, img] of this.anims) {
+      if (!live.has(id)) { img.destroy(); this.anims.delete(id); }
+    }
     for (const [id, list] of this.sprites) {
       if (!live.has(id)) { for (const o of list) o.destroy(); this.sprites.delete(id); }
     }
+  }
+
+  /** The projectile as its animated effect, as tall as its hit box: it swells up out of the ground and fades at the end. */
+  private drawAnim(p: Projectile, name: FxAnimName, sx: number, gy: number): void {
+    let img = this.anims.get(p.id);
+    if (!img) {
+      img = this.scene.add.image(0, 0, fxAnimKey(name));
+      this.anims.set(p.id, img);
+      this.onCreate(img);
+    }
+    const dir = p.vx !== 0 ? Math.sign(p.vx) : p.facing;
+    const rise = Math.min(1, (p.age + 2) / 6);
+    placeFxAnim(img, name, p.age, sx, gy, p.def.h * rise, dir < 0).setDepth(p.z + 0.3).setAlpha(Math.max(0, Math.min(1, (p.def.ttl - p.age) / 8)));
   }
 
   private hideSprites(id: number): void { for (const o of this.sprites.get(id) ?? []) o.setVisible(false); }
@@ -110,6 +132,8 @@ export class ProjectileViews {
     for (const g of this.views.values()) g.destroy();
     for (const g of this.glows.values()) g.destroy();
     for (const list of this.sprites.values()) for (const o of list) o.destroy();
+    for (const img of this.anims.values()) img.destroy();
+    this.anims.clear();
     this.sprites.clear();
     this.views.clear();
     this.glows.clear();

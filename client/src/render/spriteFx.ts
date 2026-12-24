@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import type { Swoosh } from './elementFx';
 import type { FxSprite } from './skins';
 import { fxKey } from './skins';
+import { spritesDisabled } from './fxAnim';
 
 /** How a projectile's sprite is laid out. `floor`: one flattened disc on the ground; `stack`: flattened discs up its height; `body`: one upright image at its centre. */
 export interface ProjectileSprite {
@@ -38,9 +39,6 @@ export const CUT_SPRITE: SwooshSprite = { tex: 'lunge', tint: 0xf2f6fa, alpha: 0
 export const AREA_SPRITES: Readonly<Record<string, SwooshSprite>> = {
   fire: { tex: 'fire_ring', tint: null, alpha: 0.95, add: false },
 };
-
-/** `?fx=code` switches every sprite off (the before/after sheet, and a debugging aid). */
-export const spritesDisabled = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'code';
 
 /** Textures that all of the above need; used to decide when the code shapes must stay. */
 export const hasFx = (scene: Phaser.Scene, tex: FxSprite): boolean => !spritesDisabled() && scene.textures.exists(fxKey(tex));
