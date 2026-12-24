@@ -131,6 +131,9 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
   Per-fighter stride, lean and arm swing live in `gait.FIGHTERS`; the stance hip angles are solved from the fighter's leg lengths. `--old-sprites` shows the current sprites as the "old" panel for free.
 - **Walk and run: send frames 7 and 8 first as warm-up** (10 frames, still 3 generations) and drop them. Kael's scarf then loops cleanly and the smudged frames went away.
 - **A slightly turned anchor makes one step longer than the other** (Kael: 97 px against 69 px, a limp). Set `hip_spread` near 0.2 in the fighter's `gait.FIGHTERS` profile and compare the two contact poses.
+- **`hip_spread` can need to be 0** (Tide: 6% uneven steps at first, 0% after). Compare the two contact poses before showing the owner.
+- **`/inpaint-v3` cannot open a hand that sits against the body** (Tide's `defend`, 10 generations lost). Copy her own palm from another frame instead.
+- **Check pose skeletons against the anchor's body size before sending them.** Poses read from older frames can be 10 to 25 percent bigger, and the art follows the skeleton.
 - **Flight frames get pinned to the floor** unless the `PACKS` entry has `'cycle_ground': True` (one ground line per cycle).
 - **429 "Maximum 10 concurrent background jobs"** with fewer of your own running means someone else is using the key: wait and retry, do not cancel jobs you did not start.
 - **`z_index` must be a whole number.** `/estimate-skeleton` returns halves; the animate call rejects them (422). The tools round.

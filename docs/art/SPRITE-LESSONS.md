@@ -49,6 +49,9 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Kael (PixelLab): `defend` came back as the pose before it | a mixed skeleton clip lags a frame when neighbours differ a lot | group similar poses, send risky ones twice, keep the second | playbook, Gotchas |
 | Kael: one walk step was longer than the other | the anchor's slightly turned hips went into the gait skeleton | `hip_spread` per fighter | `tools/pixellab/gait.py` |
 | Kael: 15 false head size failures | dark pixel-art outlines joined the hair to sleeves and wraps | fill highlights, strip lines up to 6 px, then measure the hair | `tools/head_check.py` (`PIXEL`) |
+| Tide (PixelLab): 30 head size failures, 23 of them false | the braid counts as hair, so hair area swung 0.6x to 1.3x with the pose while the face stayed one size | measure the largest circle that fits inside the head (hair plus face), proved against a separate face-skin measure | `tools/head_check.py` (`CIRCLE`) |
+| Tide: 7 frames really were off size (`ribbonPush` 1.25x, `slashWide` 0.85x with the face hidden) | their skeletons were drawn at another scale, or the shoulder covered the face | scale the skeleton about the feet, lower the arm, redraw all in one clip (3 generations) | `docs/art/tide-pixellab/` |
+| Tide: a 10 generation hand inpaint came back as the same fist | the hand sat in front of the chest, too little room to repaint | reuse the fighter's own open palm from another frame when the hand has no free space around it | playbook, Gotchas |
 | Playtest shots missed the hit frames | screenshots are slower than the 30 Hz sim in a cloud container | freeze Playwright's clock (`clock.pauseAt`) and step one tick a shot | process |
 
 ## Rules for the next fighter

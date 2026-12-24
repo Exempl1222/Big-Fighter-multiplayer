@@ -62,6 +62,10 @@ FIGHTERS = {
         "walk": dict(step=0.52, front=0.38, knee={.125: 16, .25: 8, .5: 18, .6: 46}, style=dict(hip_spread=0.2, lean=3, arm_gain=1.0, arm_max=32, elbow=28, elbow_fwd=30)),
         "run": dict(step=0.95, front=0.48, knee={.125: 34, .75: 82, .88: 40}, hip={.34: -38, .75: 54, .88: 50}, style=dict(hip_spread=0.2, lean=17, arm_gain=1.15, arm_max=42, elbow=70, lift=10)),
     },
+    "tide": {  # calm and gliding: knees stay soft through mid-step (small bob), even steps, nearly upright, arms swing less and stay low so the open hands read
+        "walk": dict(step=0.54, front=0.40, knee={.125: 18, .25: 25, .375: 17, .5: 18, .6: 44, .72: 58}, style=dict(hip_spread=0.0, lean=2, lean_wobble=0.5, arm_gain=0.7, arm_max=20, elbow=22, elbow_fwd=16)),
+        "run": dict(step=0.95, front=0.48, knee={.125: 32, .45: 92, .6: 88, .75: 76, .88: 38}, hip={.34: -38, .75: 50, .88: 48}, style=dict(hip_spread=0.0, lean=14, lean_wobble=2, arm_gain=0.85, arm_max=30, elbow=58, lift=8)),
+    },
     "echo": {  # loose street swagger: hips lead, one shoulder rides high, one arm swings and the other barely moves, the head jerks off the beat
         "walk": dict(style=dict(face_lean=5, stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
                      roll=9, roll_bias=6, hip_tilt=4, hip_bias=2, hips_fwd=6, head=[6, 10, 4, -6, 2, 12, 6, -2])),
