@@ -3,6 +3,7 @@ import { validateSkin, type SkinDef } from '@bf/shared';
 import { RIG } from '../roster';
 import { preloadBackdrops } from './backdrop';
 import { preloadFrames } from './frames';
+import { preloadItems } from './itemArt';
 
 // Built by tools/build_skins.py from the vendored Kenney Toon Characters 1 parts (CC0, see assets/LICENSES.md).
 const skinJson = import.meta.glob<SkinDef>('../../../data/skins/*.json', { eager: true, import: 'default' });
@@ -46,6 +47,7 @@ export function preloadArt(scene: Phaser.Scene): void {
   preloadSkins(scene);
   preloadFrames(scene);
   preloadBackdrops(scene);
+  preloadItems(scene);
   for (const [path, url] of Object.entries(fxUrls)) {
     const key = `fx:${path.slice(path.lastIndexOf('/') + 1, -'.png'.length)}`;
     if (!scene.textures.exists(key)) scene.load.image(key, url);

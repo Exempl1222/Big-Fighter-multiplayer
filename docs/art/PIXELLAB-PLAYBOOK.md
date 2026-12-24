@@ -109,6 +109,15 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **Keys:** the API key lives in the environment's network secrets (the proxy adds it). Never paste it in chat or commit it;
   `pl.py` reads `PIXELLAB_TOKEN` only if it is set.
 
+## Items (all 13 for 30 generations)
+
+- One `POST /create-1-direction-object` call makes many different objects: `size` 84 gives 16 slots, one line each in `item_descriptions` (15 generations).
+  Weapons: `style_images` with one 168 px crop of a finished fighter gives 4 slots (15 generations). Ask for "perfectly horizontal, tip pointing right".
+- A shape that wants more than its cell gets drawn **across two cells** (both spears). Join the halves in the build and shorten the plain shaft.
+- **Downloading:** `frame_urls` point at `backblaze.pixellab.ai`, which a cloud session may block. Call `/objects/{id}/select-frames` with every index
+  (free), then `GET /objects/{new id}/spritesheet` returns a zip with the PNG through the API host.
+- Cracks are baked by `tools/build_items.py`. Check with `node tools/item_playtest.mjs <outdir>`.
+
 ## Tools
 
 | File | Does |
