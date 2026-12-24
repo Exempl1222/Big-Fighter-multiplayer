@@ -40,5 +40,81 @@
    118,
    159
   ]
+ },
+ "iceSpike1": {
+  "cell": [
+   199,
+   137
+  ],
+  "frames": 13,
+  "fps": 30,
+  "body": [
+   38,
+   6,
+   134,
+   127
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 6,
+   "shatter": 4
+  }
+ },
+ "iceSpike2": {
+  "cell": [
+   189,
+   153
+  ],
+  "frames": 13,
+  "fps": 30,
+  "body": [
+   15,
+   6,
+   148,
+   143
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 6,
+   "shatter": 4
+  }
+ },
+ "iceSpike3": {
+  "cell": [
+   211,
+   163
+  ],
+  "frames": 13,
+  "fps": 30,
+  "body": [
+   33,
+   6,
+   151,
+   153
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 6,
+   "shatter": 4
+  }
+ },
+ "iceSpike4": {
+  "cell": [
+   177,
+   154
+  ],
+  "frames": 13,
+  "fps": 30,
+  "body": [
+   11,
+   6,
+   144,
+   144
+  ],
+  "phases": {
+   "thrust": 3,
+   "hold": 6,
+   "shatter": 4
+  }
  }
 }

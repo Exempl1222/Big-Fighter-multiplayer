@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
-import { PROJECTILE_ANIMS, fxAnimKey, hasFxAnim, placeFxAnim, type FxAnimName } from './fxAnim';
+import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, burstFrame, castIndex, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type BurstLook, type FxAnimName } from './fxAnim';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -19,6 +19,8 @@ export class ProjectileViews {
 
   /** animated effect (fxAnim.ts) per projectile id */
   private readonly anims = new Map<number, Phaser.GameObjects.Image>();
+  /** ground bursts: the look a strike was given when it appeared, and the age it arms at */
+  private readonly bursts = new Map<number, { look: BurstLook; armAt: number }>();
 
   constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
 
@@ -38,6 +40,8 @@ export class ProjectileViews {
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
       g.clear().setPosition(sx, sy).setRotation(lift.tilt).setDepth(p.z + (vis.shape === 'pool' || vis.shape === 'marker' || vis.shape === 'crack' ? -0.5 : 0.3));
+      const looks = PROJECTILE_BURSTS[p.defKey];
+      if (looks && hasFxAnim(this.scene, looks[0]!.name)) { this.drawBurst(p, looks, projectiles, project); continue; }
       const anim = PROJECTILE_ANIMS[p.defKey];
       if (anim && hasFxAnim(this.scene, anim)) { this.drawAnim(p, anim, sx, gy); continue; }
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
@@ -62,11 +66,28 @@ export class ProjectileViews {
       if (!live.has(id)) { g.destroy(); this.glows.delete(id); }
     }
     for (const [id, img] of this.anims) {
-      if (!live.has(id)) { img.destroy(); this.anims.delete(id); }
+      if (!live.has(id)) { img.destroy(); this.anims.delete(id); this.bursts.delete(id); }
     }
     for (const [id, list] of this.sprites) {
       if (!live.has(id)) { for (const o of list) o.destroy(); this.sprites.delete(id); }
     }
+  }
+
+  /** One strike of a surge (PROJECTILE_BURSTS), leaning and thrusting the way it was cast. */
+  private drawBurst(p: Projectile, looks: readonly BurstLook[], all: readonly Projectile[], project: Project): void {
+    let b = this.bursts.get(p.id);
+    if (!b) this.bursts.set(p.id, (b = { look: looks[castIndex(all, p) % looks.length]!, armAt: 0 }));
+    if (!p.armed) b.armAt = p.age + p.delayLeft;
+    const { name, height, dx, dz } = b.look;
+    let img = this.anims.get(p.id);
+    if (!img) {
+      img = this.scene.add.image(0, 0, fxAnimKey(name));
+      this.anims.set(p.id, img);
+      this.onCreate(img);
+    }
+    const [sx, gy] = project(p.x + dx * p.facing, 0, p.z + dz);
+    const frame = burstFrame(FX_ANIMS[name].phases!, p.armed ? p.age - b.armAt : -1, p.def.ttl - p.age);
+    placeFxFrame(img, name, frame, sx, gy, height, p.facing < 0).setDepth(p.z + dz + 0.3);
   }
 
   /** The projectile as its animated effect, as tall as its hit box: it swells up out of the ground and fades at the end. */
@@ -134,6 +155,7 @@ export class ProjectileViews {
     for (const list of this.sprites.values()) for (const o of list) o.destroy();
     for (const img of this.anims.values()) img.destroy();
     this.anims.clear();
+    this.bursts.clear();
     this.sprites.clear();
     this.views.clear();
     this.glows.clear();

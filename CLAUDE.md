@@ -87,7 +87,7 @@ client/src/render/frames.ts                 sprite frame sets (framesFor), ancho
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/resolution.ts             RES (2 on retina): canvas px per game px; every camera zooms by RES, text renders at RES (?res=1|2)
-client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, the freeze block in StatusView; code shapes stay as the fallback (?fx=code)
+client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, the freeze block in StatusView; code shapes stay as the fallback (?fx=code)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer

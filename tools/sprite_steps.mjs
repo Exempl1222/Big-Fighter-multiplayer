@@ -1,6 +1,6 @@
 // Step-exact sprite captures: freezes the page clock and advances one sim tick per shot, so no hit frame is missed (screenshots are slower
 // than the 30 Hz sim). The foe is kept beside the fighter, so the camera holds still on both.
-//   node tools/sprite_steps.mjs <fighter> <out dir> [scenario,...] [foe] [--left] [--phase2]      (needs `npm run build` first; scenarios run in parallel pages)
+//   node tools/sprite_steps.mjs <fighter> <out dir> [scenario,...] [foe] [--left] [--phase2] [--gap=<px>]     (needs `npm run build` first; scenarios run in parallel pages)
 // Writes <out>/<scenario>_<nn>.png (crops at 2x) and <out>/log.json with the state, move and frame index behind every shot.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -15,6 +15,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRe
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const flags = process.argv.filter((a) => a.startsWith('--')); // --left: the fighter faces left; --phase2: a boss in its second phase
 const LEFT = flags.includes('--left'), PHASE2 = flags.includes('--phase2');
+const GAP = Number(flags.find((f) => f.startsWith('--gap='))?.slice(6) ?? 170); // foe distance; a wide gap shows a whole projectile move, wider crop and 12 more shots
 const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 mkdirSync(out, { recursive: true });
 const KEY = { '<': LEFT ? 'KeyD' : 'KeyA', D: 'KeyL', '>': LEFT ? 'KeyA' : 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
@@ -44,7 +45,7 @@ const SCEN = {
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   ...(def.phases ? { phaseChange: [['shoot', 1], ['hp', def.phases[0].below - 0.01], ['shoot', 60]] } : {}), // the boss crosses its health line: roar, then the new look
-  ...Object.fromEntries(Object.entries(cmds).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', Math.max(22, ((kit.moves?.[m] ?? def.moves[m])?.frames ?? []).reduce((n, f) => n + f.ticks, 0) + 4)]]])),
+  ...Object.fromEntries(Object.entries(cmds).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', Math.max(22, ((kit.moves?.[m] ?? def.moves[m])?.frames ?? []).reduce((n, f) => n + f.ticks, 0) + (GAP > 170 ? 16 : 4))]]])),
 };
 for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep', 'ember-shrine']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
 
@@ -65,12 +66,12 @@ async function run(name) {
   await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 30000 });
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   let z = 110;
-  const hold = () => page.evaluate(([zz, first, side]) => {
+  const hold = () => page.evaluate(([zz, first, side, GAP]) => {
     const w = window.__bf.world; const [a, b] = w.fighters;
     if (first) { a.x = 700; a.z = zz; a.mp = 300; a.hp = 9999; a.state = 'idle'; a.moveId = null; w.items.length = 0; }
-    b.x = a.x + 170 * side; b.z = zz; b.y = 0; b.hp = 9999; b.state = 'idle'; b.moveId = null;
+    b.x = a.x + GAP * side; b.z = zz; b.y = 0; b.hp = 9999; b.state = 'idle'; b.moveId = null;
     return w.tick;
-  }, [z, false, LEFT ? -1 : 1]);
+  }, [z, false, LEFT ? -1 : 1, GAP]);
   const tick = async () => {
     const t0 = await hold();
     for (let i = 0; i < 12; i++) { await page.clock.runFor(17); if ((await page.evaluate(() => window.__bf.world.tick)) > t0) return; }
@@ -93,7 +94,7 @@ async function run(name) {
     else if (op === 'until') { for (let i = 0; i < 90 && (await page.evaluate(() => window.__bf.world.fighters[0].state)) !== v; i++) await tick(); }
     else if (op === 'shoot') for (let i = 0; i < v; i++) {
       await tick();
-      await page.screenshot({ path: path.join(out, `${name}_${String(n++).padStart(2, '0')}.png`), clip: { x: LEFT ? 330 : 230, y: name.startsWith('stage') ? 60 : 200, width: 420, height: name.startsWith('stage') ? 440 : 300 } });
+      await page.screenshot({ path: path.join(out, `${name}_${String(n++).padStart(2, '0')}.png`), clip: { x: GAP > 170 ? 180 : LEFT ? 330 : 230, y: name.startsWith('stage') ? 60 : 200, width: GAP > 170 ? 600 : 420, height: name.startsWith('stage') ? 440 : 300 } });
       log[name].push(await page.evaluate(() => { const f = window.__bf.world.fighters[0]; return [f.state, f.moveId, f.frame ?? f.moveFrame ?? null, Math.round(f.x), Math.round(f.y)]; }));
     }
   }

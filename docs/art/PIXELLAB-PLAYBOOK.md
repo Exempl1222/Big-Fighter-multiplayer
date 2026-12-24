@@ -149,6 +149,10 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
 - **Under 400 characters** or pro costs more. The charge can run over the quote (the lite wave: 1.4 on a quote of 1).
 - **Pro worked first time on all three** (wave 6.4, tornado 7.3, freeze 6.4). For something hollow or see-through say what fills it
   ("one filled slab, about 45% see-through all over, no hole"); "no wire lines" fixed the tornado.
+- **Show the cast (owner, ice spikes):** an effect leans, grows and travels the way it was cast, in an uneven formation. No row of identical
+  upright copies. Ice Pillars: one `generate-image-v2` at 168 px (15) gave four different lunging clusters (`docs/art/vfx-pilot/ice_spikes.py`);
+  `build_fx_pixellab.py` adds the thrust, glint and shatter for free (`STILLS`), and `PROJECTILE_BURSTS` sets each strike's size and place.
+  Check with `node tools/sprite_steps.mjs tide out sp_icePillars kael --gap=380` (and `--left`).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.
 
