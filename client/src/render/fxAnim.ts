@@ -19,6 +19,11 @@ export const FX_ANIMS: Readonly<Record<FxAnimName, FxAnim>> = effectsJson;
 const urls = import.meta.glob<string>('../../../assets/fxanim/*.png', { eager: true, query: '?url', import: 'default' });
 export const fxAnimKey = (name: FxAnimName): string => `fxanim:${name}`;
 
+/** How solid the front layer of an effect is over a fighter caught in it. */
+const VEIL = 0.35;
+/** Rows of strikes (PROJECTILE_BURSTS) with a front layer like that; Ice Wall and thorns stay solid. */
+export const BURST_VEILS: Readonly<Record<string, number>> = { icePillar: VEIL, flamePillar: VEIL };
+
 /**
  * Projectiles (by defKey) drawn by one effect instead of the code shape in ProjectileView. The art is fitted to the hit box
  * height (`height`: a multiple of it) and stands on the floor, or on the box's own bottom edge when it `floats`.
@@ -27,14 +32,15 @@ export interface AnimLook {
   name: FxAnimName; height?: number; floats?: boolean;
   /** a strike that stays put: shoots up out of the floor and drops back, instead of fading */ erupts?: boolean;
   /** its front edge sits on the box's front edge, and the rest streams behind */ leads?: boolean;
+  /** big enough to swallow a fighter: drawn solid behind whoever is in it and see-through (this alpha) in front */ veil?: number;
   /** ticks to grow to full size (6 if unset): longer keeps a long tail from starting behind the caster */ swell?: number;
   /** degrees a tick: a thrown thing tumbling about its middle */ spin?: number;
 }
 export const PROJECTILE_ANIMS: Readonly<Record<string, AnimLook>> = {
-  tidalWave: { name: 'wave', height: 0.9, leads: true, swell: 11 },
-  tornado: { name: 'tornado' },
-  geyser: { name: 'geyser', erupts: true },
-  ashPillar: { name: 'ash', erupts: true },
+  tidalWave: { name: 'wave', height: 0.9, leads: true, swell: 11, veil: VEIL },
+  tornado: { name: 'tornado', veil: VEIL },
+  geyser: { name: 'geyser', erupts: true, veil: VEIL },
+  ashPillar: { name: 'ash', erupts: true, veil: VEIL },
   forceWave: { name: 'force' },
   severingWave: { name: 'blade', floats: true, leads: true },
   grasp: { name: 'hand', floats: true, leads: true, height: 1.25 },

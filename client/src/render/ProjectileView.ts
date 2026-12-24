@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
-import { FISSURE_LIFE, FISSURE_STEP, FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type AnimLook, type BurstLook, type FxAnimName } from './fxAnim';
+import { FISSURE_LIFE, FISSURE_STEP, FX_ANIMS, BURST_VEILS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type AnimLook, type BurstLook, type FxAnimName } from './fxAnim';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -90,6 +90,17 @@ export class ProjectileViews {
     return img;
   }
 
+  /**
+   * Keep whoever is inside an effect in sight: the solid picture moves behind every fighter it can reach, and a see-through
+   * copy stays in front of them. With nobody in it the two look like one solid picture.
+   */
+  private drawVeil(p: Projectile, img: Phaser.GameObjects.Image, name: FxAnimName, veil: number | undefined): void {
+    if (veil === undefined) return;
+    this.fxImage(p.id, 1, name).setFrame(img.frame.name).setOrigin(img.originX, img.originY).setPosition(img.x, img.y)
+      .setScale(img.scaleX, img.scaleY).setFlipX(img.flipX).setVisible(img.visible).setDepth(img.depth).setAlpha(img.alpha * veil);
+    img.setDepth(Math.max(-0.9, img.depth - (p.def.zRange ?? Z_HIT_RANGE) - 1)); // never under the shadows (-1)
+  }
+
   /** One strike of a surge (PROJECTILE_BURSTS), leaning and thrusting the way it was cast. */
   private drawBurst(p: Projectile, looks: readonly BurstLook[], all: readonly Projectile[], project: Project): void {
     let b = this.bursts.get(p.id);
@@ -102,6 +113,7 @@ export class ProjectileViews {
     if (a.phases) placeFxFrame(img, name, burstFrame(a.phases, armedFor, left), sx, gy, height, p.facing < 0);
     else placeFxAnim(img, name, p.age + (offset ?? 0), sx, gy, height * eruptHeight(armedFor, left), p.facing < 0);
     img.setDepth(p.z + dz + 0.3);
+    this.drawVeil(p, img, name, BURST_VEILS[p.defKey]);
   }
 
   /** A crack racing along the floor (PROJECTILE_FISSURES): slabs stay where they came up and crumble behind it. */
@@ -126,6 +138,7 @@ export class ProjectileViews {
     const a = FX_ANIMS[look.name], behind = look.leads ? ((a.body[2]! * height) / a.body[3]! - p.def.w) / 2 : 0;
     placeFxAnim(img, look.name, p.age, sx + (flip ? behind : -behind), base, height, flip).setDepth(p.z + 0.3).setAlpha(look.erupts ? 1 : Math.max(0, Math.min(1, left / 8)));
     if (look.spin) img.setOrigin(0.5, 0.5).setPosition(sx, project(p.x, p.y + p.def.h / 2, p.z)[1]).setAngle(p.age * look.spin * (flip ? -1 : 1));
+    this.drawVeil(p, img, look.name, look.veil);
   }
 
   private hideSprites(id: number): void { for (const o of this.sprites.get(id) ?? []) o.setVisible(false); }

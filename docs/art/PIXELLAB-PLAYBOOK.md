@@ -160,6 +160,8 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
   with the picture as first and last frame: `tools/pixellab/loop_still.py`, 8 frames for 4.
 - **One silhouette per move:** a fighter's effects in one element must differ in outline and tone, not only in detail. Tide's wave is low, long and
   dark; her geyser is upright, white and even on both sides. Say in the prompt what it must not look like ("not a wave").
+- **Never hide a fighter:** an effect big enough to cover someone gets a `veil` (fxAnim.ts): solid behind them, 35% in front. For ice they stand in, ask for
+  an empty block with a "large calm smooth pale middle" and the build script makes that colour clear in the front layer.
 - **Small items:** `create-image-pixen` at 64 px costs 1 (Rook's wrench).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.

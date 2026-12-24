@@ -4,22 +4,23 @@ import { statusVisual } from './visuals';
 import { fxAnimKey, hasFxAnim, placeFxAnim } from './fxAnim';
 
 const BODY_H = 90;
-/** Ice block height as a multiple of the body's. */
-const ICE_HEIGHT = 1.15;
+/** Ice height as a multiple of the body's: peaks clear the head, and the clear window is as wide as a fighter. */
+const ICE_HEIGHT = 1.38;
 
 /** Overlay effects for one fighter (bubble, stone plates, embers, stars, vines, silence ring). Tint and alpha are applied by RigView.setLook. */
 export class StatusView {
   readonly gfx: Phaser.GameObjects.Graphics;
 
-  /** the ice block over a frozen fighter (null when its sheet is not loaded: the code slab is drawn) */
-  private readonly ice: Phaser.GameObjects.Image | null;
+  /** the ice a frozen fighter stands in: solid behind them, clear in front (null when not loaded: the code slab is drawn) */
+  private readonly ice: readonly [back: Phaser.GameObjects.Image, front: Phaser.GameObjects.Image] | null;
 
   constructor(scene: Phaser.Scene) {
     this.gfx = scene.add.graphics();
-    this.ice = hasFxAnim(scene, 'freeze') ? scene.add.image(0, 0, fxAnimKey('freeze')).setVisible(false) : null;
+    const layer = (name: 'iceBack' | 'iceFront') => scene.add.image(0, 0, fxAnimKey(name)).setVisible(false);
+    this.ice = hasFxAnim(scene, 'iceFront') ? [layer('iceBack'), layer('iceFront')] : null;
   }
 
-  objects(): Phaser.GameObjects.GameObject[] { return this.ice ? [this.gfx, this.ice] : [this.gfx]; }
+  objects(): Phaser.GameObjects.GameObject[] { return [this.gfx, ...(this.ice ?? [])]; }
 
   /** `sx, sy` is the fighter's feet on screen. */
   draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1): void {
@@ -27,9 +28,11 @@ export class StatusView {
     const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5).setAlpha(alpha);
     const h = BODY_H * f.def.rigScale;
     const w = 44 * f.def.rigScale;
-    this.ice?.setVisible(false);
-    if (v.ice && this.ice) placeFxAnim(this.ice, 'freeze', tick, sx, sy + 4, h * ICE_HEIGHT).setDepth(f.z + 0.49).setAlpha(alpha);
-    else if (v.ice) { // ice block: pale translucent slab with bright edges and a glint
+    for (const img of this.ice ?? []) img.setVisible(false);
+    if (v.ice && this.ice) {
+      placeFxAnim(this.ice[0], 'iceBack', tick, sx, sy + 5, h * ICE_HEIGHT).setDepth(f.z - 0.02).setAlpha(alpha);
+      placeFxAnim(this.ice[1], 'iceFront', tick, sx, sy + 5, h * ICE_HEIGHT).setDepth(f.z + 0.49).setAlpha(alpha);
+    } else if (v.ice) { // ice block: pale translucent slab with bright edges and a glint
       const bw = w * 1.5, bh = h * 1.1;
       g.fillStyle(0xbfe6ff, 0.35).fillRect(-bw / 2, -bh, bw, bh);
       g.lineStyle(2, 0xeaf8ff, 0.9).strokeRect(-bw / 2, -bh, bw, bh);
@@ -102,7 +105,7 @@ export class StatusView {
 
   destroy(): void {
     this.gfx.destroy();
-    this.ice?.destroy();
+    for (const img of this.ice ?? []) img.destroy();
   }
 }
 

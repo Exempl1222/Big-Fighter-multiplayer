@@ -162,6 +162,35 @@ def build_loop(name):
     return {"cell": [w, h], "frames": len(frames), "fps": spec["fps"], "body": [bx0 - x0 + PAD, by0 - y0 + PAD, bx1 - bx0, by1 - by0]}
 
 
+def build_freeze():
+    """The ice a frozen fighter stands in, as two sheets: `iceBack` solid behind them, `iceFront` over them. The front is
+    clear in the pale window so they stay sharp; its frame is half solid, the frost at the foot is solid, and a glint
+    crosses it now and then."""
+    im = Image.open(SRC / "stills/freeze-src.png").convert("RGBA")
+    im = im.crop(im.getbbox())
+    a = np.asarray(im).copy()
+    h, w = a.shape[:2]
+    r, g, b = (a[..., i].astype(int) for i in range(3))
+    white = (r > 225) & (g > 240)
+    pale = (r > 150) & (g > 225) & ~white
+    y, x = np.mgrid[:h, :w]
+    alpha = np.where(pale, 0.16, np.where(white, 0.5, 0.45))
+    alpha = np.where(y > h * 0.9, 1, alpha)
+    front = []
+    for k in range(16):
+        f = a.copy()
+        band = np.abs(x + y * 0.5 - k * 38) < 9 if k < 6 else np.zeros((h, w), bool)
+        glint = band & (pale | white) & (y <= h * 0.9)
+        f[glint, :3] = 255
+        f[..., 3] = np.round(a[..., 3] * np.where(glint, 0.55, alpha)).astype(np.uint8)
+        front.append(Image.fromarray(f))
+    out = {}
+    for name, frames in (("iceBack", [im]), ("iceFront", front)):
+        cw, ch, _, _ = pack(name, frames)
+        out[name] = {"cell": [cw, ch], "frames": len(frames), "fps": 10, "body": [PAD, PAD, w, h]}
+    return out
+
+
 def build(meta_path):
     meta = json.loads(meta_path.read_text())
     sheet = Image.open(meta_path.with_suffix(".png")).convert("RGBA")
@@ -184,6 +213,7 @@ if __name__ == "__main__":
     effects = {p.stem: build(p) for p in sorted(SRC.glob("*.json"))}
     effects.update({n: build_still(n) for n in STILLS})
     effects.update({n: build_loop(n) for n in LOOPS})
+    effects.update(build_freeze())
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
     for k, v in effects.items():
         print(k, v)
