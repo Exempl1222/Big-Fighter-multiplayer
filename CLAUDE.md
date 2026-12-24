@@ -118,6 +118,7 @@ tools/locomotion.py          offline: walk/run rules for every fighter (stride f
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/pixellab/              PixelLab skeleton route: rig poses or existing frames -> skeleton keypoints -> animate one pixel anchor (run_clip.py, from_frames.py, prop_clip.py for a held prop as rig joints; --dry-run is free); how-to docs/art/PIXELLAB-PLAYBOOK.md, evidence docs/art/PIXELLAB-TEST.md
+tools/pixellab/bow_clip.py    skeleton clips for an archer (bow tips as rig joints, turned and scaled per pose; preview is free, --send costs); bowstring.py draws the string and arrow on the finished frames
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
 tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md

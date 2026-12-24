@@ -1,0 +1,59 @@
+{
+ "picks": {
+  "bowFullDraw": "b/bowFullDraw_s32.png",
+  "wrenSnapDraw": "b/wrenSnapDraw_s31.png",
+  "wrenSnapRelease": "b/wrenSnapRelease_s32.png",
+  "wrenVolleyDraw": "b/wrenVolleyDraw_s31.png",
+  "wrenVolleyRelease": "b/wrenVolleyRelease_s32.png",
+  "bowSkyward": "b/bowSkyward_s32.png",
+  "wrenPointBlankRelease": "b/wrenPointBlankRelease_s32.png",
+  "wrenRetreatDraw": "b/wrenRetreatDraw_s31.png",
+  "wrenRetreatRelease": "b/wrenRetreatRelease_s32.png",
+  "wrenSlideShot": "b/wrenSlideShot_s32.png",
+  "wrenBowHook": "f/hookB_s32.png",
+  "wrenBowUpper": "f/upperA_s32.png",
+  "defend": "b/defend_s32.png",
+  "hurt": "b/hurt_s32.png",
+  "crouch": "b/crouch_s32.png"
+ },
+ "string_hand": {
+  "bowFullDraw": [
+   99,
+   143
+  ],
+  "wrenSnapDraw": [
+   97,
+   146
+  ],
+  "wrenVolleyDraw": [
+   93,
+   139
+  ],
+  "wrenRetreatDraw": [
+   92,
+   124
+  ]
+ },
+ "tips": {
+  "wrenBowHook": [
+   [
+    230,
+    226
+   ],
+   [
+    131,
+    190
+   ]
+  ],
+  "wrenBowUpper": [
+   [
+    165,
+    52
+   ],
+   [
+    114,
+    152
+   ]
+  ]
+ }
+}

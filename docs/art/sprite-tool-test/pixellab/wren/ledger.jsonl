@@ -1,2 +1,7 @@
 {"stage": 1, "what": "anchor n", "job": "7e876aec-c404-49b9-9743-8cb390d88df7", "status": "completed", "usage": {"type": "generations", "generations": 15.0}}
 {"stage": 1, "what": "anchor s", "job": "1d9ba2ad-dd14-45f3-b3c6-338589b0d8d3", "status": "completed", "usage": {"type": "generations", "generations": 15.0}}
+{"stage":2,"what":"estimate anchor","usage":{"generations":0.1}}
+{"what": "a test s31", "job": "b0cd55cd-a317-450d-8796-f795ea2e78f7", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "b test s31", "job": "6cde3fff-9639-4bb5-ad9d-2b7c120398e2", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "b test s32", "job": "a13339de-b98c-4821-91b4-f17b60ab4a05", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "f fix s32", "job": "60e8f2e7-e93b-4a5f-9c21-7a2120465c47", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
