@@ -5,12 +5,23 @@ from concurrent.futures import ThreadPoolExecutor
 R=Path(__file__).resolve().parents[3];sys.path.insert(0,str(R/'tools/pixellab'))
 import pl
 kp=json.load(open('kp.json'));DESC=open('desc.txt').read().strip()
-C={'test':(1,'floating fire mage casting spells with open palms, hovering above the ground','orbHold,powerFlex,pushPalms,windPalm,cast,castUp,groundRaise,powerBurst,jumpApex,hurt,kneel,grabReach,dash,flameLash,flameSweep'),
+PALM='floating fire mage casting spells with open palms, hovering above the ground'
+C={
+'palms':(2,PALM,'recoverHigh,windPalm,windPalm,cast,cast,recoverRaise,pushGather,pushPalms,pushPalms,throwRelease,defendRaise,defendHold,defendHold,defendImpact'),
+'raise':(2,PALM,'orbHold,orbHold,orbHold,handsToHead,spreadArms,groundRaise,groundRaise,castUp,castUp,powerBurst,powerBurst,holdOverhead,holdOverhead'),
+'low':(2,'floating fire mage hovering low, open palms','recoverLow,recoverLow,palmDown,palmDown,grabReach,grabReach,hurt,hurt,crouch,crouch,kneel,kneel,powerFlex,powerFlex'),
+'fly':(2,'fire mage flying forward low and fast, open palms, legs trailing behind','lunge,lunge,dash,dash,flameLash,flameLash,flameSweep,flameSweep,dive,dive'),
+'air':(2,'fire mage floating weightless in the air, open palms','jumpRise,jumpRise,jumpApex,jumpApex,jumpFall,jumpFall,getup3,getup3'),
+'item':(2,'hovering, swinging with closed loose fists, empty hands','slashWide,slashWide,punchWind,punchWind,punchHit,punchHit'),
+'ground':(2,'knocked backwards through the air, then floating back up from the ground','fallBack,fallBack,getup1,getup1,getup2,getup2'),
+'lying':(2,'knocked down, lying flat on her back','fallBack,lying,lying'),
+'tuck':(2,'curled up into a tight ball, somersault, arms round her shins','powerFlex,tuck,tuck'),
+'idle':(2,'hovering calmly in place, coat hem and hair rippling gently','idle4,idle1,idle2,idle3,idle4,idle1'),
 }
 def run(j):
-    c,seed=j;stage,act,fr=C[c];fr=fr.split(',')
+    c,seed=j;stage,act,fr=C[c];desc=open('desc_fist.txt').read().strip() if c=='item' else DESC;fr=fr.split(',')
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('anchor.png'),'first_frame_keypoints':kp['anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64('anchor.png'),'first_frame_keypoints':kp['anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)

@@ -32,4 +32,4 @@ if __name__=='__main__':
         for n,r in ex.map(e,js):
             if 'keypoints' not in r: print('FAIL',n,r);continue
             kp[n]=ff.kp_clean(r['keypoints']);c+=r['usage']['generations']
-    json.dump(kp,open('kp_raw.json','w'));open('ledger.jsonl','a').write(json.dumps({'stage':1,'what':f'{len(js)} skeleton estimates','usage':{'generations':round(c,1)}})+'\n');print('spent',round(c,1),'body',h)
+    json.dump(kp,open('kp_raw.json','w'));open('ledger.jsonl','a').write(json.dumps({'stage':2,'what':f'{len(js)} skeleton estimates','usage':{'generations':round(c,1)}})+'\n');print('spent',round(c,1),'body',h)
