@@ -1,1 +1,7 @@
 {"stage": 0, "what": "design r1", "job": "1dbc0c50-bcf7-4711-bf8e-96d90bd0c008", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base crack", "job": "dbee1551-68f6-4d26-b2d4-88e2d800ced5", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base whole", "job": "85bbd3d0-b5f4-4c95-b0cb-8cf800eeb558", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "refine crack3 seed 91", "job": "4335376a-4116-472a-9aec-9c0992414fae", "usage": {"type": "generations", "generations": 10.0}}
+{"stage": 1, "what": "1 skeleton estimate", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 1, "what": "clip test seed 32", "job": "34af992c-985b-4591-ba20-27458743f721", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 1, "what": "clip fire seed 32", "job": "9c77045b-f163-4939-841d-6a1ffe116802", "usage": {"type": "generations", "generations": 3.0}}
