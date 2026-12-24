@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image,ImageDraw
 import pose,mech
 from mech import V,D
-LG=lambda n:{k:v for k,v in pose.SPEC[n].items() if k in('nl','fl','plant','h','g')}
+LG=lambda n:{k:v for k,v in pose.SPEC[n].items() if k in('nl','fl','plant','h','g','rot','lay')}
 P={
 'jab1 ready':dict(LG('jabWind'),t=94,yaw=25,L=(28,-16,-8),a=84,R=(10,-4,18)),
 'jab2 HIT':dict(LG('jab'),t=76,yaw=-35,L=(27,-18,-14),a=80,R=(56,-4,4)),
@@ -35,20 +35,21 @@ P={
 'guard':dict(LG('defend'),t=94,yaw=15,L=(24,-20,0),a=96,two=1),
 'rise HIT':dict(LG('riseHit'),t=96,yaw=20,L=(38,14,-8),a=78,R=(-16,-40,22)),
 'run attack HIT':dict(LG('lunge'),t=56,yaw=30,L=(46,-20,-6),a=20,R=(-34,-20,24)),
-'hurt (gut)':dict(t=44,yaw=5,h=-22,nl=(-96,-124),fl=(-30,-112),L=(20,-46,-14),a=-18,R=(2,-30,14)),
+'hurt (gut)':dict(t=63,yaw=8,h=-8,nl=(-100,-122),fl=(-44,-100),L=(27,-32,-12),a=10,R=(9,-28,16)),
 }
 def build(s,L=None,yaw=None,a=None,q=None):
     L=V(*(s['L'] if L is None else L));yaw=s['yaw'] if yaw is None else yaw;a=s['a'] if a is None else a
-    b=dict(pose.D0,p=(0,.5),**{k:v for k,v in s.items() if k in('t','h','nl','fl','plant','g')});q=q or pose.solve('x',b)
-    n=V(q['NECK'][0],-q['NECK'][1],0);F=mech.frame(s['t'],yaw);sh=mech.shoulders(n,s['t'],yaw);d=D(a);J={};c=0;bad=[]
+    b=dict(pose.D0,p=(0,.5),**{k:v for k,v in s.items() if k in('t','h','nl','fl','plant','g','rot','lay')});q=q or pose.solve('x',b)
+    n=V(q['NECK'][0],-q['NECK'][1],0);T=s['t']+s.get('rot',0);F=mech.frame(T,yaw);sh=mech.shoulders(n,T,yaw);d=D(a);J={};c=0;bad=[]
     fist={'LEFT':n+L};fist['RIGHT']=fist['LEFT']+d*mech.GAP if s.get('two') else n+V(*s['R'])
     for S in('LEFT','RIGHT'):
-        on=S=='LEFT' or s.get('two');e,Pb,N,f=mech.arm(sh[S],fist[S],d if on else None,F,S,n+V(*s['E']) if S=='RIGHT' and 'E' in s else None);J[S]=(sh[S],e,f,N);bad+=[('far: ' if S=='LEFT' else 'near: ')+x for x in Pb]
+        on=(S=='LEFT' and not s.get('back')) or s.get('two');e,Pb,N,f=mech.arm(sh[S],fist[S],d if on else None,F,S,n+V(*s['E']) if S=='RIGHT' and 'E' in s else None);J[S]=(sh[S],e,f,N);bad+=[('far: ' if S=='LEFT' else 'near: ')+x for x in Pb]
         c+=mech.judge(sh[S],e,f,d if on else None,F,S)[0]+3*max(0,np.linalg.norm(f-fist[S])-.5)**2
     tip=fist['LEFT']+d*(94 if s.get('two') else 88);c2=0
-    if s.get('floor'): c2=.6*(tip[1]+246)**2
+    if s.get('back'): c2=0
+    elif s.get('floor'): c2=.6*(tip[1]+246)**2
     elif tip[1]<-246: c2=4*(tip[1]+246)**2
-    return dict(q=q,J=J,fist=fist,d=d,a=a,yaw=yaw,bad=bad,cost=c+c2,tip=tip,two=s.get('two',0),L=tuple(L))
+    return dict(q=q,J=J,fist=fist,d=d,a=a,yaw=yaw,bad=bad,cost=c+c2,tip=tip,two=s.get('two',0),L=tuple(L),back=s.get('back'),T=T)
 def tune(kv): # smallest move of hands, chest and mace that makes the pose comfortable
     n,s=kv;r=random.Random(1);x=np.array([*s['L'],s['yaw'],s['a']],float);x0=x.copy();w=np.array([.03,.03,.02,.006,.012]);f=lambda x:(lambda b:(b['cost']+float((w*(x-x0)**2).sum()),b))(build(s,x[:3],x[3],x[4]))
     best=f(x);k=1.
@@ -68,7 +69,8 @@ def draw(b,o=(70,70),size=(430,330),k=1):
     dim=lambda c,f:tuple(int(x*f) for x in c)
     def mace():
         nonlocal im,d
-        m=Image.open('parts/mace.png').convert('RGBA');row=94 if b['two'] else 88;s=Image.new('RGBA',(240,240));s.alpha_composite(m,(120-16,120-row));s=pose.crisp(s,b['a']-90);x,y=P2(b['fist']['LEFT']);im.alpha_composite(s,(int(round(x))-120,int(round(y))-120)) if x>=120 and y>=120 else im.paste(Image.alpha_composite(im.crop((int(x)-120,int(y)-120,int(x)+120,int(y)+120)),s),(int(x)-120,int(y)-120));d=ImageDraw.Draw(im)
+        if b.get('back'): b['fist0']=V(b['q']['NECK'][0]-2,-b['q']['NECK'][1]-46,0) # strapped on his back
+        m=Image.open('parts/mace.png').convert('RGBA');row=94 if b['two'] else 88;s=Image.new('RGBA',(240,240));s.alpha_composite(m,(120-16,120-row));s=pose.crisp(s,b['a']-90);x,y=P2(b.get('fist0',b['fist']['LEFT']));im.alpha_composite(s,(int(round(x))-120,int(round(y))-120)) if x>=120 and y>=120 else im.paste(Image.alpha_composite(im.crop((int(x)-120,int(y)-120,int(x)+120,int(y)+120)),s),(int(x)-120,int(y)-120));d=ImageDraw.Draw(im)
     def arm(S,c):
         sh,e,f,_=b['J'][S];limb(P2(sh),P2(e),9,dim(c,.75));limb(P2(e),P2(e+(f-e)*.8),8,c)
     def hand(S,c):
