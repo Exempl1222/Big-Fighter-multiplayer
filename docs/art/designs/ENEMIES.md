@@ -5,7 +5,7 @@ Line-up: `ENEMIES.png` (identity reference for every enemy session). Single figu
 **Decision (owner, 2026-12-24): direction A, the Iron Ranks, with fixes.** Direction B (townspeople, shape and colour first) was the alternative; both are in
 `docs/art/enemies-pixellab/stage0.png`. The owner also asked for skeleton mockups of every pose, not only walk and run, before any art is generated.
 
-A's fault was that the Duelist, Lancer and Marksman read as the same grey soldier. The fixes are made in code (`fix_a.py`, no generations) and await the owner's look:
+A's fault was that the Duelist, Lancer and Marksman read as the same grey soldier. The fixes are made in code (`fix_a.py`, no generations); the owner approved them:
 
 | Enemy | Colour | Fix |
 |---|---|---|
@@ -19,3 +19,6 @@ Colour gap between types went from 17 to 25 on average, Duelist to Lancer from 6
 colour is close to the Hollow Keep floor; the pale highlights and dark outline carry him there.
 
 Weapons in the line-up are drawn in code; the bodies hold empty fists.
+
+**Also decided (owner, 2026-12-24):** the Scrapper's skeletons (`docs/art/enemies-pixellab/scrapper/skeletons.png`), and longer wind-ups for him: 7 ticks instead of
+2 to 3, so the hit can be read. Not in the data yet: it goes in with the split poses, and changes `dataVersion`.

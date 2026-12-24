@@ -5,3 +5,4 @@
 {"stage": 0, "what": "design c: sent", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "object": "8b974814-65d7-4b16-aa14-eda0086a4e5c"}
 {"stage": 0, "what": "design c", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "usage": {"type": "generations", "generations": 15.0}}
 {"stage": 0, "what": "estimate scrapper stand-in skeleton", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 1, "what": "scrapper base", "job": "d8bf23cf-7b72-46f4-9f26-990fd25f5774", "usage": {"type": "generations", "generations": 15.0}}
