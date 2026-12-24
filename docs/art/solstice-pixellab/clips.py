@@ -30,10 +30,20 @@ C={ # stage 3. The stage 1 test clips (test, fire) were sent from base/anchor_br
 'roll':(3,'crouching down into a small tight ball, head tucked, knees against her chest, far leg burnt orange, near leg blue','crouch,getup3,tuck,tuck,tuck'),
 }
 FIRE={'fireA','fireB','fireC','carry','dive2','palm'} # clips that start from the frame with the far arm forward in orange
+# stage 6: walk and run. 7 and 8 first as a warm-up, then 1 to 8. _flank = her fire side, started from the colour-swapped anchors (swap.py)
+START={'walk':('anchor.png','anchor'),'run':('anchor.png','anchor'),'walk_flank':('flank.png','anchor'),'run_flank':('flank.png','anchor')}
+CYC=[7,8,1,2,3,4,5,6,7,8]
+for _k in START:
+    _p=Path(f'cyc/{_k}_kp.json')
+    if _p.exists():
+        for _i,_f in enumerate(json.load(open(_p))): kp[f'{_k}{_i+1}']=_f
+    C[_k]=(6,'walking forward, tall and unhurried' if 'walk' in _k else 'running forward fast, leaning into it',','.join(f'{_k}{n}' for n in CYC))
+FLANK=DESC.replace('near arm and near leg in deep steel-blue plate armour, far arm and far leg in burnt orange plate armour, short pleated armoured skirt blue in front and orange behind','near arm and near leg in burnt orange plate armour, far arm and far leg in deep steel-blue plate armour, short pleated armoured skirt orange in front and blue behind')
+assert FLANK!=DESC
 def run(j):
-    c,seed=j;stage,act,fr=C[c];desc=DESC;fr=fr.split(',')
+    c,seed=j;stage,act,fr=C[c];desc=FLANK if 'flank' in c else DESC;fr=fr.split(',');img,k0=START.get(c,('anchor_fire.png','fire') if c in FIRE else ('anchor.png','anchor'));k0=FKP if k0=='fire' else kp['anchor']
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64('anchor_fire.png' if c in FIRE else 'anchor.png'),'first_frame_keypoints':FKP if c in FIRE else kp['anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64(img),'first_frame_keypoints':k0,'keypoints':[kp[f] for f in fr],'seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)

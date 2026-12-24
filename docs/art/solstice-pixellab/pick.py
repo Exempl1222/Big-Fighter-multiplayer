@@ -3,7 +3,7 @@ import json, math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
-from tone import FIRE, FAT
+from tone import FIRE, FAT, ICE, AT
 KP = json.load(open('kp.json')); P = lambda n: {q['label']: (q['x'] * 256, q['y'] * 256) for q in KP[n]}
 S = 'solstice'
 PICK = {
@@ -34,7 +34,11 @@ def paint(im, p, what):
     ns, ne, nw = p['RIGHT SHOULDER'], p['RIGHT ELBOW'], p['RIGHT ARM']  # the near arm is in front: never touched
     capsule(d, ns, ne, 13, 0); capsule(d, ne, ext(ne, nw, 12), 13, 0)
     return recolour(im, m)
-def recolour(im, m):
+def recolour(im, m, to='fire'):
+    if to == 'ice':
+        a = np.array(im); c = a[..., :3].astype(int); l = c @ np.array([.3, .59, .11]); sel = (np.array(m) > 0) & (a[..., 3] > 0) & (c[..., 0] > c[..., 2] + 4) & (l > 26)
+        for k in range(3): a[..., k] = np.where(sel, np.interp(l * 1.25, AT, [q[k] for q in ICE['deep']]), a[..., k])
+        return Image.fromarray(a)
     a = np.array(im); c = a[..., :3].astype(int); l = c @ np.array([.3, .59, .11]); sel = (np.array(m) > 0) & (a[..., 3] > 0) & (c[..., 2] >= c[..., 0] + 4) & (l > 26)
     for k in range(3): a[..., k] = np.where(sel, np.interp(l * 1.1, FAT, [q[k] for q in FIRE['dark']]), a[..., k])
     return Image.fromarray(a)

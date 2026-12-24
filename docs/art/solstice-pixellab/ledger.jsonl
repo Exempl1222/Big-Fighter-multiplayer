@@ -29,3 +29,8 @@
 {"stage": 3, "what": "clip kneel seed 35", "job": "e6458c69-77b9-4890-8da1-bd8e801a0823", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "clip palm seed 34", "job": "314a9fb0-ead9-44f9-810b-98e432713271", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "clip low3 seed 36", "job": "26268026-3d5e-4ef9-b86c-bbbc8d4488f8", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip run_flank seed 36", "job": "3f64ccf5-3207-42f7-aa24-ccdd2734ad86", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip run seed 36", "job": "d332da6d-23cc-43d6-8806-c827a99e662f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 36", "job": "9924f05a-2fa7-492c-8027-30b4b342941e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk_flank seed 36", "job": "c87d9e5b-0cc6-4b67-8841-6495788910dc", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk_flank seed 37", "job": "9a48734e-973e-43eb-9179-66bbf0651836", "usage": {"type": "generations", "generations": 3.0}}

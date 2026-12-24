@@ -21,6 +21,12 @@ s = Image.new('RGB', (8 * 256, 512)); d = ImageDraw.Draw(s)
 for r, kind in enumerate(D):
     for i, im in enumerate(D[kind]['im']): s.paste(im.resize((256, 256)), (i * 256, r * 256)); d.text((i * 256 + 5, r * 256 + 4), D[kind]['names'][i], fill='white', font_size=17)
 s.save('stage4.png')
+# fire side (she faces the other way): the same legs, the arms trade places, so the still ice arm is the far one
+for kind in D:
+    for q in ('arm_side', 'arm_bias', 'elbow_side'):
+        v = gait.STYLE[kind].get(q)
+        if v: gait.STYLE[kind][q] = {{'LEFT': 'RIGHT', 'RIGHT': 'LEFT'}[a]: b for a, b in v.items()}
+    json.dump([gait.to_kp(f, kp, 256) for f in gait.cycle(kind, kp, 256)[1]], open(f'cyc/{kind}_flank_kp.json', 'w'))
 if len(sys.argv) > 1:  # game scale x2, 30 fps: top = the real game today, bottom = the new skeleton over a floor that scrolls at her speed
     W, h = 420, 270; out = []; BG = (108, 118, 128); z = sc * 2; w = round(256 * z)
     for t in range(120):
