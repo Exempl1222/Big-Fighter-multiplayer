@@ -38,6 +38,11 @@ for _k in START:
     if _p.exists():
         for _i,_f in enumerate(json.load(open(_p))): kp[f'{_k}{_i+1}']=_f
     C[_k]=(6,'walking forward, tall and unhurried' if 'walk' in _k else 'running forward fast, leaning into it',','.join(f'{_k}{n}' for n in CYC))
+# the 7 fire-side poses with no colour-swap twin (flankpose.py)
+if Path('kp_flank.json').exists(): kp.update(json.load(open('kp_flank.json')))
+START.update(flankA=('flank.png','anchor'),flankB=('flank.png','anchor'))
+C['flankA']=(6,'armoured warrior in martial arts poses, open hands, her blue far arm reaching','flank_ThermalWind,flank_ThermalWind,flank_recoverRaise,flank_recoverRaise,flank_powerBurst,flank_powerBurst,flank_pushGather,flank_pushGather,flank_pushGather')
+C['flankB']=(6,'armoured warrior crouching, lunging and leaping, open hands, her blue far palm pressed on the ground','flank_FlareStep,flank_FlareStep,flank_RimeGather,flank_RimeGather,flank_RimeGather,flank_DiveWind,flank_DiveWind')
 FLANK=DESC.replace('near arm and near leg in deep steel-blue plate armour, far arm and far leg in burnt orange plate armour, short pleated armoured skirt blue in front and orange behind','near arm and near leg in burnt orange plate armour, far arm and far leg in deep steel-blue plate armour, short pleated armoured skirt orange in front and blue behind')
 assert FLANK!=DESC
 def run(j):

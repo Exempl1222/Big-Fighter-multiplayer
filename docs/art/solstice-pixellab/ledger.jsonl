@@ -34,3 +34,9 @@
 {"stage": 6, "what": "clip walk seed 36", "job": "9924f05a-2fa7-492c-8027-30b4b342941e", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 6, "what": "clip walk_flank seed 36", "job": "c87d9e5b-0cc6-4b67-8841-6495788910dc", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 6, "what": "clip walk_flank seed 37", "job": "9a48734e-973e-43eb-9179-66bbf0651836", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 38", "job": "f0e1b80b-eaff-4550-9a75-d5a3e3e62673", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankA seed 38", "job": "af5c197b-5ea3-4865-93bf-4d220dca8672", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankB seed 39", "job": "00af5af1-bfd0-40a2-a405-46899fcb5094", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 39", "job": "a671bd9b-0ad8-4b29-bbed-3c739e99054c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankA seed 39", "job": "91adaef6-b65b-4308-a2e8-fe311c42d14f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankB seed 38", "job": "fe287f16-3d19-42de-9fa9-3230ffa73faf", "usage": {"type": "generations", "generations": 3.0}}
