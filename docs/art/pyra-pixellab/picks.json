@@ -22,7 +22,7 @@
  "hurt": "fixpose_s34/11",
  "crouch": "low_s33/09",
  "kneel": "low_s33/11",
- "powerFlex": "fixpose_s34/07",
+ "powerFlex": "slowglide_s51/11",
  "lunge": "fly_s33/01",
  "dash": "fly_s32/03",
  "flameLash": "fly_s33/05",

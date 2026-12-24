@@ -3,7 +3,11 @@
 import type Phaser from 'phaser';
 
 /** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
-export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number] }
+export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first */ fire?: [number, number, number][] }
+/** An effect sprite drawn over the body (a shield), in the same frame px; its anchor may lie outside the image. */
+export type FxImage = Pick<FrameImage, 'image' | 'size' | 'anchor'>;
+/** Effect frames over a pose: `intro` once, then `frames` looping, `ticks` each. */
+export interface PoseOverlay { intro: string[]; frames: string[]; ticks: number }
 /**
  * A looping cycle: `ticks` per frame by the state's tick, and a hop of `bob` game px per step (two steps per cycle).
  * `step`: game px the fighter travels per frame; when set (walk, run) the cycle advances by distance moved instead of by
@@ -12,7 +16,7 @@ export interface FrameImage { image: string; size: [number, number]; anchor: [nu
 export interface FrameCycle { frames: string[]; ticks: number; bob: number; step?: number; /** play once and hold the last frame (a shield that rises, then holds) */ once?: boolean }
 /** `lift`: a turned frame (a roll) rests on the floor: its lowest point hangs this far (frame px) below the anchor. */
 /** `byVy`: an airborne pose drawn from three frames chosen by the fighter's vertical speed (rising above `VY_AIR`, falling below -`VY_AIR`, else the apex); `frame` is the fallback when the speed is unknown (previews). */
-export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle; byVy?: { rise: string; apex: string; fall: string } }
+export interface FramePose { frame: string; rotate?: number; air?: boolean; lift?: number; cycle?: FrameCycle; byVy?: { rise: string; apex: string; fall: string }; over?: PoseOverlay }
 /** px per tick of vertical speed beyond which a jump counts as rising or falling */
 export const VY_AIR = 3;
 export interface FrameSet {
@@ -22,6 +26,8 @@ export interface FrameSet {
   /** hip height of the guard stance, frame px: where air frames hang their hips above the ground */
   hip: number;
   frames: Record<string, FrameImage>;
+  /** effect sprites used by a pose's `over` */
+  fx?: Record<string, FxImage>;
   poses: Record<string, FramePose>;
   /** rig poses that borrow another pose's art until a real frame is drawn */
   todo: string[];
@@ -40,12 +46,14 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
     if (!set.frames[p.frame]) errs.push(`pose ${pose}: unknown frame ${p.frame}`);
     for (const c of p.cycle?.frames ?? []) if (!set.frames[c]) errs.push(`pose ${pose}: cycle frame ${c} unknown`);
     if (p.cycle && p.cycle.step !== undefined && !(p.cycle.step > 0)) errs.push(`pose ${pose}: cycle step must be > 0`);
+    for (const c of p.over ? [...p.over.intro, ...p.over.frames] : []) if (!set.fx?.[c]) errs.push(`pose ${pose}: overlay frame ${c} unknown`);
     for (const c of p.byVy ? Object.values(p.byVy) : []) if (!set.frames[c]) errs.push(`pose ${pose}: byVy frame ${c} unknown`);
   }
   for (const [name, f] of Object.entries(set.frames)) {
     if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`frame ${name}: missing ${f.image}.png`);
     if (f.anchor[0] < 0 || f.anchor[0] > f.size[0] || f.anchor[1] < 0 || f.anchor[1] > f.size[1]) errs.push(`frame ${name}: anchor outside the image`);
   }
+  for (const [name, f] of Object.entries(set.fx ?? {})) if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`fx ${name}: missing ${f.image}.png`);
   for (const pose of used) if (!set.poses[pose]) errs.push(`pose ${pose}: no frame (the rig would draw it)`);
   return errs;
 }
@@ -56,7 +64,7 @@ export const frameTextureKey = (set: FrameSet, image: string): string => `frame:
 
 export function preloadFrames(scene: Phaser.Scene): void {
   for (const set of FRAME_SETS.values()) {
-    for (const f of Object.values(set.frames)) {
+    for (const f of [...Object.values(set.frames), ...Object.values(set.fx ?? {})]) {
       const key = frameTextureKey(set, f.image);
       if (!scene.textures.exists(key)) scene.load.image(key, urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]!);
     }
@@ -71,4 +79,10 @@ export const cyclePhase = (c: FrameCycle, tick: number, travel?: number): number
 export const cycleFrame = (c: FrameCycle, phase: number): string => {
   const i = Math.floor(phase);
   return c.frames[c.once ? Math.min(i, c.frames.length - 1) : i % c.frames.length]!;
+};
+
+/** The overlay frame shown `ticks` after the pose began. */
+export const overlayFrame = (o: PoseOverlay, ticks: number): string => {
+  const i = Math.floor(ticks / o.ticks);
+  return o.intro[i] ?? o.frames[(i - o.intro.length) % o.frames.length]!;
 };

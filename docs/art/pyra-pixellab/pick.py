@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 P={'recoverHigh':'palms_s32/00','windPalm':'palms_s32/02','cast':'palms_s32/04','recoverRaise':'fixpose_s35/03','pushGather':'palms_s32/06','pushPalms':'palms_s32/08','throwRelease':'palms_s32/09',
 'defendRaise':'fixpose_s35/05','defendHold':'palms_s33/12','defendImpact':'palms_s33/13','orbHold':'raise_s33/02','handsToHead':'fixpose_s35/01','spreadArms':'raise_s32/04','groundRaise':'raise_s33/06','castUp':'raise_s33/08',
-'powerBurst':'raise_s32/10','holdOverhead':'raise_s33/11','recoverLow':'low_s33/01','palmDown':'low_s33/03','grabReach':'low_s33/04','hurt':'fixpose_s34/11','crouch':'low_s33/09','kneel':'low_s33/11','powerFlex':'fixpose_s34/07',
+'powerBurst':'raise_s32/10','holdOverhead':'raise_s33/11','recoverLow':'low_s33/01','palmDown':'low_s33/03','grabReach':'low_s33/04','hurt':'fixpose_s34/11','crouch':'low_s33/09','kneel':'low_s33/11','powerFlex':'slowglide_s51/11',
 'lunge':'fly_s33/01','dash':'fly_s32/03','flameLash':'fly_s33/05','flameSweep':'fly_s33/07','dive':'fixdive_s34/02','jumpRise':'air_s32/01','jumpApex':'air_s33/03','jumpFall':'air_s33/05','getup3':'air_s33/07',
 'slashWide':'item_s32/01','punchWind':'item_s32/03','punchHit':'item_s32/05','fallBack':'ground_s33/01','getup1':'ground_s33/03','getup2':'ground_s33/04','lying':'fixlying_s34/03','tuck':'fixtuck_s35/02'}
 if __name__=='__main__':

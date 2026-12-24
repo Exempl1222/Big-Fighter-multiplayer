@@ -4,7 +4,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 R=Path(__file__).resolve().parents[3];sys.path.insert(0,str(R/'tools/pixellab'))
 import pl
-kp=json.load(open('kp.json'));DESC=open('desc.txt').read().strip()
+kp={**json.load(open('kp.json')),**json.load(open('glide_kp.json'))};DESC=open('desc.txt').read().strip()
 PALM='floating fire mage casting spells with open palms, hovering above the ground'
 C={
 'palms':(2,PALM,'recoverHigh,windPalm,windPalm,cast,cast,recoverRaise,pushGather,pushPalms,pushPalms,throwRelease,defendRaise,defendHold,defendHold,defendImpact'),
@@ -20,10 +20,12 @@ C={
 'fixdive':(3,'mage flying head first, one arm stretched ahead with an open palm, the other arm swept back','dive,dive,dive,dive'),
 'fixlying':(3,'knocked out, lying flat on her back on the floor, coat flat beneath her','fallBack,lying,lying,lying'),
 'fixtuck':(3,'curled up into a tight ball, arms wrapped round her shins, face visible in profile','crouch,tuck,tuck,tuck'),
+'slowglide':(5,'hovering forward slowly, body held still, one open palm held up in front, coat hem and hair rippling in the breeze','slow7,slow8,slow1,slow2,slow3,slow4,slow5,slow6,slow7,slow8,powerFlex,powerFlex,powerFlex'),
+'fastglide':(5,'flying forward at high speed, both arms swept back with open palms facing behind, hair and coat streaming straight back in the wind','fast7,fast8,fast1,fast2,fast3,fast4,fast5,fast6,fast7,fast8'),
 'idle':(2,'hovering calmly in place, coat hem and hair rippling gently','idle4,idle1,idle2,idle3,idle4,idle1'),
 }
 def run(j):
-    c,seed=j;stage,act,fr=C[c];desc=open('desc_fist.txt').read().strip() if c=='item' else DESC;fr=fr.split(',')
+    c,seed=j;stage,act,fr=C[c];desc=open('desc_fist.txt').read().strip() if c=='item' else open('desc_fast.txt').read().strip() if c=='fastglide' else DESC;fr=fr.split(',')
     for t in range(20):
         r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64('anchor.png'),'first_frame_keypoints':kp['anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
         if 'background_job_id' in r: break

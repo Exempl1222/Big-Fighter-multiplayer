@@ -2,7 +2,7 @@
 import glob,numpy as np
 from PIL import Image
 import palm
-CUT=90 # hair above this row comes from the base: the text animation grew a leaf there
+CUT=113 # everything above the collar comes from the base: the text animation grew a leaf on her hair and shrank her head
 BOB=(0,1,3,3,2,1)
 def shift(im,dy): o=Image.new('RGBA',im.size);o.paste(im,(0,dy));return o
 def run():

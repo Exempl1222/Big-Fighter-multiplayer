@@ -1,0 +1,22 @@
+{
+ "slow": [
+  "clips/slowglide_s51/00_slow7.png",
+  "clips/slowglide_s51/03_slow2.png",
+  "clips/slowglide_s51/02_slow1.png",
+  "clips/slowglide_s51/09_slow8.png",
+  "clips/slowglide_s51/01_slow8.png",
+  "clips/slowglide_s51/04_slow3.png",
+  "clips/slowglide_s51/07_slow6.png",
+  "clips/slowglide_s51/05_slow4.png"
+ ],
+ "fast": [
+  "clips/fastglide_s51/00_fast7.png",
+  "clips/fastglide_s51/08_fast7.png",
+  "clips/fastglide_s51/04_fast3.png",
+  "clips/fastglide_s51/05_fast4.png",
+  "clips/fastglide_s51/07_fast6.png",
+  "clips/fastglide_s51/03_fast2.png",
+  "clips/fastglide_s51/02_fast1.png",
+  "clips/fastglide_s51/09_fast8.png"
+ ]
+}

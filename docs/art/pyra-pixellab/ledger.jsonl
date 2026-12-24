@@ -32,3 +32,10 @@
 {"stage": 3, "what": "idle loop seed 41", "job": "da2b114c-2614-4c7d-a72f-92e8891de0b5", "usage": {"type": "generations", "generations": 6.0}}
 {"stage": 3, "what": "clip fixpose seed 35", "job": "0e00b5e0-b1c1-486d-a552-7f6f43912113", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "clip fixpose seed 34", "job": "ff5f5586-51b2-48f1-bb24-2c34119ab46a", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 5, "what": "clip fastglide seed 51", "job": "61462e55-0fca-44bf-b537-448c253fe777", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 5, "what": "clip slowglide seed 51", "job": "f23f7b07-89fe-4f69-9b89-1e5ae33f5c49", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 5, "what": "clip fastglide seed 52", "job": "36c7b085-26a3-4e7a-9ca4-50a97aeb9c95", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 5, "what": "clip slowglide seed 52", "job": "8fdb59e1-cde2-416a-a4d7-47252269953c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 5, "what": "shield candidates", "job": "d37b764b-cc4e-499b-b9b5-92328598dc57", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 5, "what": "shield impact", "job": "2b1f7f27-7310-4458-ae49-3d8b41cfcc3f", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 5, "what": "shield hold", "job": "22de2419-68b9-408f-bfb1-6c4d9f66c3e0", "usage": {"type": "generations", "generations": 2.0}}
