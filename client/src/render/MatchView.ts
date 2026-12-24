@@ -15,6 +15,7 @@ import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
+import { Whirl } from './whirl';
 import { launchLift, statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
 import { backdropFill, createBackdrop } from './backdrop';
@@ -110,6 +111,7 @@ export class MatchView {
   /** crack level each item's graphics was last drawn with */
   private readonly crateCracks: (0 | 1 | 2)[] = [];
   private readonly statusViews: StatusView[] = [];
+  private readonly whirl = new Whirl();
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
   private readonly entrance: EntranceView;
@@ -246,7 +248,9 @@ export class MatchView {
       elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
-    for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
+    let shown = e;
+    if (e.type === 'hit') { const o = this.whirl.offset(e.target); shown = { ...e, x: e.x + o.dx, y: e.y + o.dy }; } // where the target is drawn
+    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx);
     AUDIO.playAll(soundsFor(e, world.tick));
   }
 
@@ -465,10 +469,11 @@ export class MatchView {
     const arriving = entranceOf(w);
     this.frameCamera([...framed(w).map((f) => f.x + off(f).dx), ...(arriving ? [arriving.x] : [])], focus.map((f) => f.x + off(f).dx));
 
+    this.whirl.update(w);
     this.shadows.clear().fillStyle(0x000000, 0.35);
     for (const f of w.fighters) {
-      const o = off(f);
-      const x = f.x + o.dx, y = f.y + o.dy, z = f.z + o.dz;
+      const o = off(f), ring = this.whirl.offset(f.id);
+      const x = f.x + o.dx + ring.dx, y = f.y + o.dy + ring.dy, z = f.z + o.dz;
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
       const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]?.frames['idle1_flank']);
@@ -494,7 +499,7 @@ export class MatchView {
       const carrying = carriesOverhead(w, f), cur = fighterPoseRef(f).cur, travel = this.travelled(f);
       const poseName = fset ? spritePose(f, cur, (p) => p in fset.poses, carrying) : cur;
       const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') ? carryBob(travel) : 0;
-      view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, z, poseName, f.stateTick, travel);
+      view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, ring.near ? z + 0.4 : z, poseName, f.stateTick, travel);
       this.lifts[f.id] = carrying || poseName === 'holdOverhead' ? this.overheadLift(f.id, w) + bob : 0;
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);

@@ -1,4 +1,5 @@
 // Pure hit-feel mapping: sim event + context -> effect descriptors. No Phaser, no sim RNG.
+import { WHIRLS } from './render/whirl';
 import type { SimEvent } from '@bf/shared';
 import { elementFx } from './render/elementFx';
 
@@ -45,6 +46,9 @@ export interface FxContext {
   isSpecialHit?(attacker: number, source: string | undefined): boolean;
 }
 
+/** Impact burst size of a whirlwind's hit (special hits are 1.8 to 3). */
+const WHIRL_BURST = 0.6;
+
 /** Special hits land big: a larger burst, an element-coloured shockwave, a shower of element particles, a shake. */
 export const SPECIAL_HIT = { burstMult: 1.5, minBurst: 1.8, maxBurst: 3, wave: 2.6, particles: 16, sparks: 8, shake: [3, 120], shakeKnockdown: [7, 240] } as const;
 
@@ -82,6 +86,13 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       if (!e.defended) out.push({ kind: 'flash', fighter: e.target, frames: FLASH_FRAMES });
       const color = ctx.accentOf(e.attacker) ?? NEUTRAL_COLOR;
       const up = e.launch ? { up: true } : {}; // launchers throw their particles upward, with the target
+      // a whirlwind hits a whole group again and again in one place: a small gust each, or the bursts hide everyone in it
+      if (!e.defended && WHIRLS.has(e.source ?? '')) {
+        const wind = elementFx(e.element);
+        out.push({ kind: 'burst', x: e.x, y: e.y, z: e.z, color: wind.colors[0], size: WHIRL_BURST });
+        out.push({ kind: 'particles', style: wind.impact, x: e.x, y: e.y, z: e.z, count: 5, color: wind.colors[0], ...up });
+        return out;
+      }
       if (!e.defended && ctx.isSpecialHit?.(e.attacker, e.source)) {
         const el = elementFx(ctx.elementOf?.(e.attacker, e.source, e.element) ?? e.element);
         const [px, ms] = e.knockdown ? SPECIAL_HIT.shakeKnockdown : SPECIAL_HIT.shake;
