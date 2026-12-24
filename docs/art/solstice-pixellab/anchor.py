@@ -13,4 +13,4 @@ for y in range(60, 126):          # crest outline: transparent pixels touching t
 for y in range(256):
     for x in range(256):
         r, g, bl, al = q[x, y]; q[x, y] = (r, g, bl, 255 if al >= 128 else 0)
-b.save('anchor.png')
+b.save('base/anchor_bright.png')

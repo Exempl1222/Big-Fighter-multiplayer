@@ -20,7 +20,7 @@ def tone(im, ice='now', fire='now', face=None):
 if __name__ == '__main__':
     import sys
     from PIL import ImageDraw, ImageFont
-    F = ImageFont.load_default(26); A = Image.open('anchor.png'); C = Image.open('base/anchor_fire.png'); K = 2 * 105.6 / 158
+    F = ImageFont.load_default(26); A = Image.open('base/anchor_bright.png'); C = Image.open('base/anchor_fire.png'); K = 2 * 105.6 / 158
     V = [('0  now', 'now', 'now'), ('1  ice darker', 'darker', 'now'), ('2  both darker', 'darker', 'dark'), ('3  ice deepest, fire darker', 'deep', 'dark')]
     W = Image.new('RGB', (1960, 1360), (112, 122, 132)); d = ImageDraw.Draw(W)
     for j, shot in enumerate(sys.argv[1:3]):

@@ -1,19 +1,33 @@
-"""Pose clips: python3 clips.py <clip>:<seed> ...  (4 generations per 15 frames). Clips are listed in C."""
+"""Solstice pose clips: python3 clips.py <clip>:<seed> ...  (4 generations per 15 frames). Clips are listed in C."""
 import sys,json,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 R=Path(__file__).resolve().parents[3];sys.path.insert(0,str(R/'tools/pixellab'))
 import pl
-kp=json.load(open('kp.json'));DESC=open('desc.txt').read().strip()
-C={
-'test':(1,'masked warrior in porcelain armour fighting with open hands, strong martial arts poses, both feet on the ground','punchHit,punchHit,emberCross,pushPalms,pushGather,castUp,uppercutHit,holdOverhead,powerBurst,groundRaise,hurt,crouch,recoverLow,cinderSweep,dive'),
-'fire':(1,'masked warrior in porcelain armour striking with her far orange armoured arm, open hands','emberCross,emberCross,uppercutHit,uppercutHit,castUp,castUp,groundRaise,powerBurst,holdOverhead,cinderSweep,cinderSweep,recoverLow,crouch,crouch'),
+kp=json.load(open('kp.json'));FKP=json.load(open('anchor_fire_kp.json'));DESC=open('desc.txt').read().strip()
+C={ # stage 3. The stage 1 test clips (test, fire) were sent from base/anchor_bright.png and base/anchor_fire.png
+'ice':(3,'armoured warrior in martial arts poses, open hands, both feet on the ground','solsticeFrostWind,solsticeFrostWind,solsticeFrostJab,pushPalms,pushPalms,pushGather,pushGather,windPalm,windPalm,solsticeRimeSpikes,castUp,castUp,punchHit,punchWind'),
+'low':(3,'armoured warrior in low deep crouching martial arts poses, open hands','recoverLow,recoverLow,solsticeRimeGather,solsticeRimeGather,groundRaise,groundRaise,lunge,dash,dash,slashWide,slashWide,getup3,crouch,crouch'),
+'body':(3,'armoured warrior in martial arts poses, open hands, both feet on the ground','recoverHigh,recoverHigh,solsticeEmberWind,solsticeEmberWind,powerFlex,powerFlex,armsRaised,armsRaised,solsticeMeltdown,solsticeMeltdown,hurt,hurt,hurt'),
+'air':(3,'armoured warrior jumping through the air, open hands','jumpRise,jumpRise,jumpApex,jumpApex,jumpFall,jumpFall,solsticeDiveWind,solsticeDiveWind,dive,dive'),
+'ground':(3,'knocked down backwards, then pushing herself up from the floor','fallBack,fallBack,getup1,getup1,getup2,getup2'),
+'lying':(3,'knocked out, lying flat on her back on the floor, face up','fallBack,lying,lying'),
+'tuck':(3,'curled up into a tight ball, somersault, arms round her shins','crouch,tuck,tuck'),
+'idle':(3,'standing in a poised guard, breathing calmly','idle4,idle1,idle2,idle3,idle4,idle1'),
+'fireA':(3,'armoured warrior fighting with her burnt orange far arm, open palms, both feet on the ground','solsticeEmberCross,cast,cast,uppercutHit,uppercutHit,solsticeAshPillar,solsticeAshPillar,powerBurst,powerBurst,recoverRaise,defend,defend,defendHit,defendHit'),
+'fireB':(3,'armoured warrior fighting with her burnt orange far arm, open palms, both feet on the ground','solsticeEquinoxHold,solsticeEquinoxHold,risingSpin,risingSpin,solsticeThermalWind,solsticeThermalWind,solsticeRoar,solsticeRoar,spreadArms,spreadArms,handsToHead,handsToHead,throwRelease,throwRelease'),
+'fireC':(3,'armoured warrior lunging forward low with her burnt orange far arm, open hands','solsticeFlareLunge,solsticeFlareLunge,sweepKick,sweepKick,solsticeFlareStep,solsticeFlareStep,solsticeEmberDive,solsticeEmberDive'),
+'carry':(3,'armoured warrior fighting with her burnt orange far arm, open palms, both feet on the ground','uppercutHit,holdOverhead,holdOverhead'),
+'up':(3,'armoured warrior rising from the floor, far arm and far leg burnt orange, near arm and near leg blue','crouch,getup3,getup3,getup2,getup2,getup1,getup1'),
+'lying2':(3,'lying flat on her back on the floor, face up, one hand resting on her belly','fallBack,getup1,lying,lying,lying'),
+'body2':(3,'armoured warrior in martial arts poses, open hands, both feet on the ground','recoverHigh,recoverHigh,punchWind,punchWind,armsRaised,holdOverhead,holdOverhead'),
+'dive2':(3,'armoured warrior diving forward through the air, her burnt orange far arm stretched ahead, near leg blue, far leg orange','solsticeFlareLunge,solsticeFlareStep,solsticeEmberDive,solsticeEmberDive,solsticeEmberDive'),
 }
-FIRE={'fire'} # clips that start from the frame with the far arm forward in orange
+FIRE={'fireA','fireB','fireC','carry','dive2'} # clips that start from the frame with the far arm forward in orange
 def run(j):
     c,seed=j;stage,act,fr=C[c];desc=DESC;fr=fr.split(',')
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64('base/anchor_fire.png' if c in FIRE else 'anchor.png'),'first_frame_keypoints':kp['emberCross' if c in FIRE else 'anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':desc,'action':act,'direction':'east','view':'side','first_frame':pl.b64('anchor_fire.png' if c in FIRE else 'anchor.png'),'first_frame_keypoints':FKP if c in FIRE else kp['anchor'],'keypoints':[kp[f] for f in fr],'seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)
@@ -25,5 +39,5 @@ def run(j):
     return j,x['usage']['generations']
 if __name__=='__main__':
     js=[(c,int(s)) for c,s in (a.split(':') for a in sys.argv[1:])]
-    with ThreadPoolExecutor(8) as e:
+    with ThreadPoolExecutor(6) as e:
         for z in e.map(run,js): print(z,flush=True)
