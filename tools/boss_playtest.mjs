@@ -37,9 +37,9 @@ const watch = async (tag, n) => { for (let i = 0; i < n; i++) { s = await poke()
 if (s.def) {
   // the player walks from one side of the boss to the other, so both facings show
   const cross = (dx) => page.evaluate(([id, d]) => { const w = window.__bfCampaign.world, b = w.fighters.find((f) => f.def.id.split('@')[0] === id); w.fighters[0].x = Math.max(60, Math.min(w.stage.width - 60, b.x + d)); w.fighters[0].z = b.z; }, [boss, dx]);
-  await cross(-160); await watch('p1left', 14); await cross(160); await watch('p1right', 14);
+  await cross(-160); await watch('p1left', 7); await cross(160); await watch('p1right', 7);
   await page.evaluate((id) => { const b = window.__bfCampaign.world.fighters.find((f) => f.def.id === id); b.hp = Math.floor(b.def.stats.hp * b.def.phases[0].below) - 1; }, boss);
-  await watch('change', 14); await cross(-160); await watch('p2left', 14); await cross(160); await watch('p2right', 14);
+  await watch('change', 7); await cross(-160); await watch('p2left', 7); await cross(160); await watch('p2right', 7);
 }
 console.log([...seen].sort().join('\n'));
 console.log('last:', JSON.stringify(s), 'errors:', errors.length, errors.slice(0, 3), 'missing files:', [...bad]);
