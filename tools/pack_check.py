@@ -110,7 +110,8 @@ def main() -> int:
             a = solid(np.asarray(Image.open(fdir / f"{f['image']}.png").convert('RGBA').getchannel('A')) > 128)
             ys, xs = np.nonzero(a)
             top, bot = ys.min(), ys.max()
-            offs.append(xs[ys < top + 0.12 * (bot - top)].mean() - f['anchor'][0])
+            # `head`: where the face is drawn, marked by the pack when a weapon stands above the head and would be taken for it
+            offs.append((f['head'][0] if 'head' in f else xs[ys < top + 0.12 * (bot - top)].mean()) - f['anchor'][0])
             hts.append(bot - top)
         if max(offs) - min(offs) > 3:
             errors.append(f'cycle {pose}: the head wanders {max(offs) - min(offs):.1f} frame px across the cycle (stabilise it)')

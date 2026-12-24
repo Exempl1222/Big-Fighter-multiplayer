@@ -37,3 +37,9 @@
 {"stage": 3, "what": "clip moveI seed 71", "job": "0c58f31f-911a-477c-876a-62745ef2b3c0", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "clip handE seed 71", "job": "82fedc34-6922-4cdc-ab5d-1850c331b79b", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "clip batJ seed 81", "job": "9aed6c37-b6c4-4843-b34f-7b1c1005775a", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "cycle walk seed 81", "job": "9d9a7971-f58d-44d5-b518-ce95969cf648", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "cycle run seed 81", "job": "d7b9115c-cddf-446e-a437-40e33e5a1c6e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "8 rotations seed 91", "job": "56da7c2b-7744-4f52-a716-b4d36ca20ace", "usage": {"type": "generations", "generations": 8.0}}
+{"stage": 6, "what": "estimate front skeleton", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 6, "what": "throne poses seed 91", "job": "894004b3-d807-4f08-beda-4e3f73f67077", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "cycle run seed 82", "job": "3d656e20-ecbb-4126-8613-18bfbcca2fc6", "usage": {"type": "generations", "generations": 3.0}}

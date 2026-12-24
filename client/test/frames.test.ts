@@ -72,6 +72,18 @@ describe('boss art', () => {
     expect(frameErrors(p2, rigPoses, [])).toEqual([]);
     expect(framesFor('solstice@2')).toBe(p2); // same object every call: MatchView rebuilds a view when it changes
   });
+  it('Malcor keeps his art through the phase change, with one crop for both looks', () => {
+    const m1 = framesFor('malcor')!, m2 = framesFor('malcor@2')!;
+    expect(m2.poses).toBe(m1.poses);
+    expect(m2.frames['idle1']).toEqual({ ...m1.frames['idle1'], image: 'idle1_phase2' });
+    expect(frameErrors(m2, rigPoses, ['malcorCollapseRest'])).toEqual([]);
+    for (const p of ['intro:sit', 'intro:rise', 'intro:turn']) expect(m1.poses[p], p).toBeDefined(); // the Stage 6 throne intro
+  });
+  it('Malcor: wind-ups that open a move swing through a second drawing before the hit', () => {
+    const at = (p: string, t: number) => { const c = framesFor('malcor')!.poses[p]!.cycle!; return cycleFrame(c, cyclePhase(c, t)); };
+    expect([0, 1, 2, 3].map((t) => at('malcorSmashWind', t))).toEqual(['smashWind', 'smashWind', 'smashMid', 'smashMid']);
+    expect([0, 25, 26, 29].map((t) => at('groundRaise', t))).toEqual(['collapseWind', 'collapseWind', 'collapseMid', 'collapseMid']);
+  });
   it('a phase without its own look keeps the base art; an unknown fighter has none', () => {
     expect(framesFor('kael@2')).toBe(framesFor('kael'));
     expect(framesFor('nobody@2')).toBeNull();

@@ -33,7 +33,9 @@ def main() -> int:
     for name, uses, _ in SIGNATURE[fid]:
         if only and name not in only:
             continue
-        bases = [c['moves'][m]['frames'][i]['pose'] for m, i in uses]
+        kits = [k.get('moves', {}) for k in c.get('phaseKits', {}).values()]
+        home = lambda m: next(k[m] for k in (c['moves'], *kits) if m in k)  # noqa: E731  (a move only a later phase has lives in its kit)
+        bases = [home(m)['frames'][i]['pose'] for m, i in uses]
         todo = [(m, i) for (m, i), b in zip(uses, bases) if b != name]
         if not todo:
             print(f'{name}: already wired')
@@ -42,11 +44,14 @@ def main() -> int:
         if name not in rig['poses']:
             rig['poses'][name] = dict(rig['poses'][base])
         for m, i in todo:
-            c['moves'][m]['frames'][i]['pose'] = name
+            n = len(home(m)['frames'])
+            home(m)['frames'][i]['pose'] = name
             for kit in c.get('phaseKits', {}).values():  # a phase that overlays the move keeps the same look
                 fr = kit.get('moves', {}).get(m, {}).get('frames', [])
-                if i < len(fr) and fr[i]['pose'] == base:
-                    fr[i]['pose'] = name
+                was = bases[uses.index((m, i))]
+                for j, f in enumerate(fr):  # same frame, or the same pose when the phase added a frame to the move
+                    if f['pose'] == was and (j == i or len(fr) != n):
+                        f['pose'] = name
         mixed = sorted(set(bases) - {name})
         print(f'{name}: copied from {base}{" (frames also used " + ", ".join(mixed[1:]) + ": check by eye)" if len(mixed) > 1 else ""}; '
               f'frames {", ".join(f"{m}[{i}]" for m, i in todo)}')

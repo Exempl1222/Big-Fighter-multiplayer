@@ -3,7 +3,8 @@ import sys,colorsys,math;ARG=sys.argv[1:];sys.argv=['x']
 import numpy as np
 from PIL import Image,ImageDraw
 import add3,pose,sheet
-from picks4 import P,frame
+from picks4 import P,frame,KEEP
+KEPT={k[:3] for k in KEEP}
 def recolour(im): # gold trim -> burning violet, black plate a touch bluer; dark outlines stay
     a=np.array(im).astype(float);r,g,b=a[...,0],a[...,1],a[...,2];v=a[...,:3].max(-1);gold=(a[...,3]>0)&(r>b*1.45)&(r>=g)&(v>60)
     t=np.clip((v-60)/190,0,1)[...,None];lo,mi,hi=np.array([104,50,168.]),np.array([206,142,255.]),np.array([255,250,255.])
@@ -14,9 +15,13 @@ def broken(h): # the sun splits: each spike drifts outwards on its own, the ring
     for i in range(16):
         m=(k==i)&(rad>19);p=a.copy();p[~m]=0;q=[3,6,4,7][i%4];t=math.radians(i*step);o.alpha_composite(Image.fromarray(p),(0,0)) if 0 else o.paste(Image.fromarray(p),(round(q*math.cos(t)),round(-q*math.sin(t))),Image.fromarray(p))
     return o
-def crack(im,n): # jagged dark split down the gold mask, before the recolour
-    q=(add3.G.get(n) or {}).get('q') or sheet.K[P[n] if P[n]=='anchor' else n];q={k:v for k,v in q.items()} if isinstance(q,dict) else {z['label']:(z['x']*256,z['y']*256) for z in q}
-    nx,ny=q['NOSE'][0]+60,q['NOSE'][1]+60;a=np.array(im);H=a.shape[0];y0=int(ny)
+def nose_of(n):
+    q=(add3.G.get(n) or {}).get('q') if P.get(n,'')[:3] not in KEPT else None
+    q=q or sheet.K['anchor' if n=='idle1' else n];return q['NOSE'][0]+60,q['NOSE'][1]+60
+def crack(im,n,nose=None): # jagged dark split down the gold mask, before the recolour
+    if nose: nx,ny=nose
+    else: nx,ny=nose_of(n)
+    a=np.array(im);H=a.shape[0]
     m=(a[...,0]>a[...,2]*1.45)&(a[...,0]>120)&(a[...,3]>0);yy,xx=np.mgrid[:H,:a.shape[1]];m&=(xx-nx<7)&(xx-nx>-11)&(abs(yy-ny)<13)
     left=set(zip(*np.nonzero(m)));best=set() # the biggest patch only, so no halo spike counts as mask
     while left:
@@ -29,14 +34,15 @@ def crack(im,n): # jagged dark split down the gold mask, before the recolour
     m[:]=False
     for z in best: m[z]=True
     return m
-def look(n,kind):
-    mask=crack(frame(P[n]),n)
+def look(n,kind,make=None,nose=None):
+    """The phase 2 version of pose n; `make` draws the frame (default: the picked one), `nose` = the mask on the 376x316 canvas when it is not a picked pose."""
+    make=make or (lambda:frame(P[n]));mask=crack(make(),n,nose)
     if kind=='B':
         h=Image.open('parts/halo.png').convert('RGBA');keep=Image.open;br=broken(h)
         Image.open=lambda p,*a,**k: br.copy() if str(p).endswith('halo.png') else keep(p,*a,**k)
-        try: im=frame(P[n])
+        try: im=make()
         finally: Image.open=keep
-    else: im=frame(P[n])
+    else: im=make()
     base=np.array(im);o=np.array(recolour(im));o[mask]=base[mask] # the mask itself stays gold
     if mask.any():
         ys,xs=np.nonzero(mask);cx=xs.mean();h=ys.max()-ys.min()+1

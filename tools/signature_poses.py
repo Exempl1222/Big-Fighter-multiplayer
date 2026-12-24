@@ -8,6 +8,27 @@ Weapon fighters hold their weapon unless the description says otherwise.
 from __future__ import annotations
 
 SIGNATURE: dict[str, list[tuple[str, list[tuple[str, int]], str]]] = {
+    'malcor': [
+        ('malcorJabWind', [('attack1', 0)], 'mace upright in the far hand, near fist drawn back'),
+        ('malcorJab', [('attack1', 1)], 'straight punch with the near fist, mace still held up'),
+        ('malcorButtWind', [('attack2', 0)], 'mace lifted over the shoulder, butt end forward'),
+        ('malcorButt', [('attack2', 1)], 'quick strike with the butt of the mace'),
+        ('malcorButtRest', [('attack2', 2)], 'near arm falling back to his side, mace upright'),
+        ('malcorSmashWind', [('attack3', 0)], 'both hands on the handle, mace high behind the head'),
+        ('malcorSmash', [('attack3', 1)], 'two-handed overhand smash, mace driven down in front'),
+        ('malcorRunStrike', [('runAttack', 1)], 'one long running strike, mace head leading'),
+        ('malcorDiveWind', [('jumpAttack', 0)], 'knees tucked, mace high in both hands'),
+        ('malcorDriveWind', [('sceptreDrive', 0)], 'mace cocked over the rear shoulder like a bat'),
+        ('malcorDrive', [('sceptreDrive', 1)], 'lunging two-handed side swing at chest height'),
+        ('malcorExileWind', [('exile', 0)], 'crouched, mace low in both hands'),
+        ('malcorExile', [('exile', 1)], 'rising two-handed swing, mace high in front'),
+        ('malcorGravemarkWind', [('gravemark', 0)], 'crouched, mace back over the shoulder'),
+        ('malcorDecreeWind', [('royalDecree', 0)], 'mace raised high in one hand, a command'),
+        ('malcorRoar', [('phaseRoar', 1)], 'mace straight up, free arm thrown wide'),
+        ('malcorStepGather', [('sovereignStep', 0)], 'low gather before the teleport'),
+        ('malcorStepStrike', [('sovereignStep', 2)], 'one-handed reaching strike out of the teleport'),
+        ('malcorCollapseRest', [('collapse', 3)], 'kneeling, slumped over the grounded mace'),
+    ],
     'solstice': [
         ('solsticeFrostWind', [('attack1', 0)], 'ice arm drawn back at the shoulder, fire hand low'),
         ('solsticeFrostJab', [('attack1', 1)], 'open ice palm driven straight forward'),

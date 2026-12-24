@@ -282,11 +282,11 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "punchWind"
+          "pose": "malcorJabWind"
         },
         {
           "ticks": 3,
-          "pose": "punchHit",
+          "pose": "malcorJab",
           "hitbox": {
             "x": 10,
             "y": 45,
@@ -324,11 +324,11 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "punchWind"
+          "pose": "malcorButtWind"
         },
         {
           "ticks": 3,
-          "pose": "slashWide",
+          "pose": "malcorButt",
           "hitbox": {
             "x": 10,
             "y": 30,
@@ -345,7 +345,7 @@
         },
         {
           "ticks": 3,
-          "pose": "recoverHigh"
+          "pose": "malcorButtRest"
         },
         {
           "ticks": 3,
@@ -371,12 +371,12 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "holdOverhead",
+          "pose": "malcorSmashWind",
           "armor": true
         },
         {
           "ticks": 4,
-          "pose": "slam",
+          "pose": "malcorSmash",
           "armor": true,
           "hitbox": {
             "x": 10,
@@ -420,7 +420,7 @@
         },
         {
           "ticks": 4,
-          "pose": "lunge",
+          "pose": "malcorRunStrike",
           "vx": 7,
           "hitbox": {
             "x": 10,
@@ -450,7 +450,7 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "punchWind"
+          "pose": "malcorDiveWind"
         },
         {
           "ticks": 7,
@@ -481,12 +481,12 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "punchWind",
+          "pose": "malcorDriveWind",
           "armor": true
         },
         {
           "ticks": 5,
-          "pose": "lunge",
+          "pose": "malcorDrive",
           "vx": 6,
           "armor": true,
           "hitbox": {
@@ -524,12 +524,12 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "crouch",
+          "pose": "malcorExileWind",
           "armor": true
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "malcorExile",
           "armor": true,
           "hitbox": {
             "x": 10,
@@ -563,7 +563,7 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "crouch"
+          "pose": "malcorGravemarkWind"
         },
         {
           "ticks": 4,
@@ -605,7 +605,7 @@
         },
         {
           "ticks": 20,
-          "pose": "armsRaised",
+          "pose": "malcorRoar",
           "invuln": true
         }
       ]
@@ -644,7 +644,7 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "crouch",
+          "pose": "malcorStepGather",
           "invuln": true,
           "requires": "target"
         },
@@ -658,7 +658,7 @@
         },
         {
           "ticks": 4,
-          "pose": "slashWide",
+          "pose": "malcorStepStrike",
           "hitbox": {
             "x": 10,
             "y": 20,
@@ -763,7 +763,7 @@
       "frames": [
         {
           "ticks": 10,
-          "pose": "castUp"
+          "pose": "malcorDecreeWind"
         },
         {
           "ticks": 6,
@@ -833,7 +833,7 @@
           "frames": [
             {
               "ticks": 1,
-              "pose": "crouch",
+              "pose": "malcorStepGather",
               "invuln": true,
               "requires": "target",
               "helper": {
@@ -842,7 +842,7 @@
             },
             {
               "ticks": 5,
-              "pose": "crouch",
+              "pose": "malcorStepGather",
               "invuln": true
             },
             {
@@ -855,7 +855,7 @@
             },
             {
               "ticks": 4,
-              "pose": "slashWide",
+              "pose": "malcorStepStrike",
               "hitbox": {
                 "x": 10,
                 "y": 20,
@@ -960,7 +960,7 @@
           "frames": [
             {
               "ticks": 10,
-              "pose": "castUp"
+              "pose": "malcorDecreeWind"
             },
             {
               "ticks": 6,
@@ -1012,7 +1012,7 @@
             },
             {
               "ticks": 37,
-              "pose": "crouch"
+              "pose": "malcorCollapseRest"
             }
           ]
         }

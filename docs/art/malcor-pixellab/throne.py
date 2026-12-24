@@ -23,7 +23,8 @@ def solve(s):
         d=V(0,1,0) if S=='LEFT' else None;e,Pb,N,f=mech.arm(sh[S],n+V(*s[S[0]]),d,F,S);bad+=[S+' '+x for x in Pb]
         J[S+' SHOULDER'],J[S+' ELBOW'],J[S+' FIST']=sh[S],e,f;J[S+' ARM']=e+(f-e)*pose.FA/(pose.FA+pose.FIST)
     J['HEAD']=n+U(D(s['t'])*.6+V(0,1,0))*17+V(2,0,0);return J,bad
-def scr(p,o): return (o[0]-p[2],o[1]-p[1]+TILT*p[0])
+YAW=0. # degrees he has turned towards screen right
+def scr(p,o): c,s=math.cos(math.radians(YAW)),math.sin(math.radians(YAW));return (o[0]-p[2]*c+p[0]*s,o[1]-p[1]+TILT*(p[0]*c+p[2]*s))
 def draw(J,o,size):
     im=Image.new('RGBA',size);d=ImageDraw.Draw(im);Q={k:scr(v,o) for k,v in J.items()};O=(20,20,26);Gy=(150,152,165)
     def limb(a,b,w,c):

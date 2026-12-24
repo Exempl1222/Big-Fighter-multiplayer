@@ -3,7 +3,7 @@ import sys,json,math,glob
 from pathlib import Path
 from PIL import Image,ImageDraw
 import pose
-G=json.load(open('geo3.json'));NUDGE={'lightE_s71/07_butt':dict(m=(-12,3)),'batF_s71/13_drive':dict(m=(-13,-3),h=(-9,1)),'lightE_s71/11_hurt':dict(h=(-1,2)),'batF_s71/11_driveMid':dict(h=(9,11))} # 'clip_seed/file' -> dict(m=(dx,dy) both hands and mace, h=(dx,dy) halo)
+G={**json.load(open('geo3.json')),**json.load(open('cyc/geo.json'))};NUDGE={'lightE_s71/07_butt':dict(m=(-12,3)),'batF_s71/13_drive':dict(m=(-13,-3),h=(-9,1)),'lightE_s71/11_hurt':dict(h=(-1,2)),'batF_s71/11_driveMid':dict(h=(9,11))} # 'clip_seed/file' -> dict(m=(dx,dy) both hands and mace, h=(dx,dy) halo)
 SHOW={'jabWind','jab','recoverOff','hurt','itemHit','itemSlash','decree'} # near arm passes in front of the mace
 def turned(p,piv,at,a,size):
     s=Image.new('RGBA',(240,240));s.alpha_composite(p,(120-piv[0],120-piv[1]));s=pose.crisp(s,a);o=Image.new('RGBA',size);o.paste(s,(round(at[0]-120),round(at[1]-120)));return o
@@ -14,13 +14,13 @@ def full(path,n,o=60,mace=True):
     out=turned(halo,(40,40),(q['RIGHT EAR'][0]+hd[0]+o+hx,q['RIGHT EAR'][1]+hd[1]+o+hy),ha,im.size);a=g['a'];P=lambda p:(p[0]+o+mx,p[1]+o+my)
     row=94 if g['two'] else 88;L,R=P(g['LEFT']),P(g['RIGHT'])
     if g['back']: L=(q['NECK'][0]-2+o,q['NECK'][1]+46+o)
-    m=turned(mc,(16,row),L,a-90,im.size);far_back=g['back'] or n in('castUp','cast','grabReach','dash','buttWind')
+    m=turned(mc,(16,row),L,a-90,im.size);far_back=g['back'] or n.startswith('run') or n in('castUp','cast','grabReach','dash','buttWind')
     if far_back: out.alpha_composite(m)
     out.alpha_composite(im)
     if g['back']: return out
     if far_back: # the end he holds comes in front of the body again when the fist is in front of it
         e=mc.copy();e.paste((0,0,0,0),(0,0,33,row-16))
-        if n in('dash','buttWind'): out.alpha_composite(turned(e,(16,row),L,a-90,im.size))
+        if n.startswith('run') or n in('dash','buttWind'): out.alpha_composite(turned(e,(16,row),L,a-90,im.size))
     else: out.alpha_composite(m)
     def close(at,S): # wrist on the forearm's side
         e=q[S+' ELBOW'];e=(e[0]+o+mx,e[1]+o+my);t=math.radians(a);side=(e[0]-at[0])*math.sin(t)+(e[1]-at[1])*math.cos(t);h=hand if side<0 else hand.transpose(Image.FLIP_LEFT_RIGHT)
