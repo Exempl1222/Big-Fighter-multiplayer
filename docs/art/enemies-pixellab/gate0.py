@@ -101,8 +101,18 @@ def gate(o):
         im.paste(Image.open(o / f'{s}-{n}.png').crop((310, 580, 1610, 1000)).resize((cw - 8, ch), Image.LANCZOS), (x, y + 44))
     im.save(o / 'stage0.png', optimize=True)
 
+def approved(o):
+    """direction A with the code fixes: the line-up beside the first drawing, then both crowds"""
+    F = RIG['_dirs']['F']; lineup([('A WITH FIXES', F)], o / 'f.png'); l = Image.open(o / 'f.png'); W = l.width; ch = round(W // 2 * 420 / 1300)
+    im = Image.new('RGB', (W, l.height + ch + 44), BG[:3]); im.paste(l); d = ImageDraw.Draw(im)
+    for i, s in enumerate(('old-market', 'hollow-keep')):
+        crowd(s, F, o / f'{s}-F.png'); d.text((i * W // 2 + 16, l.height + 8), f'{s}, widest camera zoom', fill='white', font_size=26)
+        im.paste(Image.open(o / f'{s}-F.png').crop((310, 580, 1610, 1000)).resize((W // 2 - 8, ch), Image.LANCZOS), (i * W // 2, l.height + 44))
+    im.save(R / 'docs/art/designs/ENEMIES.png', optimize=True)
+
 if __name__ == '__main__':
     o = Path(sys.argv[1]); o.mkdir(parents=True, exist_ok=True); A, B = RIG['_dirs']['A'], RIG['_dirs']['B']
+    if '--approved' in sys.argv: approved(o); sys.exit()
     lineup([('A: THE IRON RANKS (your brief, as written)', A), ('B: THE TAKEN (challenge: shape and colour first)', B)], o / 'lineup.png')
     for s in ('old-market', 'hollow-keep'):
         for n, five in (('A', A), ('B', B)): crowd(s, five, o / f'{s}-{n}.png')

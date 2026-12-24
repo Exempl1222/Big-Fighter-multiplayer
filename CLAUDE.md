@@ -123,7 +123,7 @@ tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> d
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/build_tide_frames.py   superseded by build_frames_pixellab.py (would overwrite her PixelLab frames): slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)
 tools/sprite_steps.mjs       step-exact captures of a fighter in game, clock frozen, one sim tick per shot: node tools/sprite_steps.mjs <fighter> <outdir> [scenario,...]
-tools/fighter_data.py        where a fighter's json lives (data/characters or data/bosses) and all its moves, boss phase kits included; used by the sprite tools
+tools/fighter_data.py        where a fighter's json lives (data/characters, data/bosses, or data/npcs for an npc-<name> id) and all its moves, boss phase kits included; used by the sprite tools
 tools/boss_playtest.mjs      Playwright: a campaign boss wave played by its own AI, both phases and facings (node tools/boss_playtest.mjs <boss> <stage index> <outdir>)
 tools/sprite_playtest.mjs    Playwright playtest of a fighter's sprites in a local match: node tools/sprite_playtest.mjs <fighter> <outdir>
 tools/build_frames_brakka.py offline: Brakka's sheets -> assets/characters/brakka/frames + data/frames/brakka.json (per-sheet scale, rotated roll frames)

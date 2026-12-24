@@ -10,8 +10,8 @@ describe('sprite frames', () => {
   for (const [id, set] of FRAME_SETS) {
     const used = new Set<string>();
     type Kit = { moves?: Record<string, { frames?: { pose: string }[] }> };
-    // campaign bosses live in data/bosses, and their later phases overlay moves of their own
-    const def = load([`../../data/bosses/${id}.json`, `../../data/characters/${id}.json`].find((p) => existsSync(new URL(p, import.meta.url)))!) as Kit & { phaseKits?: Record<string, Kit> };
+    // campaign bosses live in data/bosses, enemies (npc-<name>) in data/npcs/<name>.json, and their later phases overlay moves of their own
+    const def = load([`../../data/npcs/${id.replace(/^npc-/, '')}.json`, `../../data/bosses/${id}.json`, `../../data/characters/${id}.json`].find((p) => existsSync(new URL(p, import.meta.url)))!) as Kit & { phaseKits?: Record<string, Kit> };
     for (const kit of [def, ...Object.values(def.phaseKits ?? {})]) for (const m of Object.values(kit.moves ?? {})) for (const f of m.frames ?? []) used.add(f.pose);
     it(`${id}: every frame resolves and every pose the moves use has art (todo poses borrow a frame)`, () => {
       expect(frameErrors(set, rigPoses, [...used])).toEqual([]);

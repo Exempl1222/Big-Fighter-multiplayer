@@ -11,10 +11,11 @@ Make this campaign enemy's sprites in PixelLab with the sprite-check skill. Stop
 
 ## What makes an enemy different from a hero or boss
 - **Up to 12 are on screen at once.** I must be able to tell the five types apart in a crowd, at game size, by silhouette first and colour second. Detail matters less than on a hero.
-- **There is no approved design.** Today's art is a recoloured Kenney puppet: a placeholder, not an identity reference.
+- Today's in-game art is a recoloured Kenney puppet: a placeholder, not an identity reference.
 - **They are many copies of one drawing.** They need to look like rank and file, not like a named character, and never like one of the roster.
-- **Read first:** `data/npcs/npc-<enemy>.json`, `docs/superpowers/specs/2026-12-03-campaign-design.md` (tiers, stages), `docs/art/PIXELLAB-PLAYBOOK.md` (above all "Bosses" and its Malcor part: rigid props set on in code), `docs/art/SPRITE-LESSONS.md`. Worked example: `docs/art/malcor-pixellab/`.
-- **Tools do not know `data/npcs/` yet.** `tools/fighter_data.py` looks in `data/bosses/` and `data/characters/` only. Teach it the npc folder, then check `pack_check.py`, `locomotion.py`, `sprite_steps.mjs`, `gait.py`, `from_frames.py`, `wire_signature.py` and `client/test/frames.test.ts`. Prove every existing pack still builds byte for byte the same.
+- **Read first:** `data/npcs/<enemy>.json` (its id is `npc-<enemy>`), `docs/superpowers/specs/2026-12-03-campaign-design.md` (tiers, stages), `docs/art/PIXELLAB-PLAYBOOK.md` (above all "Bosses" and its Malcor part: rigid props set on in code), `docs/art/SPRITE-LESSONS.md`. Worked example: `docs/art/malcor-pixellab/`.
+- **Tools know `data/npcs/`** (done in the Scrapper session): pass the id, `npc-<enemy>`, to any of them. `sprite_steps.mjs` starts the match as Kael and swaps the enemy in.
+- **Design approved:** `docs/art/designs/ENEMIES.md` and `ENEMIES.png`. **Skeleton mockups of every pose come before any generation** (owner); copy `docs/art/enemies-pixellab/scrapper/mock.py`.
 - **The pack id is the def id** (`npc-scrapper`), so `framesFor` finds it with no new lookup.
 
 ## The army (direction for stage 0, open to challenge)

@@ -12,7 +12,7 @@ def mask(f):
 def body(a): m = a[..., 3] > 200; return lab(a[m][:, :3]).mean(0)
 FL = {s: lab(np.asarray(G.SP.render(*[G.json.loads((G.R / f'data/{k}/{s}.json').read_text()) for k in ('stages', 'backdrops')], [700, 1000], False).convert('RGB'))[340:500]).mean((0, 1)) for s in ('old-market', 'hollow-keep')}
 N = dict(zip('12345', G.NAMES))
-for D in 'AB':
+for D in 'ABF':
     M = {f: mask(f) for f in G.RIG['_dirs'][D]}; rows = []
     for a, b in itertools.combinations(M, 2):
         p, q = M[a][..., 3] > 128, M[b][..., 3] > 128; rows.append(((p & q).sum() / (p | q).sum(), np.linalg.norm(body(M[a]) - body(M[b])), N[a[1]] + '/' + N[b[1]]))
