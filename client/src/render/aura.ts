@@ -50,6 +50,11 @@ export const AURAS: Readonly<Record<string, AuraStyle>> = {
   clockwork: style({ glow: 0xffc94a, tex: 'spark', colors: [0xffd23a, 0xffffff], rate: 12, life: 420, size: 8, source: 'body', vx: [-50, 50], vy: [-60, -20], spread: 8 }),
   forest: style({ glow: 0x8fe06a, tex: 'leaf', add: false, colors: [0x6fae4f, 0x8fe06a, 0xc9b26a], rate: 6, life: 900, size: 9, source: 'body', vx: [-20, 10], vy: [15, 35], spread: 14, spin: 160, alpha: 0.95 }),
 };
+/** Hands with an element of their own (FrameImage.fire's fourth entry): Solstice burns with one and freezes with the other. */
+export const HAND_AURAS: Readonly<Record<'ember' | 'ice', AuraStyle>> = {
+  ember: style({ glow: 0xff8a2a, tex: 'flame', colors: [0xff9a3c, 0xffd68a], life: 420, size: 9 }),
+  ice: style({ glow: 0x8fdcff, tex: 'spark', colors: [0xdff6ff, 0x8fdcff], life: 700, size: 8 }),
+};
 const DEFAULT_AURA = style({ glow: 0xffffff, tex: 'spark', colors: [0xffffff], rate: 4 });
 
 export const auraFor = (element: string): AuraStyle => AURAS[element] ?? DEFAULT_AURA;

@@ -1,0 +1,42 @@
+{"stage": 0, "what": "design r1", "job": "1dbc0c50-bcf7-4711-bf8e-96d90bd0c008", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base crack", "job": "dbee1551-68f6-4d26-b2d4-88e2d800ced5", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "base whole", "job": "85bbd3d0-b5f4-4c95-b0cb-8cf800eeb558", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "refine crack3 seed 91", "job": "4335376a-4116-472a-9aec-9c0992414fae", "usage": {"type": "generations", "generations": 10.0}}
+{"stage": 1, "what": "1 skeleton estimate", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 1, "what": "clip test seed 32", "job": "34af992c-985b-4591-ba20-27458743f721", "usage": {"type": "generations", "generations": 4.0}}
+{"stage": 1, "what": "clip fire seed 32", "job": "9c77045b-f163-4939-841d-6a1ffe116802", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip lying seed 32", "job": "c4ee5ba5-b293-48c2-8a36-d40d423ddb14", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 3, "what": "clip ground seed 32", "job": "df9b4d17-1c87-4b93-8383-7373055538c6", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip tuck seed 32", "job": "0a78ccb8-9ee1-4c5d-a264-051b000b9ae5", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 3, "what": "clip air seed 32", "job": "63eaecab-b784-44eb-af1f-2b4df94a8f0e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip body seed 32", "job": "e9ea4415-21e8-48b1-9a71-683ee75e9799", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip low seed 32", "job": "1e4d8aa1-1946-4a60-9d3b-5c5599ec3640", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip idle seed 32", "job": "1832d69a-7688-49b0-8abb-bb68343be66f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip ice seed 32", "job": "ee90a596-cc2f-42f8-9dbb-90b8c33734f9", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip carry seed 32", "job": "3d0e7e72-0671-4334-aa78-04737f051ab1", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 3, "what": "clip fireA seed 32", "job": "f0c985fc-7496-494d-bf0e-ee27f1a97663", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fireB seed 32", "job": "baf7019c-8505-44fe-9fdd-6ddbc0d6268c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip fireC seed 32", "job": "13f47a1a-0bbe-4a6b-b038-f3303870de54", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip lying2 seed 33", "job": "f77660bf-7c92-431d-88e1-a7f1ef400b51", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip up seed 33", "job": "eb76128e-da7f-4c80-84d6-4043dac2b112", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip dive2 seed 33", "job": "3c4d9880-d421-4dfd-9199-30f16704a4c0", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip body2 seed 33", "job": "ba59b49f-1864-4af4-8e92-6a0f7716484d", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip roll seed 34", "job": "37c72e58-6574-424c-85d2-508ffccd7ca2", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip rise seed 34", "job": "da9c27a8-df7d-43c6-adb2-80f37da8bf2a", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip kneel seed 34", "job": "642d5ee0-5df7-4a1f-a877-c601f1422ca7", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip roll seed 35", "job": "72a701f8-b310-401a-9b1b-825162967e68", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip palm seed 35", "job": "c8be7be0-0797-422a-826a-60dba385cc99", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip kneel seed 35", "job": "e6458c69-77b9-4890-8da1-bd8e801a0823", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip palm seed 34", "job": "314a9fb0-ead9-44f9-810b-98e432713271", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "clip low3 seed 36", "job": "26268026-3d5e-4ef9-b86c-bbbc8d4488f8", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip run_flank seed 36", "job": "3f64ccf5-3207-42f7-aa24-ccdd2734ad86", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip run seed 36", "job": "d332da6d-23cc-43d6-8806-c827a99e662f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 36", "job": "9924f05a-2fa7-492c-8027-30b4b342941e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk_flank seed 36", "job": "c87d9e5b-0cc6-4b67-8841-6495788910dc", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk_flank seed 37", "job": "9a48734e-973e-43eb-9179-66bbf0651836", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 38", "job": "f0e1b80b-eaff-4550-9a75-d5a3e3e62673", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankA seed 38", "job": "af5c197b-5ea3-4865-93bf-4d220dca8672", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankB seed 39", "job": "00af5af1-bfd0-40a2-a405-46899fcb5094", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip walk seed 39", "job": "a671bd9b-0ad8-4b29-bbed-3c739e99054c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankA seed 39", "job": "91adaef6-b65b-4308-a2e8-fe311c42d14f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 6, "what": "clip flankB seed 38", "job": "fe287f16-3d19-42de-9fa9-3230ffa73faf", "usage": {"type": "generations", "generations": 3.0}}

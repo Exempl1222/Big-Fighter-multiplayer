@@ -17,20 +17,24 @@ const ELEMENT: Record<string, { shape: ProjectileShape; color: number; trail?: b
   shadow: { shape: 'orb', color: 0x4a3a6a },
   water: { shape: 'droplet', color: 0x3f9bff },
   fire: { shape: 'ball', color: 0x3ddc84 },
+  ember: { shape: 'ball', color: 0xff7a22 },
+  ice: { shape: 'droplet', color: 0x8fdcff },
   steel: { shape: 'arrow', color: 0xc9d2da },
   forest: { shape: 'arrow', color: 0x8fbf4a },
   clockwork: { shape: 'bolt', color: 0xffd23a },
   glitch: { shape: 'square', color: 0xff3fd0 },
 };
 
-export function projectileVisual(p: Projectile): ProjectileVisual {
+/** `element`: the one it is drawn in, when that differs from its own (elementFx.ts `elementOf`). */
+export function projectileVisual(p: Projectile, element: string = p.def.element): ProjectileVisual {
   const d = p.def;
-  const el = ELEMENT[d.element] ?? { shape: 'ball' as const, color: 0xffffff };
+  const el = ELEMENT[element] ?? { shape: 'ball' as const, color: 0xffffff };
   if (d.pull) return { shape: 'tornado', color: el.color, trail: false, shadow: true };
   if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
   // ground areas and dropped strikes take their element's colour (cinder field burns orange, lag field glitches pink)
   // tall narrow ground strikes (ice pillars): a crack in the floor while unarmed, an ice spike once up
-  if (d.stationary && d.h > d.w * 1.5) return p.armed ? { shape: 'spike', color: 0xbfe6ff, trail: false, shadow: false } : { shape: 'crack', color: 0xbfe6ff, trail: false, shadow: false };
+  const pillar = element === 'ember' ? el.color : 0xbfe6ff;
+  if (d.stationary && d.h > d.w * 1.5) return p.armed ? { shape: 'spike', color: pillar, trail: false, shadow: false } : { shape: 'crack', color: pillar, trail: false, shadow: false };
   // an armed floor trap (speed 0, consumed by its first hit): a turning circle
   if (d.speed === 0 && !d.target && !d.vy && !d.stationary && d.hit) return { shape: 'glyph', color: el.color, trail: false, shadow: false };
   // a row of upright brambles (Wren's Thornline), not a floor pool
@@ -63,13 +67,14 @@ export interface StatusVisual {
   /** Sample ward armed: glitch blocks flicker around the body, waiting to catch a special */ ward: boolean;
 }
 
-/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey. */
-export function statusVisual(statuses: readonly Status[], tick: number): StatusVisual {
+/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey.
+ * `twoTone`: a fighter told by its two colours (Solstice) keeps them under its own buffs (gold haste turned her ice half green); steam and rocks still show them. */
+export function statusVisual(statuses: readonly Status[], tick: number, twoTone = false): StatusVisual {
   const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
   let tint: number | null = null;
-  if (has('armor')) tint = STONE_TINT;
+  if (has('armor') && !twoTone) tint = STONE_TINT;
   if (has('burn')) tint = tick % 4 < 2 ? 0xff8a2b : 0xffc26b;
-  if (has('haste')) tint = HASTE_TINT;
+  if (has('haste') && !twoTone) tint = HASTE_TINT;
   if (has('slow')) tint = SLOW_TINT;
   if (has('freeze')) tint = FREEZE_TINT; // pale ice over everything else
   return {

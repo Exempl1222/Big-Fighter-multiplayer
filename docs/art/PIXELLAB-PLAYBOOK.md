@@ -171,6 +171,33 @@ About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves,
 - **Keys:** the API key lives in the environment's network secrets (the proxy adds it). Never paste it in chat or commit it;
   `pl.py` reads `PIXELLAB_TOKEN` only if it is set.
 
+## Bosses (Solstice, December 2026: 164 generations for both sides)
+
+Scripts and receipts: `docs/art/solstice-pixellab/`. What differs from the roster:
+
+- **Design first.** A boss has no lineup crop: draw 3 or 4 directions, show them at true game size with black silhouettes, and let the owner pick before any base.
+- **Data folder.** Bosses live in `data/bosses/` with moves in `phaseKits`; `tools/fighter_data.py` finds them for every tool.
+- **Phases.** `framesFor` resolves `solstice@2` by its base id. `'phase2': True` in the pack writes each image again as `<image>_phase2.png` (`melt`, a recolour), and
+  `MatchView` rebuilds the view when the def swaps. A pack without it keeps its phase 1 art.
+- **Two different sides.** Mirroring swaps the colours of a fighter whose left and right differ. `'flank': True` gives every frame a `<name>_flank` twin drawn when facing left.
+  With symmetrical armour the twin is mostly free: swap the two colours in code, and let paired moves trade places (Ember Cross swapped is Frost Jab from the other side).
+  50 of 57 poses came that way; only the 7 whose arms have no paired pose were drawn.
+- **Two elements.** A lit hand in `fire` can name its own element (`ember` or `ice`), near hand first.
+- **Check in game:** `tools/sprite_steps.mjs <boss> <out> [scenarios] [--left] [--phase2]` and `tools/boss_playtest.mjs <boss> <stage index> <out>`.
+
+### Malcor (December 2026: 193 generations). Scripts and receipts: `docs/art/malcor-pixellab/`
+
+- **Rigid props in code.** PixelLab draws the body and closed fists only. The halo, one mace and one drawn mace hand are set on afterwards (`add3.py`), so the weapon cannot bend, change
+  length or come apart. Never name the weapon in a prompt: "hammer" painted hammer heads into his hands.
+- **Joints before art.** `mech.py` solves both arms in 3D and tests elbow, shoulder, forearm twist and wrist. 39 of his first poses failed it and looked wrong for that reason. Far hand at the
+  bottom of the handle, near hand above it, hands lead and the head trails.
+- **A second look with its own art.** `'phase2': 'p2_'` reads `p2_<file>.png` beside each frame (here made in code by `phase2.py`) and crops both looks alike, so they share anchor and grip.
+- **In-between swings without touching the data.** A wind-up that opens a move is a play-once cycle (`MALCOR_SWINGS`): the last ticks show a second drawing. It works for frame 0 of a move only.
+- **Long swings** are drawn left of their place on the 256 canvas (`shift` in `hands.json`) and the anchor moves with them. Light hits use the same trick to step him forward.
+- **Front view:** `generate-8-rotations-v3` (8 generations) turned the approved base to face the viewer for the throne poses.
+- **Steady-head check:** a weapon above the head is taken for the head. The pack marks where the face is drawn (`head` on idle, walk and run frames) and `pack_check.py` uses that.
+
+
 ## Items (all 13 for 30 generations)
 
 - One `POST /create-1-direction-object` call makes many different objects: `size` 84 gives 16 slots, one line each in `item_descriptions` (15 generations).

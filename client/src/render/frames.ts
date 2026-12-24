@@ -1,9 +1,11 @@
 // Sprite frames: a fighter drawn from one image per pose name (Gemini-made art) instead of the cutout rig solve.
 // A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
 import type Phaser from 'phaser';
+import { baseDefId } from '@bf/shared';
 
 /** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
-export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first */ fire?: [number, number, number][] }
+export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first. A fourth entry names that hand's own element (Solstice: one of each); such hands are listed only while on show, and lit in front of the body. Without it the fighter's aura colours the hand */ fire?: [number, number, number, HandElement?][] }
+export type HandElement = 'ember' | 'ice';
 /** An effect sprite drawn over the body (a shield), in the same frame px; its anchor may lie outside the image. */
 export type FxImage = Pick<FrameImage, 'image' | 'size' | 'anchor'>;
 /** Effect frames over a pose: `intro` once, then `frames` looping, `ticks` each. */
@@ -26,6 +28,8 @@ export interface FrameSet {
   /** hip height of the guard stance, frame px: where air frames hang their hips above the ground */
   hip: number;
   frames: Record<string, FrameImage>;
+  /** a boss's second phase has its own colours: every image also exists as `<image>_phase2` (see framesFor) */
+  phase2?: boolean;
   /** effect sprites used by a pose's `over` */
   fx?: Record<string, FxImage>;
   poses: Record<string, FramePose>;
@@ -72,11 +76,22 @@ export function carryHeight(set: FrameSet): number | null {
 }
 
 export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(json).map((s) => [s.id, s]));
-export const framesFor = (fighterId: string): FrameSet | null => FRAME_SETS.get(fighterId) ?? null;
+/** Second-phase looks by base id: the same poses, anchors and hands with the `_phase2` images. */
+const PHASE2_SETS: ReadonlyMap<string, FrameSet> = new Map([...FRAME_SETS.values()].filter((s) => s.phase2).map((s) => [s.id, {
+  ...s, frames: Object.fromEntries(Object.entries(s.frames).map(([n, f]) => [n, { ...f, image: `${f.image}_phase2` }])),
+}]));
+/** The art for a def id. A boss phase (`solstice@2`) resolves by its base id, so the boss never drops back to the rig when the def swaps. */
+export const framesFor = (defId: string): FrameSet | null => {
+  const id = baseDefId(defId);
+  return (id !== defId ? PHASE2_SETS.get(id) : undefined) ?? FRAME_SETS.get(id) ?? null;
+};
+/** The frame to draw for `name`: facing left, its `_flank` twin when the art has one (a fighter whose two sides differ), else the frame itself, mirrored. */
+export const sideFrame = (set: FrameSet, name: string, facing: 1 | -1): FrameImage | undefined =>
+  (facing === -1 ? set.frames[`${name}_flank`] : undefined) ?? set.frames[name];
 export const frameTextureKey = (set: FrameSet, image: string): string => `frame:${set.id}:${image}`;
 
 export function preloadFrames(scene: Phaser.Scene): void {
-  for (const set of FRAME_SETS.values()) {
+  for (const set of [...FRAME_SETS.values(), ...PHASE2_SETS.values()]) {
     for (const f of [...Object.values(set.frames), ...Object.values(set.fx ?? {})]) {
       const key = frameTextureKey(set, f.image);
       if (!scene.textures.exists(key)) scene.load.image(key, urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]!);

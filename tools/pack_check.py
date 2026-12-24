@@ -25,6 +25,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import head_check  # noqa: E402
 import locomotion  # noqa: E402
+from fighter_data import all_moves, char_json  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXEMPT = ('tuck', 'lying')
@@ -67,8 +68,8 @@ def main() -> int:
             errors.append(f'frame {n}: anchor {f["anchor"]} outside {w}x{h}')
 
     # 2. pose coverage
-    char = json.loads((ROOT / 'data' / 'characters' / f'{who}.json').read_text())
-    own = {fr['pose'] for m in char['moves'].values() for fr in m['frames']}
+    char = char_json(who)
+    own = {fr['pose'] for _, m in all_moves(char) for fr in m.get('frames', [])}
     missing = sorted(p for p in own if p not in d['poses'])
     if missing:
         errors.append(f'poses used by {who}\'s moves with no art (the rig would draw them): {", ".join(missing)}')
@@ -106,10 +107,11 @@ def main() -> int:
         offs, hts = [], []
         for n in cyc['frames']:
             f = d['frames'][n]
-            a = solid(np.asarray(Image.open(fdir / f"{f['image']}.png").getchannel('A')) > 128)
+            a = solid(np.asarray(Image.open(fdir / f"{f['image']}.png").convert('RGBA').getchannel('A')) > 128)
             ys, xs = np.nonzero(a)
             top, bot = ys.min(), ys.max()
-            offs.append(xs[ys < top + 0.12 * (bot - top)].mean() - f['anchor'][0])
+            # `head`: where the face is drawn, marked by the pack when a weapon stands above the head and would be taken for it
+            offs.append((f['head'][0] if 'head' in f else xs[ys < top + 0.12 * (bot - top)].mean()) - f['anchor'][0])
             hts.append(bot - top)
         if max(offs) - min(offs) > 3:
             errors.append(f'cycle {pose}: the head wanders {max(offs) - min(offs):.1f} frame px across the cycle (stabilise it)')
@@ -128,7 +130,7 @@ def main() -> int:
         ref_legs = legs(idle_pose)
         drift = []
         for n, f in d['frames'].items():
-            if n.startswith(EXEMPT) or f.get('air') or any(k in n.lower() for k in ('crouch', 'kneel', 'sweep', 'fall', 'getup', 'jump', 'glide', 'fast', 'hurt')):
+            if n.startswith(EXEMPT) or n.endswith('_flank') or f.get('air') or any(k in n.lower() for k in ('crouch', 'kneel', 'sweep', 'fall', 'getup', 'jump', 'glide', 'fast', 'hurt')):
                 continue
             v = legs(n) if ref_legs is not None else None
             if v is not None and abs(v - ref_legs) > 25:
@@ -136,6 +138,11 @@ def main() -> int:
         if drift:
             warns.append(f'outfit drift: leg colour differs from idle on {", ".join(drift)} (cream vs pale trousers? fix in the builder, see SPRITE-LESSONS)')
     used_frames = {p['frame'] for p in d['poses'].values()} | {n for p in d['poses'].values() for n in p.get('cycle', {}).get('frames', [])}
+    # a `_flank` frame is its twin for the other facing: drawn whenever its base frame is (client/src/render/frames.ts)
+    flank = {n for n in d['frames'] if n.endswith('_flank')}
+    if flank and (lone := sorted({n for n in used_frames if f'{n}_flank' not in flank} | {n[:-6] for n in flank if n[:-6] not in d['frames']})):
+        errors.append(f'frames without both sides: {", ".join(lone)}')
+    used_frames |= {f'{n}_flank' for n in used_frames}
     orphan = sorted(set(d['frames']) - used_frames)
     if orphan:
         warns.append(f'frames no pose draws: {", ".join(orphan)}')

@@ -1,10 +1,10 @@
 // Step-exact sprite captures: freezes the page clock and advances one sim tick per shot, so no hit frame is missed (screenshots are slower
 // than the 30 Hz sim). The foe is kept beside the fighter, so the camera holds still on both.
-//   node tools/sprite_steps.mjs <fighter> <out dir> [scenario,...] [foe]      (needs `npm run build` first; scenarios run in parallel pages)
+//   node tools/sprite_steps.mjs <fighter> <out dir> [scenario,...] [foe] [--left] [--phase2]      (needs `npm run build` first; scenarios run in parallel pages)
 // Writes <out>/<scenario>_<nn>.png (crops at 2x) and <out>/log.json with the state, move and frame index behind every shot.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,10 +13,14 @@ const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRequire('/opt/node-tools/')('playwright')); }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2);
+const flags = process.argv.filter((a) => a.startsWith('--')); // --left: the fighter faces left; --phase2: a boss in its second phase
+const LEFT = flags.includes('--left'), PHASE2 = flags.includes('--phase2');
+const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 mkdirSync(out, { recursive: true });
-const KEY = { '<': 'KeyA', D: 'KeyL', '>': 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
-const def = JSON.parse(readFileSync(path.join(root, `data/characters/${id}.json`), 'utf8'));
+const KEY = { '<': LEFT ? 'KeyD' : 'KeyA', D: 'KeyL', '>': LEFT ? 'KeyA' : 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
+const file = ['characters', 'bosses'].map((d) => path.join(root, `data/${d}/${id}.json`)).find(existsSync); // campaign bosses live in data/bosses
+const def = JSON.parse(readFileSync(file, 'utf8'));
+const kit = (PHASE2 && def.phaseKits?.[`${id}@2`]) || {}, cmds = { ...def.commands, ...kit.commands }; // moves only the second phase has
 
 // each step: hold/release keys, tick n (no shot) or shoot n ticks
 const tap = (k) => [['down', KEY[k]], ['tick', 2], ['up', KEY[k]], ['tick', 1]];
@@ -39,7 +43,8 @@ const SCEN = {
   roll: [['state', 'lying'], ['down', KEY['>']], ['until', 'getUp'], ['shoot', 16]],
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
-  ...Object.fromEntries(Object.entries(def.commands).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', 22]]])),
+  ...(def.phases ? { phaseChange: [['shoot', 1], ['hp', def.phases[0].below - 0.01], ['shoot', 60]] } : {}), // the boss crosses its health line: roar, then the new look
+  ...Object.fromEntries(Object.entries(cmds).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', Math.max(22, ((kit.moves?.[m] ?? def.moves[m])?.frames ?? []).reduce((n, f) => n + f.ticks, 0) + 4)]]])),
 };
 for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep', 'ember-shrine']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
 
@@ -60,18 +65,19 @@ async function run(name) {
   await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 30000 });
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   let z = 110;
-  const hold = () => page.evaluate(([zz, first]) => {
+  const hold = () => page.evaluate(([zz, first, side]) => {
     const w = window.__bf.world; const [a, b] = w.fighters;
     if (first) { a.x = 700; a.z = zz; a.mp = 300; a.hp = 9999; a.state = 'idle'; a.moveId = null; w.items.length = 0; }
-    b.x = a.x + 170; b.z = zz; b.y = 0; b.hp = 9999; b.state = 'idle'; b.moveId = null;
+    b.x = a.x + 170 * side; b.z = zz; b.y = 0; b.hp = 9999; b.state = 'idle'; b.moveId = null;
     return w.tick;
-  }, [z, false]);
+  }, [z, false, LEFT ? -1 : 1]);
   const tick = async () => {
     const t0 = await hold();
     for (let i = 0; i < 12; i++) { await page.clock.runFor(17); if ((await page.evaluate(() => window.__bf.world.tick)) > t0) return; }
     throw new Error(`${name}: the sim did not step`);
   };
   await page.evaluate(() => { const w = window.__bf.world; const a = w.fighters[0]; a.x = 700; a.z = 110; a.mp = 300; a.hp = 9999; w.items.length = 0; });
+  await page.evaluate(([side, p2]) => { const w = window.__bf.world; const a = w.fighters[0]; a.facing = side; if (p2) a.def = w.defs[p2]; }, [LEFT ? -1 : 1, PHASE2 ? `${id}@2` : null]);
   for (let i = 0; i < 45; i++) await tick(); // let the camera settle
   let n = 0;
   log[name] = [];
@@ -82,11 +88,12 @@ async function run(name) {
     else if (op === 'z') { z = v; await page.evaluate((q) => { window.__bf.world.fighters[0].z = q; }, v); }
     else if (op === 'item') await page.evaluate((k) => { const a = window.__bf.world.fighters[0]; window.__bf.item(k, a.x + 12, a.z); }, v);
     else if (op === 'state') await page.evaluate((s) => { const f = window.__bf.world.fighters[0]; f.state = s; f.stateTick = 0; f.moveId = null; }, v);
+    else if (op === 'hp') await page.evaluate((k) => { const f = window.__bf.world.fighters[0]; f.hp = f.def.stats.hp * k; }, v);
     else if (op === 'hitstop') await page.evaluate((k) => { window.__bf.world.fighters[0].hitstop = k; }, v); // the freeze a blocked hit causes
     else if (op === 'until') { for (let i = 0; i < 90 && (await page.evaluate(() => window.__bf.world.fighters[0].state)) !== v; i++) await tick(); }
     else if (op === 'shoot') for (let i = 0; i < v; i++) {
       await tick();
-      await page.screenshot({ path: path.join(out, `${name}_${String(n++).padStart(2, '0')}.png`), clip: { x: 230, y: name.startsWith('stage') ? 60 : 200, width: 420, height: name.startsWith('stage') ? 440 : 300 } });
+      await page.screenshot({ path: path.join(out, `${name}_${String(n++).padStart(2, '0')}.png`), clip: { x: LEFT ? 330 : 230, y: name.startsWith('stage') ? 60 : 200, width: 420, height: name.startsWith('stage') ? 440 : 300 } });
       log[name].push(await page.evaluate(() => { const f = window.__bf.world.fighters[0]; return [f.state, f.moveId, f.frame ?? f.moveFrame ?? null, Math.round(f.x), Math.round(f.y)]; }));
     }
   }
