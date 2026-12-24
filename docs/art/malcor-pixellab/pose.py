@@ -11,18 +11,20 @@ AH=mid(A);TORSO=math.dist(A['NECK'],AH);T0=ang(AH,A['NECK']);UA,FA,TH,SH=22,23,3
 D0=dict(n=(0,0),f=(0,0))
 SPEC={
 # one hand: quick hits
-'jabWind':dict(t=98,f=(-150,60),n=(-100,-40),nl=(-104,-118),fl=(-66,-92),p=(112,.8)),
-'jab':dict(t=76,f=(-48,14),n=(-140,-100),nl=(-120,-132),fl=(-54,-92),p=(22,.55)),
-'backhand':dict(t=72,f=(-34,2),n=(-165,-150),nl=(-122,-136),fl=(-46,-94),p=(-22,.52)),
+'jabWind':dict(t=96,n=(-168,-20),nl=(-104,-118),fl=(-66,-92),f=(-128,-118),p=(-160,.74)),
+'jab':dict(t=68,n=(-20,-4),nl=(-138,-150),fl=(-30,-100),f=(-128,-118),p=(-160,.74)),
+'backhand':dict(t=100,n=(16,34),nl=(-118,-132),fl=(-52,-92),f=(-128,-118),p=(-160,.74)),
+'backWind':dict(t=94,n=(-34,122),nl=(-112,-126),fl=(-62,-92),f=(-128,-118),p=(-160,.74)),
+'recoverOff':dict(t=88,n=(-52,-14),nl=(-112,-126),fl=(-60,-92),f=(-128,-118),p=(-160,.74)),
 'riseHit':dict(t=96,f=(70,80),n=(-125,-110),nl=(-108,-124),fl=(-66,-90),p=(82,.8)),
 # two hands: the big hits
 'smashWind':dict(D0,t=108,H=(112,40),p=(168,0),e=('u','u'),nl=(-104,-120),fl=(-58,-86)),
 'smash':dict(D0,t=44,H=(-34,40),p=(-34,0),nl=(-126,-148),fl=(-26,-106)),
 'swingWind':dict(D0,t=100,H=(-150,16),p=(128,0),e=('d','b'),nl=(-98,-116),fl=(-60,-88)),
-'drive':dict(D0,t=58,H=(-16,40),p=(4,0),nl=(-140,-152),fl=(-24,-106)),
+'drive':dict(D0,t=58,H=(-18,34),p=(4,0),nl=(-140,-152),fl=(-24,-106)),
 'exile':dict(D0,t=100,H=(34,40),p=(58,0),nl=(-114,-128),fl=(-60,-90)),
 'gravemark':dict(D0,plant=0,t=44,H=(-52,42),p=(-12,0),nl=(-98,-168),fl=(-14,-118)),
-'collapseWind':dict(D0,t=100,H=(86,44),p=(96,0),e=('f','b'),nl=(-108,-120),fl=(-62,-88)),
+'collapseWind':dict(D0,t=100,H=(84,51),p=(96,0),e=('f','b'),nl=(-108,-120),fl=(-62,-88)),
 'collapseHit':dict(D0,plant=0,t=44,H=(-30,42),p=(-40,0),floor=1,nl=(-92,-172),fl=(-8,-104)),
 'collapseRest':dict(D0,plant=0,t=62,H=(-36,38),p=(-48,0),floor=1,h=26,nl=(-88,-172),fl=(-8,-100)),
 'diveWind':dict(D0,plant=0,t=100,H=(106,40),p=(150,0),e=('u','u'),nl=(-110,-165),fl=(-40,-120),g=214),
@@ -30,38 +32,38 @@ SPEC={
 # --- stage 2: everything else either phase uses ---
 'defend':dict(D0,t=94,H=(-12,38),p=(98,0),nl=(-112,-126),fl=(-62,-92)),
 'defendHit':dict(D0,t=108,H=(-2,32),p=(112,0),nl=(-104,-122),fl=(-54,-88)),
-'hurt':dict(t=118,h=30,f=(-34,24),n=(-160,-95),nl=(-92,-118),fl=(-52,-88),p=(-34,.72)),
+'hurt':dict(t=126,h=36,f=(-50,10),n=(-172,-120),nl=(-88,-116),fl=(-50,-88),p=(-20,.74)),
 'recoverHigh':dict(t=84,f=(-62,-14),n=(-118,-72),nl=(-112,-126),fl=(-62,-92),p=(-24,.7)),
 'recoverLow':dict(D0,t=64,H=(-56,42),p=(-38,0),nl=(-118,-140),fl=(-36,-102)),
 'recoverRaise':dict(t=92,f=(-6,48),n=(-118,-80),nl=(-108,-124),fl=(-66,-92),p=(56,.75)),
-'smashMid':dict(D0,t=80,H=(52,44),p=(66,0),nl=(-114,-130),fl=(-48,-92)),
+'smashMid':dict(D0,t=74,H=(30,38),p=(56,0),nl=(-116,-132),fl=(-46,-94)),
 'collapseMid':dict(D0,plant=0,t=70,H=(40,44),p=(28,0),nl=(-96,-160),fl=(-20,-106)),
 'driveMid':dict(D0,t=76,H=(2,34),p=(64,0),nl=(-122,-138),fl=(-44,-96)),
 'exileWind':dict(D0,plant=0,t=60,H=(-50,40),p=(-42,0),floor=1,nl=(-86,-154),fl=(-20,-112)),
-'exileMid':dict(D0,t=78,H=(-28,42),p=(2,0),nl=(-116,-134),fl=(-44,-96)),
+'exileMid':dict(D0,t=76,H=(-34,36),p=(-4,0),nl=(-116,-134),fl=(-44,-96)),
 'gravemarkWind':dict(D0,plant=0,t=68,H=(-140,18),p=(136,0),e=('d','b'),nl=(-92,-160),fl=(-18,-114)),
-'castUp':dict(t=98,f=(-140,70),n=(-8,60),nl=(-106,-122),fl=(-68,-92),p=(128,.72)),
+'castUp':dict(t=98,f=(-140,70),n=(-22,52),nl=(-106,-122),fl=(-68,-92),p=(128,.74)),
 'cast':dict(t=80,f=(-140,70),n=(-16,6),nl=(-120,-134),fl=(-54,-92),p=(132,.72)),
 'decreeWind':dict(t=98,f=(40,78),n=(-138,-30),nl=(-100,-112),fl=(-72,-92),p=(90,.8)),
-'decree':dict(t=100,f=(-44,14),n=(4,46),nl=(-106,-120),fl=(-64,-90),p=(88,.75)),
-'roarWind':dict(plant=0,t=58,h=24,f=(-96,34),n=(-112,10),nl=(-88,-156),fl=(-20,-114),p=(66,.72)),
+'decree':dict(t=94,f=(-20,50),n=(-46,-2),nl=(-108,-122),fl=(-62,-90),p=(86,.74)),
+'roarWind':dict(plant=0,t=58,h=24,f=(-80,20),n=(-140,-90),nl=(-88,-156),fl=(-20,-114),p=(58,.74)),
 'roar':dict(t=110,h=26,f=(22,58),n=(168,128),nl=(-116,-126),fl=(-52,-84),p=(74,.78)),
 'grabReach':dict(t=60,f=(-150,-168),n=(-22,16),nl=(-132,-148),fl=(-34,-98),p=(-176,.72)),
-'palmPull':dict(t=106,f=(-70,34),n=(-158,24),nl=(-100,-118),fl=(-58,-88),p=(78,.75)),
+'palmPull':dict(t=108,f=(-64,20),n=(-128,34),nl=(-96,-114),fl=(-56,-88),p=(74,.74)),
 'stepGather':dict(D0,plant=0,t=54,H=(-66,36),p=(14,0),nl=(-86,-156),fl=(-14,-114)),
 'dash':dict(t=40,f=(-168,-176),n=(-160,-120),nl=(-150,-158),fl=(-10,-112),p=(172,.75)),
 'stepStrike':dict(D0,t=64,H=(14,44),p=(30,0),nl=(-134,-146),fl=(-34,-100)),
-'lunge':dict(t=50,f=(-64,14),n=(-172,-168),nl=(-146,-154),fl=(-18,-108),p=(0,.42)),
+'lunge':dict(t=52,f=(-96,20),n=(-172,-168),nl=(-146,-154),fl=(-18,-108),p=(6,.74)),
 'crouch':dict(plant=0,t=58,f=(-62,14),n=(-84,-66),nl=(-86,-158),fl=(-16,-116),p=(74,.72)),
 'jumpRise':dict(plant=0,t=84,f=(-50,34),n=(-128,-84),nl=(-86,-136),fl=(-14,-104),p=(74,.72),g=216),
 'jumpApex':dict(plant=0,t=74,f=(-64,20),n=(-136,-70),nl=(-46,-140),fl=(4,-118),p=(66,.72),g=206),
 'jumpFall':dict(plant=0,t=92,f=(-14,56),n=(-170,130),nl=(-104,-128),fl=(-58,-96),p=(82,.75),g=222),
-'fallBack':dict(plant=0,t=96,f=(-24,20),n=(10,40),nl=(-70,-100),fl=(-40,-76),p=(40,.72),rot=48,lay=1),
+'fallBack':dict(plant=0,t=96,f=(-24,20),n=(-150,-110),nl=(-70,-100),fl=(-40,-76),p=(20,.74),rot=48,lay=1),
 'lying':dict(plant=0,t=88,h=0,f=(-100,-92),n=(-118,-104),nl=(-90,-94),fl=(-88,-98),p=(-94,.72),rot=90,lay=1),
 'getup1':dict(plant=0,t=78,f=(-62,-20),n=(-150,-140),nl=(-40,-120),fl=(-74,-92),p=(-20,.72),rot=46,lay=1),
 'getup2':dict(plant=0,t=66,f=(-58,-6),n=(-100,-80),nl=(-88,-174),fl=(2,-100),p=(88,.62)),
 'getup3':dict(t=62,f=(-54,-10),n=(-104,-50),nl=(-108,-140),fl=(-30,-106),p=(86,.6)),
-**{f'tuck{i+1}':dict(plant=0,t=46,h=40,f=(-95,-20),n=(-88,-10),nl=(18,-132),fl=(26,-126),p=(150,.92),rot=r,lay=1) for i,r in enumerate((-24,-96,-168,-240,-312))},
+**{f'tuck{i+1}':dict(plant=0,t=46,h=40,f=(-128,-14),n=(-122,-8),nl=(18,-132),fl=(26,-126),p=(150,.92),rot=r,lay=1) for i,r in enumerate((-24,-96,-168,-240,-312))},
 'holdOverhead':dict(t=94,f=(72,96),n=(104,86),nl=(-104,-118),fl=(-66,-92),p=(90,.7)),
 'throwRelease':dict(t=66,f=(12,6),n=(-6,4),nl=(-128,-142),fl=(-40,-98),p=(0,.7)),
 'handsToHead':dict(t=100,f=(-96,-10),n=(-48,84),nl=(-98,-108),fl=(-74,-92),p=(82,.72)),
@@ -95,7 +97,7 @@ def solve(name,s): # floor=1: turn the arms until the mace head rests on the gro
         q[a+' KNEE']=(hx+TH*math.cos(g0+k),hy-TH*math.sin(g0+k));q[a+' LEG']=(fx,fy)
     d,g=s['p']
     if 'H' in s: # both fists on the handle
-        g1,g2=s.get('g12',(.42,.8));m=go(q['NECK'],*s['H']);top=go(m,d,PL*(g1+g2)/2);q['prop top']=top;q['prop bottom']=go(top,d+180,PL)
+        g1,g2=s.get('g12',(.6,.82));m=go(q['NECK'],*s['H']);top=go(m,d,PL*(g1+g2)/2);q['prop top']=top;q['prop bottom']=go(top,d+180,PL)
         for S,gr,e in(('LEFT',g1,s.get('e',('d','d'))[0]),('RIGHT',g2,s.get('e',('d','d'))[1])):
             w=go(top,d+180,PL*gr);sh=q[S+' SHOULDER'];l2=FA+FIST;r=math.dist(sh,w)
             if r>UA+l2+1: print('SHORT',name,S,round(r-UA-l2))
@@ -118,9 +120,12 @@ def kp(q): return [{'label':l,'x':round(min(max(x/256,0),1),4),'y':round(min(max
 def crisp(s,a):
     if abs(a)<1: return s
     r=s.resize((s.width*6,s.height*6),0).rotate(a,Image.NEAREST).resize(s.size,Image.BOX);r.putalpha(r.getchannel('A').point(lambda v:255 if v>127 else 0));return r
+HALO={'exileMid':(7,11)} # head drawn off its skeleton point
+TWO={n for n,v in SPEC.items() if 'H' in v}
+HIDDEN={'jabWind','jab','backWind','backhand','recoverOff','cast','castUp','grabReach','dash','itemSlash','lying'} # the mace hand is behind the body
 LONG=6 # extra shaft between his upper hand and the head (the other 4 px of the longer mace sit below the grip)
-BACK={'holdOverhead','throwRelease','spreadArms'} # both hands busy: the mace hangs on his back
-BEHIND={'grabReach','jabWind','dash','grabReach','gravemarkWind','tuck1','tuck2','tuck3','tuck4','tuck5','fallBack','lying','getup1','itemSlash','itemHit','cast','castUp','smashWind','swingWind','diveWind','exileWind'} # the mace passes behind head or body
+BACK={'tuck1','tuck2','tuck3','tuck4','tuck5','holdOverhead','throwRelease','spreadArms'} # both hands busy: the mace hangs on his back
+BEHIND={'grabReach','jabWind','dash','grabReach','gravemarkWind','jab','backhand','backWind','recoverOff','lying','itemSlash','itemHit','cast','castUp','smashWind','swingWind','diveWind','exileWind'} # the mace passes behind head or body
 FIX={} # frame -> (dx, dy, turn): nudge read off a finished frame whose fists left the plan
 def add(im,q,off=(0,0),fix=None,name=''): # halo, body, the one rigid mace, then the hands (and the near forearm) back on top
     halo=Image.open('parts/halo.png').convert('RGBA');mace=Image.open('parts/mace.png').convert('RGBA')
@@ -128,17 +133,25 @@ def add(im,q,off=(0,0),fix=None,name=''): # halo, body, the one rigid mace, then
     def layer(p,piv,at,a): # p turned by a (ccw) with its pivot at `at`
         s=Image.new('RGBA',(220,220));s.alpha_composite(p,(110-piv[0],110-piv[1]));s=crisp(s,a);o=Image.new('RGBA',im.size);o.paste(s,(round(at[0]+off[0]-110),round(at[1]+off[1]-110)));return o
     dx,dy,turn=FIX.get(fix,(0,0,0));d=ang(q['prop bottom'],q['prop top'])+turn;w=q['LEFT ARM'];f=(w[0]+(w[0]-q['LEFT ELBOW'][0])/FA*FIST,w[1]+(w[1]-q['LEFT ELBOW'][1])/FA*FIST)
-    r=math.dist(f,q['prop top'])+LONG;at=go((f[0]+dx,f[1]+dy),d,r);
+    two=math.dist(q['LEFT ARM'],q['RIGHT ARM'])<30 and name in TWO;r=(41 if two else 47);at=go((f[0]+dx,f[1]+dy),d,r) # upper fist at mace row 80 with two hands, one fist at row 86
     if name in BACK: at=(q['NECK'][0]-30,q['NECK'][1]-6);d=ang(mid(q),q['NECK'])+38
-    m=layer(mace,(16,39),at,d-90);out=layer(halo,(40,40),c,ha)
-    if name in BEHIND|BACK: out.alpha_composite(m);out.alpha_composite(im);return out
-    out.alpha_composite(im);out.alpha_composite(m)
-    k=Image.new('L',im.size,0);D=ImageDraw.Draw(k);O=lambda p:(p[0]+off[0],p[1]+off[1])
-    def fist(S,r=8):
-        e,w=q[S+' ELBOW'],q[S+' ARM'];x,y=O((w[0]+(w[0]-e[0])/FA*(FIST-1)+dx,w[1]+(w[1]-e[1])/FA*(FIST-1)+dy));D.ellipse((x-r,y-r,x+r,y+r),fill=255);return(x,y)
-    fist('LEFT')
-    if math.dist(q['RIGHT ARM'],q['prop top'])<PL+8: x=fist('RIGHT');D.line([O(q['RIGHT ELBOW']),x],fill=255,width=11)
-    h=im.copy();h.putalpha(Image.composite(im.getchannel('A'),Image.new('L',im.size,0),k));out.alpha_composite(h);return out
+    if name.startswith('tuck'): # strapped along the spine, never under the floor
+        d=ang(mid(q),q['NECK']);at=go(q['NECK'],d,6);low=max(go(at,d,36)[1],go(at,d+180,64)[1]);at=(at[0],at[1]-max(0,low-248))
+    m=layer(mace,(16,39),at,d-90);hx,hy=HALO.get(name,(0,0));out=layer(halo,(40,40),(c[0]+hx,c[1]+hy),ha)
+    if name in BEHIND|BACK: out.alpha_composite(m);out.alpha_composite(im)
+    else: out.alpha_composite(im);out.alpha_composite(m)
+    if name in BACK or name in HIDDEN: return out
+    if name in BEHIND: # the handle end he holds comes back in front of the body
+        e=mace.copy();e.paste((0,0,0,0),(0,0,33,70));out.alpha_composite(layer(e,(16,39),at,d-90))
+    grip=Image.open('parts/hand.png').convert('RGBA');near=go(at,d+180,r+14) if two else None;O=lambda p:(p[0]+off[0],p[1]+off[1])
+    def close(at2,S): # hand turned with the handle, wrist on the side of the forearm
+        e=q[S+' ELBOW'];side=(e[0]-at2[0])*math.sin(math.radians(d))+(e[1]-at2[1])*math.cos(math.radians(d));g=grip if side<0 else grip.transpose(Image.FLIP_LEFT_RIGHT)
+        out.alpha_composite(layer(g,(10 if side<0 else 6,7),at2,d-90))
+    if two:
+        k=Image.new('L',im.size,0);ImageDraw.Draw(k).line([O(q['RIGHT ELBOW']),O(q['RIGHT ARM'])],fill=255,width=11);h=im.copy();h.putalpha(Image.composite(im.getchannel('A'),Image.new('L',im.size,0),k));out.alpha_composite(h)
+    close(go(at,d+180,r),'LEFT')
+    if two: close(near,'RIGHT')
+    return out
 def dummy(q,o=70,nm=''): # canvas 256 plus a margin
     im=Image.new('RGBA',(256+2*o,256+o));d=ImageDraw.Draw(im);p={k:(x+o,y+o) for k,(x,y) in q.items()}
     def limb(a,b,w,c):

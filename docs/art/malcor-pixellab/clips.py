@@ -16,14 +16,21 @@ C={'oneA':(1,'armoured king striking with heavy arm swings, clenched empty fists
 'airB':(3,'armoured king jumping and lifting, both arms moving, empty hands','jumpRise,jumpApex,jumpApex,jumpFall,diveWind,diveWind,holdOverhead,throwRelease,throwRelease,handsToHead,handsToHead,spreadArms,spreadArms,itemSlash'),
 'downB':(3,'armoured king knocked down, falling on his back and slowly pushing himself up','fallBack,fallBack,getup1,getup1,getup2,getup2,getup3'),
 'lieB':(3,'armoured king knocked down, lying flat on his back','fallBack,lying,lying'),
-'rollB':(3,'armoured king curled into a tight ball, doing a forward roll on the ground, cape wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5')}
+'rollB':(3,'armoured king curled into a tight ball, doing a forward roll on the ground, cape wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5'),
+'offC':(3,'armoured king striking with his free hand, a straight punch and an open-handed backhand slap, the other arm hanging low behind him','jabWind,jabWind,jab,jab,backWind,backWind,backhand,backhand,recoverOff,recoverOff,hurt,hurt'),
+'offD':(3,'armoured king slapping backhanded with an open hand, arm swept across his chest then whipped straight out, standing tall, the other arm hanging low behind him','backWind,backWind,backhand,backhand,recoverOff,recoverOff'),
+'batC':(3,'armoured king swinging a heavy bat with both fists stacked together, both hands gripping the same spot, both feet on the ground','smashWind,smashWind,smashMid,smashMid,smash,smash,recoverLow,swingWind,swingWind,driveMid,drive,drive,stepStrike,stepStrike'),
+'batD':(3,'armoured king low on bent legs, swinging a heavy bat with both fists stacked together, both hands gripping the same spot','exileWind,exileWind,exileMid,exile,exile,gravemarkWind,gravemark,gravemark,stepGather,collapseMid,collapseHit,collapseHit,collapseRest,collapseRest'),
+'batE':(3,'armoured king raising both fists stacked together high overhead, cape flaring, long pleated skirt with bright gold hem','collapseWind,collapseWind,defend,defend,defendHit,diveWind,diveWind,dive,dive,jumpRise,jumpRise,jumpApex,jumpApex,lunge'),
+'handC':(3,'armoured king casting a spell with one open commanding hand, fingers spread wide, the other fist clenched','castUp,castUp,palmPull,palmPull,decree,decree,roarWind,roarWind,fallBack,fallBack'),
+'rollC':(3,'armoured king curled into a tight ball hugging his knees, doing a forward roll on the ground, cape with gold border wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5')}
 side=lambda n:'near' if n.startswith('RIGHT') else 'far' if n.startswith('LEFT') else 'mid'
 NP=lambda k:[z for z in k if not z['label'].startswith('prop')] # no weapon joints: the mace is added by code
 RIG=[{'name':n,'parent':p,'side':side(n),'estimate':n} for n,p in PARENT.items()]
 def run(j):
     c,seed=j;stage,act,fr=C[c];fr=fr.split(',')
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC.replace('both black gauntlets clenched tight in gripping fists, empty hands','black gauntlets, one fist clenched and the other hand open with fingers spread, empty hands') if c=='handB' else DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC.replace('both black gauntlets clenched tight in gripping fists, empty hands','black gauntlets, one fist clenched and the other hand open with fingers spread, empty hands') if c in('handB','handC') else DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)

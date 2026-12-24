@@ -38,11 +38,33 @@ def mace(): # one rigid piece, head up. Proportions from the Met's gilt flanged 
     for y in range(38,ML-6): row(y,2,steel)
     def ring(y,h=3):
         for k in(0,1,2): row(y+k,h if k==1 else h-0,lambda d,h=h:metal(d,h) if k<2 else MD)
-    ring(38,4);ring(59);ring(ML-32)
-    for y in range(ML-28,ML-7):                                                           # wrapped grip: slanted cord
+    ring(38,4);ring(54);ring(ML-37)
+    for y in range(ML-34,ML-7):                                                           # wrapped grip: slanted cord
         row(y,2,lambda d,y=y:(58,40,70) if (y+d)%4<2 else (36,26,46))
     for y,h in((ML-7,2),(ML-6,3),(ML-5,3),(ML-4,3),(ML-3,3),(ML-2,2)): row(y,h,lambda d,h=h:metal(d,h))
     n[ML-1,c-1:c+2]=(*O,255);return Image.fromarray(n)
+HAND="""...oooooo........
+..odmmlllooo.....
+..odmmlllhhlo....
+.odmmmlgllhhhoo..
+.odmmmGgmlllmmo..
+.odmmmmoddddddoo.
+.odmmmlgllhhhhlo.
+.oddmmGgmlllmmmo.
+.oddmmmoddddddoo.
+.oddmmlgllhhhlo..
+.oddmmGgmlllmmo..
+..oddmmodddddoo..
+..oddmlgllhhlo...
+...oddGgmmmmo....
+....oooooooo.....""".split("\n")
+def hand(): # a gauntlet closed round the handle, handle upright: back of the hand on the left, gold knuckles, four finger plates of uneven length wrapping over the shaft, thumb on top
+    C={'o':(16,14,20),'d':(36,34,43),'m':(54,52,62),'l':(76,74,87),'h':(108,106,121),'g':(150,104,34),'G':(222,176,78)}
+    n=np.zeros((15,17,4),'uint8')
+    for y,r in enumerate(HAND):
+        for x,k in enumerate(r):
+            if k in C: n[y,x]=(*C[k],255)
+    return Image.fromarray(n)
 def anchor(): # base 2 with the ball gone and the staff cut to a mace handle: collar raised, everything under the fist's lower edge removed, end cap moved up
     a=o('base/bare2.png');a.paste((0,0,0,0),(101,0,168,47));c=Image.new('RGBA',(256,256));c.alpha_composite(a,(40,248-165))
     collar=c.crop((156,129,172,142));shaft=c.crop((158,141,168,149));cap=c.crop((144,234,158,248))
@@ -59,4 +81,4 @@ def empty(): # the anchor with nothing in his fist: handle, collar and cap remov
             if q[x,y][3]: q[x,y]=(16,10,14,255)
     return c
 if __name__=='__main__':
-    (H/'parts').mkdir(exist_ok=True);halo().save(H/'parts/halo.png');m=mace();m.save(H/'parts/mace.png');print(m.size);c=anchor();c.save(H/'anchor.png');empty().save(H/'empty.png');print(c.getbbox())
+    (H/'parts').mkdir(exist_ok=True);halo().save(H/'parts/halo.png');hand().save(H/'parts/hand.png');m=mace();m.save(H/'parts/mace.png');print(m.size);c=anchor();c.save(H/'anchor.png');empty().save(H/'empty.png');print(c.getbbox())
