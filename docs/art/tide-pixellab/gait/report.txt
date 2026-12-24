@@ -1,0 +1,3 @@
+walk: step length 0.54 x height, head bob 3.9%, 141 steps/min, planted-foot slip a frame [0.1, -0.1, 0.0, -0.0, 0.1, -0.1, 0.0, -0.0]
+run: step length 0.95 x height, head bob 6.0%, 179 steps/min, planted-foot slip a frame [0.1, -0.1, 0.1, -0.1]
+wrote gait/motion.gif (1374x556, 120 frames)

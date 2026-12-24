@@ -11,6 +11,11 @@ C={
 'air':('jumping, airborne','jumpRise,jumpRise,jumpFall,jumpFall,jumpApex,jumpApex,dive,dive,tuck,tuck'),
 'kick':('high front kick, leg stretched out','tideKick,tideKick,tideKick'),
 'ground':('knocked down, then pushing herself up from the ground','fallBack,fallBack,getup1,getup1,getup2,getup2,getup3,getup3,crouch,crouch'),
+'fixpalms':('calm flowing open-palm water healer movements','recoverHigh,pushGather,pushGather,wallRaiseNew,wallRaiseNew,wallRaiseNew,palmPullNew,palmPullNew,palmPullNew,defend,defend'),
+'fixlow':('calm flowing low stances, open palms','lunge,dash,dash,dash,ribbonPush,ribbonPush,ribbonPush'),
+'fixkick':('high front kick with open palms, hands flat','tideKick,tideKick,tideKick'),
+'fixground':('sitting up and pushing herself up from the ground','getup3,getup2,getup2,getup1,getup1'),
+'fixg2':('sitting on the ground pushing herself up with one open hand','getup2,getup2,getup2'),
 'lying':('knocked down, lying flat on her back','fallBack,lying,lying'),
 }
 def run(j):

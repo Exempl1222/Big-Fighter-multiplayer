@@ -17,3 +17,12 @@
 {"stage": 2, "what": "clip lying seed 33", "job": "48b70856-0e9b-4bc0-8db2-d378265e5fc9", "usage": {"type": "generations", "generations": 2.0}}
 {"stage": 2, "what": "clip guard seed 33", "job": "390ee43f-c47f-425f-a37f-5a27cea7b1b9", "usage": {"type": "generations", "generations": 4.0}}
 {"stage": 2, "what": "clip ground seed 33", "job": "7b8a589d-e80d-41f6-acde-2dccf3870494", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip fixground seed 34", "job": "0ff7b9cd-8e70-42cf-bd8c-44be7ff5bfda", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip fixkick seed 34", "job": "8549956c-ae0b-4b04-bcef-7146f080d602", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip fixpalms seed 34", "job": "f73fd539-f2d6-44d0-9f47-5ff4e436860e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip fixlow seed 34", "job": "98df13b2-d036-45f7-919b-285713dad7bb", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "clip fixpalms seed 35", "job": "03fd495b-f2a3-4b63-b136-3be3d21ff610", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "inpaint idle", "job": "fea8392f-479b-458b-b336-5c602474cb90", "usage": {"type": "generations", "generations": 10.0}}
+{"stage": 2, "what": "clip fixg2 seed 33", "job": "21f051e5-8a43-4ad2-b1a0-a92726f29254", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 2, "what": "clip fixg2 seed 36", "job": "f4079de5-0a33-4593-8482-e7db1d7276a9", "usage": {"type": "generations", "generations": 2.0}}
+{"stage": 3, "what": "inpaint defend", "job": "35dd3c11-f098-4976-b6af-9472ba9a2002", "usage": {"type": "generations", "generations": 10.0}}
