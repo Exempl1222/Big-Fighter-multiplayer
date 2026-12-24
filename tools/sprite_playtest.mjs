@@ -39,7 +39,7 @@ await page.keyboard.down('KeyD'); await wait(300); await shots('walk', 2, 120); 
 await tap('KeyK'); await shots('jump', 5, 80); await wait(500); await reset();
 await tap('KeyJ'); await shots('attack1', 4, 60); await wait(400); await reset();
 for (const [name, seq] of [['attack2', 'AA'], ['attack3', 'AAA']]) { for (const c of seq) { await tap(KEY[c]); await wait(60); } await shots(name, 4, 60); await wait(500); await reset(); }
-await page.keyboard.down('KeyD'); await wait(500); await page.keyboard.down('KeyD'); await shots('run', 2, 100); await page.keyboard.up('KeyD'); await reset();
+await tap('KeyD'); await wait(40); await page.keyboard.down('KeyD'); await wait(500); await shots('run', 2, 100); await page.keyboard.up('KeyD'); await reset(); // run = double tap forward (each tap held past one 30 Hz tick)
 const commands = await page.evaluate(() => window.__bf.world.fighters[0].def.commands);
 for (const [cmd, move] of Object.entries(commands)) {
   await reset();
@@ -62,7 +62,12 @@ await vpage.evaluate(() => { const f = window.__bf.world.fighters; f[0].x = 150;
 await vpage.waitForTimeout(400);
 await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(2000); await vpage.keyboard.up('KeyD'); await vpage.waitForTimeout(400);
 await vpage.evaluate(() => { const f = window.__bf.world.fighters[0]; f.x = 150; f.state = 'idle'; });
-await vpage.keyboard.press('KeyD'); await vpage.waitForTimeout(60); await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(1500); await vpage.keyboard.up('KeyD');
+// double tap: each tap is held past one 30 Hz tick, or the sim never sees it (keyboard.press is too short and the clip only walked)
+await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(90); await vpage.keyboard.up('KeyD'); await vpage.waitForTimeout(90);
+await vpage.keyboard.down('KeyD'); await vpage.waitForTimeout(400);
+const runState = await vpage.evaluate(() => window.__bf.world.fighters[0].state);
+await vpage.waitForTimeout(2100); await vpage.keyboard.up('KeyD');
+console.log('video run state:', runState);
 await vpage.waitForTimeout(300);
 const vid = vpage.video();
 await vctx.close();

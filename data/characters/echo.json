@@ -292,7 +292,7 @@
         },
         {
           "ticks": 2,
-          "pose": "punchHit",
+          "pose": "echoStutterHook",
           "hitbox": {
             "x": 10,
             "y": 30,
@@ -499,7 +499,7 @@
         },
         {
           "ticks": 4,
-          "pose": "castUp",
+          "pose": "echoMute",
           "areaStatus": {
             "status": {
               "kind": "silence",
@@ -523,7 +523,7 @@
         },
         {
           "ticks": 4,
-          "pose": "spreadArms",
+          "pose": "echoPlayback",
           "playback": {
             "fallback": "feedback",
             "box": {
@@ -571,7 +571,7 @@
         },
         {
           "ticks": 4,
-          "pose": "spreadArms",
+          "pose": "echoCloneSplit",
           "helper": {
             "kind": "clone"
           }
@@ -592,7 +592,7 @@
         },
         {
           "ticks": 4,
-          "pose": "dash",
+          "pose": "echoRewindStep",
           "invuln": true,
           "rewind": {
             "ticksAgo": 60,
@@ -646,7 +646,7 @@
         },
         {
           "ticks": 4,
-          "pose": "glitchTwitch",
+          "pose": "echoStaticSweep",
           "hitbox": {
             "x": 10,
             "y": 0,

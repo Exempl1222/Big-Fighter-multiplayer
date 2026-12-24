@@ -6,6 +6,8 @@
 
   # estimate the anchor skeleton once (0.1 generations), then run clips (about 2-4 generations each)
   python3 tools/pixellab/run_clip.py --anchor a.png --kp a_kp.json --estimate --out out/
+  # walk and run: approve gait.py mockups first, then drive the anchor with them
+  python3 tools/pixellab/run_clip.py --anchor a.png --kp a_kp.json --frames-kp out/walk_kp.json --clip-name walk --out walk/
   python3 tools/pixellab/run_clip.py --anchor a.png --kp a_kp.json --clip walk --mode armsabs --out out/
   python3 tools/pixellab/run_clip.py --anchor a.png --kp a_kp.json --poses kickHit,hurt,fallBack --out out/
   python3 tools/pixellab/run_clip.py --anchor a.png --kp a_kp.json --poses rollA,rollB,rollC,rollD,rollE --mode abs --out out/
@@ -35,6 +37,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--estimate", action="store_true", help="estimate the anchor skeleton and save it to --kp")
     ap.add_argument("--clip", choices=sorted(cycles.CYCLES))
+    ap.add_argument("--frames-kp", help="approved skeleton frames from gait.py (<kind>_kp.json); replaces --clip/--poses (name with --clip-name)")
+    ap.add_argument("--clip-name", default="gait", help="frame name prefix with --frames-kp (walk, run)")
     ap.add_argument("--poses", help="comma list of rig pose names (data/rigs/humanoid.json)")
     ap.add_argument("--mode", default=None, choices=["delta", "armsabs", "abs", "bones"])
     ap.add_argument("--description", default=DESC, help="what the character LOOKS like (noun phrase)")
@@ -62,7 +66,12 @@ def main():
     from PIL import Image
     size = Image.open(a.anchor).size[0]
     m = rigmap.Mapper(kp, size=size)
-    if a.clip:
+    if a.frames_kp:
+        frames = json.load(open(a.frames_kp))
+        names = [f"{a.clip_name}_c{i + 1}" for i in range(len(frames))]
+        action = a.action or a.clip_name
+        mode = "gait"
+    elif a.clip:
         poses = cycles.CYCLES[a.clip]()
         names = [f"{a.clip}_c{i + 1}" for i in range(len(poses))]
         mode = a.mode or ("armsabs" if a.clip == "walk" else "delta")
@@ -74,8 +83,9 @@ def main():
         action = a.action or "fighting poses"
     else:
         sys.exit("give --clip or --poses")
-    gain = a.arm_gain if a.arm_gain is not None else (0.6 if a.clip == "walk" else 1.0)
-    frames = [m.frame(p, mode, arm_gain=gain, arm_len=a.arm_len) for p in poses]
+    if not a.frames_kp:
+        gain = a.arm_gain if a.arm_gain is not None else (0.6 if a.clip == "walk" else 1.0)
+        frames = [m.frame(p, mode, arm_gain=gain, arm_len=a.arm_len) for p in poses]
     rigmap.overlay(frames, names, out / "skeleton_preview.png", size=size)
     print(f"{len(frames)} frames, mode {mode}; skeleton preview: {out / 'skeleton_preview.png'}")
     if a.dry_run:
@@ -84,7 +94,7 @@ def main():
     fkp = [{k: v for k, v in q.items() if k in ("label", "x", "y", "z_index")} for q in kp]
     r = pl.call("POST", "/animate-with-skeleton-v3", {
         "description": a.description, "action": action, "direction": "east", "view": "side",
-        "first_frame": pl.b64(a.anchor), "first_frame_keypoints": fkp, "keypoints": frames, "seed": a.seed})
+        "first_frame": pl.b64(a.anchor), "first_frame_keypoints": [{**q, "z_index": int(round(q.get("z_index", 0)))} for q in fkp], "keypoints": frames, "seed": a.seed})
     if "background_job_id" not in r:
         sys.exit(f"job not started: {r}")
     res = pl.wait(r["background_job_id"])

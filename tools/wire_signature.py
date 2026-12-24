@@ -1,4 +1,4 @@
-"""Wire a fighter's Sheet G signature poses into the game data: python3 tools/wire_signature.py <fighter> [--check]
+"""Wire a fighter's Sheet G signature poses into the game data: python3 tools/wire_signature.py <fighter> [--check] [--only=pose,pose]
 
 The build step of docs/specs/signature-poses.md, as a script (done by hand for Brakka, the first fighter wired):
   1. data/rigs/humanoid.json: each new pose is added as a copy of the joint angles of the pose it replaces (the first one, if the
@@ -27,8 +27,11 @@ def main() -> int:
     fid, check = args[0], '--check' in sys.argv
     rig_path, char_path = ROOT / 'data/rigs/humanoid.json', ROOT / f'data/characters/{fid}.json'
     rig, c = json.loads(rig_path.read_text()), json.loads(char_path.read_text())
+    only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), None)  # poses drawn under their shared name need no new one
     changed = 0
     for name, uses, _ in SIGNATURE[fid]:
+        if only and name not in only:
+            continue
         bases = [c['moves'][m]['frames'][i]['pose'] for m, i in uses]
         todo = [(m, i) for (m, i), b in zip(uses, bases) if b != name]
         if not todo:

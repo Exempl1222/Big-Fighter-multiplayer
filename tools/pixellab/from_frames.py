@@ -41,8 +41,8 @@ def kp_clean(kps):
 def compose(fighter, frame):
     """Place one frame on the 256 canvas at the anchor's scale (feet or air anchor fixed)."""
     data = json.load(open(ROOT / f"data/frames/{fighter}.json"))
-    idle_h = data["frames"]["idle"]["size"][1]
-    f = data["frames"][frame]
+    idle_h = data["frames"][data["poses"]["idle"]["frame"]]["size"][1]  # Kael's idle frame is called guard
+    f = data["frames"][frame if frame in data["frames"] else data["poses"][frame]["frame"]]  # a frame name, or a pose name
     s = BODY_H / idle_h
     im = Image.open(ROOT / f"assets/characters/{fighter}/frames/{f['image']}.png").convert("RGBA")
     im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
@@ -86,6 +86,7 @@ def overlay(imgs, kps, names, path):
 
 
 def main():
+    global ROOT, BODY_H, FEET_Y, AIR_Y
     ap = argparse.ArgumentParser()
     ap.add_argument("--fighter", help="read poses from data/frames/<fighter>.json")
     ap.add_argument("--images", help="or: a folder of loose pose images on transparent backgrounds (needs idle.png)")
@@ -97,7 +98,14 @@ def main():
     ap.add_argument("--seeds", default="31,32,33")
     ap.add_argument("--out", required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--root", help="read data/frames and assets/characters from this checkout (e.g. a git worktree of the Gemini frames)")
+    ap.add_argument("--body-h", type=int, default=BODY_H, help="idle height on the canvas: the anchor's own height (native 256 anchors are not 200)")
+    ap.add_argument("--feet-y", type=int, default=FEET_Y, help="canvas y of the feet (248 for an anchor already on the game canvas)")
     a = ap.parse_args()
+    if a.root:
+        ROOT = Path(a.root).resolve()
+    AIR_Y = round(a.feet_y - (FEET_Y - AIR_Y) * a.body_h / BODY_H)  # keep air poses the same height above the feet
+    BODY_H, FEET_Y = a.body_h, a.feet_y
     if not (a.fighter or a.images):
         sys.exit("give --fighter or --images")
     out = Path(a.out)
