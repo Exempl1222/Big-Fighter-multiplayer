@@ -130,6 +130,7 @@ tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
+tools/build_stage_pixellab.py offline: PixelLab parallax layers (assets/vendor/pixellab-stages) -> looping backdrop layers (needs Pillow)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
