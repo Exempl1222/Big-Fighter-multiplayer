@@ -40,13 +40,28 @@ def flute(im,c):
     end=lambda y:([x for x in range(60) if b[x,y][3]][1],y)
     sl=Image.new('RGBA',bow.size);ImageDraw.Draw(sl).line([end(3),end(85)],fill=B.STRING);sl.alpha_composite(bow)
     out=Image.new('RGBA',im.size);bx,by=c['back'];out.alpha_composite(sl,(bx-30,by-44));out.alpha_composite(im);return out
+def touch(n,im):
+    '''hand fixes the user approved at gate 3'''
+    if n not in ('tuck','lying'): return im
+    im=im.copy();a=im.load()
+    if n=='tuck':   # stray hand under the chin
+        for y in range(188,198):
+            e=min(154,round(150+(y-188)*.6))   # the sleeve edge
+            for x in range(e,172): a[x,y]=(14,13,21,255) if x==e else (0,0,0,0)
+        for x in range(159,172):a[x,187]=(0,0,0,0)
+    else:           # green speck over the hand; string passes behind the head
+        for y in range(188,198):
+            for x in range(133,143):
+                r,g,b,al=a[x,y]
+                if al and (y<196) and not(r>200): a[x,y]=(0,0,0,0)
+    return im
 def make(n,c):
     clip,pose,seed=c['src'];im=clean(Image.open(G/clip/f'{pose}_s{seed}.png'),c.get('erase',[]))
     if c.get('nobow'): return flute(im,c),True,None,None
     base=G/clip if clip!='g2b' else None
     px=json.load(open((G/clip/f'{clip}_px.json') if clip not in('b','f') else G.parent/'g2'/clip/('test_px.json' if clip=='b' else 'fix_px.json')))[pose]
     dr=c.get('drawn',False);tips=c.get('tips')
-    im,ok,t=B.string(im,px,dr,dr,c.get('hand'),tips);return im,ok,t,px
+    im=touch(n,im);im,ok,t=B.string(im,px,dr,dr,c.get('hand'),tips);return im,ok,t,px
 if __name__=='__main__':
     D=G/'done';D.mkdir(exist_ok=True);L=[('idle1',B.string(Image.open(G/'anchor.png'),{'LEFT ARM':(165,159),'RIGHT ARM':(0,0),B.TOP:(156,99),B.BOT:(152,217)})[0])];L[0][1].save(D/'idle1.png')
     for n,c in C.items():
