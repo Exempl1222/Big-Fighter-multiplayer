@@ -3,7 +3,7 @@ import sys,json,math,glob
 from pathlib import Path
 from PIL import Image,ImageDraw
 import pose
-G=json.load(open('geo3.json'));NUDGE={'batF_s71/13_drive':dict(m=(-13,-3),h=(-9,1)),'lightE_s71/11_hurt':dict(h=(-1,2)),'batF_s71/11_driveMid':dict(h=(9,11))} # 'clip_seed/file' -> dict(m=(dx,dy) both hands and mace, h=(dx,dy) halo)
+G=json.load(open('geo3.json'));NUDGE={'lightE_s71/07_butt':dict(m=(-12,3)),'batF_s71/13_drive':dict(m=(-13,-3),h=(-9,1)),'lightE_s71/11_hurt':dict(h=(-1,2)),'batF_s71/11_driveMid':dict(h=(9,11))} # 'clip_seed/file' -> dict(m=(dx,dy) both hands and mace, h=(dx,dy) halo)
 SHOW={'jabWind','jab','recoverOff','hurt','itemHit','itemSlash','decree'} # near arm passes in front of the mace
 def turned(p,piv,at,a,size):
     s=Image.new('RGBA',(240,240));s.alpha_composite(p,(120-piv[0],120-piv[1]));s=pose.crisp(s,a);o=Image.new('RGBA',size);o.paste(s,(round(at[0]-120),round(at[1]-120)));return o
