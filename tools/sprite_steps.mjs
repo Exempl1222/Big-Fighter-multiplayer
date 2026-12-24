@@ -15,7 +15,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRe
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const KEY = { D: 'KeyL', '>': 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
+const KEY = { '<': 'KeyA', D: 'KeyL', '>': 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
 const def = JSON.parse(readFileSync(path.join(root, `data/characters/${id}.json`), 'utf8'));
 
 // each step: hold/release keys, tick n (no shot) or shoot n ticks
@@ -28,18 +28,20 @@ const SCEN = {
   idle: [['shoot', 2]],
   walk: [['down', KEY['>']], ['tick', 6], ['shoot', 30]],
   run: [...tap('>'), ['down', KEY['>']], ['tick', 8], ['shoot', 24]],
+  runLeft: [...tap('<'), ['down', KEY['<']], ['tick', 8], ['shoot', 12]],
+  runSword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ...tap('>'), ['down', KEY['>']], ['tick', 8], ['shoot', 8]],
   jump: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['shoot', 22]],
   chain: [...tap('A'), ['shoot', 4], ...tap('A'), ['shoot', 5], ...tap('A'), ['shoot', 12]],
   runAttack: [...tap('>'), ['down', KEY['>']], ['tick', 6], ['down', KEY.A], ['shoot', 14]],
   jumpAttack: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['tick', 5], ['down', KEY.A], ['shoot', 12]],
-  defend: [['down', KEY.D], ['tick', 3], ['shoot', 3]],
+  defend: [['down', KEY.D], ['shoot', 9], ['hitstop', 5], ['shoot', 8]],
   getUp: [['state', 'lying'], ['shoot', 2], ['until', 'getUp'], ['shoot', 14]],
   roll: [['state', 'lying'], ['down', KEY['>']], ['until', 'getUp'], ['shoot', 16]],
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   ...Object.fromEntries(Object.entries(def.commands).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', 22]]])),
 };
-for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
+for (const s of ['harbour-docks', 'watchtower-road', 'hollow-keep', 'ember-shrine']) SCEN[`stage_${s}`] = [['stage', s], ['z', 4], ['tick', 4], ['shoot', 1], ['z', 110], ['tick', 4], ['shoot', 1]];
 
 const port = await new Promise((r) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: path.join(root, 'client'), stdio: 'ignore' });
@@ -80,6 +82,7 @@ async function run(name) {
     else if (op === 'z') { z = v; await page.evaluate((q) => { window.__bf.world.fighters[0].z = q; }, v); }
     else if (op === 'item') await page.evaluate((k) => { const a = window.__bf.world.fighters[0]; window.__bf.item(k, a.x + 12, a.z); }, v);
     else if (op === 'state') await page.evaluate((s) => { const f = window.__bf.world.fighters[0]; f.state = s; f.stateTick = 0; f.moveId = null; }, v);
+    else if (op === 'hitstop') await page.evaluate((k) => { window.__bf.world.fighters[0].hitstop = k; }, v); // the freeze a blocked hit causes
     else if (op === 'until') { for (let i = 0; i < 90 && (await page.evaluate(() => window.__bf.world.fighters[0].state)) !== v; i++) await tick(); }
     else if (op === 'shoot') for (let i = 0; i < v; i++) {
       await tick();

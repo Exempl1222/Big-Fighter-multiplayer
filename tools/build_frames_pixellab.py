@@ -6,7 +6,8 @@
 
 The PixelLab route (docs/art/SPRITE-PIPELINE.md, "PixelLab route"): every vendor frame is `<anim>_<n>.png` on one 256x256 canvas with the
 feet on the ground line y=248 and the body at the same x, so one canvas anchor serves every frame and in-animation travel (a lunge step,
-a fall backwards) is kept. A fighter's frames-to-poses map is its entry in PACKS. Rolls are the tuck frame (`roll_from`) rotated clockwise.
+a fall backwards) is kept. A floating fighter sets `hover` (canvas px from her soles to the ground line): her idle is measured from the soles,
+every frame keeps the ground line as its anchor so the gap stays in the art, and her tuck roll floats at the same height. A fighter's frames-to-poses map is its entry in PACKS. Rolls are the tuck frame (`roll_from`) rotated clockwise.
 """
 from __future__ import annotations
 
@@ -37,6 +38,11 @@ SHARED_ROOK = ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh'
                'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead', 'dive')
 SIG_ROOK = ('rookWrenchTap', 'rookRatchetA', 'rookRatchetB', 'rookGearWindup', 'rookGearSlam', 'rookSteamRam', 'rookPistonDrop', 'rookTurretBuild',
             'rookOverclock', 'rookRecall', 'rookWrenchHurl', 'rookVentBlast', 'rookEmpCharge', 'rookBoltJab', 'rookWrenchSwing', 'rookGearTrip')
+SHARED_WREN = ('bowDraw', 'bowRelease', 'bowFullDraw', 'bowAimHigh', 'bowSkyward',
+               'hurt', 'fallBack', 'lying', 'crouch', 'recoverHigh', 'recoverLow', 'dash', 'punchWind', 'slashWide',
+               'lunge', 'dive', 'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead')
+SIG_WREN = ('wrenSnapDraw', 'wrenSnapRelease', 'wrenVolleyDraw', 'wrenVolleyRelease', 'wrenRetreatDraw', 'wrenRetreatRelease', 'wrenPointBlankDraw',
+            'wrenPointBlankRelease', 'wrenBowHook', 'wrenBowUpper', 'wrenSlideShot', 'wrenFluteRaise', 'wrenFluteSong')
 
 PACKS: dict[str, dict] = {
     'sable': {
@@ -122,6 +128,66 @@ PACKS: dict[str, dict] = {
                 'recoverHigh', 'recoverRaise', 'punchWind', 'punchHit', 'lunge', 'windPalm', 'throwRelease', 'uppercutHit', 'slashWide',
                 'kneeRise', 'recoverLow', 'kickHit', 'risingSpin', 'sweepKick', 'palmDown', 'dash', 'dive', 'crouch', 'defend',
                 'handsToHead', 'barrierRaise', 'holdOverhead', 'spin', 'spreadArms', 'hurt', 'fallBack', 'lying')},
+        },
+        'todo': [],
+    },
+    'pyra': {
+        # floats: poses set by angle on the base's own bones (docs/art/pyra-pixellab/pose.py), glides from glide.py (owner-approved)
+        'hover': 18,
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 7)},
+            **{f'glide{i}': f'glide_{i}' for i in range(1, 9)},
+            **{f'fast{i}': f'fast_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in (
+                'recoverHigh', 'windPalm', 'cast', 'recoverRaise', 'pushGather', 'pushPalms', 'throwRelease', 'defendRaise',
+                'defendHold', 'defendImpact', 'orbHold', 'handsToHead', 'spreadArms', 'groundRaise', 'castUp', 'powerBurst',
+                'holdOverhead', 'recoverLow', 'palmDown', 'grabReach', 'hurt', 'crouch', 'kneel', 'powerFlex',
+                'lunge', 'dash', 'flameLash', 'flameSweep', 'dive', 'jumpRise', 'jumpApex', 'jumpFall',
+                'getup3', 'slashWide', 'punchWind', 'punchHit', 'fallBack', 'getup1', 'getup2', 'lying')},
+        },
+        'grips': {
+            'recoverHigh': [181.0, 121.6, 65], 'windPalm': [192.9, 117.6, 8], 'cast': [175.5, 122.5, 0], 'recoverRaise': [173.1, 116.8, 65], 'pushGather': [157.3, 140.5, -5],
+            'pushPalms': [191.7, 115.6, 10], 'throwRelease': [183.4, 132.2, -14], 'defendRaise': [169.4, 112.3, 65], 'defendHold': [167.2, 99.6, 65], 'defendImpact': [151.7, 101.1, 65],
+            'orbHold': [167.3, 112.0, 65], 'groundRaise': [166.2, 85.2, 65], 'castUp': [158.4, 78.6, 65], 'powerBurst': [163.9, 89.1, 65], 'holdOverhead': [144.2, 75.3, 65],
+            'recoverLow': [182.1, 154.8, 65], 'palmDown': [178.9, 165.6, -58], 'grabReach': [193.6, 145.3, -16], 'hurt': [164.4, 161.1, 65], 'crouch': [176.5, 192.5, 65],
+            'kneel': [188.4, 160.0, 65], 'powerFlex': [168.0, 152.0, 65], 'lunge': [193.5, 154.6, -12], 'dash': [202.9, 142.4, 4], 'flameLash': [199.5, 175.8, -24],
+            'flameSweep': [193.8, 210.1, -42], 'dive': [210.4, 202.4, -10], 'jumpRise': [121.0, 158.1, 65], 'jumpApex': [179.2, 150.1, 65], 'jumpFall': [176.6, 101.8, 65],
+            'slashWide': [93.1, 126.6, -60], 'punchWind': [175.4, 126.3, 65], 'punchHit': [184.9, 124.9, -4], 'idle1': [153.0, 144.0, 65], 'idle2': [153.0, 143.0, 65],
+            'idle3': [153.0, 141.0, 65], 'idle4': [153.0, 141.0, 65], 'idle5': [153.0, 142.0, 65], 'idle6': [153.0, 143.0, 65], 'glide1': [166.0, 139.0, 65],
+            'fast1': [115.0, 170.0, 160], 'glide2': [166.0, 138.0, 65], 'fast2': [115.0, 170.0, 160], 'glide3': [166.0, 137.0, 65], 'fast3': [115.0, 169.0, 160],
+            'glide4': [166.0, 135.0, 65], 'fast4': [115.0, 168.0, 160], 'glide5': [166.0, 135.0, 65], 'fast5': [115.0, 168.0, 160], 'glide6': [166.0, 135.0, 65],
+            'fast6': [115.0, 168.0, 160], 'glide7': [166.0, 137.0, 65], 'fast7': [115.0, 169.0, 160], 'glide8': [166.0, 138.0, 65], 'fast8': [115.0, 170.0, 160],
+        },
+        # hands the game sets alight: vendor canvas px and the way the flame blows (degrees: 0 forward, 90 up); the grip hand first
+        'fire': {
+            'glide1': [[167, 136, 90]], 'fast1': [[104, 173, 194], [133, 207, 222]], 'glide2': [[167, 135, 90]], 'fast2': [[104, 173, 194], [133, 207, 222]],
+            'glide3': [[167, 134, 90]], 'fast3': [[104, 172, 194], [133, 206, 222]], 'glide4': [[167, 132, 90]], 'fast4': [[104, 171, 194], [133, 205, 222]],
+            'glide5': [[167, 132, 90]], 'fast5': [[104, 171, 194], [133, 205, 222]], 'glide6': [[167, 132, 90]], 'fast6': [[104, 171, 194], [133, 205, 222]],
+            'glide7': [[167, 134, 90]], 'fast7': [[104, 172, 194], [133, 206, 222]], 'glide8': [[167, 135, 90]], 'fast8': [[104, 173, 194], [133, 207, 222]],
+        },
+        # effect sprites drawn over a pose, 168 px art laid on the vendor canvas at this corner
+        'fx': {'at': [99, 48], 'frames': {
+            **{f'shieldUp{i}': f'shieldUp_{i}' for i in (1, 2)}, **{f'shieldHold{i}': f'shieldHold_{i}' for i in range(1, 5)},
+            **{f'shieldHit{i}': f'shieldHit_{i}' for i in (1, 2, 3)},
+        }},
+        # her hand fire: upright flames, anchored at the bottom centre (docs/art/pyra-pixellab/flame.py)
+        'flames': {'flame': [f'flame_{i}' for i in range(1, 5)], 'jet': [f'jet_{i}' for i in range(1, 5)]},
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': [f'idle{i}' for i in range(1, 7)], 'ticks': 6, 'bob': 0}},
+            # glides are timed: nothing touches the floor, so there is no stride to match
+            **{p: {'frame': 'glide1', 'cycle': {'frames': [f'glide{i}' for i in range(1, 9)], 'ticks': 4, 'bob': 0}} for p in ('walk1', 'walk2')},
+            **{p: {'frame': 'fast1', 'cycle': {'frames': [f'fast{i}' for i in range(1, 9)], 'ticks': 3, 'bob': 0}} for p in ('run1', 'run2')},
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'getup3'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend': {'frame': 'defendRaise', 'cycle': {'frames': ['defendRaise', 'defendHold'], 'ticks': 3, 'bob': 0, 'once': True},
+                       'over': {'intro': ['shieldUp1', 'shieldUp2'], 'frames': [f'shieldHold{i}' for i in range(1, 5)], 'ticks': 3}},
+            'defend:hit': {'frame': 'defendImpact', 'over': {'intro': ['shieldHit1', 'shieldHit2', 'shieldHit3'], 'frames': ['shieldHold1'], 'ticks': 1}},
+            **{p: {'frame': p} for p in (
+                'recoverHigh', 'windPalm', 'cast', 'recoverRaise', 'pushGather', 'pushPalms', 'throwRelease', 'orbHold',
+                'handsToHead', 'spreadArms', 'groundRaise', 'castUp', 'powerBurst', 'holdOverhead', 'recoverLow', 'palmDown',
+                'grabReach', 'hurt', 'crouch', 'kneel', 'powerFlex', 'lunge', 'dash', 'flameLash',
+                'flameSweep', 'dive', 'slashWide', 'punchWind', 'punchHit', 'fallBack', 'lying')},
         },
         'todo': [],
     },
@@ -379,6 +445,55 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'wren': {
+        # skeleton route with the bow tips as two rig joints; string and arrow drawn in code (tools/pixellab/bowstring.py);
+        # specs, picks and evidence in docs/art/sprite-tool-test/pixellab/wren/
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in ('defend', 'defendHit', 'jumpRise', 'jumpApex', 'jumpFall') + SHARED_WREN + SIG_WREN},
+        },
+        # canvas px the body was drawn left (-) or right (+) of its place so the bow fits; the anchor moves with it
+        'shift': {
+            **{f'{c}{i}': -14 for c in ('walk', 'run') for i in range(1, 9)},
+            'bowDraw': -6, 'bowRelease': -6, 'bowFullDraw': -6, 'bowAimHigh': -6, 'bowSkyward': -6, 'wrenSnapDraw': -4, 'wrenSnapRelease':
+            -4, 'wrenVolleyDraw': -4, 'wrenVolleyRelease': -4, 'wrenRetreatDraw': -4, 'wrenRetreatRelease': -6, 'wrenPointBlankDraw': -14,
+            'wrenPointBlankRelease': -14, 'wrenBowHook': -26, 'wrenBowUpper': -10, 'wrenSlideShot': -14, 'wrenFluteRaise': -2,
+            'wrenFluteSong': -4, 'recoverHigh': -6, 'recoverLow': -14, 'defend': -10, 'defendHit': -16, 'hurt': -20, 'fallBack': 16,
+            'lying': 22, 'crouch': -6, 'dash': -10, 'jumpRise': -6, 'jumpApex': -6, 'jumpFall': -6, 'punchWind': -6, 'throwRelease': -14,
+            'slashWide': -14, 'lunge': -22, 'spreadArms': -6, 'handsToHead': -4,
+        },
+        # picked-up weapons sit in the near (string) hand; the bow stays in the far one; at rest the blade leans back over the shoulder, clear of the face
+        'grips': {
+            'idle1': [92.1, 180.7, 125], 'idle2': [92.5, 189.4, 125], 'idle3': [89.8, 191.7, 125], 'idle4': [90.7, 189.6, 125], 'bowDraw':
+            [102.6, 143.2, 125], 'bowRelease': [57.3, 130.3, 125], 'bowFullDraw': [103.1, 140.0, 125], 'bowAimHigh': [54.0, 173.8, 125],
+            'bowSkyward': [91.0, 148.7, 125], 'wrenSnapDraw': [97.7, 167.9, 125], 'wrenSnapRelease': [62.8, 119.7, 125], 'wrenVolleyDraw':
+            [99.1, 143.1, 125], 'wrenVolleyRelease': [36.3, 165.0, 125], 'wrenRetreatDraw': [91.8, 122.2, 125], 'wrenRetreatRelease': [39.3,
+            115.1, 125], 'wrenPointBlankDraw': [104.2, 152.7, 125], 'wrenPointBlankRelease': [65.7, 169.4, 125], 'wrenBowHook': [64.0, 209.3,
+            65], 'wrenBowUpper': [69.0, 186.1, 125], 'wrenSlideShot': [30.6, 218.4, 125], 'wrenFluteRaise': [137.0, 143.7, 125],
+            'wrenFluteSong': [124.3, 130.3, 125], 'recoverHigh': [72.4, 176.7, 125], 'recoverLow': [74.6, 204.8, 125], 'defend': [70.9, 199.5,
+            65], 'defendHit': [46.7, 202.1, 125], 'hurt': [136.7, 181.3, 125], 'fallBack': [93.3, 204.0, 125], 'lying': [142.0, 229.2, 125],
+            'crouch': [103.1, 214.0, 125], 'dash': [66.0, 153.7, 125], 'jumpRise': [89.9, 174.7, 125], 'jumpApex': [83.2, 180.6, 125],
+            'jumpFall': [52.2, 159.7, 125], 'punchWind': [52.5, 123.2, 115], 'throwRelease': [145.7, 167.6, 0], 'slashWide': [146.2, 150.6,
+            10], 'lunge': [148.9, 175.2, 5], 'dive': [180.0, 145.4, 0], 'spreadArms': [41.3, 165.7, 120], 'handsToHead': [114.7, 141.7, 125],
+            'holdOverhead': [90.7, 103.1, 80], 'walk1': [99.1, 184.9, 125], 'walk2': [94.2, 180.5, 125], 'walk3': [82.0, 181.1, 125], 'walk4':
+            [74.9, 183.9, 125], 'walk5': [71.9, 185.5, 125], 'walk6': [77.2, 180.8, 125], 'walk7': [84.6, 181.2, 125], 'walk8': [95.1, 183.8,
+            65], 'run1': [105.4, 181.8, 125], 'run2': [89.5, 176.6, 125], 'run3': [69.9, 183.6, 125], 'run4': [70.6, 174.2, 125], 'run5': [82.6,
+            184.6, 125], 'run6': [97.4, 175.7, 125], 'run7': [104.5, 184.4, 125], 'run8': [105.2, 175.0, 125],
+        },
+        'steady': ('walk1', 'run1'),  # not the idle: the upright bow tip is above the head and would drag the planted feet
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.0), 'run': ('run', 8, 2, 0, 35.3),  # owner-approved light gait, bow low, then level; bob baked in
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'defend'}, 'defend:hit': {'frame': 'defendHit'},
+            **{p: {'frame': p} for p in SHARED_WREN + SIG_WREN},
+            'punchHit': {'frame': 'throwRelease'},  # item jab: the same punch shape
+        },
+        'todo': [],
+    },
 }
 
 
@@ -392,8 +507,8 @@ def body_height(a: np.ndarray) -> int:
     raise ValueError('empty frame')
 
 
-def feet_x(a: np.ndarray) -> float:
-    m = a[GROUND - 8:GROUND, :, 3] > 128
+def feet_x(a: np.ndarray, sole: int = GROUND) -> float:
+    m = a[sole - 8:sole, :, 3] > 128
     return float(np.nonzero(m)[1].mean())
 
 
@@ -411,15 +526,18 @@ def build(who: str, out: Path | None) -> None:
         old.unlink()
     load = lambda n: np.asarray(Image.open(src / f'{n}.png').convert('RGBA'))  # noqa: E731
     idle = load(cfg['frames']['idle1'])
-    h = body_height(idle)
+    hover = cfg.get('hover', 0)
+    h = body_height(idle) - hover
     scale = GAME_HEIGHT / h
-    ax = feet_x(idle)
+    ax = feet_x(idle, GROUND - hover)
     frames: dict[str, dict] = {}
 
     def save(name: str, img: Image.Image, anchor_canvas: tuple[float, float]) -> None:
         x0, y0, x1, y1 = img.getbbox()
         x0, y0 = max(0, x0 - PAD), max(0, y0 - PAD)
         x1, y1 = min(img.width, x1 + PAD), min(img.height, y1 + PAD)
+        if hover:  # pad down to the ground line: an anchor has to sit inside its image
+            y1 = max(y1, round(anchor_canvas[1]))
         crop = img.crop((x0, y0, x1, y1))
         crop.save(fdir / f'{name}.png')
         frames[name] = {'image': name, 'size': [crop.width, crop.height],
@@ -428,6 +546,8 @@ def build(who: str, out: Path | None) -> None:
         if name in cfg.get('grips', {}):
             gx, gy, deg = cfg['grips'][name]
             frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
+        if name in cfg.get('fire', {}):
+            frames[name]['fire'] = [[round(fx - x0, 1), round(fy - y0, 1), deg] for fx, fy, deg in cfg['fire'][name]]
 
     bottoms = {name: Image.open(src / f'{file}.png').convert('RGBA').getbbox()[3] for name, file in cfg['frames'].items()}
     for name, file in cfg['frames'].items():
@@ -436,14 +556,28 @@ def build(who: str, out: Path | None) -> None:
         if cfg.get('cycle_ground') and name[:-1] in ('walk', 'run'):
             bottom = max(b for n, b in bottoms.items() if n[:-1] == name[:-1])
         # every frame stands on the canvas anchor; a frame drawn off the ground (jump, fall) hangs from its own lowest point
-        save(name, img, (ax + cfg.get('shift', {}).get(name, 0), min(bottom, GROUND)))
+        save(name, img, (ax + cfg.get('shift', {}).get(name, 0), GROUND if hover else min(bottom, GROUND)))
+    # effect sprites laid over a pose (a shield): same canvas, so the anchor may fall outside the crop
+    fx: dict[str, dict] = {}
+    for name, file in cfg.get('fx', {}).get('frames', {}).items():
+        img = Image.open(src / f'{file}.png').convert('RGBA')
+        x0, y0, x1, y1 = img.getbbox()
+        crop = img.crop((x0, y0, x1, y1))
+        crop.save(fdir / f'{name}.png')
+        ox, oy = cfg['fx']['at']
+        fx[name] = {'image': name, 'size': [crop.width, crop.height], 'anchor': [round(ax - ox - x0, 1), round(GROUND - oy - y0, 1)]}
+    for kind, files in cfg.get('flames', {}).items():
+        for i, file in enumerate(files, 1):
+            img = Image.open(src / f'{file}.png').convert('RGBA')
+            img.save(fdir / f'{kind}{i}.png')
+            fx[f'{kind}{i}'] = {'image': f'{kind}{i}', 'size': [img.width, img.height], 'anchor': [img.width / 2, img.height - 2]}
     # get-up roll: the tuck frame turned clockwise in 72 degree steps, resting on its lowest point
     base = Image.open(src / f"{cfg['roll_from']}.png").convert('RGBA')
     base = base.crop(base.getbbox())
     for i in range(1, 6):
         r = base.rotate(-72 * i, resample=Image.NEAREST, expand=True)
         bb = r.getbbox()
-        save(f'tuck{i}', r, ((bb[0] + bb[2]) / 2, bb[3]))
+        save(f'tuck{i}', r, ((bb[0] + bb[2]) / 2, bb[3] + hover))
 
     poses: dict[str, dict] = {}
     for pose, p in cfg['poses'].items():
@@ -469,7 +603,7 @@ def build(who: str, out: Path | None) -> None:
     # stabilise (as cycle_fix.stabilise does for Gemini packs): PixelLab cycles creep a few px; hold the head still across each loop
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_check import solid
-    for pose in ('idle', 'walk1', 'run1'):
+    for pose in cfg.get('steady', ('idle', 'walk1', 'run1')):
         if 'cycle' not in poses[pose]:  # a single idle frame has nothing to steady
             continue
         names = poses[pose]['cycle']['frames']
@@ -483,11 +617,11 @@ def build(who: str, out: Path | None) -> None:
         for n in names:
             frames[n]['anchor'][0] = round(min(max(frames[n]['anchor'][0] + offs[n] - mean, 0), frames[n]['size'][0]), 1)
 
-    data = {'id': who, 'scale': round(scale, 5), 'hip': round(h * 0.52, 1), 'frames': frames, 'poses': poses, 'todo': cfg['todo']}
+    data = {'id': who, 'scale': round(scale, 5), 'hip': round(h * 0.52, 1), 'frames': frames, **({'fx': fx} if fx else {}), 'poses': poses, 'todo': cfg['todo']}
     jpath = (out / f'{who}.json') if out else ROOT / 'data' / 'frames' / f'{who}.json'
     jpath.write_text(json.dumps(data, indent=1) + '\n')
     print(f'{who}: {len(frames)} frames, body {h} px -> scale {scale:.4f} ({GAME_HEIGHT} game px before rigScale), '
-          f'walk step {poses["walk1"]["cycle"]["step"]}, run step {poses["run1"]["cycle"]["step"]} -> {jpath.relative_to(ROOT) if not out else jpath}')
+          f'walk step {poses["walk1"]["cycle"].get("step", "timed")}, run step {poses["run1"]["cycle"].get("step", "timed")} -> {jpath.relative_to(ROOT) if not out else jpath}')
 
 
 if __name__ == '__main__':

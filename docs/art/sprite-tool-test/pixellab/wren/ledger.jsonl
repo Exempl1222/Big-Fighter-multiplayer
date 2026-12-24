@@ -1,0 +1,32 @@
+{"stage": 1, "what": "anchor n", "job": "7e876aec-c404-49b9-9743-8cb390d88df7", "status": "completed", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 1, "what": "anchor s", "job": "1d9ba2ad-dd14-45f3-b3c6-338589b0d8d3", "status": "completed", "usage": {"type": "generations", "generations": 15.0}}
+{"stage":2,"what":"estimate anchor","usage":{"generations":0.1}}
+{"what": "a test s31", "job": "b0cd55cd-a317-450d-8796-f795ea2e78f7", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "b test s31", "job": "6cde3fff-9639-4bb5-ad9d-2b7c120398e2", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "b test s32", "job": "a13339de-b98c-4821-91b4-f17b60ab4a05", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "f fix s32", "job": "60e8f2e7-e93b-4a5f-9c21-7a2120465c47", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "ground ground s31", "job": "b551e215-981d-4e3b-9c21-682bf1f2c149", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "ground ground s32", "job": "26ad16e5-54cf-4e6f-b6c0-efa96e456d1e", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "air air s32", "job": "89289b6e-3c3d-4baa-b0a0-2f4a1bd3fa64", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "shots shots s32", "job": "4b1eec30-5fb9-4e3f-8882-e0d8f870e382", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "body body s32", "job": "3d1c84e1-0ee9-4fe9-870e-c8a8dd3747e7", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "body body s31", "job": "a6f1e862-68aa-4334-b62d-2e70903bd78a", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "shots shots s31", "job": "5338b02c-2d4b-403c-a8c3-892df46db686", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "air air s31", "job": "6caeb43b-c346-444b-afdf-957c492702e0", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "redo2 redo2 s32", "job": "174acbaf-9bb2-454c-acc6-2ed3b8f8796f", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "flute flute s31", "job": "f9750cae-e6cd-41d6-bf22-c5b5dddfe9d2", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "flute flute s32", "job": "c04af95a-eaed-470d-a633-12bb8bd5f07d", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "redo redo s32", "job": "4aa89b4b-4b11-44b6-9457-0cfc1ff39e6d", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "redo redo s31", "job": "49b3fee0-8b12-48cc-aa2b-ea7a68693575", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "redo2 redo2 s31", "job": "720c95d3-8ae9-416c-8b18-d93747367f2a", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "fly fly s32", "job": "960dbe5e-568b-433f-9407-54edb1e49f12", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "g3 idle loop", "job": "c7a4cc93-e63d-43cc-8244-a6bf96fad906", "status": "completed", "usage": {"type": "generations", "generations": 4.0}}
+{"what": "fly fly s31", "job": "f2eee42a-e69f-46e9-8fa2-157ff35e8341", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "fix fix s31", "job": "d73f2cc5-1719-4dac-be3f-b23163e5d6ed", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "fix fix s32", "job": "a86b9318-c462-49c8-9e2a-b94432ab9618", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "idleloop idleloop s31", "job": "4b6d43b1-6118-482d-a739-53c5bcc1d4f7", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "idleloop idleloop s32", "job": "e25ce76c-14df-487f-88a0-bd6d63740714", "status": "completed", "usage": {"type": "generations", "generations": 2.0}}
+{"what": "walk walk s32", "job": "1cf64e27-24f4-47ea-843d-f2713117cd2c", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "walk walk s31", "job": "01c1a1df-cae8-4b5b-b127-b152c05acfde", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "run run s32", "job": "36a93e27-ba10-4e89-b4d8-f29283b388c5", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}
+{"what": "run run s31", "job": "70c5a2e2-e594-43ae-804e-dc983445ee2b", "status": "completed", "usage": {"type": "generations", "generations": 3.0}}

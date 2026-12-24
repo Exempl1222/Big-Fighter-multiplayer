@@ -89,3 +89,20 @@ export function weaponShape(w: CharacterDef['weapon'], scale: number): WeaponSha
 export function afterimageEntry(tape: readonly HistoryEntry[], age: number): HistoryEntry | undefined {
   return tape[Math.min(Math.max(age - 1, 0), tape.length - 1)];
 }
+
+/**
+ * Game px above the projectile's real height that it is drawn at when it leaves the hand: Wren's bow hand is higher than the
+ * shared spawn height (40). Only the drawing moves: raising the real spawn would stop Brakka and Rook jumping over arrows.
+ */
+const LAUNCH_LIFT: Record<string, number> = {
+  arrow: 25, quickShot: 22, powerShot: 22, chargedArrow: 22, retreatArrow: 36, snareArrow: 30, pointBlank: 14, snapShot: 10, airShot: 26,
+};
+const LIFT_TICKS = 8;
+
+/** Extra drawn height of a projectile at its age, and the tilt (radians) of its settling path; 0 once it flies at its real height. */
+export function launchLift(p: Pick<Projectile, 'defKey' | 'age' | 'ownerId' | 'creditId' | 'defFrom' | 'vx'>): { y: number; tilt: number } {
+  // a reflected arrow starts its age again at the wall, and a copied one leaves another fighter's hand: neither is lifted
+  const lift = p.creditId === p.ownerId && p.defFrom === p.ownerId ? LAUNCH_LIFT[p.defKey] ?? 0 : 0;
+  if (lift === 0 || p.age >= LIFT_TICKS) return { y: 0, tilt: 0 };
+  return { y: lift * (1 - p.age / LIFT_TICKS), tilt: p.vx === 0 ? 0 : Math.atan(lift / LIFT_TICKS / p.vx) };
+}

@@ -28,7 +28,7 @@ import locomotion  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXEMPT = ('tuck', 'lying')
-HAIR_HIDDEN = {('echo', 'holdOverhead')}  # a raised arm covers the back of the hair: head size compared by eye, warned instead of failed
+HAIR_HIDDEN = {('echo', 'holdOverhead'), ('pyra', 'holdOverhead')}  # a raised arm covers the back of the hair: head size compared by eye, warned instead of failed
 
 
 def solid(m: np.ndarray, w: int = 4) -> np.ndarray:

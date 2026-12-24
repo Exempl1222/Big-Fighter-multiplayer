@@ -73,7 +73,7 @@ Do not wire a fighter before their art exists: a pose with no frame falls back t
 | Sable | `sableAnkleCut` | `sweepKick` | `ankleCut[1]` | crouched very low, blade swept flat along the floor at ankle height |
 | Wren | `wrenSnapDraw` | `bowDraw` | `attack1[0]`, `jumpAttack[0]` | snap shot: bow canted sideways at hip height, a half draw, weight on the back foot |
 | Wren | `wrenSnapRelease` | `bowRelease` | `attack1[1]`, `jumpAttack[1]` | snap shot release: bow canted, string hand flicked open just past the cheek |
-| Wren | `wrenSlideShot` | `dive` | `runAttack[1]` | sliding on one knee, bow upright, shooting forward |
+| Wren | `wrenSlideShot` | `dive` | `runAttack[1]` | sliding on one knee, front leg leading, bow held up clear of the floor (a low body hit: no draw, no arrow) |
 | Wren | `wrenVolleyDraw` | `bowDraw` | `volley[0]` | volley: bow tilted almost flat, string drawn to the chin, body leaning back |
 | Wren | `wrenVolleyRelease` | `bowRelease` | `volley[1]` | volley release: bow still tilted flat, string hand flung back open, body rocked back |
 | Wren | `wrenRetreatDraw` | `bowDraw` | `retreatShot[1]` | hopping backwards and drawing: torso leaning back, front foot lifted, bow aimed forward |

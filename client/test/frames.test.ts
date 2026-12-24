@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FRAME_SETS, cycleFrame, cyclePhase, frameErrors, type FrameCycle } from '../src/render/frames';
+import { FRAME_SETS, cycleFrame, cyclePhase, overlayFrame, frameErrors, type FrameCycle } from '../src/render/frames';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
 const rigPoses = Object.keys(load('../../data/rigs/humanoid.json').poses);
@@ -57,5 +57,19 @@ describe('cycle playback', () => {
       if (id === 'pyra') continue; // floats: the glide is timed
       for (const p of ['walk1', 'walk2', 'run1', 'run2']) expect(set.poses[p]?.cycle?.step, `${id} ${p}`).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('pose overlays', () => {
+  it('plays the intro once, then loops', () => {
+    const o = { intro: ['a', 'b'], frames: ['c', 'd'], ticks: 3 };
+    expect([0, 3, 6, 9, 12].map((t) => overlayFrame(o, t))).toEqual(['a', 'b', 'c', 'd', 'c']);
+  });
+  it('Pyra: the glides light one palm (slow) and both hands (fast), and her guard carries the shield', () => {
+    const set = FRAME_SETS.get('pyra')!;
+    for (const n of set.poses['walk1']!.cycle!.frames) expect(set.frames[n]!.fire, n).toHaveLength(1);
+    for (const n of set.poses['run1']!.cycle!.frames) expect(set.frames[n]!.fire, n).toHaveLength(2);
+    for (const p of ['defend', 'defend:hit']) expect(set.poses[p]!.over, p).toBeDefined();
+    for (const n of ['flame1', 'flame2', 'flame3', 'flame4', 'jet1', 'jet2', 'jet3', 'jet4']) expect(set.fx![n], n).toBeDefined();
   });
 });

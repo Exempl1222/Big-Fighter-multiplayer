@@ -72,7 +72,7 @@ SIGNATURE: dict[str, list[tuple[str, list[tuple[str, int]], str]]] = {
     'wren': [
         ('wrenSnapDraw', [('attack1', 0), ('jumpAttack', 0)], 'snap shot: bow canted sideways at hip height, a half draw, weight on the back foot'),
         ('wrenSnapRelease', [('attack1', 1), ('jumpAttack', 1)], 'snap shot release: bow canted, string hand flicked open just past the cheek'),
-        ('wrenSlideShot', [('runAttack', 1)], 'sliding on one knee, bow upright, shooting forward'),
+        ('wrenSlideShot', [('runAttack', 1)], 'sliding on one knee, front leg leading, bow held up clear of the floor (a low body hit: no draw, no arrow)'),
         ('wrenVolleyDraw', [('volley', 0)], 'volley: bow tilted almost flat, string drawn to the chin, body leaning back'),
         ('wrenVolleyRelease', [('volley', 1)], 'volley release: bow still tilted flat, string hand flung back open, body rocked back'),
         ('wrenRetreatDraw', [('retreatShot', 1)], 'hopping backwards and drawing: torso leaning back, front foot lifted, bow aimed forward'),

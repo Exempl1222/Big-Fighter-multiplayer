@@ -402,11 +402,11 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "bowDraw"
+          "pose": "wrenSnapDraw"
         },
         {
           "ticks": 2,
-          "pose": "bowRelease",
+          "pose": "wrenSnapRelease",
           "spawn": {
             "projectile": "snapShot"
           }
@@ -508,7 +508,7 @@
         },
         {
           "ticks": 5,
-          "pose": "dive",
+          "pose": "wrenSlideShot",
           "vx": 7,
           "hitbox": {
             "x": 5,
@@ -538,12 +538,12 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "bowDraw",
+          "pose": "wrenSnapDraw",
           "vx": -3
         },
         {
           "ticks": 3,
-          "pose": "bowRelease",
+          "pose": "wrenSnapRelease",
           "vx": -4,
           "spawn": {
             "projectile": "airShot"
@@ -561,11 +561,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "bowDraw"
+          "pose": "wrenVolleyDraw"
         },
         {
           "ticks": 3,
-          "pose": "bowRelease",
+          "pose": "wrenVolleyRelease",
           "spawn": {
             "projectile": "arrow",
             "count": 3,
@@ -642,13 +642,13 @@
         },
         {
           "ticks": 4,
-          "pose": "bowDraw",
+          "pose": "wrenRetreatDraw",
           "vx": -8,
           "vy": 8
         },
         {
           "ticks": 3,
-          "pose": "bowRelease",
+          "pose": "wrenRetreatRelease",
           "vx": -8,
           "spawn": {
             "projectile": "retreatArrow"
@@ -692,11 +692,11 @@
       "frames": [
         {
           "ticks": 18,
-          "pose": "handsToHead"
+          "pose": "wrenFluteRaise"
         },
         {
           "ticks": 30,
-          "pose": "armsRaised",
+          "pose": "wrenFluteSong",
           "hitbox": {
             "x": -200,
             "y": 0,
@@ -727,11 +727,11 @@
       "frames": [
         {
           "ticks": 3,
-          "pose": "bowDraw"
+          "pose": "wrenPointBlankDraw"
         },
         {
           "ticks": 2,
-          "pose": "bowRelease",
+          "pose": "wrenPointBlankRelease",
           "spawn": {
             "projectile": "pointBlank"
           }
@@ -754,7 +754,7 @@
         },
         {
           "ticks": 4,
-          "pose": "sweepKick",
+          "pose": "wrenBowHook",
           "hitbox": {
             "x": 10,
             "y": 0,
@@ -787,7 +787,7 @@
         },
         {
           "ticks": 4,
-          "pose": "uppercutHit",
+          "pose": "wrenBowUpper",
           "hitbox": {
             "x": 10,
             "y": 20,

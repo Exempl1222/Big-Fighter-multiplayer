@@ -1,10 +1,10 @@
 import { ITEM_GRIP, isHeldKind, itemKey, itemScale, type HeldKind } from './itemArt';
 import Phaser from 'phaser';
-import { skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
+import { TICK_HZ, skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
 import { fxKey, skinTextureKey } from './skins';
 import { glowPulse, type AuraStyle } from './aura';
-import { carryHeight, cycleFrame, cyclePhase, frameTextureKey, handOffset, type FrameSet } from './frames';
+import { carryHeight, cycleFrame, cyclePhase, frameTextureKey, handOffset, overlayFrame, type FrameSet } from './frames';
 
 type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 
@@ -12,11 +12,13 @@ type PartGfx = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 const BACK_SHADE = 0xc4c4cc;
 const AURA_POOL = 24;
 const FIST_GLOW_PX = 24;
+/** Hand jets (a frame that lights both hands): particle speed px/s, life ms, particles per second, and the flare when they ignite. */
+const JET = { speed: 150, life: 260, rate: 70, burstMs: 260, burst: 1.7 };
 
 /** Cosmetic extras for one view: the skin's signature gear and/or an element aura. */
 export interface ViewExtras { gear: boolean; aura: AuraStyle | null }
 
-interface AuraParticle { x: number; y: number; vx: number; vy: number; age: number; color: number; spin: number }
+interface AuraParticle { x: number; y: number; vx: number; vy: number; age: number; color: number; spin: number; life: number; size: number }
 
 /**
  * Draws a solved cutout rig. Part shapes extend from the pivot (sprite px, origin top-left, y down).
@@ -43,6 +45,15 @@ export class RigView {
   private emitAcc = 0;
   private emitN = 0;
   private lastMs = -1;
+  /** sprite overlay timing: the pose shown last, when it began, and whether to skip the overlay's intro */
+  private lastPose: string | undefined;
+  private poseMs = 0;
+  private overSkip = false;
+  /** lit hands of the frame on screen (FrameImage.fire), screen px and unit direction (y down) */
+  private fire: { x: number; y: number; dx: number; dy: number }[] = [];
+  private jetMs = -1;
+  /** pixel flames on the lit hands (fx `flame1..4`, or `jet1..4` when both hands are lit) */
+  private readonly flames: Phaser.GameObjects.Image[] = [];
   /** height of the raised hands above the feet while carrying something overhead (game px) */
   readonly carryHeight: number;
   private frameImgs = new Map<string, Phaser.GameObjects.Image>();
@@ -87,9 +98,10 @@ export class RigView {
       }
     }
     if (frames) {
-      this.frameImgs = new Map(Object.values(frames.frames).map((f) => [f.image, scene.add.image(0, 0, frameTextureKey(frames, f.image)).setVisible(false)]));
+      this.frameImgs = new Map([...Object.values(frames.frames), ...Object.values(frames.fx ?? {})].map((f) => [f.image, scene.add.image(0, 0, frameTextureKey(frames, f.image)).setVisible(false)]));
       if (spriteTint !== null) for (const img of this.frameImgs.values()) img.setTint(spriteTint);
     }
+    if (frames?.fx?.flame1) for (let i = 0; i < 2; i++) this.flames.push(scene.add.image(0, 0, frameTextureKey(frames, 'flame1')).setVisible(false));
     this.aura = extras.aura && scene.textures.exists(fxKey(extras.aura.tex)) ? extras.aura : null;
     if (this.aura) {
       for (let i = 0; i < 2; i++) {
@@ -168,7 +180,7 @@ export class RigView {
   }
 
   objects(): Phaser.GameObjects.GameObject[] {
-    const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.frameImgs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool];
+    const out: Phaser.GameObjects.GameObject[] = [...this.objs.values(), ...this.frameImgs.values(), ...this.gear.map((g) => g.img), ...this.glows, ...this.pool, ...this.flames];
     if (this.weaponGfx) out.push(this.weaponGfx);
     out.push(this.heldImg);
     return out;
@@ -200,6 +212,13 @@ export class RigView {
     const fi = fp && this.frames ? this.frames.frames[fp.cycle ? cycleFrame(fp.cycle, phase) : fp.frame] : undefined;
     this.heldImg.setVisible(false);
     const hand = this.drawSprite(fi ?? null, fp, pose, facing, screenX, screenY, depth, phase);
+    if (poseName !== this.lastPose) {
+      this.overSkip = this.lastPose === 'defend:hit' && poseName === 'defend'; // a blocked hit is over: the shield is already up
+      this.lastPose = poseName;
+      this.poseMs = this.scene.time.now;
+    }
+    this.drawOverlay(fp, facing, screenX, screenY, depth);
+    this.drawFlames(depth);
     const solved = solveRig(this.rig, skinPose(pose, this.skin), facing, this.scale);
     const spriteMode = fp !== undefined;
     for (const o of this.objs.values()) o.setVisible(!spriteMode);
@@ -232,11 +251,42 @@ export class RigView {
     if (this.gear.length || this.aura) this.drawExtras(solved, facing, screenX, screenY, depth, spriteMode ? hand : undefined);
   }
 
+  /** Hand fire of the frame on screen: a flame resting on one palm, or a jet from each hand that flares as it ignites. */
+  private drawFlames(depth: number): void {
+    const now = this.scene.time.now, jets = this.fire.length > 1;
+    if (!jets) this.jetMs = -1;
+    else if (this.jetMs < 0) this.jetMs = now;
+    const age = jets ? (now - this.jetMs) / JET.burstMs : 1;
+    this.flames.forEach((img, i) => {
+      const h = this.fire[i], set = this.frames!;
+      // the grip hand (first) is busy while it holds an item
+      if (!h || (i === 0 && this.heldKind)) { img.setVisible(false); return; }
+      const f = set.fx![`${jets ? 'jet' : 'flame'}${(Math.floor(now / 70) + i * 2) % 4 + 1}`]!;
+      const k = set.scale * this.scale * (age < 1 ? 1 + (JET.burst - 1) * (1 - age) : 1);
+      img.setTexture(frameTextureKey(set, f.image)).setOrigin(f.anchor[0] / f.size[0], f.anchor[1] / f.size[1]).setScale(k).setPosition(h.x, h.y)
+        .setAngle((Math.atan2(h.dx, -h.dy) * 180) / Math.PI).setAlpha(this.alpha).setDepth(depth + (i === 0 ? 0.056 : 0.046) + this.depthBias).setVisible(true);
+    });
+  }
+
+  /** The effect sprite laid over the pose (a shield), timed from the moment the pose began. */
+  private drawOverlay(fp: FrameSet['poses'][string] | undefined, facing: 1 | -1, sx: number, sy: number, depth: number): void {
+    const o = fp?.over;
+    if (!o || !this.frames) return;
+    const ticks = ((this.scene.time.now - this.poseMs) / 1000) * TICK_HZ + (this.overSkip ? o.intro.length * o.ticks : 0);
+    const f = this.frames.fx?.[overlayFrame(o, ticks)];
+    const img = f && this.frameImgs.get(f.image);
+    if (!f || !img) return;
+    img.setVisible(true).setScale(this.frames.scale * this.scale).setAlpha(this.alpha)
+      .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
+      .setFlipX(facing === -1).setPosition(sx, sy).setDepth(depth + 0.07 + this.depthBias);
+  }
+
   /** Draws the frame (or hides them all) and returns the screen point of its leading hand, null when the frame has none marked. */
   private drawSprite(f: FrameSet['frames'][string] | null, fp: FrameSet['poses'][string] | undefined, pose: Pose, facing: 1 | -1, sx: number, sy: number, depth: number, phase: number): [number, number] | null {
     for (const [name, img] of this.frameImgs) {
       if (!f || name !== f.image) img.setVisible(false);
     }
+    this.fire = [];
     if (!f || !fp || !this.frames) return null;
     const img = this.frameImgs.get(f.image)!;
     const k = this.frames.scale * this.scale;
@@ -256,6 +306,10 @@ export class RigView {
     img.setVisible(true).setScale(k)
       .setOrigin(facing === -1 ? 1 - f.anchor[0] / f.size[0] : f.anchor[0] / f.size[0], f.anchor[1] / f.size[1])
       .setFlipX(facing === -1).setPosition(sx, y).setAngle((fp.rotate ?? 0) * facing).setDepth(depth + 0.05 + this.depthBias);
+    this.fire = (f.fire ?? []).map(([fx, fy, deg]) => {
+      const a = (deg * Math.PI) / 180;
+      return { x: sx + facing * (fx - f.anchor[0]) * k, y: y + (fy - f.anchor[1]) * k, dx: facing * Math.cos(a), dy: -Math.sin(a) };
+    });
     // a frame with no grip point (kicks, rolls) is drawn without the weapon: the sprite is never swapped for the rig
     const at = handOffset(f, fp.rotate);
     if (!at || !f.grip) return null;
@@ -309,8 +363,15 @@ export class RigView {
       return { t, p: this.at(t, [0, -len * 0.55], facing, sx, sy) };
     });
     const pulse = glowPulse(now) * this.alpha;
-    this.glows.forEach((g, i) => g.setVisible(hand === undefined || (hand !== null && i === 0)));
-    if (hand) this.glows[0]!.setPosition(hand[0], hand[1]).setDepth(depth + 0.055 + this.depthBias).setAlpha(pulse);
+    const jets = this.fire.length > 1;
+    const flare = jets && now - this.jetMs < JET.burstMs ? JET.burst : 1;
+    const lit = this.fire.slice(this.heldKind ? 1 : 0); // the grip hand is busy while it holds an item
+    this.glows.forEach((g, i) => g.setVisible(this.fire.length > 0 || hand === undefined || (hand !== null && i === 0)));
+    if (this.fire.length) this.glows.forEach((g, i) => {
+      const h = this.fire[i];
+      g.setPosition(h?.x ?? 0, h?.y ?? 0).setDepth(depth + (i === 0 ? 0.055 : 0.045) + this.depthBias).setAlpha(h && lit.includes(h) ? Math.min(1, pulse * flare) : 0);
+    });
+    else if (hand) this.glows[0]!.setPosition(hand[0], hand[1]).setDepth(depth + 0.055 + this.depthBias).setAlpha(pulse);
     else fists.forEach((f, i) => {
       this.glows[i]!.setPosition(f.p[0], f.p[1]).setDepth(layerDepth(f.t.layer) + 0.004).setAlpha(i === 0 ? pulse : pulse * 0.6);
     });
@@ -328,27 +389,38 @@ export class RigView {
       return this.at(byName.get('torso')!, [0, torso.length * 0.45], facing, sx, sy);
     };
     const r = (lo: number, hi: number) => lo + Math.random() * (hi - lo); // cosmetic only, never the sim
-    if (aura.source !== 'fists' || hand !== null) this.emitAcc += aura.rate * dt;
+    if (this.fire.length || aura.source !== 'fists' || hand !== null) this.emitAcc += (jets ? JET.rate * flare : aura.rate) * dt;
     while (this.emitAcc >= 1 && this.particles.length < AURA_POOL && this.alpha > 0.3) {
       this.emitAcc -= 1;
+      if (this.fire.length) {
+        const h = lit[this.emitN++ % Math.max(1, lit.length)];
+        if (!h) continue;
+        const v = jets ? JET.speed * flare * r(0.7, 1.1) : r(35, 65), j = r(-0.18, 0.18);
+        this.particles.push({
+          x: h.x + r(-1.5, 1.5) * this.scale, y: h.y + r(-1.5, 1.5) * this.scale, vx: (h.dx - h.dy * j) * v, vy: (h.dy + h.dx * j) * v,
+          age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: (Math.atan2(h.dx, -h.dy) * 180) / Math.PI,
+          life: jets ? JET.life : aura.life * 0.7, size: jets ? aura.size * 1.1 * flare : aura.size,
+        });
+        continue;
+      }
       const [px, py] = src();
       const sp = aura.spread * this.scale;
       this.particles.push({
         x: px + r(-sp, sp), y: py + r(-sp, sp), vx: r(aura.vx[0], aura.vx[1]) * facing, vy: r(aura.vy[0], aura.vy[1]),
-        age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360),
+        age: 0, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360), life: aura.life, size: aura.size,
       });
     }
     if (this.emitAcc > 1) this.emitAcc = 1;
     // move + draw
     for (const p of this.particles) { p.age += dt * 1000; p.x += p.vx * dt * this.scale; p.y += p.vy * dt * this.scale; }
-    this.particles = this.particles.filter((p) => p.age < aura.life);
+    this.particles = this.particles.filter((p) => p.age < p.life);
     this.pool.forEach((img, i) => {
       const p = this.particles[i];
       if (!p) { img.setVisible(false); return; }
-      const k = 1 - p.age / aura.life;
-      const fade = Math.min(1, k * 2.5) * Math.min(1, (p.age / aura.life) * 6 + 0.3);
+      const k = 1 - p.age / p.life;
+      const fade = Math.min(1, k * 2.5) * Math.min(1, (p.age / p.life) * 6 + 0.3);
       img.setVisible(true).setPosition(p.x, p.y).setTint(p.color).setAlpha(aura.alpha * fade * this.alpha)
-        .setAngle(p.spin + aura.spin * (p.age / 1000)).setScale((aura.size * this.scale * (0.6 + 0.4 * k)) / img.width)
+        .setAngle(p.spin + aura.spin * (p.age / 1000)).setScale((p.size * this.scale * (0.6 + 0.4 * k)) / img.width)
         .setDepth(depth + 0.06 + this.depthBias);
     });
   }
@@ -357,7 +429,7 @@ export class RigView {
     this.weaponGfx?.destroy();
     this.heldImg.destroy();
     for (const g of this.gear) g.img.destroy();
-    for (const o of [...this.glows, ...this.pool]) o.destroy();
+    for (const o of [...this.glows, ...this.pool, ...this.flames]) o.destroy();
     for (const o of this.objs.values()) o.destroy();
     for (const o of this.frameImgs.values()) o.destroy();
     this.objs.clear();
