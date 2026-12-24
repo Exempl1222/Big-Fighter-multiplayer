@@ -35,7 +35,14 @@ export interface AnimLook {
   /** big enough to swallow a fighter: drawn solid behind whoever is in it and see-through (this alpha) in front */ veil?: number;
   /** ticks to grow to full size (6 if unset): longer keeps a long tail from starting behind the caster */ swell?: number;
   /** degrees a tick: a thrown thing tumbling about its middle */ spin?: number;
+  /** flies nose first: placed on the shot's drawn path and turned along it, at full size from the first tick */ aims?: boolean;
+  /** lies flat on the floor (squashed by FLOOR_SQUASH), turning by `spin`; `height` is then a multiple of the box width */ floor?: boolean;
+  /** smaller copies round it (x along the cast, y up, size), to fill a wide hit box unevenly */ flock?: readonly (readonly [number, number, number])[];
+  /** what is drawn until it arms (Starfall: the ring it will land in); without one it is drawn faint */ warns?: AnimLook;
 }
+const ARROW: AnimLook = { name: 'arrow', aims: true, leads: true, height: 1.7 };
+/** Height of a flat thing on the floor against its width. */
+export const FLOOR_SQUASH = 0.6;
 export const PROJECTILE_ANIMS: Readonly<Record<string, AnimLook>> = {
   tidalWave: { name: 'wave', height: 0.9, leads: true, swell: 11, veil: VEIL },
   tornado: { name: 'tornado', veil: VEIL },
@@ -46,6 +53,24 @@ export const PROJECTILE_ANIMS: Readonly<Record<string, AnimLook>> = {
   grasp: { name: 'hand', floats: true, leads: true, height: 1.25 },
   grasp2: { name: 'hand', floats: true, leads: true, height: 1.25 },
   wrench: { name: 'wrench', floats: true, height: 1.5, spin: 28 },
+  // arrows: every one is told apart by what it does (plain, heavy, snaring)
+  arrow: ARROW, snapShot: ARROW, quickShot: ARROW, retreatArrow: ARROW, airShot: ARROW, pointBlank: ARROW,
+  powerShot: { name: 'powerArrow', aims: true, leads: true, height: 2.4 },
+  chargedArrow: { name: 'powerArrow', aims: true, leads: true, height: 2.8 },
+  snareArrow: { name: 'snareArrow', aims: true, leads: true, height: 2 },
+  crownLance: { name: 'lance', aims: true, leads: true, height: 1.5 },
+  frostBolt: { name: 'frostBolt', aims: true, leads: true, height: 1.1 },
+  fireBolt: { name: 'fireBolt', aims: true, leads: true, height: 1.15 },
+  ember: { name: 'greenBolt', aims: true, leads: true, height: 1.15 },
+  galeShot: { name: 'gale', aims: true, leads: true, height: 1.6 },
+  undertow: { name: 'undertow', aims: true, leads: true, height: 1.2 },
+  arcBolt: { name: 'arcBolt', aims: true, leads: true, height: 1.5 },
+  feedback: { name: 'feedback', aims: true, leads: true, height: 1.5 },
+  boulder: { name: 'boulder', floats: true, height: 1.1, spin: 9 },
+  orb: { name: 'orb', floats: true, height: 1.4, spin: 5 },
+  bolt: { name: 'cog', floats: true, height: 1.6, spin: 30 },
+  glyph: { name: 'glyph', floor: true, spin: 1.5 },
+  starfall: { name: 'star', floats: true, height: 2.6, swell: 1, flock: [[-46, 34, 0.7], [41, 16, 0.82]], warns: { name: 'marker', floor: true, spin: 2 } },
 };
 
 /** Height factor of a strike that `erupts`: up in 3 ticks with a little overshoot, gone over its last 5. */

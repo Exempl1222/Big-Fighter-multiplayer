@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Fighter } from '@bf/shared';
-import { statusVisual } from './visuals';
-import { fxAnimKey, hasFxAnim, placeFxAnim } from './fxAnim';
+import { statusVisual, type StatusVisual } from './visuals';
+import { FX_ANIMS, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type FxAnimName } from './fxAnim';
 
 const BODY_H = 90;
 /** Ice height as a multiple of the body's: peaks clear the head, and the clear window is as wide as a fighter. */
@@ -18,9 +18,57 @@ export class StatusView {
     this.gfx = scene.add.graphics();
     const layer = (name: 'iceBack' | 'iceFront') => scene.add.image(0, 0, fxAnimKey(name)).setVisible(false);
     this.ice = hasFxAnim(scene, 'iceFront') ? [layer('iceBack'), layer('iceFront')] : null;
+    if (hasFxAnim(scene, 'bubble')) for (let i = 0; i < 24; i++) this.pool.push(scene.add.image(0, 0, fxAnimKey('bubble')).setVisible(false));
   }
 
-  objects(): Phaser.GameObjects.GameObject[] { return [this.gfx, ...(this.ice ?? [])]; }
+  /** pixel art for every other status, drawn from a fixed pool (0 = not loaded: the code shapes are drawn) */
+  private readonly pool: Phaser.GameObjects.Image[] = [];
+  private used = 0;
+
+  objects(): Phaser.GameObjects.GameObject[] { return [this.gfx, ...(this.ice ?? []), ...this.pool]; }
+
+  /** The next pooled picture, standing on (x, y) and `height` game px tall. */
+  private art(name: FxAnimName, x: number, y: number, height: number, depth: number, alpha: number, frame = 0): Phaser.GameObjects.Image | null {
+    const img = this.pool[this.used++];
+    return img ? placeFxFrame(img, name, frame % FX_ANIMS[name].frames, x, y, height).setDepth(depth).setAlpha(alpha).setAngle(0).clearTint() : null;
+  }
+
+  /** Every status but ice, as pixel art. Things that circle the body pass behind it on the far side. */
+  private drawArt(f: Fighter, v: StatusVisual, tick: number, sx: number, sy: number, alpha: number): void {
+    const s = f.def.rigScale, h = BODY_H * s, w = 44 * s, front = f.z + 0.5, back = f.z - 0.02;
+    if (v.bubble) this.art('bubble', sx, sy + 5, h * 1.22, front, alpha * (0.85 + 0.15 * Math.sin(tick * 0.2)))?.setTint(f.def.theme.accent);
+    if (v.stone) {
+      for (let i = 0; i < 5; i++) { // slabs of rock circling at uneven heights
+        const a = tick * 0.05 + (i * Math.PI * 2) / 5;
+        this.art('stonePlate', sx + Math.cos(a) * w * 0.85, sy - h * (0.22 + 0.17 * ((i * 2) % 5)) + Math.sin(a) * 6, (13 + (i % 3) * 3) * s, Math.sin(a) > 0 ? front : back, alpha);
+      }
+    }
+    if (v.embers) {
+      for (let i = 0; i < 5; i++) { // licks of fire climbing the body, each at its own point of its climb
+        const life = (tick * 0.045 + i * 0.37) % 1;
+        this.art('burnFlame', sx + Math.sin(i * 2.3) * w * 0.55, sy - life * h * 0.75, (24 - 14 * life) * s, i % 2 ? front : back, alpha * Math.min(1, (1 - life) * 3))?.setFlipX((tick >> 2) % 2 === i % 2);
+      }
+    }
+    if (v.stars) {
+      for (let i = 0; i < 3; i++) {
+        const a = tick * 0.15 + (i * Math.PI * 2) / 3;
+        this.art('stunStar', sx + Math.cos(a) * 19 * s, sy - h - 2 + Math.sin(a) * 5, 12, Math.sin(a) > 0 ? front : back, alpha);
+      }
+    }
+    if (v.vines) this.art('vines', sx, sy + 6, 32 * s, front, alpha);
+    if (v.marked) this.art('mark', sx, sy - h - 8 + Math.sin(tick * 0.1) * 2, 24, front, alpha);
+    if (v.steam) {
+      for (let i = 0; i < 4; i++) {
+        const life = (tick * 0.06 + i / 4) % 1;
+        this.art('steamPuff', sx - f.facing * (w * 0.3 + life * 14) + Math.sin(i * 3.1) * 8, sy - h * 0.25 - life * h * 0.55, (8 + life * 10) * s, back, alpha * 0.8 * (1 - life));
+      }
+    }
+    if (v.ward) { // the frame jumps a pixel or two and drops out now and then, like a bad signal
+      const seed = Math.floor(tick / 3), jump = ((seed * 7) % 5) - 2;
+      this.art('ward', sx + jump, sy + 4, h * 1.2, front, alpha * (seed % 6 === 0 ? 0.35 : 0.9));
+    }
+    if (v.muted) this.art('mute', sx, sy - h - (v.stars ? 16 : 4) - (v.marked ? 22 : 0), 18, front, alpha);
+  }
 
   /** `sx, sy` is the fighter's feet on screen. */
   draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1): void {
@@ -37,6 +85,12 @@ export class StatusView {
       g.fillStyle(0xbfe6ff, 0.35).fillRect(-bw / 2, -bh, bw, bh);
       g.lineStyle(2, 0xeaf8ff, 0.9).strokeRect(-bw / 2, -bh, bw, bh);
       g.lineStyle(2, 0xffffff, 0.6).lineBetween(-bw * 0.3, -bh * 0.85, -bw * 0.1, -bh * 0.55).lineBetween(bw * 0.15, -bh * 0.4, bw * 0.3, -bh * 0.2);
+    }
+    if (this.pool.length) {
+      this.used = 0;
+      this.drawArt(f, v, tick, sx, sy, alpha);
+      for (let i = this.used; i < this.pool.length; i++) this.pool[i]!.setVisible(false);
+      return;
     }
     if (v.bubble) {
       const a = f.def.theme.accent;
@@ -105,7 +159,7 @@ export class StatusView {
 
   destroy(): void {
     this.gfx.destroy();
-    for (const img of this.ice ?? []) img.destroy();
+    for (const img of [...(this.ice ?? []), ...this.pool]) img.destroy();
   }
 }
 

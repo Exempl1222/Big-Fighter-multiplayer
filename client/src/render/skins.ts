@@ -35,12 +35,12 @@ export function preloadSkins(scene: Phaser.Scene): void {
   }
 }
 
-// Effect sprites built by tools/build_fx.py from the vendored Kenney Particle Pack (CC0): white with brightness as alpha.
+// Effect sprites. Particles, impacts and the aura bits are PixelLab art in greys, tinted per use (tools/build_fx_pixellab.py);
+// the rest are the older CC0 sprites (tools/build_fx2.py), used only when the pixel sheets are missing.
 const fxUrls = import.meta.glob<string>('../../../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
 
-export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square'
-  /** second batch (tools/build_fx2.py): CC0 sprites for signature moves */ | 'twirl' | 'zap' | 'claws' | 'fire_ring' | 'fire_burst' | 'fire_flame' | 'wave' | 'circle' | 'slash' | 'crescent' | 'lunge'
-  /** generated at runtime by MatchView (no file in assets/fx) */ | 'note';
+export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square' | 'rock' | 'note'
+  /** second batch (tools/build_fx2.py): CC0 sprites for signature moves */ | 'twirl' | 'zap' | 'claws' | 'fire_ring' | 'fire_burst' | 'fire_flame' | 'wave' | 'circle' | 'slash' | 'crescent' | 'lunge';
 export const fxKey = (name: FxSprite): string => `fx:${name}`;
 
 /** Queue every skin image and effect sprite on `scene`'s loader (call from preload). Textures are global, so once is enough. */

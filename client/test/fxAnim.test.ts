@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, burstFrame, castIndex, eruptHeight, fissure, FISSURE_STEP, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
+import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, FISSURE_STEP, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
+import { ELEMENT_FX } from '../src/render/elementFx';
+import { SWOOSH_LOOKS, copies, swooshFrame, swooshNames } from '../src/render/swooshArt';
 import type { Projectile } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY } from '../src/gameData';
 
@@ -33,10 +35,28 @@ describe('animated effects', () => {
   it('drawn projectiles exist, and their art covers about the width of the hit box', () => {
     for (const [key, look] of Object.entries(PROJECTILE_ANIMS)) {
       const d = DEFS[key]!, fx = FX_ANIMS[look.name];
-      const width = fx.body[2]! * fxAnimScale(fx, d.h * (look.height ?? 1));
+      expect(d, key).toBeDefined();
+      if (look.floor) continue; // laid flat at the box's own width
+      const one = fx.body[2]! * fxAnimScale(fx, d.h * (look.height ?? 1)), sides = (look.flock ?? []).map(([x, , k]) => [x - (one * k) / 2, x + (one * k) / 2]).flat();
+      const width = Math.max(one / 2, ...sides) - Math.min(-one / 2, ...sides);
       expect(width / d.w, key).toBeGreaterThan(0.55);
-      if (!look.leads) expect(width / d.w, key).toBeLessThan(1.55); // one that leads streams behind its front edge
+      // one that leads streams behind its front edge; a tiny shot may be drawn a few px bigger so it can be seen
+      if (!look.leads) expect(width - d.w, key).toBeLessThan(Math.max(16, d.w * 0.55));
     }
+  });
+  it('no projectile in the game is left to the code shapes', () => {
+    for (const key of Object.keys(DEFS)) expect(key in PROJECTILE_ANIMS || key in PROJECTILE_BURSTS || key in PROJECTILE_FISSURES, key).toBe(true);
+  });
+  it('every element strikes with art that exists, and Solstice keeps her two colours', () => {
+    for (const { shape } of Object.values(ELEMENT_FX)) for (const n of SWOOSH_LOOKS[shape].names) expect(FX_ANIMS[n], n).toBeDefined();
+    expect(swooshNames('flames', 'fire')).toEqual(['flameGreen']);
+    expect(swooshNames('flames', 'ember')).toEqual(['flame']);
+    expect(swooshNames('spikes', 'ice')).toContain('iceSpike1');
+  });
+  it('a strike plays from its first picture to its last as the hit goes on', () => {
+    expect([0.1, 0.5, 1].map((t) => swooshFrame('crescent', t))).toEqual([0, 2, 4]);
+    expect(swooshFrame('rock1', 1)).toBe(FX_ANIMS.rock1.phases!.thrust); // stands whole, never the shatter
+    expect([copies(100, 90), copies(420, 100), copies(900, 40)]).toEqual([1, 4, 5]);
   });
   it('a cast numbers its strikes outward, and a second cast starts again', () => {
     const q = (id: number, age = 3, ownerId = 0) => ({ id, age, ownerId, defKey: 'icePillar' }) as Projectile;

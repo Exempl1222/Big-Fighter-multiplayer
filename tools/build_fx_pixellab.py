@@ -5,6 +5,7 @@ assets/fxanim/<name>.png (one padded grid) + data/fx/effects.json (cell size, fr
 assets/vendor/pixellab-fx/stills/<name>.png: one picture that erupts from the ground; its thrust, glint and shatter frames are
 made here (STILLS) and written with their `phases`.
 assets/vendor/pixellab-fx/frames/<name>_<n>.png: drawn frames played as a loop (LOOPS).
+assets/vendor/pixellab-fx/pixen/<name>.png: single pictures (PIXEN) and the grey bits the game tints (PARTICLES -> assets/fx).
 Every frame of an effect keeps the same crop, so nothing jitters. Needs Pillow + numpy.
 """
 import json
@@ -47,6 +48,7 @@ LOOPS = {
     "wave": {"order": range(1, 9), "fps": 12},
     "tornado": {"order": range(1, 9), "fps": 15},
     "flame": {"order": (1, 2, 3), "fps": 10},
+    "flameGreen": {"of": "flame", "order": (1, 2, 3), "fps": 10, "green": True},
     "hand": {"order": (1, 2, 3, 2), "fps": 8, "align": "left"},
     "blade": {"order": (1, 2), "fps": 12, "align": "right"},
     "wrench": {"order": (1,), "fps": 1, "steel": True},  # Rook holds a grey one; PixelLab drew brass,
@@ -139,7 +141,9 @@ def build_still(name):
 
 def build_loop(name):
     spec = LOOPS[name]
-    cut = {n: Image.open(SRC / f"frames/{name}_{n}.png").convert("RGBA") for n in set(spec["order"])}
+    cut = {n: Image.open(SRC / f"frames/{spec.get('of', name)}_{n}.png").convert("RGBA") for n in set(spec["order"])}
+    if spec.get("green"):
+        cut = {n: green(im) for n, im in cut.items()}
     if spec.get("steel"):
         for n, im in cut.items():
             p = np.asarray(im).astype(float)
@@ -191,6 +195,132 @@ def build_freeze():
     return out
 
 
+# pixen/<name>.png: single pictures (tools/pixellab/pixen.py, 1 generation each). `sweep` = the way a strike sweeps in before it breaks
+# up (right, down, up, out); `stream` = a tail that ripples, px; `green` = Pyra's fire; `clear` = a hollow the model filled in; `grey` = tinted per use
+PIXEN = {
+    "arrow": {}, "snareArrow": {}, "powerArrow": {"stream": 1}, "lance": {}, "frostBolt": {}, "boulder": {}, "orb": {}, "arcBolt": {}, "cog": {}, "feedback": {},
+    "star": {}, "glyph": {}, "marker": {}, "turret": {},
+    "fireBolt": {"stream": 2}, "greenBolt": {"of": "fireBolt", "stream": 2, "green": True}, "gale": {"stream": 1}, "undertow": {},
+    "stunStar": {}, "mark": {}, "mute": {}, "vines": {}, "stonePlate": {}, "ward": {}, "burnFlame": {}, "bubble": {"clear": True, "grey": True}, "steamPuff": {"of": "p_smoke"},
+    "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
+    "soundRings": {"sweep": "right"}, "gearBurst": {"sweep": "out"}, "glitchBurst": {"sweep": "right"}, "arcaneSeal": {"sweep": "out"},
+    "steamJet": {"sweep": "up"}, "upStreak": {"sweep": "up", "grey": True}, "scorch": {"green": True},
+}
+# pixen/p_<source>.png -> assets/fx/<name>.png: small greys the game tints (hits, dust, sparks, the bits round a fighter's fists)
+PARTICLES = {"burst": "burst", "spark": "spark", "flame": "flame", "frost": "frost", "leaf": "leaf", "smoke": "smoke", "wisp": "wisp",
+             "rock": "rock", "drop": "drop", "rune": "rune", "note": "note"}
+GREEN = ((0, (6, 26, 18)), (70, (14, 92, 52)), (125, (40, 190, 104)), (180, (96, 236, 140)), (225, (200, 255, 212)), (255, (255, 255, 255)))
+
+
+def light(a):
+    return a[..., :3].astype(float) @ (0.35, 0.5, 0.15)
+
+
+def green(im):
+    a = np.asarray(im).copy()
+    v = light(a)
+    for c in range(3):
+        a[..., c] = np.interp(v, [k for k, _ in GREEN], [rgb[c] for _, rgb in GREEN])
+    return Image.fromarray(a)
+
+
+def grey(im):
+    a = np.asarray(im).copy()
+    v = light(a)
+    top = np.percentile(v[a[..., 3] > 0], 96)
+    a[..., :3] = np.clip(v / top * 255, 0, 255)[..., None]
+    return Image.fromarray(a)
+
+
+def cleared(im):
+    """An oval rim with its middle cut out (the model painted one in), a faint sheen left in it."""
+    a = np.asarray(im).copy()
+    h, w = a.shape[:2]
+    y, x = np.mgrid[:h, :w]
+    inside = ((x - (w - 1) / 2) / (w * 0.335)) ** 2 + ((y - (h - 1) / 2) / (h * 0.385)) ** 2 < 1
+    sheen = inside & (np.abs(x + y * 0.5 - w * 0.62) < 4)
+    a[inside] = (255, 255, 255, 26)
+    a[sheen] = (255, 255, 255, 80)
+    return Image.fromarray(a)
+
+
+def sweeping(im, way):
+    """Five frames of a strike: it sweeps in, stands whole, then breaks into bits."""
+    a = np.asarray(im)
+    h, w = a.shape[:2]
+    y, x = np.mgrid[:h, :w]
+    along = {"right": x / w, "down": y / h, "up": 1 - y / h, "out": np.hypot(x - w / 2, y - h / 2) / (min(w, h) / 2)}[way]
+    bits = np.random.default_rng(5).random((h // 3 + 1, w // 3 + 1)).repeat(3, 0).repeat(3, 1)[:h, :w]
+    frames = []
+    for seen, gone in ((0.6, 0), (0.88, 0), (9, 0), (9, 0.22), (9, 0.55)):
+        f = a.copy()
+        f[(along > seen) | (bits < gone * (1.25 - np.clip(along, 0, 1)))] = 0  # it thins out from where it began
+        frames.append(Image.fromarray(f))
+    return frames
+
+
+def streaming(im, px):
+    """Four frames of a tail rippling behind a steady head (the art flies right)."""
+    a = np.asarray(im)
+    h, w = a.shape[:2]
+    frames = []
+    for k in range(4):
+        f = np.zeros((h + 2 * px, w, 4), np.uint8)
+        for x in range(w):
+            dy = round(px * max(0, 1 - x / (w * 0.6)) * math.sin(x * 0.45 + k * math.pi / 2))
+            f[px + dy:px + dy + h, x] = a[:, x]
+        frames.append(Image.fromarray(f))
+    return frames
+
+
+def build_pixen(name):
+    spec = PIXEN[name]
+    im = Image.open(SRC / f"pixen/{spec.get('of', name)}.png").convert("RGBA")
+    im = im.crop(im.getbbox())
+    for key, fn in (("clear", cleared), ("grey", grey), ("green", green)):
+        if spec.get(key):
+            im = fn(im)
+    frames = sweeping(im, spec["sweep"]) if "sweep" in spec else streaming(im, spec["stream"]) if "stream" in spec else [im]
+    w, h, x0, y0 = pack(name, frames)
+    up = spec.get("stream", 0)
+    return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
+
+
+def build_ring():
+    """A shockwave on the floor: a thin broken circle with chips knocked out of it (greys: the game tints and squashes it)."""
+    n = 160
+    y, x = np.mgrid[:n, :n]
+    r, t = np.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5), np.arctan2(y - n / 2 + 0.5, x - n / 2 + 0.5)
+    rough = 1.6 * np.sin(t * 9) + 1.1 * np.sin(t * 23 + 1)
+    gap = np.sin(t * 7 + 0.6) > 0.82
+    d = r - 74 - rough
+    a = np.zeros((n, n, 4), np.uint8)
+    for lo, hi, v in ((-6, 3, 70), (-4, 1, 200), (-2, 1, 255)):
+        a[(d >= lo) & (d < hi) & ~gap] = (v, v, v, 255)
+    inner = (np.abs(r - 58 - rough) < 1) & (np.sin(t * 5) > 0.1)
+    a[inner] = (190, 190, 190, 255)
+    Image.fromarray(a).save(ROOT / "assets/fx/ring.png", optimize=True)  # and round the point of a hit
+    w, h, x0, y0 = pack("floorRing", [Image.fromarray(a)])
+    return {"floorRing": {"cell": [w, h], "frames": 1, "fps": 1, "body": [PAD, PAD, w - 2 * PAD, h - 2 * PAD]}}
+
+
+def build_particles():
+    for name, src in PARTICLES.items():
+        im = Image.open(SRC / f"pixen/p_{src}.png").convert("RGBA")
+        im = grey(im.crop(im.getbbox()))
+        side = max(im.size) + 2
+        out = Image.new("RGBA", (side, side))
+        out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+        out.save(ROOT / f"assets/fx/{name}.png", optimize=True)
+    # the halo of a fist: hard steps of light instead of a blur
+    y, x = np.mgrid[:32, :32]
+    r = np.hypot(x - 15.5, y - 15.5)
+    halo = np.zeros((32, 32, 4), np.uint8)
+    halo[..., :3] = 255
+    halo[..., 3] = np.select([r < 5, r < 9, r < 13, r < 16], [150, 84, 42, 16], 0)
+    Image.fromarray(halo).save(ROOT / "assets/fx/glow.png", optimize=True)
+
+
 def build(meta_path):
     meta = json.loads(meta_path.read_text())
     sheet = Image.open(meta_path.with_suffix(".png")).convert("RGBA")
@@ -214,6 +344,8 @@ if __name__ == "__main__":
     effects.update({n: build_still(n) for n in STILLS})
     effects.update({n: build_loop(n) for n in LOOPS})
     effects.update(build_freeze())
+    effects.update({n: build_pixen(n) for n in PIXEN})
+    effects.update(build_ring())
+    build_particles()
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
-    for k, v in effects.items():
-        print(k, v)
+    print(len(effects), "effects,", len(PARTICLES) + 2, "particles")

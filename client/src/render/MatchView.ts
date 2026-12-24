@@ -13,6 +13,7 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
+import { ArtPool, drawDiveArt, drawSwooshArt } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { StatusView } from './StatusView';
 import { Whirl } from './whirl';
@@ -38,35 +39,26 @@ const CAMERA_ZOOM_OUT_TAU = 0.45;
 const CAMERA_ZOOM_IN_TAU = 0.9;
 
 interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number; spin: number }
-interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number }
+interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number; /** a second burst on the same spot: only its shockwave, or the spikes pile up into a flower */ wave: boolean }
 
 /** Sprite, on-screen size (px) and blend per particle style. Glowing styles add light; smoke and debris do not. */
 const PARTICLE_SPRITE: Record<ParticleStyle, { tex: FxSprite; px: number; add: boolean }> = {
-  spark: { tex: 'spark', px: 18, add: true },
-  ember: { tex: 'flame', px: 16, add: true },
-  frost: { tex: 'frost', px: 16, add: true },
-  leaf: { tex: 'leaf', px: 14, add: false },
-  puff: { tex: 'smoke', px: 26, add: false },
-  wisp: { tex: 'wisp', px: 22, add: true },
-  rock: { tex: 'square', px: 9, add: false },
-  drop: { tex: 'drop', px: 12, add: true },
-  rune: { tex: 'rune', px: 15, add: true },
-  smoke: { tex: 'smoke', px: 24, add: false },
-  pixel: { tex: 'square', px: 6, add: true },
-  note: { tex: 'note', px: 15, add: false },
-  steam: { tex: 'smoke', px: 20, add: false },
+  spark: { tex: 'spark', px: 15, add: false },
+  ember: { tex: 'flame', px: 13, add: false },
+  frost: { tex: 'frost', px: 13, add: false },
+  leaf: { tex: 'leaf', px: 12, add: false },
+  puff: { tex: 'smoke', px: 20, add: false },
+  wisp: { tex: 'wisp', px: 16, add: false },
+  rock: { tex: 'rock', px: 10, add: false },
+  drop: { tex: 'drop', px: 10, add: false },
+  rune: { tex: 'rune', px: 13, add: false },
+  smoke: { tex: 'smoke', px: 19, add: false },
+  pixel: { tex: 'square', px: 6, add: false },
+  note: { tex: 'note', px: 14, add: false },
+  steam: { tex: 'smoke', px: 17, add: false },
 };
 /** Styles that swell as they fade (smoke-like). */
 const SWELL: ReadonlySet<ParticleStyle> = new Set(['puff', 'smoke', 'steam']);
-
-/** Draws a white music note into the texture cache (tinted per use); there is no note sprite in the particle pack. */
-function ensureNoteTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists(fxKey('note'))) return;
-  const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 1).fillEllipse(7, 19, 12, 9).fillRect(11, 2, 3, 17).fillTriangle(14, 2, 22, 7, 14, 10);
-  g.generateTexture(fxKey('note'), 24, 24);
-  g.destroy();
-}
 
 export interface Offset { dx: number; dy: number; dz: number }
 
@@ -121,6 +113,8 @@ export class MatchView {
   /** `?boxes=1`: the sim's hurt/hit/grab/projectile boxes */ private readonly boxGfx: Phaser.GameObjects.Graphics | null;
   /** fx sprites for swooshes (charged cut, fire areas), drawn under the code shapes */
   private readonly swooshSprites: SpritePool;
+  /** pixel-art swooshes and the dive splash */
+  private readonly art: ArtPool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
   private prevMove: (string | null)[] = [];
   /** Inferno Dive: was the caster airborne last tick, and the sim tick it landed on (drives the splash visual) */
@@ -181,8 +175,8 @@ export class MatchView {
     this.swooshGfx = scene.add.graphics().setDepth(99999);
     this.boxGfx = boxesEnabled() ? scene.add.graphics().setDepth(100001) : null;
     this.swooshSprites = new SpritePool(scene, 99998, hideFromHud);
+    this.art = new ArtPool(scene, hideFromHud);
     this.fxSprites = scene.textures.exists(fxKey('spark'));
-    if (this.fxSprites) ensureNoteTexture(scene);
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
     this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx, ...(this.boxGfx ? [this.boxGfx] : [])]);
@@ -230,6 +224,7 @@ export class MatchView {
     this.swooshGfx.destroy();
     this.boxGfx?.destroy();
     this.swooshSprites.destroy();
+    this.art.destroy();
     this.backdrop.destroy();
     for (const l of this.layers) l.destroy();
     this.shadows.destroy();
@@ -259,7 +254,7 @@ export class MatchView {
   private applyEffect(fx: Effect): void {
     if (fx.kind === 'flash') { this.flash[fx.fighter] = fx.frames; this.flashTint[fx.fighter] = fx.tint ?? 0xffffff; }
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
-    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360 });
+    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360, wave: this.bursts.some((b) => b.age === 0 && b.x === fx.x && b.y === fx.y) });
     else {
       for (let i = 0; i < fx.count; i++) {
         const mag = fxHash(this.fxSeq++);
@@ -299,7 +294,7 @@ export class MatchView {
     }
   }
 
-  /** Particles and impact bursts as tinted Kenney particle sprites from a reused pool. */
+  /** Particles and impact bursts as tinted pixel sprites (drawn in greys, so a tint keeps their shading) from a reused pool. */
   private drawFxSprites(): void {
     let n = 0;
     const next = (tex: FxSprite, add: boolean): Phaser.GameObjects.Image => {
@@ -315,15 +310,17 @@ export class MatchView {
     for (const b of this.bursts) {
       const t = b.age / BURST_LIFE_MS; // 0 -> 1
       const [sx, sy] = this.project(b.x, b.y, b.z);
-      const ring = next('ring', true);
+      const ring = next('ring', false);
       ring.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t)).setAngle(0);
-      ring.setScale(((18 + 52 * t) * b.size) / ring.width);
-      const star = next('burst', true);
-      star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t * t).setAngle(b.spin + t * 40);
-      star.setScale(((46 - 18 * t) * b.size) / star.width);
-      const core = next('burst', true);
-      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.8 * (1 - t)).setAngle(b.spin + 45 - t * 30);
-      core.setScale(((60 - 10 * t) * b.size) / core.width);
+      ring.setScale(((14 + 34 * t) * b.size) / ring.width);
+      if (b.wave) continue;
+      // a coloured burst with a white heart, both the same way round; they keep their angle, as spinning would smear the pixels
+      const core = next('burst', false);
+      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t * t)).setAngle(b.spin);
+      core.setScale(((25 + 9 * t) * b.size) / core.width);
+      const star = next('burst', false);
+      star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t).setAngle(b.spin);
+      star.setScale(((15 - 6 * t) * b.size) / star.width);
     }
     for (const p of this.particles) {
       const k = 1 - p.age / PARTICLE_LIFE[p.style];
@@ -346,6 +343,7 @@ export class MatchView {
   private drawElementFx(w: World): void {
     const g = this.swooshGfx.clear();
     this.swooshSprites.begin();
+    this.art.begin();
     const time = this.scene.time.now / 1000;
     const newTick = w.tick !== this.lastFxTick;
     this.lastFxTick = w.tick;
@@ -353,15 +351,17 @@ export class MatchView {
       const s = swooshFor(f);
       if (s) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, elementOf(f.def, f.moveId), proj);
-        if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
+        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : el, proj);
+        const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
+        if (!art && (!sprite || s.shape === 'flames')) drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
       const diving = f.state === 'move' && f.moveId === 'infernoDive';
       if (s && diving) this.diveLast[f.id] = s;
       const land = this.diveLand[f.id];
       if (land && w.tick - land.tick < DIVE_SPLASH_TICKS) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        drawDiveSplash(g, land.s, proj, (w.tick - land.tick) / DIVE_SPLASH_TICKS);
+        const age = (w.tick - land.tick) / DIVE_SPLASH_TICKS;
+        if (!drawDiveArt(this.scene, this.art, land.s, proj, age)) drawDiveSplash(g, land.s, proj, age);
       }
       if (!newTick) continue;
       const last = this.diveLast[f.id];
@@ -387,6 +387,7 @@ export class MatchView {
       }
     }
     this.swooshSprites.end();
+    this.art.end();
     if (!newTick) return;
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
