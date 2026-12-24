@@ -37,6 +37,11 @@ SHARED_ROOK = ('hurt', 'fallBack', 'lying', 'crouch', 'punchWind', 'recoverHigh'
                'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead', 'dive')
 SIG_ROOK = ('rookWrenchTap', 'rookRatchetA', 'rookRatchetB', 'rookGearWindup', 'rookGearSlam', 'rookSteamRam', 'rookPistonDrop', 'rookTurretBuild',
             'rookOverclock', 'rookRecall', 'rookWrenchHurl', 'rookVentBlast', 'rookEmpCharge', 'rookBoltJab', 'rookWrenchSwing', 'rookGearTrip')
+SHARED_WREN = ('bowDraw', 'bowRelease', 'bowFullDraw', 'bowAimHigh', 'bowSkyward',
+               'hurt', 'fallBack', 'lying', 'crouch', 'recoverHigh', 'recoverLow', 'dash', 'punchWind', 'slashWide',
+               'lunge', 'dive', 'holdOverhead', 'throwRelease', 'spreadArms', 'handsToHead')
+SIG_WREN = ('wrenSnapDraw', 'wrenSnapRelease', 'wrenVolleyDraw', 'wrenVolleyRelease', 'wrenRetreatDraw', 'wrenRetreatRelease', 'wrenPointBlankDraw',
+            'wrenPointBlankRelease', 'wrenBowHook', 'wrenBowUpper', 'wrenSlideShot', 'wrenFluteRaise', 'wrenFluteSong')
 
 PACKS: dict[str, dict] = {
     'sable': {
@@ -379,6 +384,55 @@ PACKS: dict[str, dict] = {
         },
         'todo': [],
     },
+    'wren': {
+        # skeleton route with the bow tips as two rig joints; string and arrow drawn in code (tools/pixellab/bowstring.py);
+        # specs, picks and evidence in docs/art/sprite-tool-test/pixellab/wren/
+        'frames': {
+            **{f'idle{i}': f'idle_{i}' for i in range(1, 5)},
+            **{f'walk{i}': f'walk_{i}' for i in range(1, 9)},
+            **{f'run{i}': f'run_{i}' for i in range(1, 9)},
+            **{n: f'{n}_1' for n in ('defend', 'defendHit', 'jumpRise', 'jumpApex', 'jumpFall') + SHARED_WREN + SIG_WREN},
+        },
+        # canvas px the body was drawn left (-) or right (+) of its place so the bow fits; the anchor moves with it
+        'shift': {
+            **{f'{c}{i}': -14 for c in ('walk', 'run') for i in range(1, 9)},
+            'bowDraw': -6, 'bowRelease': -6, 'bowFullDraw': -6, 'bowAimHigh': -6, 'bowSkyward': -6, 'wrenSnapDraw': -4, 'wrenSnapRelease':
+            -4, 'wrenVolleyDraw': -4, 'wrenVolleyRelease': -4, 'wrenRetreatDraw': -4, 'wrenRetreatRelease': -6, 'wrenPointBlankDraw': -14,
+            'wrenPointBlankRelease': -14, 'wrenBowHook': -26, 'wrenBowUpper': -10, 'wrenSlideShot': -14, 'wrenFluteRaise': -2,
+            'wrenFluteSong': -4, 'recoverHigh': -6, 'recoverLow': -14, 'defend': -10, 'defendHit': -16, 'hurt': -20, 'fallBack': 16,
+            'lying': 22, 'crouch': -6, 'dash': -10, 'jumpRise': -6, 'jumpApex': -6, 'jumpFall': -6, 'punchWind': -6, 'throwRelease': -14,
+            'slashWide': -14, 'lunge': -22, 'spreadArms': -6, 'handsToHead': -4,
+        },
+        # picked-up weapons sit in the near (string) hand; the bow stays in the far one; at rest the blade leans back over the shoulder, clear of the face
+        'grips': {
+            'idle1': [92.1, 180.7, 125], 'idle2': [92.5, 189.4, 125], 'idle3': [89.8, 191.7, 125], 'idle4': [90.7, 189.6, 125], 'bowDraw':
+            [102.6, 143.2, 125], 'bowRelease': [57.3, 130.3, 125], 'bowFullDraw': [103.1, 140.0, 125], 'bowAimHigh': [54.0, 173.8, 125],
+            'bowSkyward': [91.0, 148.7, 125], 'wrenSnapDraw': [97.7, 167.9, 125], 'wrenSnapRelease': [62.8, 119.7, 125], 'wrenVolleyDraw':
+            [99.1, 143.1, 125], 'wrenVolleyRelease': [36.3, 165.0, 125], 'wrenRetreatDraw': [91.8, 122.2, 125], 'wrenRetreatRelease': [39.3,
+            115.1, 125], 'wrenPointBlankDraw': [104.2, 152.7, 125], 'wrenPointBlankRelease': [65.7, 169.4, 125], 'wrenBowHook': [64.0, 209.3,
+            65], 'wrenBowUpper': [69.0, 186.1, 125], 'wrenSlideShot': [30.6, 218.4, 125], 'wrenFluteRaise': [137.0, 143.7, 125],
+            'wrenFluteSong': [124.3, 130.3, 125], 'recoverHigh': [72.4, 176.7, 125], 'recoverLow': [74.6, 204.8, 125], 'defend': [70.9, 199.5,
+            65], 'defendHit': [46.7, 202.1, 125], 'hurt': [136.7, 181.3, 125], 'fallBack': [93.3, 204.0, 125], 'lying': [142.0, 229.2, 125],
+            'crouch': [103.1, 214.0, 125], 'dash': [66.0, 153.7, 125], 'jumpRise': [89.9, 174.7, 125], 'jumpApex': [83.2, 180.6, 125],
+            'jumpFall': [52.2, 159.7, 125], 'punchWind': [52.5, 123.2, 115], 'throwRelease': [145.7, 167.6, 0], 'slashWide': [146.2, 150.6,
+            10], 'lunge': [148.9, 175.2, 5], 'dive': [180.0, 145.4, 0], 'spreadArms': [41.3, 165.7, 120], 'handsToHead': [114.7, 141.7, 125],
+            'holdOverhead': [90.7, 103.1, 80], 'walk1': [99.1, 184.9, 125], 'walk2': [94.2, 180.5, 125], 'walk3': [82.0, 181.1, 125], 'walk4':
+            [74.9, 183.9, 125], 'walk5': [71.9, 185.5, 125], 'walk6': [77.2, 180.8, 125], 'walk7': [84.6, 181.2, 125], 'walk8': [95.1, 183.8,
+            65], 'run1': [105.4, 181.8, 125], 'run2': [89.5, 176.6, 125], 'run3': [69.9, 183.6, 125], 'run4': [70.6, 174.2, 125], 'run5': [82.6,
+            184.6, 125], 'run6': [97.4, 175.7, 125], 'run7': [104.5, 184.4, 125], 'run8': [105.2, 175.0, 125],
+        },
+        'steady': ('walk1', 'run1'),  # not the idle: the upright bow tip is above the head and would drag the planted feet
+        'roll_from': 'tuck_1',
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.0), 'run': ('run', 8, 2, 0, 35.3),  # owner-approved light gait, bow low, then level; bob baked in
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'defend': {'frame': 'defend'}, 'defend:hit': {'frame': 'defendHit'},
+            **{p: {'frame': p} for p in SHARED_WREN + SIG_WREN},
+            'punchHit': {'frame': 'throwRelease'},  # item jab: the same punch shape
+        },
+        'todo': [],
+    },
 }
 
 
@@ -469,7 +523,7 @@ def build(who: str, out: Path | None) -> None:
     # stabilise (as cycle_fix.stabilise does for Gemini packs): PixelLab cycles creep a few px; hold the head still across each loop
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_check import solid
-    for pose in ('idle', 'walk1', 'run1'):
+    for pose in cfg.get('steady', ('idle', 'walk1', 'run1')):
         if 'cycle' not in poses[pose]:  # a single idle frame has nothing to steady
             continue
         names = poses[pose]['cycle']['frames']

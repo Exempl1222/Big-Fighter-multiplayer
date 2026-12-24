@@ -75,7 +75,7 @@ FIGHTERS: dict[str, dict] = {
     ),
     'wren': dict(
         title='forest archer, the ranger who fights at bowshot', she=False, pos=7, approved=True,
-        look='a young ranger with tousled brown hair and pointed ears, a green hooded short cloak, a green tunic over a cream long-sleeved shirt, brown leather straps, belt and pouches, leather bracers, olive trousers, tall brown boots, a quiver with arrows and a short bow on the back, a wooden flute',
+        look='a young ranger with short tousled brown hair and pointed ears, a green (#4f8a3c) hooded tunic with straw-gold (#d8c58a) trim and a short green cloak, a brown leather vest with crossed straps, cream sleeves, leather bracers, belt and pouch, dark olive trousers, cuffed brown boots, a quiver on the back, a wooden recurve bow in the front (far) hand and a wooden flute tucked in the belt (the bow goes on the back only while playing the flute)',
         free='face, hood up or down, leaf details, the quiver and braid',
         build='light and springy, weight on the back foot, ready to step away',
         hands='archer hands: the front fist holds the bow, the back hand pinches the string (thumb and two fingers) on draw poses',
