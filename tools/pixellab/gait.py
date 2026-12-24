@@ -56,7 +56,7 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
 #   hips_fwd: px the shoulders trail behind the hips     lean_uneven: degrees more lean on one step than on the other
 #   face_lean: the lean at which the face sits as on the anchor (default: the walk's own lean)
 #   arm_bias: {side: degrees} added to that upper arm (minus = back, keeps a free forearm off the chest, where it blurs)
-#   hold: {side: degrees} that arm keeps its anchor shape and does not swing, turned by the degrees (a carried weapon)
+#   hold: {side: (upper, forearm, sway)} that arm carries a weapon: anchor arm turned down by those degrees, swaying only a little
 #   head: extra head tilt in degrees for each of the 8 frames (+ = chin down)
 FIGHTERS = {
     # `hip_spread` scales the anchor's near/far hip offset: a slightly turned anchor otherwise makes one step longer than the other (a limp)
@@ -68,12 +68,11 @@ FIGHTERS = {
         "walk": dict(step=0.54, front=0.40, knee={.125: 18, .25: 25, .375: 17, .5: 18, .6: 44, .72: 58}, style=dict(hip_spread=0.0, lean=2, lean_wobble=0.5, arm_gain=0.7, arm_max=20, elbow=22, elbow_fwd=16)),
         "run": dict(step=0.95, front=0.48, knee={.125: 32, .45: 92, .6: 88, .75: 76, .88: 38}, hip={.34: -38, .75: 50, .88: 48}, style=dict(hip_spread=0.0, lean=14, lean_wobble=2, arm_gain=0.85, arm_max=30, elbow=58, lift=8)),
     },
-    "wren": {  # light, quick and quiet: small even steps, soft knees all through the stance (almost no bob), the bow arm held still
-        # `hold`: a side whose elbow and hand keep their anchor offsets from the neck, turned by that many degrees (a carried weapon)
+    "wren": {  # light, quick and quiet: small even steps, soft knees all through the stance (small bob), the bow carried low
         "walk": dict(step=0.50, front=0.42, knee={0: 12, .125: 20, .25: 26, .375: 20, .5: 24, .6: 48, .72: 58, .85: 30, .95: 12, 1: 12},
-                     style=dict(hip_spread=0.0, lean=5, lean_wobble=0, face_lean=4, arm_gain=0.7, arm_max=18, elbow=30, elbow_fwd=8, arm_bias={"RIGHT": -16}, hold={"LEFT": -7})),
+                     style=dict(hip_spread=0.0, lean=5, lean_wobble=0, face_lean=4, arm_gain=0.7, arm_max=18, elbow=30, elbow_fwd=8, arm_bias={"RIGHT": -16}, hold={"LEFT": (30, 22, 4)})),
         "run": dict(step=0.92, front=0.46, knee={0: 20, .125: 34, .25: 28, .75: 80, .88: 42, 1: 20}, hip={.34: -36, .75: 52, .88: 48},
-                    style=dict(hip_spread=0.0, lean=17, lean_wobble=1, face_lean=4, arm_gain=0.8, arm_max=24, elbow=52, lift=9, arm_bias={"RIGHT": -42}, hold={"LEFT": -10})),
+                    style=dict(hip_spread=0.0, lean=17, lean_wobble=1, face_lean=4, arm_gain=0.8, arm_max=24, elbow=52, lift=9, arm_bias={"RIGHT": -42}, hold={"LEFT": (48, 6, 7)})),
     },
     "echo": {  # loose street swagger: hips lead, one shoulder rides high, one arm swings and the other barely moves, the head jerks off the beat
         "walk": dict(style=dict(face_lean=5, stride=1.2, lean=2, lean_uneven=3, arm_max=34, arm_side={"LEFT": 1.15, "RIGHT": 0.55}, elbow=16, elbow_side={"RIGHT": 26},
@@ -212,8 +211,12 @@ def pose(kind, t, kp, size):
         el = (sh[0] + math.sin(ar) * L[s]["upper"], sh[1] + math.cos(ar) * L[s]["upper"])
         wr = (el[0] + math.sin(er) * L[s]["fore"], el[1] + math.cos(er) * L[s]["fore"])
         if s in st.get("hold", {}):
-            q = math.radians(st["hold"][s])
-            el, wr = ((sh[0] + v[0], sh[1] + v[1]) for v in (rot((P[f"{s} {j}"][0] - P[f"{s} SHOULDER"][0], P[f"{s} {j}"][1] - P[f"{s} SHOULDER"][1]), q) for j in ("ELBOW", "ARM")))
+            up, fore, sway = st["hold"][s]
+            sw = sway * math.cos(2 * math.pi * phase[s])
+            seg = lambda i, j, q: rot((P[f"{s} {j}"][0] - P[f"{s} {i}"][0], P[f"{s} {j}"][1] - P[f"{s} {i}"][1]), math.radians(q + sw))  # noqa: E731
+            u, f = seg("SHOULDER", "ELBOW", up), seg("ELBOW", "ARM", fore)
+            el = (sh[0] + u[0], sh[1] + u[1])
+            wr = (el[0] + f[0], el[1] + f[1])
         out[f"{s} SHOULDER"], out[f"{s} ELBOW"], out[f"{s} ARM"] = sh, el, wr
         k = st.get("hip_spread", 1)
         ho = ((P[f"{s} HIP"][0] - hip0[0]) * k, (P[f"{s} HIP"][1] - hip0[1]) * k)

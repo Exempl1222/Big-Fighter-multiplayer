@@ -7,7 +7,7 @@ kp=json.load(open('/tmp/claude-0/s/293247903121/scratchpad/g4/anchor_kp.json'));
 ch=json.load(open('data/characters/wren.json'));sp={'walk':ch['stats']['walkX'],'run':ch['stats']['runX']}
 bb=A.getchannel('A').getbbox();H=248-104   # head to foot, not the bow tip
 gait.configure('wren',kp,H,256);sc=88*.98/H
-TOPO,BOTO=(156-165,99-159),(152-165,217-159);BOW={'walk':2,'run':6}
+TOPO,BOTO=(156-165,99-159),(152-165,217-159);BOW={'walk':32,'run':80}
 SHIFT=-14
 import gait_motion as gm
 def rot(v,d): c,s=math.cos(math.radians(d)),math.sin(math.radians(d));return v[0]*c-v[1]*s,v[0]*s+v[1]*c
@@ -23,11 +23,13 @@ for kind in('walk','run'):
     hy=[f['NECK'][1] for f in fr];hx=[f['LEFT ARM'] for f in fr]
     print(kind,'step/height %.2f'%(per*4/H),'game px/frame %.1f'%(per*sc),'ms %.0f'%ms,'steps/min %.0f'%(2/(ms*8/1000)*60),'bob %.1f%%'%((max(hy)-min(hy))/H*100),'slip',max(map(abs,slip)),
       'x range',round(min(v[0] for f in fr for v in f.values())),round(max(v[0] for f in fr for v in f.values())),'bow low',round(max(f['prop bottom'][1] for f in fr)))
-    def fig(f,ghost=True,label=''):
-        im=gait.draw({k:v for k,v in f.items() if 'prop' not in k},256,None,label);d=ImageDraw.Draw(im)
+    def fig(f,ghost=True,label=''):   # the bow is in the far hand, so it passes behind the body
+        im=gait.draw({k:v for k,v in f.items() if 'prop' not in k},256,None,label)
+        bg=Image.new('RGBA',im.size,(52,55,66,255));d=ImageDraw.Draw(bg);d.line([(0,248),(256,248)],fill=(120,125,140))
         t,b,h=f['prop top'],f['prop bottom'],(f['LEFT ARM'][0]+4,f['LEFT ARM'][1])
         pts=[((1-u)**2*t[0]+2*u*(1-u)*(2*h[0]-(t[0]+b[0])/2)+u*u*b[0],(1-u)**2*t[1]+2*u*(1-u)*(2*h[1]-(t[1]+b[1])/2)+u*u*b[1]) for u in [i/14 for i in range(15)]]
-        d.line(pts,fill=(170,110,60),width=4);d.line([t,b],fill=(235,225,190));return im
+        d.line(pts,fill=(170,110,60),width=4);d.line([t,b],fill=(235,225,190))
+        m=Image.new('L',im.size);m.putdata([0 if p[:3] in((52,55,66),(120,125,140)) else 255 for p in im.get_flattened_data()]);bg.paste(im,(0,0),m);return bg
     out[kind]=dict(fr=fr,im=[fig(f,label=n) for f,n in zip(fr,names)],bare=[fig(f) for f in fr],per=per,ms=ms)
     json.dump({n.split()[0]:{k:list(v) for k,v in f.items()} for f,n in zip(fr,names)},open(f'/tmp/claude-0/s/293247903121/scratchpad/g4/{kind}_px.json','w'))
 sh=Image.new('RGB',(2048,512))
