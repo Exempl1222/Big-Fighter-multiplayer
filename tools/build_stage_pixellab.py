@@ -106,23 +106,61 @@ STAGES = {
                   ('lantern', -60, 0.62), ('lantern', 95, 0.62), ('rune_pillar', 590, -0.72), ('brazier', -560, 0.72)],
     },
     'hollow-keep': {
-        'haze': (152, 138, 162),
+        'haze': (84, 66, 128),
+        'night': ('sky', 'far', 'near'),
+        'glow': ('torch', (150, 92, 255)),
         'scenery': {
-            'sky': {'walk': [60, 1700], 'up': 190, 'scroll': 0.03, 'y': 314},
+            'sky': {'walk': [60, 1700], 'up': 190, 'scroll': 0.03, 'y': 314, 'pieces': [('moon', 112, 172, 2.0, 0.12)]},
+            'bolt_left': {'flash': 11, 'scroll': 0.03, 'dx': -300, 'y': 190, 'scale': 1.15},
+            'bolt_right': {'flash': 17, 'scroll': 0.03, 'dx': 330, 'y': 176, 'scale': -1},
+            'clouds': {'scroll': 0.05, 'y': 314, 'pieces': [('cloud_bank', -330, 66, 2.0, 0.1), ('cloud_bank', 400, 40, -2.3, 0.05), ('cloud', 175, 84, 1.3, 0.1),
+                       ('cloud', -150, 20, -1.6, 0.1), ('cloud_bank', -640, 20, -1.8, 0.1), ('cloud', 620, 104, 1.5, 0.15), ('cloud_bank', 60, -70, 2.4, 0.1)]},
             'far': {'walk': [245, 960, 720, 1800], 'trim': 12, 'down': 50, 'scroll': 0.1, 'y': 244},
-            'keep': {'scroll': 0.2, 'y': 314, 'pieces': [('keep', -95, 270, 1.08, 0.12), ('glitch', 40, 90, 1.0, 0), ('glitch', -290, 130, 0.8, 0)]},
-            'middle': {'walk': [225, 760, 560, 1900], 'scroll': 0.35, 'y': 314, 'pieces': [('glitch', 330, 170, 0.9, 0)]},
+            'keep': {'scroll': 0.2, 'y': 314, 'pieces': [('keep@0-182', -330, 316, 1.25, 0.2), ('keep@267-424', 300, 306, 1.4, 0.2), ('keep@0-182', 215, 322, -1.1, 0.13),
+                     ('keep', -20, 352, 1.32, 0.06), ('glitch', 58, 72, 0.8, 0), ('glitch', -84, 122, 0.65, 0)]},
+            'walls': {'scroll': 0.35, 'y': 314, 'pieces': [('walls@0-400', -610, 304, 0.72, 0.5), ('walls@225-400', -404, 304, 0.72, 0.5), ('walls@0-225', -262, 304, 0.72, 0.5),
+                      ('walls@0-400', -38, 304, 0.72, 0.5), ('walls@0-225', 186, 304, 0.72, 0.5), ('walls@0-400', 410, 304, 0.72, 0.5), ('walls@225-400', 616, 304, 0.72, 0.5),
+                      ('walls@0-400', 822, 304, 0.72, 0.5)]},
             'near': {'loop': True, 'scroll': 1, 'y': 314},
         },
-        'floor': {'crop': (60, 440), 'tint': (128, 124, 146), 'mix': 0.35, 'contrast': 0.8, 'soil': 266, 'slide': (16, 44, 74, 107, 142, 184, 241)},
-        'props': [('door', 175, 1.05), ('torch', 65, 0.8), ('torch', 285, 0.8), ('crown_banner', -120, 0.85), ('statue', -290, 0.85), ('crown_banner', -440, 0.85),
-                  ('torch', -560, 0.8), ('statue', 480, -0.85), ('crown_banner', 620, 0.85), ('torch', 740, 0.8), ('door', -720, 0.95)],
+        'floor': {'crop': (60, 440), 'tint': (84, 78, 112), 'mix': 0.6, 'contrast': 0.8, 'soil': 266, 'slide': (16, 44, 74, 107, 142, 184, 241)},
+        'props': [('fence', -35, 0.7), ('torch', -130, 0.8), ('knight', -215, 0.85), ('gate', 345, 1.1), ('torch', 235, 0.8), ('torch', 455, 0.8), ('fence', 110, 0.7),
+                  ('gargoyle', -325, 0.85), ('crown_banner', -420, 0.85), ('torch', -500, 0.8), ('fence', -595, 0.8), ('gargoyle', -720, -0.85),
+                  ('gargoyle', 550, -0.85), ('crown_banner', 640, 0.85), ('knight', 735, -0.85), ('torch', 815, 0.8)],
     },
 }
 
 
 def row_colour(im: Image.Image, y: int) -> tuple:
     return Counter(im.getpixel((x, y)) for x in range(im.width)).most_common(1)[0][0]
+
+
+def night(im: Image.Image) -> Image.Image:
+    """Repaint a daylight or dusk picture as a violet night: near black in the shadows, a cold glow where it was brightest."""
+    grey = im.convert('L')
+    out = Image.merge('RGB', [grey.point(lambda v, a=a, b=b: int(a + (v / 255) ** 1.8 * b)) for a, b in ((12, 122), (9, 84), (24, 156))])
+    out.putalpha(im.getchannel('A'))
+    return out
+
+
+def banded_light(size: tuple, at: tuple, radius: int, colour: tuple, steps: tuple) -> Image.Image:
+    """Light in a few flat rings, so it stays pixel art."""
+    im = Image.new('RGBA', size)
+    d = ImageDraw.Draw(im)
+    for i, a in enumerate(steps):
+        k = radius * (len(steps) - i) / len(steps)
+        d.ellipse((at[0] - k, at[1] - k, at[0] + k, at[1] + k), fill=(*colour, a))
+    return im
+
+
+def lightning(im: Image.Image, k: float) -> Image.Image:
+    """A bolt with the cloud lit up round it (the client flashes it now and then)."""
+    im = im.crop(im.getbbox())
+    im = im.resize((round(im.width * abs(k)), round(im.height * abs(k))), Image.LANCZOS)
+    im = ImageOps.mirror(im) if k < 0 else im
+    out = banded_light((360, 300), (180, 110), 170, (150, 120, 230), (22, 38, 56, 76))
+    out.alpha_composite(im, (180 - im.width // 2, 300 - im.height))
+    return out
 
 
 def mirrored(im: Image.Image, cut: int, shift: int) -> Image.Image:
@@ -190,7 +228,10 @@ def strip(load, cfg: dict, name: str, o: dict, sd: dict) -> tuple[Image.Image, i
         base = walked(scenery(load(name), o), o['walk'], im.width)
         im.alpha_composite(base, (0, max(0, im.height - base.height)), (0, max(0, base.height - im.height)))
     for piece, dx, foot, k, haze in o.get('pieces', []):
+        piece, _, part = piece.partition('@')  # 'walls@225-400': only those columns
         p = glitch() if piece == 'glitch' else load(piece)
+        if part:
+            p = p.crop((int(part.split('-')[0]), 0, int(part.split('-')[1]), p.height))
         p = p.crop(cfg.get('crops', {}).get(piece, (0, 0, *p.size)))
         p = p.crop(p.getbbox())
         p = p.resize((round(p.width * abs(k)), round(p.height * abs(k))), Image.LANCZOS)
@@ -309,10 +350,19 @@ def build(stage: str) -> None:
     cfg = STAGES[stage]
     src, out = ROOT / 'assets/vendor/pixellab-stages' / stage, ROOT / 'assets/stages' / stage
     sd = json.loads((ROOT / f'data/stages/{stage}.json').read_text())
-    load = lambda n: Image.open(src / f'{n}.png').convert('RGBA')  # noqa: E731
+
+    def load(n: str) -> Image.Image:
+        im = Image.open(src / f'{n}.png').convert('RGBA')
+        return night(im) if n in cfg.get('night', ()) else im
+
     top, mid = sd['horizonY'], sd['width'] / 2
     images, layers = {}, []
     for name, o in cfg['scenery'].items():
+        if 'flash' in o:
+            images[name] = lightning(load('bolt'), o['scale'])
+            x = (mid - 480) * o['scroll'] + 480 + o['dx'] - images[name].width / 2
+            layers.append({'image': name, 'scroll': o['scroll'], 'y': o['y'], 'x': round(x), 'flash': o['flash']})
+            continue
         if 'walk' in o or 'pieces' in o:
             images[name], x = strip(load, cfg, name, o, sd)
             layers.append({'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE, 'x': x})
@@ -335,6 +385,10 @@ def build(stage: str) -> None:
         if name not in images:
             im = recolour_blue(load('banner')) if name == 'banner_blue' else load(source)
             im = im.crop(im.getbbox())
+            if name == cfg.get('glow', ('',))[0]:
+                lit = banded_light((230, im.height + 60), (115, 88), 112, cfg['glow'][1], (14, 18, 26, 36))
+                lit.alpha_composite(im, (115 - im.width // 2, 60))
+                im = lit
             images[name] = ImageOps.mirror(im) if flip else im
         layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
     for old in out.glob('*.png'):
