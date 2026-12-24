@@ -10,3 +10,8 @@
 {"stage": 1, "what": "clip upA seed 31", "job": "d366d3d0-d314-453a-bdb6-030377d9657c", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 1, "what": "clip upA seed 31", "job": "e5b9ebda-8547-45d8-a5fd-e94344d5ca26", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 1, "what": "clip heavyA seed 31", "job": "6ea97607-5476-4d8c-9f22-6a54e249f657", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip twoA seed 31", "job": "bd6892b1-7c25-407b-979a-96377628536c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip oneA seed 31", "job": "655156a0-f2df-4682-8c91-59804db75ec5", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip twoA seed 31", "job": "cc265aec-7eb7-4980-9871-5cf6faec3cbf", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip twoA seed 32", "job": "b877ef72-bcfc-47d0-ab2c-366be68f1291", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 1, "what": "clip oneA seed 32", "job": "e9cd24cb-ff11-4cf9-a908-813fa1c892da", "usage": {"type": "generations", "generations": 3.0}}
