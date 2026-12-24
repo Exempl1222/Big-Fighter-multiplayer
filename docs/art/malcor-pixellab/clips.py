@@ -9,14 +9,21 @@ kp=json.load(open('kp.json'))
 DESC=("tall heavy king in black plate armour with gold trim, black hood with gold edge and violet lining, smooth gold face mask in profile, raised gold ribs on the breastplate, long pleated black armoured skirt with gold hem, black armoured boots, "
 "long black cape with gold brocade border behind him, both black gauntlets clenched tight in gripping fists, empty hands, no weapon, bare hood with nothing on top")
 C={'oneA':(1,'armoured king striking with heavy arm swings, clenched empty fists, both feet on the ground','jabWind,jabWind,jab,jab,backhand,backhand,riseHit,riseHit,swingWind,swingWind,drive,drive,exile,exile'),
-'twoA':(1,'armoured king with both clenched fists together in front of him, swinging both arms in huge crushing overhead blows, empty hands','smashWind,smashWind,smash,smash,collapseWind,collapseWind,collapseHit,collapseHit,collapseRest,gravemark,gravemark,exileWind,dive,dive')}
+'twoA':(1,'armoured king with both clenched fists together in front of him, swinging both arms in huge crushing overhead blows, empty hands','smashWind,smashWind,smash,smash,collapseWind,collapseWind,collapseHit,collapseHit,collapseRest,gravemark,gravemark,exileWind,dive,dive'),
+'upB':(3,'armoured king fighting in a heavy guard, clenched empty fists, both feet on the ground','idle2,idle3,idle4,defend,defendHit,hurt,hurt,recoverHigh,recoverRaise,recoverLow,smashMid,driveMid,exileMid,stepStrike'),
+'handB':(3,'armoured king casting a spell with one open commanding hand, fingers spread wide, the other fist clenched','castUp,castUp,cast,cast,decreeWind,decree,roarWind,roar,roar,grabReach,grabReach,palmPull,itemWind,itemHit'),
+'lowB':(3,'armoured king low to the ground on bent legs, clenched empty fists','crouch,crouch,stepGather,dash,dash,lunge,lunge,exileWind,exileWind,gravemarkWind,gravemarkWind,collapseMid,collapseHit,collapseRest'),
+'airB':(3,'armoured king jumping and lifting, both arms moving, empty hands','jumpRise,jumpApex,jumpApex,jumpFall,diveWind,diveWind,holdOverhead,throwRelease,throwRelease,handsToHead,handsToHead,spreadArms,spreadArms,itemSlash'),
+'downB':(3,'armoured king knocked down, falling on his back and slowly pushing himself up','fallBack,fallBack,getup1,getup1,getup2,getup2,getup3'),
+'lieB':(3,'armoured king knocked down, lying flat on his back','fallBack,lying,lying'),
+'rollB':(3,'armoured king curled into a tight ball, doing a forward roll on the ground, cape wrapped around him','tuck1,tuck1,tuck2,tuck2,tuck3,tuck3,tuck4,tuck4,tuck5,tuck5')}
 side=lambda n:'near' if n.startswith('RIGHT') else 'far' if n.startswith('LEFT') else 'mid'
 NP=lambda k:[z for z in k if not z['label'].startswith('prop')] # no weapon joints: the mace is added by code
 RIG=[{'name':n,'parent':p,'side':side(n),'estimate':n} for n,p in PARENT.items()]
 def run(j):
     c,seed=j;stage,act,fr=C[c];fr=fr.split(',')
     for t in range(20):
-        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
+        r=pl.call('POST','/animate-with-skeleton-v3',{'description':DESC.replace('both black gauntlets clenched tight in gripping fists, empty hands','black gauntlets, one fist clenched and the other hand open with fingers spread, empty hands') if c=='handB' else DESC,'action':act,'direction':'east','view':'side','first_frame':pl.b64('empty.png'),'first_frame_keypoints':NP(kp['anchor']),'keypoints':[NP(kp[n]) for n in fr],'rig':RIG,'template_id':'mannequin','seed':seed})
         if 'background_job_id' in r: break
         if r.get('_error')!=429: return j,r
         time.sleep(10)
