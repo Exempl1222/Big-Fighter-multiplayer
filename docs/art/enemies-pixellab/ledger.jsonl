@@ -1,0 +1,6 @@
+{"stage": 0, "what": "design a: sent", "job": "5206103b-230f-4c6f-afb1-990876568315", "object": "ebcbad3b-91f1-4832-a0d6-5150e22382bd"}
+{"stage": 0, "what": "design a", "job": "5206103b-230f-4c6f-afb1-990876568315", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 0, "what": "design b: sent", "job": "5f7e801d-fd20-473f-adef-e077ff07714c", "object": "84670a6a-9148-4728-b9cf-723a69622d19"}
+{"stage": 0, "what": "design b", "job": "5f7e801d-fd20-473f-adef-e077ff07714c", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 0, "what": "design c: sent", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "object": "8b974814-65d7-4b16-aa14-eda0086a4e5c"}
+{"stage": 0, "what": "design c", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "usage": {"type": "generations", "generations": 15.0}}

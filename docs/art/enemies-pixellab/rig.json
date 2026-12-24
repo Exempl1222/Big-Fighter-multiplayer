@@ -1,0 +1,17 @@
+{
+ "a1": {"file": "docs/art/enemies-pixellab/design/a_1.png", "scale": 0.95, "top": 18},
+ "a2": {"file": "docs/art/enemies-pixellab/design/a_2.png", "scale": 1.1, "top": 7},
+ "a3": {"file": "docs/art/enemies-pixellab/design/a_3.png", "scale": 1.0, "top": 15, "weapon": "blade", "fist": [125, 70], "ang": 22},
+ "a4": {"file": "docs/art/enemies-pixellab/design/a_4.png", "scale": 1.02, "top": 12, "weapon": "spear", "fist": [124, 76], "ang": 2, "hands": [[79, 77]]},
+ "a5": {"file": "docs/art/enemies-pixellab/design/c_1.png", "scale": 0.98, "top": 17, "weapon": "bow", "fist": [147, 57], "ang": 0},
+ "a3x": {"file": "docs/art/enemies-pixellab/design/c_4.png", "scale": 1.0, "top": 15, "weapon": "blade", "fist": [118, 78], "ang": 22},
+ "b1": {"file": "docs/art/enemies-pixellab/design/b_1.png", "scale": 0.95, "top": 13},
+ "b2": {"file": "docs/art/enemies-pixellab/design/b_2.png", "scale": 1.1, "top": 10},
+ "b3": {"file": "docs/art/enemies-pixellab/design/b_3.png", "scale": 1.0, "top": 10, "weapon": "blade", "fist": [126, 58], "ang": 30},
+ "b4": {"file": "docs/art/enemies-pixellab/design/b_4.png", "scale": 1.02, "top": 7, "weapon": "spear", "fist": [116, 68], "ang": 86},
+ "b5": {"file": "docs/art/enemies-pixellab/design/c_2.png", "scale": 0.98, "top": 16, "weapon": "bow", "fist": [145, 58], "ang": 0},
+ "b5x": {"file": "docs/art/enemies-pixellab/design/c_3.png", "scale": 0.98, "top": 27, "weapon": "bow", "fist": [145, 66], "ang": 0},
+ "kael": {"file": "assets/vendor/pixellab-kael/idle_1.png", "scale": 1.0, "top": 90},
+ "malcor": {"file": "assets/vendor/pixellab-malcor/idle_1.png", "scale": 1.3, "top": 103},
+ "_dirs": {"A": ["a1", "a2", "a3", "a4", "a5"], "B": ["b1", "b2", "b3", "b4", "b5"]}
+}
