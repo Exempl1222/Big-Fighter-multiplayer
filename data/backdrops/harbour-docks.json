@@ -6,19 +6,19 @@
       "image": "sky",
       "scroll": 0.03,
       "y": 336,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "far",
       "scroll": 0.08,
       "y": 149,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "middle",
       "scroll": 0.3,
       "y": 336,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "near",
@@ -29,8 +29,71 @@
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 770
+      "y": 812,
+      "repeat": true
+    },
+    {
+      "image": "crane",
+      "scroll": 1,
+      "x": 576,
+      "y": 335,
+      "scale": 1.25
+    },
+    {
+      "image": "crates",
+      "scroll": 1,
+      "x": 766,
+      "y": 335,
+      "scale": 0.75
+    },
+    {
+      "image": "nets",
+      "scroll": 1,
+      "x": 322,
+      "y": 335,
+      "scale": 0.75
+    },
+    {
+      "image": "winch",
+      "scroll": 1,
+      "x": 1342,
+      "y": 335,
+      "scale": 0.75
+    },
+    {
+      "image": "crates_flip",
+      "scroll": 1,
+      "x": 1502,
+      "y": 335,
+      "scale": 0.6
+    },
+    {
+      "image": "nets",
+      "scroll": 1,
+      "x": 1167,
+      "y": 335,
+      "scale": 0.62
+    },
+    {
+      "image": "crane_flip",
+      "scroll": 1,
+      "x": 1685,
+      "y": 335,
+      "scale": 1.05
+    },
+    {
+      "image": "winch_flip",
+      "scroll": 1,
+      "x": 131,
+      "y": 335,
+      "scale": 0.7
+    },
+    {
+      "image": "crates",
+      "scroll": 1,
+      "x": 1859,
+      "y": 335,
+      "scale": 0.7
     }
   ]
 }

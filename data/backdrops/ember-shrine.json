@@ -6,31 +6,107 @@
       "image": "sky",
       "scroll": 0.03,
       "y": 306,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "far",
-      "scroll": 0.12,
-      "y": 208,
-      "repeat": true
+      "scroll": 0.1,
+      "y": 238,
+      "x": -215
+    },
+    {
+      "image": "volcano",
+      "scroll": 0.18,
+      "y": 306,
+      "x": -215
     },
     {
       "image": "middle",
       "scroll": 0.35,
-      "y": 241,
-      "repeat": true
+      "y": 271,
+      "x": -215
     },
     {
       "image": "near",
       "scroll": 1,
-      "y": 306,
+      "y": 341,
       "repeat": true
     },
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 780
+      "y": 782,
+      "repeat": true
+    },
+    {
+      "image": "shrine",
+      "scroll": 1,
+      "x": 950,
+      "y": 305,
+      "scale": 1.25
+    },
+    {
+      "image": "brazier",
+      "scroll": 1,
+      "x": 882,
+      "y": 305,
+      "scale": 0.72
+    },
+    {
+      "image": "brazier",
+      "scroll": 1,
+      "x": 1132,
+      "y": 305,
+      "scale": 0.72
+    },
+    {
+      "image": "fire_banner",
+      "scroll": 1,
+      "x": 480,
+      "y": 305,
+      "scale": 0.85
+    },
+    {
+      "image": "fire_banner",
+      "scroll": 1,
+      "x": 240,
+      "y": 305,
+      "scale": 0.85
+    },
+    {
+      "image": "rune_pillar",
+      "scroll": 1,
+      "x": 361,
+      "y": 305,
+      "scale": 0.8
+    },
+    {
+      "image": "lantern",
+      "scroll": 1,
+      "x": 618,
+      "y": 305,
+      "scale": 0.62
+    },
+    {
+      "image": "lantern",
+      "scroll": 1,
+      "x": 773,
+      "y": 305,
+      "scale": 0.62
+    },
+    {
+      "image": "rune_pillar_flip",
+      "scroll": 1,
+      "x": 1264,
+      "y": 305,
+      "scale": 0.72
+    },
+    {
+      "image": "brazier",
+      "scroll": 1,
+      "x": 117,
+      "y": 305,
+      "scale": 0.72
     }
   ]
 }

@@ -1,5 +1,5 @@
 // Stage backdrops: parallax image layers drawn behind the fight. Client-only art data (data/backdrops/<stage>.json,
-// built by tools/build_stages.py); the sim's StageDef is untouched, so dataVersion and the netcode hash do not change.
+// built by tools/build_stage_pixellab.py); the sim's StageDef is untouched, so dataVersion and the netcode hash do not change.
 import type Phaser from 'phaser';
 import { SCREEN_W } from './camera';
 import { RES } from './resolution';
@@ -38,7 +38,7 @@ const backdropJson = import.meta.glob<BackdropDef>('../../../data/backdrops/*.js
 const imageUrls = import.meta.glob<string>('../../../assets/stages/*/*.png', { eager: true, query: '?url', import: 'default' });
 const thumbUrls = import.meta.glob<string>('../../../assets/stages/*/thumb.jpg', { eager: true, query: '?url', import: 'default' });
 
-/** Texture key of a stage's select-screen thumbnail (built by tools/build_stages.py); loaded by preloadBackdrops. */
+/** Texture key of a stage's select-screen thumbnail (built by tools/build_stage_pixellab.py); loaded by preloadBackdrops. */
 export const thumbKey = (stageId: string) => `stage-thumb:${stageId}`;
 
 export const BACKDROPS: ReadonlyMap<string, BackdropDef> = new Map(
@@ -56,7 +56,7 @@ export function preloadBackdrops(scene: Phaser.Scene): void {
   for (const b of BACKDROPS.values()) {
     for (const l of b.layers) {
       const url = imageUrls[`../../../assets/stages/${b.id}/${l.image}.png`];
-      if (!url) throw new Error(`backdrop ${b.id}: missing image ${l.image}.png (run tools/build_stages.py)`);
+      if (!url) throw new Error(`backdrop ${b.id}: missing image ${l.image}.png (run tools/build_stage_pixellab.py)`);
       if (!scene.textures.exists(texKey(b.id, l.image))) scene.load.image(texKey(b.id, l.image), url);
     }
     const thumb = thumbUrls[`../../../assets/stages/${b.id}/thumb.jpg`];

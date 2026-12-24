@@ -6,19 +6,25 @@
       "image": "sky",
       "scroll": 0.03,
       "y": 316,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "far",
-      "scroll": 0.12,
+      "scroll": 0.1,
       "y": 246,
-      "repeat": true
+      "x": -215
+    },
+    {
+      "image": "keep",
+      "scroll": 0.2,
+      "y": 316,
+      "x": -215
     },
     {
       "image": "middle",
       "scroll": 0.35,
       "y": 316,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "near",
@@ -29,8 +35,85 @@
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 770
+      "y": 792,
+      "repeat": true
+    },
+    {
+      "image": "door",
+      "scroll": 1,
+      "x": 949,
+      "y": 315,
+      "scale": 1.05
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 899,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 1119,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "crown_banner",
+      "scroll": 1,
+      "x": 702,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "statue",
+      "scroll": 1,
+      "x": 530,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "crown_banner",
+      "scroll": 1,
+      "x": 382,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 274,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "statue_flip",
+      "scroll": 1,
+      "x": 1300,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "crown_banner",
+      "scroll": 1,
+      "x": 1442,
+      "y": 315,
+      "scale": 0.85
+    },
+    {
+      "image": "torch",
+      "scroll": 1,
+      "x": 1574,
+      "y": 315,
+      "scale": 0.8
+    },
+    {
+      "image": "door",
+      "scroll": 1,
+      "x": 61,
+      "y": 315,
+      "scale": 0.95
     }
   ]
 }

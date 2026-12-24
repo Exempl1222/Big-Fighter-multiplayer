@@ -6,19 +6,19 @@
       "image": "sky",
       "scroll": 0.03,
       "y": 286,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "far",
       "scroll": 0.12,
       "y": 259,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "middle",
       "scroll": 0.35,
       "y": 285,
-      "repeat": true
+      "x": -215
     },
     {
       "image": "near",
@@ -29,8 +29,64 @@
     {
       "image": "ground",
       "scroll": 1,
-      "x": -900,
-      "y": 780
+      "y": 762,
+      "repeat": true
+    },
+    {
+      "image": "signpost",
+      "scroll": 1,
+      "x": 813,
+      "y": 285,
+      "scale": 0.85
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 970,
+      "y": 285,
+      "scale": 0.8
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 1098,
+      "y": 285,
+      "scale": 0.65
+    },
+    {
+      "image": "weapon_rack",
+      "scroll": 1,
+      "x": 411,
+      "y": 285,
+      "scale": 0.75
+    },
+    {
+      "image": "boulders",
+      "scroll": 1,
+      "x": 162,
+      "y": 285,
+      "scale": 0.85
+    },
+    {
+      "image": "tent",
+      "scroll": 1,
+      "x": 1269,
+      "y": 285,
+      "scale": 0.95
+    },
+    {
+      "image": "boulders_flip",
+      "scroll": 1,
+      "x": 1482,
+      "y": 285,
+      "scale": 0.6
+    },
+    {
+      "image": "target",
+      "scroll": 1,
+      "x": 33,
+      "y": 285,
+      "scale": 0.75
     }
   ]
 }

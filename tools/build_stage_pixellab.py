@@ -61,39 +61,62 @@ STAGES = {
             ('stall_fruit', -205, 0.85), ('stall_fabric', 205, 0.85), ('lantern_post', 325, 0.8), ('stall_pottery', 450, 0.85), ('sacks', 565, 0.5),
         ],
     },
-    # the four below: backgrounds only so far, the drawn floor stays until the pixel floor and props are made
+    # walk: the source columns a strip runs through, turning round at each number (no mirror halves; put a piece over the turns).
+    # pieces: (image, px from the stage's middle as seen with the camera centred, world y of its foot, scale (minus = flipped), haze)
     'harbour-docks': {
+        'haze': (205, 222, 228),
         'scenery': {
-            'sky': {'cut': 275, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 334},
-            'far': {'cut': 360, 'shift': 300, 'scroll': 0.08, 'y': 147},
-            'middle': {'cut': 290, 'shift': 200, 'scroll': 0.3, 'y': 334},
-            'near': {'scroll': 1, 'y': 334},
+            'sky': {'walk': [90, 1300, 1000, 1700], 'up': 190, 'scroll': 0.03, 'y': 334},
+            'far': {'walk': [120, 860, 560, 1500], 'scroll': 0.08, 'y': 147},
+            'middle': {'walk': [290, 1010, 700, 1900], 'scroll': 0.3, 'y': 334, 'pieces': [
+                ('lighthouse', 285, 192, 0.9, 0.25), ('fishing_boat', 90, 208, 0.62, 0.15), ('ship', 455, 262, 1.0, 0.1), ('fishing_boat', -560, 215, -0.55, 0.2),
+                ('wharf', -240, 268, 1.0, 0.1), ('stilt_house', -455, 272, 1.0, 0.1), ('ship', 720, 200, -0.55, 0.3)]},
+            'near': {'loop': True, 'scroll': 1, 'y': 334},
         },
+        'crops': {'wharf': (0, 0, 400, 168), 'fishing_boat': (0, 36, 168, 168)},
+        'floor': {'crop': (150, 420), 'scale': 0.85, 'tint': (186, 160, 128), 'mix': 0.35, 'contrast': 0.8, 'soil': 256, 'slide': (23, 59, 93, 128, 162, 196)},
+        'props': [('crane', -335, 1.25), ('crates', -180, 0.75), ('nets', -620, 0.75), ('winch', 395, 0.75), ('crates', 545, -0.6), ('nets', 215, 0.62),
+                  ('crane', 760, -1.05), ('winch', -820, -0.7), ('crates', 910, 0.7)],
     },
     'watchtower-road': {
+        'haze': (190, 208, 208),
         'scenery': {
-            'sky': {'cut': 100, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 284},
-            'far': {'cut': 215, 'shift': 300, 'down': 60, 'scroll': 0.12, 'y': 257},
-            # the trees run off the top of the picture: repeat their upper part for the zoomed-out camera
-            'middle': {'cut': 245, 'shift': 200, 'taller': 160, 'scroll': 0.35, 'y': 283},
-            'near': {'cut': 293, 'shift': 0, 'scroll': 1, 'y': 284},
+            'sky': {'walk': [90, 1700], 'up': 190, 'scroll': 0.03, 'y': 284},
+            'far': {'walk': [215, 1020, 760, 1700], 'down': 60, 'scroll': 0.12, 'y': 257},
+            'middle': {'walk': [330, 2000], 'taller': 160, 'scroll': 0.35, 'y': 283, 'pieces': [
+                ('tower', -122, 262, 1.25, 0.1), ('young_pines', -330, 246, 1.0, 0.1), ('young_pines', 330, 250, -0.8, 0.15), ('young_pines', 560, 246, 1.15, 0.05)]},
+            'near': {'loop': True, 'scroll': 1, 'y': 284},
         },
+        'floor': {'crop': (0, 512), 'scale': 1.2, 'tint': (172, 148, 120), 'mix': 0.5, 'contrast': 0.8, 'soil': 236, 'fade': 60},
+        'props': [('signpost', 50, 0.85), ('target', 215, 0.8), ('target', 335, 0.65), ('weapon_rack', -330, 0.75), ('boulders', -570, 0.85), ('tent', 545, 0.95),
+                  ('boulders', 730, -0.6), ('target', -725, 0.75)],
     },
     'ember-shrine': {
+        'haze': (112, 52, 50),
         'scenery': {
-            'sky': {'cut': 256, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 304},
-            'far': {'cut': 230, 'shift': 300, 'down': 50, 'scroll': 0.12, 'y': 206},
-            'middle': {'cut': 240, 'shift': 200, 'scroll': 0.35, 'y': 239},
-            'near': {'cut': 256, 'shift': 0, 'scroll': 1, 'y': 304},
+            'sky': {'walk': [100, 1700], 'up': 190, 'scroll': 0.03, 'y': 304, 'pieces': [('moon', -300, 150, 0.85, 0.12)]},
+            'far': {'walk': [230, 930, 700, 1700], 'down': 60, 'scroll': 0.1, 'y': 236},
+            'volcano': {'scroll': 0.18, 'y': 304, 'pieces': [('volcano', 0, 282, 1.15, 0)]},
+            'middle': {'walk': [240, 790, 560, 1700], 'scroll': 0.35, 'y': 269, 'pieces': [
+                ('spire', -265, 236, 0.95, 0.05), ('spire', 235, 240, -0.7, 0.05), ('spire', -520, 240, 0.7, 0.1), ('arcane_ring', -375, 150, 0.6, 0), ('arcane_ring', 400, 172, 0.7, 0)]},
+            'near': {'loop': True, 'scroll': 1, 'y': 339},  # its kerb goes under the floor
         },
+        'floor': {'crop': (0, 512), 'tint': (134, 124, 148), 'mix': 0.42, 'contrast': 0.85, 'soil': 250, 'copy_rows': (86, 158, 158, 222), 'slide': (18, 52, 86, 121, 157, 190, 222)},
+        'props': [('shrine', 330, 1.25), ('brazier', 205, 0.72), ('brazier', 455, 0.72), ('fire_banner', -190, 0.85), ('fire_banner', -430, 0.85), ('rune_pillar', -310, 0.8),
+                  ('lantern', -60, 0.62), ('lantern', 95, 0.62), ('rune_pillar', 590, -0.72), ('brazier', -560, 0.72)],
     },
     'hollow-keep': {
+        'haze': (152, 138, 162),
         'scenery': {
-            'sky': {'cut': 256, 'shift': 130, 'up': 190, 'scroll': 0.03, 'y': 314},
-            'far': {'cut': 245, 'shift': 300, 'trim': 12, 'down': 50, 'scroll': 0.12, 'y': 244},
-            'middle': {'cut': 225, 'shift': 200, 'scroll': 0.35, 'y': 314},
-            'near': {'cut': 239, 'shift': 0, 'scroll': 1, 'y': 314},
+            'sky': {'walk': [60, 1700], 'up': 190, 'scroll': 0.03, 'y': 314},
+            'far': {'walk': [245, 960, 720, 1800], 'trim': 12, 'down': 50, 'scroll': 0.1, 'y': 244},
+            'keep': {'scroll': 0.2, 'y': 314, 'pieces': [('keep', -95, 270, 1.08, 0.12), ('glitch', 40, 90, 1.0, 0), ('glitch', -290, 130, 0.8, 0)]},
+            'middle': {'walk': [225, 760, 560, 1900], 'scroll': 0.35, 'y': 314, 'pieces': [('glitch', 330, 170, 0.9, 0)]},
+            'near': {'loop': True, 'scroll': 1, 'y': 314},
         },
+        'floor': {'crop': (60, 440), 'tint': (128, 124, 146), 'mix': 0.35, 'contrast': 0.8, 'soil': 266, 'slide': (16, 44, 74, 107, 142, 184, 241)},
+        'props': [('door', 175, 1.05), ('torch', 65, 0.8), ('torch', 285, 0.8), ('crown_banner', -120, 0.85), ('statue', -290, 0.85), ('crown_banner', -440, 0.85),
+                  ('torch', -560, 0.8), ('statue', 480, -0.85), ('crown_banner', 620, 0.85), ('torch', 740, 0.8), ('door', -720, 0.95)],
     },
 }
 
@@ -117,6 +140,7 @@ def edged(im: Image.Image) -> Image.Image:
 
 
 def scenery(im: Image.Image, o: dict) -> Image.Image:
+    """One background layer with its top and bottom extended; mirrored into a 1024 px loop when it has a `cut`."""
     im = im.crop((0, im.getbbox()[1], im.width, im.getbbox()[3] - o.get('trim', 0)))
     if 'taller' in o:
         tall = Image.new('RGBA', (im.width, im.height + o['taller']))
@@ -130,7 +154,53 @@ def scenery(im: Image.Image, o: dict) -> Image.Image:
         tall = Image.new('RGBA', (im.width, im.height + up + down), row_colour(im, 0 if up else im.height - 1))
         tall.paste(im, (0, up))
         im = tall
-    return edged(im)
+    return im if 'walk' in o else edged(im)
+
+
+def walked(im: Image.Image, turns: list, width: int) -> Image.Image:
+    """Lay the looping picture out by walking along its columns, turning round at each entry of `turns`."""
+    out = Image.new('RGBA', (width, im.height))
+    x = 0
+    for a, b in zip(turns, turns[1:]):
+        run = Image.new('RGBA', (abs(b - a), im.height))
+        for sx in range(-(min(a, b) % im.width), run.width, im.width):
+            run.paste(im, (sx, 0))
+        out.paste(run if b > a else ImageOps.mirror(run), (x, 0))
+        x += run.width
+    assert x >= width, f'walk covers {x} of {width} px'
+    return out
+
+
+def glitch() -> Image.Image:
+    """Echo's broken-signal shards: offset magenta and cyan slabs."""
+    im = Image.new('RGBA', (76, 46))
+    d = ImageDraw.Draw(im)
+    for x, y, w, h, c in ((10, 4, 26, 5, 0), (4, 11, 20, 4, 1), (34, 14, 30, 6, 0), (28, 22, 22, 4, 1), (52, 26, 18, 4, 0), (14, 32, 16, 4, 0), (24, 38, 26, 5, 1)):
+        d.polygon([(x + h, y), (x + w + h, y), (x + w, y + h), (x, y + h)], fill=((214, 74, 158, 215), (92, 214, 214, 215))[c])
+    return im
+
+
+def strip(load, cfg: dict, name: str, o: dict, sd: dict) -> tuple[Image.Image, int]:
+    """A picture as wide as the camera can ever see at this scroll, with one-off pieces on it. Returns it and its world x."""
+    x0, x1 = -215, round(1166 + (sd['width'] - 1166) * o['scroll'] + 25)  # camera reach at the widest zoom (0.7)
+    centre = (sd['width'] / 2 - 480) * o['scroll'] + 480 - x0
+    top = -230
+    im = Image.new('RGBA', (x1 - x0, o['y'] - top))
+    if 'walk' in o:
+        base = walked(scenery(load(name), o), o['walk'], im.width)
+        im.alpha_composite(base, (0, max(0, im.height - base.height)), (0, max(0, base.height - im.height)))
+    for piece, dx, foot, k, haze in o.get('pieces', []):
+        p = glitch() if piece == 'glitch' else load(piece)
+        p = p.crop(cfg.get('crops', {}).get(piece, (0, 0, *p.size)))
+        p = p.crop(p.getbbox())
+        p = p.resize((round(p.width * abs(k)), round(p.height * abs(k))), Image.LANCZOS)
+        p = ImageOps.mirror(p) if k < 0 else p
+        tinted = Image.blend(p.convert('RGB'), Image.new('RGB', p.size, cfg['haze']), haze)
+        tinted.putalpha(p.getchannel('A'))
+        layer = Image.new('RGBA', im.size)
+        layer.paste(tinted, (round(centre + dx - p.width / 2), foot - top - p.height))
+        im = Image.alpha_composite(im, layer)
+    return edged(im), x0
 
 
 def town(load, o: dict) -> Image.Image:
@@ -185,13 +255,24 @@ def floor(im: Image.Image, o: dict) -> Image.Image:
     """`soil` is the first grass or sand row: it keeps its own colour."""
     rgb = ImageEnhance.Contrast(im.convert('RGB')).enhance(o['contrast'])
     muted = Image.blend(rgb, Image.new('RGB', rgb.size, o['tint']), o['mix'])
-    rgb.paste(muted.crop((0, 0, rgb.width, o['soil'])), (0, 0))
+    mask = Image.new('L', rgb.size)
+    for y in range(o['soil']):  # `fade`: rows over which the muting dies out (floors without a kerb)
+        mask.paste(round(255 * min(1, (o['soil'] - y) / o.get('fade', 1))), (0, y, rgb.width, y + 1))
+    rgb.paste(muted, (0, 0), mask)
+    if 'copy_rows' in o:  # paint over a flaw with cleaner rows, flipped so it does not read as a copy
+        y0, y1, to0, to1 = o['copy_rows']
+        rgb.paste(ImageOps.mirror(rgb.crop((0, y0, rgb.width, y1))).resize((rgb.width, to1 - to0), Image.LANCZOS), (0, to0))
     if 'rows' in o:
         rgb = joint_to_joint(im.convert('RGB'), rgb, o['rows'])
     else:
         rgb = rgb.crop((o['crop'][0], 0, o['crop'][1], rgb.height))
+    if 'scale' in o:
+        rgb = rgb.resize((round(rgb.width * o['scale']), round(rgb.height * o['scale'])), Image.LANCZOS)
     im = mirrored(rgb.convert('RGBA'), 0, 0)
-    rows = o.get('rows', ())
+    k = o.get('scale', 1)
+    grey = im.convert('L').resize((1, im.height), Image.BOX)
+    snap = [min(range(max(0, round(y * k) - 4), round(y * k) + 5), key=lambda v: grey.getpixel((0, v))) for y in o.get('slide', ())]
+    rows = o.get('rows') or [0, *snap]
     for i, (y0, y1) in enumerate(zip(rows, rows[1:])):  # slide each row by a different amount, or the joints line up into a grid
         im.paste(ImageChops.offset(im.crop((0, y0, im.width, y1)), 151 * i + 28 * (i % 2), 0), (0, y0))
     shade = Image.new('RGBA', im.size)
@@ -232,26 +313,29 @@ def build(stage: str) -> None:
     top, mid = sd['horizonY'], sd['width'] / 2
     images, layers = {}, []
     for name, o in cfg['scenery'].items():
+        if 'walk' in o or 'pieces' in o:
+            images[name], x = strip(load, cfg, name, o, sd)
+            layers.append({'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE, 'x': x})
+            continue
         images[name] = town(load, cfg[o['strip']]) if 'strip' in o else scenery(load(name), o)
         layer = {'image': name, 'scroll': o['scroll'], 'y': o['y'] + EDGE}
         if 'gaps' in o:
             images[name] = wall(images[name], sd['width'], o['gaps'])
         layers.append({**layer, 'x': o.get('x', 0)} if 'gaps' in o or 'strip' in o else {**layer, 'repeat': True})
     path = ROOT / f'data/backdrops/{stage}.json'
-    path = ROOT / f'data/backdrops/{stage}.json'
-    if 'floor' in cfg:
-        images['ground'] = floor(load('floor'), cfg['floor'])
-        layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
-    else:
-        layers.append(next(l for l in json.loads(path.read_text())['layers'] if l['image'] == 'ground'))
-        images['ground'] = Image.open(out / 'ground.png').copy()
+    images['ground'] = floor(load('floor'), cfg['floor'])
+    layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
     if 'ring' in cfg:
         images['ring'] = ring(cfg['ring'])
         layers.append({'image': 'ring', 'scroll': 1, 'x': mid - images['ring'].width / 2, 'y': top + sd['depth'] / 2 + images['ring'].height / 2})
-    for name, dx, k in cfg.get('props', []):
+    for name, dx, k in cfg['props']:
+        source, flip, k = name, k < 0, abs(k)
+        if flip:
+            name += '_flip'
         if name not in images:
-            im = recolour_blue(load('banner')) if name == 'banner_blue' else load(name)
-            images[name] = im.crop(im.getbbox())
+            im = recolour_blue(load('banner')) if name == 'banner_blue' else load(source)
+            im = im.crop(im.getbbox())
+            images[name] = ImageOps.mirror(im) if flip else im
         layers.append({'image': name, 'scroll': 1, 'x': round(mid + dx - images[name].width * k / 2), 'y': top + 5, **({'scale': k} if k != 1 else {})})
     for old in out.glob('*.png'):
         old.unlink()
@@ -259,7 +343,7 @@ def build(stage: str) -> None:
         im.save(out / f'{name}.png', optimize=True)
     r, g, b, _ = row_colour(images['sky'], EDGE)
     data = {'id': stage, 'fill': r << 16 | g << 8 | b, 'layers': layers}
-    path.write_text(json.dumps(data, indent=2) + '\n')
+    (ROOT / f'data/backdrops/{stage}.json').write_text(json.dumps(data, indent=2) + '\n')
     from stage_preview import render
     render(sd, data, [200, sd['width'] - 200], guides=False).convert('RGB').resize((240, 135), Image.LANCZOS).save(out / 'thumb.jpg', quality=88)
     print(f'built {stage}: {len(layers)} layers')

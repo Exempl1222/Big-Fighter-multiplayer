@@ -49,7 +49,7 @@ data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning
 assets/vendor/               untouched source art: pixellab-<fighter>/ frames, gemini-<fighter>/ sheets, CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
 assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
-assets/stages/<stage>/       built backdrop layers (tools/build_stages.py)
+assets/stages/<stage>/       built backdrop layers and select thumbnail (tools/build_stage_pixellab.py)
 assets/sfx/, assets/music/   built mp3s (tools/build_sfx.py)
 shared/src/constants.ts      tick rate, physics constants
 shared/src/schema.ts         data types + validateRig / validateCharacter / validateStage
@@ -105,7 +105,6 @@ tools/build_skins.py         offline: vendor parts -> assets/characters + data/s
 tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
 tools/build_fx2.py           offline: signature-move sprites from Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow); client/src/render/spriteFx.ts maps moves to them (?fx=code disables)
 tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&fx=code' for the code-shape baseline)
-tools/build_stages.py        offline: draws the not yet PixelLab stages: layers + thumbnails + data/backdrops (needs Pillow); one module per stage in tools/stages/
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
@@ -131,7 +130,7 @@ tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies
 .claude/skills/sprite-check/ project skill: runs pack_check, head_sheet, the playtest and the eye checklist, then reports go / go with fixes / no-go
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
-tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops (Training Yard, Old Market; needs Pillow)
+tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops for every stage (needs Pillow)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
