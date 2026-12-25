@@ -44,6 +44,9 @@ const SCEN = {
   roll: [['state', 'lying'], ['down', KEY['>']], ['until', 'getUp'], ['shoot', 16]],
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
+  crateWalk: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['down', KEY['>']], ['tick', 4], ['shoot', 32]],
+  crateJump: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['down', KEY.J], ['tick', 1], ['up', KEY.J], ['tick', 5], ['down', KEY.A], ['shoot', 12]],
+  rockRun: [['item', 'rock'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ...tap('>'), ['down', KEY['>']], ['tick', 4], ['shoot', 12], ...tap('A'), ['shoot', 6]],
   ...(def.phases ? { phaseChange: [['shoot', 1], ['hp', def.phases[0].below - 0.01], ['shoot', 60]] } : {}), // the boss crosses its health line: roar, then the new look
   ...Object.fromEntries(Object.entries(cmds).map(([c, m]) => [`sp_${m}`, [...cmd(c), ['shoot', Math.max(22, ((kit.moves?.[m] ?? def.moves[m])?.frames ?? []).reduce((n, f) => n + f.ticks, 0) + (GAP > 170 ? 16 : 4))]]])),
 };

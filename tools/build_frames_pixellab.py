@@ -752,6 +752,9 @@ def build(who: str, out: Path | None) -> None:
     data = {'id': who, 'scale': round(scale, 5), 'hip': round(h * 0.52, 1), **({'phase2': True} if cfg.get('phase2') else {}), 'frames': frames, **({'fx': fx} if fx else {}), 'poses': poses, 'todo': cfg['todo']}
     jpath = (out / f'{who}.json') if out else ROOT / 'data' / 'frames' / f'{who}.json'
     jpath.write_text(json.dumps(data, indent=1) + '\n')
+    import build_carry  # the walk under a crate, spliced from the frames just written
+    if who in build_carry.RECIPES:
+        build_carry.build(who, fdir, jpath)
     print(f'{who}: {len(frames)} frames, body {h} px -> scale {scale:.4f} ({GAME_HEIGHT} game px before rigScale), '
           f'walk step {poses["walk1"]["cycle"].get("step", "timed")}, run step {poses["run1"]["cycle"].get("step", "timed")} -> {jpath.relative_to(ROOT) if not out else jpath}')
 

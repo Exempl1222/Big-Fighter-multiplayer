@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor, type FrameSet } from './frames';
-import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
+import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
@@ -538,17 +538,18 @@ export class MatchView {
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
       const carrying = carriesOverhead(w, f), cur = fighterPoseRef(f).cur, travel = this.travelled(f);
       const poseName = fset ? spritePose(f, cur, (p) => p in fset.poses, carrying) : cur;
-      const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') ? carryBob(travel) : 0;
+      const bob = carrying && fset && f.state === 'walk' && poseName === 'holdOverhead' ? carryBob(travel) : 0;
       view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, ring.near ? z + 0.4 : z, poseName, f.stateTick, travel);
-      this.lifts[f.id] = carrying || poseName === 'holdOverhead' ? this.overheadLift(f.id, w) + bob : 0;
+      this.lifts[f.id] = carrying ? (view.handHeight ?? view.carryHeight) - f.def.stats.hurtbox.h + bob
+        : poseName === 'holdOverhead' ? this.overheadLift(f.id, w) : 0;
       this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade, sy, bodies, !!tags?.[f.id]);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
     this.drawElementFx(w);
     for (const c of w.items) {
       const g = this.crates[c.id]!;
-      // used up, or a weapon in someone's hand (the fighter's view draws that one)
-      if (c.gone || (c.heldBy !== null && ITEM_SPECS[c.kind].use === 'weapon')) { g.setVisible(false); continue; }
+      // used up, or a weapon or light item in someone's hand (the fighter's view draws that one)
+      if (c.gone || (c.heldBy !== null && isHeldKind(c.kind))) { g.setVisible(false); continue; }
       const crack = crackLevel(c);
       if (crack !== this.crateCracks[c.id]) { g.setTexture(itemKey(c.kind, crack)); this.crateCracks[c.id] = crack; }
       const [sx, sy] = this.project(c.x, c.y, c.z);

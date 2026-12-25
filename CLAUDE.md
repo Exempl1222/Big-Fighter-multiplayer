@@ -79,10 +79,10 @@ client/src/scenes/VersusScene.ts            local 2-player match (?test=1&p1=&p2
 client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
-client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points, wear images, loader
+client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points (weapons and light thrown items sit in one hand), wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
-client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate (carriesOverhead)
+client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate or barrel (carriesOverhead)
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
 client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Malcor's mace arc and Collapse, the Inferno Dive splash; elementDraw.ts code shapes are the fallback
@@ -142,6 +142,7 @@ docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scoreca
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops for every stage (needs Pillow)
 tools/build_fx_pixellab.py   offline: PixelLab /vfx sheets (assets/vendor/pixellab-fx, made by tools/pixellab/pixen.py (1 generation a picture, start there), vfx.py, stills.py and loop_still.py) -> assets/fxanim + data/fx/effects.json, and the tinted particles in assets/fx (needs Pillow + numpy)
+tools/build_carry.py          offline: walking under a crate or barrel (`holdOverhead:walk`): the arms-up frame on the legs of the walk frames, a recipe per fighter; run by build_frames_pixellab.py (--sheet out.png to check by eye)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)

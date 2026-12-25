@@ -1,4 +1,4 @@
-import { ITEM_GRIP, isHeldKind, itemKey, itemScale, type HeldKind } from './itemArt';
+import { ITEM_GRIP, isHeldKind, isUpright, itemKey, itemScale, type HeldKind } from './itemArt';
 import Phaser from 'phaser';
 import { TICK_HZ, skinnedRig, skinPose, solveRig, type CharacterDef, type ItemKind, type GearDef, type PartTransform, type Pose, type RigDef, type RigPart, type SkinDef } from '@bf/shared';
 import { weaponShape, type WeaponShape } from './visuals';
@@ -56,6 +56,8 @@ export class RigView {
   private readonly flames: Phaser.GameObjects.Image[] = [];
   /** height of the raised hands above the feet while carrying something overhead (game px) */
   readonly carryHeight: number;
+  /** height of the leading hand above the ground point in the sprite last drawn (game px); null for the rig or a frame with no grip */
+  handHeight: number | null = null;
   private frameImgs = new Map<string, Phaser.GameObjects.Image>();
 
   constructor(
@@ -186,7 +188,7 @@ export class RigView {
     return out;
   }
 
-  /** Show a held weapon item (sword, spear, boomerang) in the front hand; null hides it. `crack`: wear shown on it (crackLevel). */
+  /** Show a held weapon or light thrown item in the front hand; null hides it. `crack`: wear shown on it (crackLevel). */
   setHeld(kind: ItemKind | null, crack: 0 | 1 | 2 = 0): void {
     this.heldKind = isHeldKind(kind) ? kind : null;
     this.weaponGfx?.setVisible(this.heldKind === null);
@@ -194,10 +196,11 @@ export class RigView {
     else this.heldImg.setVisible(false);
   }
 
-  /** Draw the held weapon gripped at (x, y), pointing `deg` (screen degrees, clockwise from right); mirrored when facing left. */
+  /** Draw the held item gripped at (x, y), pointing `deg` (screen degrees, clockwise from right; ignored for one that stays upright); mirrored when facing left. */
   private placeHeld(kind: HeldKind, x: number, y: number, deg: number, facing: 1 | -1, depth: number): void {
-    const [gx, gy] = ITEM_GRIP[kind];
-    this.heldImg.setVisible(true).setScale(itemScale(this.heldImg, kind) * this.scale)
+    const [gx, gy] = ITEM_GRIP[kind], up = isUpright(kind);
+    if (up) deg = facing === 1 ? 0 : 180;
+    this.heldImg.setVisible(true).setScale(itemScale(this.heldImg, kind) * (up ? 1 : this.scale))
       .setFlipY(facing === -1).setOrigin(gx, facing === -1 ? 1 - gy : gy).setPosition(x, y).setAngle(deg).setDepth(depth);
   }
 
@@ -290,6 +293,7 @@ export class RigView {
       if (!f || name !== f.image) img.setVisible(false);
     }
     this.fire = [];
+    this.handHeight = null;
     if (!f || !fp || !this.frames) return null;
     const img = this.frameImgs.get(f.image)!;
     const k = this.frames.scale * this.scale;
@@ -317,6 +321,7 @@ export class RigView {
     const at = handOffset(f, fp.rotate);
     if (!at || !f.grip) return null;
     const hand: [number, number] = [sx + facing * at[0] * k, y + at[1] * k];
+    this.handHeight = sy - hand[1];
     if (this.heldKind) {
       const deg = f.grip[2];
       this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + (f.tucked ? 0.044 : 0.06) + this.depthBias);

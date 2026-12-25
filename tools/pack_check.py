@@ -90,7 +90,7 @@ def main() -> int:
         cycle_frames = {n for p in d['poses'].values() for n in p.get('cycle', {}).get('frames', [])}  # steadied as a group: 10 percent each
         ref, ratios = head_check.measure(who, opts.get('ref'), head_check.THRESH.get(who))
         for n, r in ratios.items():
-            if n.startswith(EXEMPT):
+            if n.startswith(EXEMPT) or n.startswith('carry'):  # carry frames reuse the holdOverhead head as it is
                 continue
             if (who, n) in HAIR_HIDDEN:
                 warns.append(f'head size: {n} is {r:.2f}x the reference, but an arm hides part of the hair (check by eye)')

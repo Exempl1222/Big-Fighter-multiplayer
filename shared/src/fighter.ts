@@ -1,7 +1,7 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { Hitbox, MoveBranch, MoveDef, MoveFrame } from './schema';
-import { ITEM_SPECS, drink, dropItem, heldItem, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
+import { ITEM_SPECS, drink, dropItem, heldItem, isHeavy, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
 import { moveOf, weaponMove } from './moves';
 import { summonHero } from './summon';
 import { applyFrameEffects } from './effects';
@@ -206,7 +206,8 @@ function groundLocomotion(w: World, f: Fighter): void {
     }
   }
 
-  if (input.doubleTapped(Button.Left) || input.doubleTapped(Button.Right)) {
+  // a crate or barrel overhead is too heavy to run with: the double tap just walks
+  if (!isHeavy(heldItem(w, f)) && (input.doubleTapped(Button.Left) || input.doubleTapped(Button.Right))) {
     f.facing = input.doubleTapped(Button.Right) ? 1 : -1;
     setState(f, 'run');
     f.vx = f.facing * s.runX;
@@ -236,7 +237,8 @@ function jumping(w: World, f: Fighter): void {
     const { vx, vz } = f; // airborne moves keep their momentum
     f.airAttackUsed = true; // one air attack per jump
     const held = heldItem(w, f);
-    startMove(f, (held && weaponMove(held.kind, 'jumpAttack')) || 'jumpAttack');
+    // weapon in hand: its air swing. Anything else in hand is thrown, as on the ground
+    startMove(f, held ? weaponMove(held.kind, 'jumpAttack') ?? 'throw' : 'jumpAttack');
     f.vx = vx; f.vz = vz;
     applyFrame(w, f);
     return;

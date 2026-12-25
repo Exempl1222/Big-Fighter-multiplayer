@@ -7,7 +7,8 @@ import type { Fighter, Item, ItemKind, World } from './world';
  * Common items (decision 2026-12-05, replaces D3's "no weapon pickups"): anyone can pick them up. They are deliberately
  * minor: a thrown item hits about as hard as a basic combo ender, drinks top up a fraction of the bars.
  *
- * - throw: held overhead (or in hand), Attack throws it.
+ * - throw: Attack throws it, on the ground or in the air. Heavy ones (crate, barrel) are held overhead and cannot be run with;
+ *   the light ones sit in one hand and slow nobody down.
  * - weapon: held in hand; Attack / run Attack / jump Attack use the generic weapon kit (moves.ts), Defend+Attack throws it.
  * - drink: drunk on pick-up (HP and/or MP). read: the scroll, read on pick-up (summons a short-lived helper hero).
  */
@@ -18,6 +19,7 @@ export type ItemFlight = 'arc' | 'flat' | 'return' | 'bounce';
 export interface ItemSpec {
   /** hit box edge (a square from the item's floor point up) */ size: number;
   use: ItemUse;
+  /** held overhead in both hands: its holder walks and jumps but cannot run */ heavy?: boolean;
   flight: ItemFlight;
   throwVx: number; throwVy: number;
   /** hit dealt when thrown */ hit?: HitSpec;
@@ -33,8 +35,8 @@ const hit = (damage: number, kb: [number, number], fall: number, hitstun: number
   ({ damage, knockback: kb, fall, hitstun, ...extra });
 
 export const ITEM_SPECS: Readonly<Record<ItemKind, ItemSpec>> = {
-  crate: { size: 24, use: 'throw', flight: 'arc', throwVx: 14, throwVy: 6, hit: hit(60, [8, 7], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 2 },
-  barrel: { size: 30, use: 'throw', flight: 'arc', throwVx: 11, throwVy: 5, hit: hit(75, [9, 8], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 0 },
+  crate: { size: 24, use: 'throw', heavy: true, flight: 'arc', throwVx: 14, throwVy: 6, hit: hit(60, [8, 7], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 2 },
+  barrel: { size: 30, use: 'throw', heavy: true, flight: 'arc', throwVx: 11, throwVy: 5, hit: hit(75, [9, 8], 100, 0), afterHit: 'settle', durability: 2, dropWeight: 0 },
   rock: { size: 14, use: 'throw', flight: 'arc', throwVx: 16, throwVy: 5, hit: hit(40, [5, 4], 40, 12), afterHit: 'settle', dropWeight: 2 },
   ball: { size: 18, use: 'throw', flight: 'bounce', throwVx: 13, throwVy: 7, hit: hit(30, [6, 6], 60, 12), afterHit: 'bounce', dropWeight: 2 },
   shuriken: { size: 12, use: 'throw', flight: 'flat', throwVx: 18, throwVy: 0, hit: hit(28, [3, 1], 10, 10), afterHit: 'gone', dropWeight: 2 },
@@ -77,6 +79,7 @@ export const MAX_LOOSE_ITEMS = 4;
 export const DROP_Y = 320;
 
 export const isWeapon = (c: Item | undefined | null): boolean => !!c && ITEM_SPECS[c.kind].use === 'weapon';
+export const isHeavy = (c: Item | undefined | null): boolean => !!c && ITEM_SPECS[c.kind].heavy === true;
 export const heldItem = (w: World, f: Fighter): Item | null => (f.heldItemId === null ? null : w.items[f.heldItemId] ?? null);
 
 export function newItem(w: World, kind: ItemKind, x: number, z: number, y = 0): Item {

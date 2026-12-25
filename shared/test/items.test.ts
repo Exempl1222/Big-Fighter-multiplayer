@@ -58,6 +58,50 @@ describe('crates', () => {
     expect(b.hp).toBe(500);
   });
 
+  /** Double tap right and keep holding, `n` ticks in all. */
+  const dash = (w: World, n = 4) => { const R = Button.Right; for (const b of [R, 0, ...Array(n).fill(R)]) tick(w, b); };
+
+  it.each(['crate', 'barrel'] as const)('a %s is too heavy to run with: the double tap walks', (kind) => {
+    const { w, a, crate } = setup(420, 1000);
+    crate.kind = kind;
+    pickUp(w); tick(w); dash(w);
+    expect(a.heldItemId).toBe(crate.id);
+    expect(a.state).toBe('walk');
+    expect(a.vx).toBe(a.def.stats.walkX);
+  });
+
+  it.each(['rock', 'ball', 'shuriken', 'net', 'sword'] as const)('a %s is light: its holder runs', (kind) => {
+    const { w, a, crate } = setup(420, 1000);
+    crate.kind = kind;
+    pickUp(w); tick(w); dash(w);
+    expect(a.heldItemId).toBe(crate.id);
+    expect(a.state).toBe('run');
+  });
+
+  it('can run again once the crate is thrown', () => {
+    const { w, a } = setup(420, 1000);
+    pickUp(w); tick(w, A);
+    for (let i = 0; i < 20; i++) tick(w);
+    dash(w);
+    expect(a.state).toBe('run');
+  });
+
+  it.each(['crate', 'rock'] as const)('attack in the air throws a held %s and keeps the jump going', (kind) => {
+    const { w, a, crate } = setup(420, 1000);
+    crate.kind = kind;
+    pickUp(w); tick(w);
+    tick(w, Button.Jump | Button.Right); tick(w, Button.Right); tick(w, Button.Right);
+    const vx = a.vx;
+    tick(w, A);
+    expect(a.moveId).toBe('throw');
+    for (let i = 0; i < 4 && a.heldItemId !== null; i++) tick(w);
+    expect(a.heldItemId).toBeNull();
+    expect(crate.thrownBy).toBe(a.id);
+    expect(crate.y).toBeGreaterThan(a.def.stats.hurtbox.h);
+    expect(vx).toBeGreaterThan(0);
+    expect(a.vx).toBe(vx);
+  });
+
   it('throw launches crate forward', () => {
     const { w, a, crate } = setup(420, 1000);
     pickUp(w);
