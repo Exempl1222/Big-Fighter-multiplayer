@@ -29,5 +29,5 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Held back:** the built frames and his data edit are not committed, because `pack_check` fails his walk (arms and torso change 11% a frame, 12% is the floor).
   The arm swing in `tools/pixellab/gait.py` is doubled; its skeletons need the owner's yes, then one 14-frame clip replaces `walk_1` to `walk_8`.
 - **Data edit to redo with the frames** (`data/npcs/bruiser.json`): `attack1` wind-up pose `pushGather`; wind-ups of `attack1`, `attack2` and `attack3` 6 ticks (owner: "a little slower").
-- **Walking under a heavy item (owner's ask, 2026-12-25):** a real leg cycle with the arms up, in place of the still `holdOverhead` frame that hops (`carryBob`).
-  Skeletons: `gait.carry_cycle`, any fighter with a solved `holdOverhead` pose. The Bruiser goes first.
+- **Walking under a heavy item (owner's ask, 2026-12-25):** free, with `tools/build_carry.py` (arms-up frame on the walk's legs), as the other fighters have it.
+  A first try on the Bruiser works; his recipe needs the leftover trouser edges trimmed once the new walk is in. `gait.carry_cycle` skeletons are the paid fallback (3 generations).
