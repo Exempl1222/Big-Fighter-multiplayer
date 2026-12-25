@@ -28,6 +28,7 @@ export interface NpcAi {
   tier: number; attackPeriod: number; specialMin: number; specialSpread: number;
   /** extra reaction ticks (grunts are slower than the difficulty row) */ slower?: number;
   keepAway?: number; useItems?: boolean; noSpecials?: boolean; usesReach?: boolean;
+  /** ranged: how often (ticks) it steps in and fires its basic combo */ shotCombo?: { min: number; spread: number };
   /** combo knobs (BotProfile): chance to take a branch, hit-confirm a cancel, jump-cancel chase a launch; absent = never */
   branchChance?: number; cancelChance?: number; chaseChance?: number;
 }
@@ -128,6 +129,9 @@ function profileFor(ai: NpcAi, d: DifficultyDef, boss: boolean): BotProfile {
   if (!boss) p.tokens = d.tokens;
   if (ai.keepAway !== undefined) p.keepAway = ai.keepAway;
   if (ai.usesReach) p.usesReach = true;
+  // rarer on Easy, like specials; no faster on Hard, where the quicker reactions and extra tokens already bring more of them
+  const rare = Math.max(1, d.specialScale);
+  if (ai.shotCombo) p.shotCombo = { min: Math.round(ai.shotCombo.min * rare), spread: Math.round(ai.shotCombo.spread * rare) };
   if (ai.useItems) p.useItems = true;
   if (ai.noSpecials) p.noSpecials = true;
   if (ai.branchChance !== undefined) p.branchChance = ai.branchChance;

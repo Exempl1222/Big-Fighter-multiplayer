@@ -72,4 +72,7 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
   and he shares her projectile names, so he is left out of that lift. Drawing only.
 - **Cast effect:** leaves in place of the forest element's music notes, which are Wren's (`castStyle` in `client/src/render/elementFx.ts`).
 - **Timing:** all three combo draws are 5 ticks (were 3, 2, 5), the owner's call. In the sim the full combo still lands on a victim who blocks after hit 1. Shoot, the kicks, damage and reach are unchanged.
+- **AI:** `keepAway` 260, plus `shotCombo` (`campaign.json`): every 270 to 360 ticks (2.5 times rarer on Easy) he steps in to where all three shots reach (174 px, never under 90), fires the combo, then backs off.
+  He needs an attack token to start, then sees the step in through (without that he dithered); Shoot rests for 60 ticks after. Bot fights on Stage 3, wave 2 (30 seeds each for Kael and Brakka): full combos a wave
+  1.4 to 6.5 on Normal; damage taken per second from all enemies 10.0 to 11.5 on Easy, 22.7 to 26.2 on Normal, 30.5 to 33.4 on Hard.
 - **Known flaws:** speckled far fist in `defend` and `defendHit`, not seen at game size.

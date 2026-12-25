@@ -1,6 +1,7 @@
 import { GRAVITY, Z_HIT_RANGE } from './constants';
 import { Button } from './input';
-import { ITEM_SPECS, heldItem } from './items';
+import { ITEM_SPECS, heldItem, nearbyPickable } from './items';
+import { DEFAULT_SPAWN } from './projectiles';
 import { moveOf } from './moves';
 import { createRng, type Rng } from './rng';
 import type { CommandId, Hitbox, MoveDef } from './schema';
@@ -29,6 +30,8 @@ export interface BotProfile {
   tokens?: number;
   /** ranged: prefers to stand this far away in x and shoot (specials) from there */
   keepAway?: number;
+  /** ranged, with keepAway: every `min` to `min + spread` ticks it steps in to where its whole basic combo of shots reaches, fires it, then backs off again */
+  shotCombo?: { min: number; spread: number };
   /** fights at the length of its own weapon: swings from as far as its whole combo reaches, and uses melee specials from as far as they carry */
   usesReach?: boolean;
   /** goes for loose items: drinks when hurt or low on MP, weapons and throwables when nothing is held */
@@ -75,6 +78,7 @@ export function aiInput(w: World, f: Fighter): number {
   ai.specialIn = mind.specialIn; ai.script = mind.script; ai.guardFor = mind.guardFor;
   ai.foeState = mind.foeState; ai.runGuard = mind.runGuard; ai.targetId = mind.targetId; ai.rngState = rng.state();
   ai.plan = mind.plan ?? null; ai.chase = mind.chase ?? null; ai.dodge = mind.dodge ?? null;
+  if (mind.comboIn !== undefined) ai.comboIn = mind.comboIn;
   return out;
 }
 
@@ -111,6 +115,7 @@ export interface BotMind {
   /** the combo plan for the basic move in progress (see ComboPlan); optional like targetId */ plan?: ComboPlan | null;
   /** id of the airborne foe a jump-cancel chase is after, else null */ chase?: number | null;
   /** this stage-wide wind-up's roll: ticks before the strike to jump at, 0 = it misses the cue; null = none coming */ dodge?: number | null;
+  /** ticks until a ranged NPC's next combo (BotProfile.shotCombo), below 0 while it steps in for one; only those NPCs have it */ comboIn?: number;
 }
 
 /** swing range: inside every fighter's basic reach (BASIC_HITBOXES ~55 px + the target's half width), so swings land */
@@ -123,6 +128,13 @@ function moveReach(m: MoveDef | undefined): number {
 function swingRange(f: Fighter, p: BotProfile): number {
   if (!p.usesReach || f.heldItemId !== null) return ATTACK_RANGE_X;
   return Math.max(ATTACK_RANGE_X, Math.min(...['attack1', 'attack2', 'attack3'].map((id) => moveReach(f.def.moves[id]) || Infinity)));
+}
+/** From how far out a shooter's whole basic combo lands: its shortest-lived shot, from where shots leave (the foe's width is the margin). */
+function shotReach(f: Fighter): number {
+  return Math.min(...['attack1', 'attack2', 'attack3'].flatMap((id) => (f.def.moves[id]?.frames ?? []).flatMap((fr) => {
+    const s = fr.spawn && f.def.projectiles?.[fr.spawn.projectile];
+    return s ? [DEFAULT_SPAWN.x + s.speed * s.ttl] : [];
+  })));
 }
 const GUARD_RANGE_X = 110;
 /** a foe running at the bot is guarded against from this far out */
@@ -409,6 +421,8 @@ function npcMove(
   }
   if (p.keepAway !== undefined) {
     const adx = Math.abs(dx);
+    const shots = p.shotCombo ? shotCombo(w, f, foe, mind, dx, fwd, zDir, inLane, waiting) : null;
+    if (shots !== null) return shots;
     if (adx < p.keepAway - 60) {
       const back = dx < 0 ? Button.Right : Button.Left;
       if (atWall(w, f, back, (f.facing === 1) === (dx > 0))) return null; // cornered: stand and fight like a melee bot
@@ -422,6 +436,39 @@ function npcMove(
   }
   if (p.tokens !== undefined && tokenRank(w, f, foe) >= p.tokens) return tokenWait(w, f, dx, fwd, zDir);
   return null;
+}
+
+/** Closer than this a shooter would rather back off than start its combo. */
+const SHOT_MIN_X = 90;
+/** No special for this many ticks from the start of a shot combo, so the two never run together. */
+const SHOT_REST = 60;
+/** Ticks a shooter gives itself to step in and line up, and the wait before it tries again when it could not. */
+const SHOT_COMMIT = 60;
+const SHOT_RETRY = 20;
+
+/** A shooter's combo (BotProfile.shotCombo): when due and it holds an attack token, step in, line up, face the foe and fire all three. Null = not now. */
+function shotCombo(w: World, f: Fighter, foe: Fighter, mind: BotMind, dx: number, fwd: number, zDir: number, inLane: boolean, waiting: boolean): number | null {
+  const every = mind.profile.shotCombo!;
+  if (f.state === 'move' && (f.moveId === 'attack1' || f.moveId === 'attack2')) return w.tick % 2 === 0 ? Button.Attack : 0; // chain on
+  mind.comboIn = (mind.comboIn ?? every.min) - 1;
+  if (mind.comboIn > 0) return null;
+  const adx = Math.abs(dx), tokens = mind.profile.tokens;
+  // Attack would swing or pick up the item instead; a foe that is down or too close is no target
+  const no = waiting || adx < SHOT_MIN_X || f.heldItemId !== null || nearbyPickable(w, f) !== null;
+  // the token is asked for once: from then on (below 0) it sees the step in through, or it would dither as the nearest changes
+  const taken = mind.comboIn < 0;
+  if (no || mind.comboIn < -SHOT_COMMIT || (!taken && tokens !== undefined && tokenRank(w, f, foe) >= tokens)) {
+    mind.comboIn = SHOT_RETRY;
+    return null;
+  }
+  if (f.state === 'run') return Button.Defend;
+  if (adx > shotReach(f)) return fwd | zDir;
+  if (!inLane) return zDir;
+  if (f.state !== 'idle' && f.state !== 'walk') return 0;
+  mind.comboIn = every.min + Math.floor(mind.rng.next() * every.spread);
+  mind.specialIn = Math.max(mind.specialIn, SHOT_REST);
+  mind.script = (f.facing === 1) === (dx > 0) ? [Button.Attack] : [fwd, 0, Button.Attack]; // turn first if it was backing off
+  return 0; // a fresh press: whatever was held is let go first
 }
 
 /**
