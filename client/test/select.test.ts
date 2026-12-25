@@ -128,10 +128,10 @@ describe('resolveDefs', () => {
     const accent = ROSTER[0]!.theme.accent;
     const [a, b] = resolveDefs([0, 0]);
     expect(a).toBe(ROSTER[0]);
-    expect(b.theme.tint).toBe(accent);
-    expect(b.theme.accent).toBe(tint);
+    expect(b!.theme.tint).toBe(accent);
+    expect(b!.theme.accent).toBe(tint);
     expect(ROSTER[0]!.theme.tint).toBe(tint);
-    expect(b.id).toBe('kael');
+    expect(b!.id).toBe('kael');
   });
 });
 
@@ -140,5 +140,10 @@ describe('bootPicks', () => {
     expect(bootPicks('?test=1&p1=kael&p2=brakka', false)).toEqual([0, 1]);
     expect(bootPicks('?test=1&p1=kael&p2=brakka', true)).toBeNull();
     expect(bootPicks('?test=1', false)).toBeNull();
+  });
+  it('needs only p1 when bots are given', () => {
+    expect(bootPicks('?test=1&p1=kael&bots=echo', false)).toEqual([0]);
+    expect(bootPicks('?test=1&p1=kael&p2=brakka&bots=echo', false)).toEqual([0, 1]);
+    expect(bootPicks('?test=1&bots=echo', false)).toBeNull();
   });
 });

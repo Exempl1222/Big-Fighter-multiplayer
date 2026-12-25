@@ -38,6 +38,21 @@ describe('bot', () => {
     expect(BOT_PROFILES.normal).toMatchObject({ attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0 });
   });
 
+  it.each([['at range', 200, false], ['at range, Attack held since the pick-up', 200, true], ['right on top of the foe', 2, false]] as const)(
+    'throws a carried crate %s instead of freezing with it', (_what, gap, attackHeld) => {
+      const w = createWorld({ ...stage, crates: [] }, 1);
+      const foe = addFighter(w, roster[0]!, 0, 0), bot = addFighter(w, roster[1]!, 1, 1);
+      foe.x = 600; bot.x = 600 + gap; bot.z = foe.z;
+      bot.facing = attackHeld ? -1 : 1; // facing the foe, or away from it
+      const crate = newItem(w, 'crate', bot.x, bot.z);
+      crate.heldBy = bot.id; bot.heldItemId = crate.id;
+      if (attackHeld) bot.input.push(Button.Attack);
+      const mind = createBotMind(createRng(1), 'normal');
+      mind.specialIn = 1e9; // no specials: only the throw is under test
+      for (let t = 0; t < 90 && bot.heldItemId !== null; t++) step(w, { 1: botInput(w, 1, mind) });
+      expect(bot.heldItemId).toBeNull();
+    });
+
   it('never touches the world (rng, state) when deciding', () => {
     const w = createWorld(stage, 3, DEFAULT_RULES);
     addFighter(w, roster[0]!, 0, 0); addFighter(w, roster[1]!, 1, 1);

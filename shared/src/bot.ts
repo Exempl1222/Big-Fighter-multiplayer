@@ -357,7 +357,10 @@ function npcMove(
   if (p.useItems) {
     if (held && ITEM_SPECS[held.kind].use === 'throw') {
       const facing = (f.facing === 1) === (dx > 0);
-      if (inLane && Math.abs(dx) <= 360 && !waiting) return facing ? Button.Attack : fwd; // turn, then throw
+      if (inLane && Math.abs(dx) <= 360 && !waiting) {
+        // turn, then throw. Pulsed: only a fresh press throws, and one held since the pick-up never would
+        return !facing ? turnAround(w, f, dx, fwd) : w.tick % 2 === 0 ? Button.Attack : 0;
+      }
       // a downed foe close by: stand (walking at it from on top of it flips left and right as their x cross)
       if (waiting && Math.abs(dx) < 120) return zDir;
       return fwd | zDir;

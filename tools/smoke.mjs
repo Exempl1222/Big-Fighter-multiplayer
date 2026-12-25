@@ -147,6 +147,18 @@ async function main() {
   const picked = await page.evaluate(() => `${window.__bf.world.fighters.map((f) => f.def.id).join(',')}@${window.__bf.world.stage.id}`);
   const selectOk = picked === 'brakka,morrow@old-market';
 
+  // Local match with bots: one player and an ally bot against two; the bots act on their own, the player's fighter does not.
+  const bu = new URL(base);
+  for (const [k, v] of Object.entries({ test: '1', p1: 'kael', bots: 'brakka,wren,pyra', teams: 'two' })) bu.searchParams.set(k, v);
+  const pv = await browser.newPage();
+  pv.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  pv.on('pageerror', (e) => errors.push(String(e)));
+  await pv.goto(bu.toString());
+  await pv.waitForFunction(() => window.__bf?.world?.tick > 45, null, { timeout: 15000 }).catch(() => {});
+  const vb4 = await pv.evaluate(() => window.__bf.world.fighters.map((f) => ({ team: f.team, moved: f.x !== window.__bf.world.stage.spawns[f.id].x })));
+  const botsOk = vb4.map((f) => f.team).join('') === '0101' && !vb4[0].moved && vb4.slice(1).every((f) => f.moved);
+  await pv.close();
+
   // Campaign: boots stage 1 directly and the first wave of NPC enemies arrives.
   const cu = new URL(base);
   cu.searchParams.set('test', '1');
@@ -179,7 +191,7 @@ async function main() {
       p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       p.on('pageerror', (e) => errors.push(String(e)));
       await p.goto(ou.toString());
-      await p.waitForTimeout(1500);
+      await p.waitForFunction(() => window.__bfTitle, null, { timeout: 30000 }); // the menu takes keys only once the art has loaded
     }
     // title menu: Campaign, Local match, Host online, Join, Controls
     for (let i = 0; i < 2; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
@@ -216,7 +228,7 @@ async function main() {
     pc2.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     pc2.on('pageerror', (e) => errors.push(String(e)));
     await pc2.goto(ou.toString());
-    await pc2.waitForTimeout(3000);
+    await pc2.waitForFunction(() => window.__bfTitle, null, { timeout: 30000 });
     for (let i = 0; i < 2; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
     await pc2.keyboard.press('Enter');
     await pc2.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 }).catch(async (e) => {
@@ -238,8 +250,8 @@ async function main() {
     onlineNote += ` coop=${coopOk ? 'ok' : 'bad'} ${JSON.stringify(vc)}`;
   }
 
-  const ok = campaignOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
-  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} campaign=${JSON.stringify(camp)} online=${onlineNote} errors=${errors.length}`);
+  const ok = campaignOk && botsOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;
+  console.log(`smoke: ${ok ? 'PASS' : 'FAIL'} p2.hp=${hp} blur=${blurOk} pause=${pauseOk} pad=${padOk}${padOk ? '' : ` (${g0},${g1},${JSON.stringify(g2)})`} esc=${escOk} ids=${ids} select=${picked} bots=${botsOk ? 'ok' : JSON.stringify(vb4)} campaign=${JSON.stringify(camp)} online=${onlineNote} errors=${errors.length}`);
   if (errors.length) console.log(errors.join('\n'));
   return ok;
 }
