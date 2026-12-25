@@ -1,0 +1,23 @@
+{
+ "_style": " Pixel art game effect sprite, side view, bold readable silhouette, thin dark outline, three or four tones of shading, crisp hard pixels. One single object, centred. No character, no hands, no ground, no text, no glow haze.",
+ "undertow": {
+  "d": "A small crashing curl of blue water racing to the RIGHT, one rolling white foam lip on the right, a long low streaming blue water tail to the left, a few droplets. Only water, no animal.",
+  "w": 72,
+  "h": 48
+ },
+ "gale": {
+  "d": "A gust of wind racing to the RIGHT, one bold white and pale mint crescent arc curved like a closing bracket on the right, three long tapered speed streaks trailing to the left. Only wind, no wheel, no spike, no weapon.",
+  "w": 72,
+  "h": 48
+ },
+ "stonePlate": {
+  "d": "One rough broken chunk of grey brown rock, flat angular shard with sharp corners and two shaded facets. Plain rock, no frame, no shield.",
+  "w": 40,
+  "h": 40
+ },
+ "vines": {
+  "d": "A low wide clump of thorny green vines sprouting from the bottom edge, four curling tendrils with thorns and small leaves reaching up at uneven heights. No floor, no ring.",
+  "w": 88,
+  "h": 56
+ }
+}

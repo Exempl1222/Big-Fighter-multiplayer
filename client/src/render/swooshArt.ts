@@ -1,0 +1,180 @@
+// Pixel art for each element's swoosh (render/elementFx.ts) over an active hitbox; elementDraw.ts keeps the code shapes as the
+// fallback. The frame shown follows the move's own progress, so it redraws the same after a rollback. Looks only.
+import Phaser from 'phaser';
+import type { Swoosh, SwooshShape } from './elementFx';
+import { FLOOR_SQUASH, FX_ANIMS, fxAnimKey, hasFxAnim, placeFxFrame, type FxAnimName } from './fxAnim';
+
+type Project = (x: number, y: number, z: number) => [number, number];
+
+/**
+ * How an element strikes. `over`: one picture laid over the box (repeated along a wide one); `edge`: an arc whose blade sits on the
+ * far edge of the box; `line`: stretched along the whole box; `ground`: pictures bursting out of the floor, uneven, growing along the cast.
+ */
+export interface SwooshLook {
+  layout: 'over' | 'edge' | 'line' | 'ground'; names: readonly FxAnimName[];
+  /** height as a multiple of the box's (ground: game px) */ height: number;
+  /** degrees it turns over the strike */ turn?: number;
+}
+const ROCKS = ['rock1', 'rock2', 'rock3', 'rock4'] as const;
+const SPIKES = ['iceSpike1', 'iceSpike2', 'iceSpike3', 'iceSpike4'] as const;
+export const SWOOSH_LOOKS: Readonly<Record<SwooshShape, SwooshLook>> = {
+  spiral: { layout: 'over', names: ['spiral'], height: 1.7, turn: 150 },
+  spikes: { layout: 'ground', names: ROCKS, height: 50 },
+  flames: { layout: 'ground', names: ['flameGreen'], height: 62 },
+  wave: { layout: 'over', names: ['waterArc'], height: 1.6 },
+  glyph: { layout: 'over', names: ['arcaneSeal'], height: 1.5, turn: 60 },
+  claws: { layout: 'over', names: ['claws'], height: 1.6 },
+  crescent: { layout: 'edge', names: ['crescent'], height: 1.7 },
+  cut: { layout: 'line', names: ['cut'], height: 0.5 },
+  rings: { layout: 'over', names: ['soundRings'], height: 1.6 },
+  gear: { layout: 'over', names: ['gearBurst'], height: 1.6, turn: 45 },
+  blocks: { layout: 'over', names: ['glitchBurst'], height: 1.6 },
+};
+/** Same shape, other colours: Solstice's ice and orange fire. */
+const BY_ELEMENT: Readonly<Record<string, Partial<Record<SwooshShape, readonly FxAnimName[]>>>> = {
+  ice: { spikes: SPIKES }, ember: { flames: ['flame'] },
+};
+export const swooshNames = (shape: SwooshShape, element: string): readonly FxAnimName[] => BY_ELEMENT[element]?.[shape] ?? SWOOSH_LOOKS[shape].names;
+
+/** Smallest and biggest a picture gets, game px: a short jab still shows what hit, and a huge box does not bury the fight. */
+const MIN_H = 40, MAX_H = 92;
+/** Uneven sizes and places along a row of ground bursts. */
+const UNEVEN = [0.78, 1, 0.68, 0.9, 0.74] as const;
+
+/** Images drawn fresh every frame: `begin`, a `get` per picture, `end` hides the rest. */
+export class ArtPool {
+  private readonly pool: Phaser.GameObjects.Container[] = [];
+  private n = 0;
+  constructor(private readonly scene: Phaser.Scene, private readonly hide: (o: Phaser.GameObjects.GameObject) => void) {}
+  begin(): void { this.n = 0; }
+  /** A picture inside a holder: turn the picture, squash or place the holder. */
+  get(name: FxAnimName): { box: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image } {
+    let box = this.pool[this.n];
+    if (!box) {
+      box = this.scene.add.container(0, 0, [this.scene.add.image(0, 0, fxAnimKey(name))]);
+      this.hide(box);
+      this.pool.push(box);
+    }
+    this.n++;
+    return { box: box.setVisible(true).setScale(1).setAlpha(1), img: (box.list[0] as Phaser.GameObjects.Image).clearTint().setAngle(0) };
+  }
+  end(): void { for (let i = this.n; i < this.pool.length; i++) this.pool[i]!.setVisible(false); }
+  destroy(): void { for (const o of this.pool) o.destroy(); this.pool.length = 0; }
+}
+
+/** Frame of a strike's picture at `progress` (0..1]: a ground burst thrusts and holds, a loop runs, a slash sweeps in and breaks up. */
+export function swooshFrame(name: FxAnimName, progress: number, i = 0): number {
+  const a = FX_ANIMS[name];
+  if (a.phases) return Math.min(a.phases.thrust, 1 + Math.floor(progress * 3));
+  return name.startsWith('flame') ? (Math.floor(progress * 6) + i) % a.frames : Math.min(a.frames - 1, Math.floor(progress * a.frames * 0.999));
+}
+
+/** How many copies fill a box `w` wide when one is `one` wide. */
+export const copies = (w: number, one: number): number => Math.max(1, Math.min(5, Math.round(w / one)));
+
+/** Draws a swoosh as pixel art; false when the art is not loaded, so the caller draws the code shape. */
+export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, element: string, project: Project): boolean {
+  const look = SWOOSH_LOOKS[s.shape], names = swooshNames(s.shape, element);
+  if (!hasFxAnim(scene, names[0]!)) return false;
+  const [l, top] = project(s.x0, s.y1, s.z), [r, bot] = project(s.x1, s.y0, s.z), gy = project(s.x0, 0, s.z)[1];
+  const w = r - l, h = bot - top, dir = s.facing, flip = dir < 0, alpha = s.alpha * (1 - 0.35 * s.progress), depth = s.z + 0.4;
+  const put = (name: FxAnimName, x: number, base: number, height: number, d: number, frame: number, a = alpha): Phaser.GameObjects.Image => {
+    const { box, img } = pool.get(name);
+    box.setPosition(x, base).setDepth(d).setAlpha(a);
+    return placeFxFrame(img, name, frame, 0, 0, height, flip);
+  };
+  if (s.zRange !== undefined) floorRing(pool, s, project, Math.min(1, 0.55 + s.progress * 0.6), 0.8 * (1 - 0.5 * s.progress));
+  if (s.zRange !== undefined && look.layout !== 'edge') drawArea(pool, s, look, names, project, alpha);
+  else if (look.layout === 'ground') {
+    const H = Math.max(look.height * 0.8, Math.min(look.height * 1.3, h)), n = Math.max(2, Math.min(4, Math.round(w / 38)));
+    {
+      for (let i = 0; i < n; i++) {
+        const name = names[i % names.length]!, along = (i + 0.5 + (i % 2 ? 0.14 : -0.1)) / n;
+        // it leans and builds along the cast
+        put(name, l + (dir > 0 ? along : 1 - along) * w, gy + 3, H * UNEVEN[(i * 2) % 5]! * (0.8 + 0.35 * along), s.z + (i % 2 ? 0.45 : 0.35), swooshFrame(name, s.progress, i));
+      }
+    }
+  } else if (look.layout === 'line') {
+    const name = names[0]!, a = FX_ANIMS[name], img = put(name, (l + r) / 2, (top + bot) / 2, h, depth, swooshFrame(name, s.progress));
+    const kx = (w * 1.05) / a.body[2]!; // a cut is as long as what it cuts; it only gets a little thicker with it
+    img.setOrigin(img.originX, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setScale(flip ? -kx : kx, Math.max(0.55, Math.min(1.1, kx)));
+  } else {
+    const name = names[0]!, a = FX_ANIMS[name], H = Math.max(MIN_H, Math.min(MAX_H, h * look.height)), one = (a.body[2]! * H) / a.body[3]!;
+    const mid = (top + bot) / 2, n = look.layout === 'edge' ? 1 : copies(w, one);
+    for (let i = 0; i < n; i++) {
+      const x = look.layout === 'edge' ? (dir > 0 ? r + 4 - one / 2 : l - 4 + one / 2) : l + ((i + 0.5) * w) / n;
+      const k = n > 1 ? UNEVEN[(i * 2 + 1) % 5]! + 0.15 : 1, img = put(name, x, mid + (n > 1 && i % 2 ? h * 0.1 : 0), H * k, depth, swooshFrame(name, s.progress));
+      img.setOrigin(img.originX, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setAngle((look.turn ?? 0) * s.progress * dir * (i % 2 ? -1 : 1));
+      if (s.launch && !look.turn) img.setAngle(-24 * dir); // a launcher rakes upward
+    }
+  }
+  if (s.shape === 'gear' && s.zRange !== undefined) { // Steam Vent: jets across the whole vent
+    const n = Math.max(3, Math.min(8, Math.round(w / 55)));
+    for (let i = 0; i < n; i++) put('steamJet', l + ((i + 0.5) * w) / n, gy + (i % 2 ? 14 : -10), h * 1.5 * UNEVEN[i % 5]!, s.z + (i % 2 ? 14 : -10), swooshFrame('steamJet', s.progress));
+  }
+  if (s.launch && s.zRange === undefined) {
+    const n = Math.max(1, Math.min(3, Math.round(w / 60)));
+    for (let i = 0; i < n; i++) put('upStreak', l + ((i + 0.5) * w) / n, bot - h * 0.5 * s.progress + 6, Math.max(50, Math.min(80, h)) * UNEVEN[(i * 2 + 1) % 5]!, depth + 0.05, swooshFrame('upStreak', s.progress)).setTint(s.colors[1]);
+  }
+  return true;
+}
+
+/**
+ * An area strike, bursting away from its caster. Ground elements come up in a ring round the edge of the reach, shorter in front
+ * so nobody is hidden; seals and gears lie flat on the floor; the rest sweep out to both sides.
+ */
+function drawArea(pool: ArtPool, s: Swoosh, look: SwooshLook, names: readonly FxAnimName[], project: Project, alpha: number): void {
+  const zr = s.zRange!, [cx, cy] = project((s.x0 + s.x1) / 2, 0, s.z), rx = (s.x1 - s.x0) / 2, ry = Math.min(zr, rx * 0.5);
+  const name = names[0]!, a = FX_ANIMS[name];
+  if (look.layout === 'ground') {
+    const n = Math.max(8, Math.min(12, Math.round(rx / 14)));
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2 + (i % 2) * 0.22, k = 0.86 + 0.1 * (i % 3), x = cx + Math.cos(t) * rx * k * 0.9, dy = Math.sin(t) * ry * k * 0.85;
+      const one = names[i % names.length]!, size = look.height * 1.3 * UNEVEN[(i * 2) % 5]! * (dy > 0 ? 0.62 : 1);
+      const { box, img } = pool.get(one);
+      box.setPosition(x, cy + dy).setDepth(s.z + dy + 0.4).setAlpha(alpha);
+      placeFxFrame(img, one, swooshFrame(one, s.progress, i), 0, 0, size, x < s.fx);
+    }
+  } else if (s.shape === 'glyph' || s.shape === 'gear') {
+    const { box, img } = pool.get(name), grow = Math.min(1, 0.6 + s.progress * 0.5);
+    placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, 100).setOrigin((a.body[0]! + a.body[2]! / 2) / a.cell[0]!, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setScale(1).setAngle(s.progress * 70 * s.facing);
+    box.setPosition(cx, cy).setScale((rx * 2 * grow) / a.body[2]!, (ry * 2 * grow) / a.body[3]!).setDepth(s.z - zr - 0.9).setAlpha(alpha);
+  } else {
+    const H = Math.min(MAX_H, (s.y1 - s.y0) * look.height * 0.9), half = (a.body[2]! * H) / a.body[3]! / 2;
+    for (const side of [-1, 1]) for (const far of rx > half * 3.4 ? [0, 1] : [0]) {
+      const { box, img } = pool.get(name), room = Math.max(0, rx - half), out = far ? room : Math.min(room, half * 1.15 + (room - half * 1.15) * 0.6 * s.progress);
+      box.setPosition(cx + side * out, cy + (far ? 4 : 0)).setDepth(s.z + (far ? 0.3 : 0.4)).setAlpha(alpha);
+      placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, H * (far ? 0.8 : 1), side < 0);
+    }
+  }
+}
+
+/** A shockwave lying on the floor, over an area attack's reach (width and depth), `grow` of its full size. */
+function floorRing(pool: ArtPool, s: Swoosh, project: Project, grow: number, alpha: number): void {
+  const [l, y0] = project(s.x0, 0, s.z - s.zRange!), [r, y1] = project(s.x1, 0, s.z + s.zRange!), { box, img } = pool.get('floorRing');
+  const b = FX_ANIMS.floorRing.body;
+  placeFxFrame(img, 'floorRing', 0, 0, 0, 100).setOrigin(0.5, 0.5).setScale(1).setTint(s.colors[0]);
+  box.setPosition((l + r) / 2, (y0 + y1) / 2).setScale(((r - l) * grow) / b[2]!, ((y1 - y0) * grow) / b[3]!).setDepth(s.z - s.zRange! - 1).setAlpha(alpha);
+}
+
+/** Pyra's Inferno Dive landing: a scorch on the floor, two shockwaves, and fire leaping up round the rim. `age` is 0..1. */
+export function drawDiveArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, project: Project, age: number): boolean {
+  if (s.zRange === undefined || !hasFxAnim(scene, 'scorch')) return false;
+  const [cx, cy] = project((s.x0 + s.x1) / 2, 0, s.z), rx = (s.x1 - s.x0) / 2, ry = rx * FLOOR_SQUASH * 0.7;
+  const mark = pool.get('scorch'), b = FX_ANIMS.scorch.body;
+  placeFxFrame(mark.img, 'scorch', 0, 0, 0, 100).setOrigin(0.5, 0.5).setScale(1);
+  mark.box.setPosition(cx, cy).setScale((rx * 1.9) / b[2]!, (ry * 2.1) / b[3]!).setDepth(s.z - s.zRange - 1).setAlpha(0.7 * Math.min(1, (1 - age) * 2));
+  for (const lag of [0, 0.25]) {
+    const t = Math.min(1, age * 1.5 - lag);
+    if (t > 0) floorRing(pool, s, project, 0.3 + 0.8 * t, 1 - t);
+  }
+  const rise = Math.sin(Math.min(1, 0.25 + age) * Math.PI);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.2, x = cx + Math.cos(a) * rx * 0.85, y = cy + Math.sin(a) * ry * 0.85, size = 78 * UNEVEN[i % 5]! * rise;
+    if (size < 8) continue;
+    const { box, img } = pool.get('flameGreen');
+    box.setPosition(x, y).setDepth(s.z + (y - cy) + 0.4);
+    placeFxFrame(img, 'flameGreen', (Math.floor(age * 8) + i) % FX_ANIMS.flameGreen.frames, 0, 0, size, x < cx);
+  }
+  return true;
+}

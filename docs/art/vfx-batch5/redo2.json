@@ -1,0 +1,28 @@
+{
+ "_style": " Pixel art game effect sprite, side view, bold readable silhouette, thin dark outline, three or four tones of shading, crisp hard pixels. One single object, centred. No character, no hands, no ground, no text, no glow haze.",
+ "undertow": {
+  "d": "A round spinning whirlpool ball of dark blue water, white foam spiral on it, a short twisted splash tail streaming to the left, droplets. Not a wave, no animal.",
+  "w": 64,
+  "h": 48
+ },
+ "waterArc": {
+  "d": "A crescent shaped slash of splashing blue water, thick curved arc bulging to the RIGHT, white foam along its right edge, tapering to points at the top and bottom, droplets flying off to the right. Only water, no rope, no hose, no loop.",
+  "w": 112,
+  "h": 112
+ },
+ "claws": {
+  "d": "Three parallel curved scratch marks in the air, like a beast's claw swipe, thin crescent slashes bulging to the RIGHT, dark indigo with bright violet edges, needle points at both ends. Only the slash marks, no blades, no weapon, no claws.",
+  "w": 112,
+  "h": 112
+ },
+ "cut": {
+  "d": "A long thin horizontal streak of white light, shaped like a stretched needle, sharp points at the left and right ends, pale blue edge, a few tiny slivers beside it. Only light, no sword, no handle, no weapon.",
+  "w": 224,
+  "h": 32
+ },
+ "glitchBurst": {
+  "d": "A cluster of flat square pixel blocks and short horizontal bars, hot pink and cyan and white, scattering to the RIGHT, dense on the left and sparse on the right. Flat digital glitch, no fire, no flowers, no explosion.",
+  "w": 112,
+  "h": 96
+ }
+}

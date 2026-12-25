@@ -37,7 +37,7 @@ function setup(spots: { dx: number; dz?: number; def?: CharacterDef }[] = []): {
 
 describe('Kael Tornado: a slow pulling vortex', () => {
   it('pulls enemies within pullRange toward it on x and z, never past it; farther ones stay put', () => {
-    const { w, k, foes: [near, far] } = setup([{ dx: 140, dz: 30 }, { dx: 400 }]);
+    const { w, k, foes: [near, far] } = setup([{ dx: 130, dz: 30 }, { dx: 160 }]); // 100 px reach: 92 px away, and 117 px away
     spawnProjectiles(w, k, { projectile: 'tornado' }); // at x 340, the projectile moves before it pulls
     const n0 = { x: near!.x, z: near!.z }, f0 = far!.x;
     step(w, {});

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Z_HIT_RANGE, type Projectile } from '@bf/shared';
 import { launchLift, projectileVisual } from './visuals';
 import { fxKey } from './skins';
-import { FISSURE_LIFE, FISSURE_STEP, FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type AnimLook, type BurstLook, type FxAnimName } from './fxAnim';
+import { FISSURE_LIFE, FISSURE_STEP, FX_ANIMS, BURST_VEILS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, FLOOR_SQUASH, burstFrame, castIndex, eruptHeight, fissure, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type AnimLook, type BurstLook, type FxAnimName } from './fxAnim';
 import { hasFx, projectileSprite, type ProjectileSprite } from './spriteFx';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -22,6 +22,8 @@ export class ProjectileViews {
 
   /** effect images (fxAnim.ts) per projectile id: one, or one per slab of a fissure */
   private readonly anims = new Map<number, Phaser.GameObjects.Image[]>();
+  /** flat circles on the floor (AnimLook.floor) per projectile id */
+  private readonly floors = new Map<number, Phaser.GameObjects.Container>();
   /** ground bursts: the look a strike was given when it appeared, and the age it arms at */
   private readonly bursts = new Map<number, { look: BurstLook; armAt: number }>();
 
@@ -48,7 +50,7 @@ export class ProjectileViews {
       const slabs = PROJECTILE_FISSURES[p.defKey];
       if (slabs && hasFxAnim(this.scene, slabs[0]!.name)) { this.drawFissure(p, slabs, project); continue; }
       const anim = PROJECTILE_ANIMS[p.defKey];
-      if (anim && hasFxAnim(this.scene, anim.name)) { this.drawAnim(p, anim, sx, project); continue; }
+      if (anim && hasFxAnim(this.scene, anim.name)) { this.drawAnim(p, p.armed ? anim : anim.warns ?? anim, sx, sy, lift.tilt, project); continue; }
       if (!NO_GLOW.has(vis.shape) && this.scene.textures.exists(fxKey('glow'))) {
         let glow = this.glows.get(p.id);
         if (!glow) {
@@ -73,6 +75,7 @@ export class ProjectileViews {
     for (const [id, list] of this.anims) {
       if (!live.has(id)) { for (const o of list) o.destroy(); this.anims.delete(id); this.bursts.delete(id); }
     }
+    for (const [id, o] of this.floors) if (!live.has(id)) { o.destroy(); this.floors.delete(id); }
     for (const [id, list] of this.sprites) {
       if (!live.has(id)) { for (const o of list) o.destroy(); this.sprites.delete(id); }
     }
@@ -90,6 +93,17 @@ export class ProjectileViews {
     return img;
   }
 
+  /**
+   * Keep whoever is inside an effect in sight: the solid picture moves behind every fighter it can reach, and a see-through
+   * copy stays in front of them. With nobody in it the two look like one solid picture.
+   */
+  private drawVeil(p: Projectile, img: Phaser.GameObjects.Image, name: FxAnimName, veil: number | undefined): void {
+    if (veil === undefined) return;
+    this.fxImage(p.id, 1, name).setFrame(img.frame.name).setOrigin(img.originX, img.originY).setPosition(img.x, img.y)
+      .setScale(img.scaleX, img.scaleY).setFlipX(img.flipX).setVisible(img.visible).setDepth(img.depth).setAlpha(img.alpha * veil);
+    img.setDepth(Math.max(-0.9, img.depth - (p.def.zRange ?? Z_HIT_RANGE) - 1)); // never under the shadows (-1)
+  }
+
   /** One strike of a surge (PROJECTILE_BURSTS), leaning and thrusting the way it was cast. */
   private drawBurst(p: Projectile, looks: readonly BurstLook[], all: readonly Projectile[], project: Project): void {
     let b = this.bursts.get(p.id);
@@ -102,6 +116,7 @@ export class ProjectileViews {
     if (a.phases) placeFxFrame(img, name, burstFrame(a.phases, armedFor, left), sx, gy, height, p.facing < 0);
     else placeFxAnim(img, name, p.age + (offset ?? 0), sx, gy, height * eruptHeight(armedFor, left), p.facing < 0);
     img.setDepth(p.z + dz + 0.3);
+    this.drawVeil(p, img, name, BURST_VEILS[p.defKey]);
   }
 
   /** A crack racing along the floor (PROJECTILE_FISSURES): slabs stay where they came up and crumble behind it. */
@@ -117,15 +132,46 @@ export class ProjectileViews {
   }
 
   /** The projectile as its animated effect, fitted to its hit box: it swells up as it appears, then fades (or drops back) at the end. */
-  private drawAnim(p: Projectile, look: AnimLook, sx: number, project: Project): void {
+  private drawAnim(p: Projectile, look: AnimLook, sx: number, sy: number, tilt: number, project: Project): void {
     const img = this.fxImage(p.id, 0, look.name);
     const flip = (p.vx !== 0 ? Math.sign(p.vx) : p.facing) < 0, left = p.def.ttl - p.age;
+    if (look.floor) { this.drawFloor(p, look, sx, project(p.x, 0, p.z)[1]); return; }
+    if (look.aims) {
+      const h = p.def.h * (look.height ?? 1), b = FX_ANIMS[look.name].body, long = (b[2]! * h) / b[3]!;
+      placeFxAnim(img, look.name, p.age, sx, sy, h, flip);
+      const back = look.leads ? (long - p.def.w) / 2 : 0, a = tilt + (p.vx === 0 ? 0 : Math.atan(-p.vy / p.vx));
+      // turned about its middle, and drawn back so its nose is the front of the hit box
+      img.setOrigin(img.originX, (b[1]! + b[3]! / 2) / FX_ANIMS[look.name].cell[1]!)
+        .setPosition(sx - (flip ? -back : back) * Math.cos(a), sy - (flip ? -back : back) * Math.sin(a)).setRotation(a).setDepth(p.z + 0.3).setAlpha(Math.max(0, Math.min(1, left / 4)));
+      return;
+    }
     const height = p.def.h * (look.height ?? 1) * (look.erupts ? eruptHeight(p.age, left) : look.spin ? 1 : Math.min(1, (p.age + 2) / (look.swell ?? 6)));
     // taller than its box: the extra is shared above and below it
     const [, base] = project(p.x, look.floats ? p.y - (p.def.h * ((look.height ?? 1) - 1)) / 2 : 0, p.z);
     const a = FX_ANIMS[look.name], behind = look.leads ? ((a.body[2]! * height) / a.body[3]! - p.def.w) / 2 : 0;
     placeFxAnim(img, look.name, p.age, sx + (flip ? behind : -behind), base, height, flip).setDepth(p.z + 0.3).setAlpha(look.erupts ? 1 : Math.max(0, Math.min(1, left / 8)));
     if (look.spin) img.setOrigin(0.5, 0.5).setPosition(sx, project(p.x, p.y + p.def.h / 2, p.z)[1]).setAngle(p.age * look.spin * (flip ? -1 : 1));
+    this.drawVeil(p, img, look.name, look.veil);
+    if (look.warns) this.drawFloor(p, look.warns, sx, project(p.x, 0, p.z)[1]); // the ring stays down until it lands
+    look.flock?.forEach(([dx, dy, k], i) => {
+      placeFxAnim(this.fxImage(p.id, i + 1, look.name), look.name, p.age, img.x + dx * p.facing, base - dy, height * k, flip).setDepth(p.z + (i % 2 ? 0.35 : 0.25)).setAlpha(img.alpha);
+    });
+  }
+
+  /** A circle on the floor: spun first, then squashed flat by its container, so it turns like a real disc. Faint until it arms. */
+  private drawFloor(p: Projectile, look: AnimLook, sx: number, gy: number): void {
+    if (!p.armed || look === PROJECTILE_ANIMS[p.defKey]) this.anims.get(p.id)?.[0]?.setVisible(false);
+    let o = this.floors.get(p.id);
+    if (!o) {
+      o = this.scene.add.container(0, 0, [this.scene.add.image(0, 0, fxAnimKey(look.name))]);
+      this.floors.set(p.id, o);
+      this.onCreate(o);
+    }
+    const img = o.list[0] as Phaser.GameObjects.Image, k = (p.def.w * (look.height ?? 1)) / FX_ANIMS[look.name].body[2]!;
+    const ready = p.armed || look === PROJECTILE_ANIMS[p.defKey]?.warns;
+    img.setAngle(p.age * (look.spin ?? 0));
+    o.setPosition(sx, gy).setScale(k, k * FLOOR_SQUASH).setDepth(p.z - 0.5).setVisible(true)
+      .setAlpha((ready ? 1 : 0.4) * Math.min(1, (p.age + 1) / 6, (p.def.ttl - p.age) / 12));
   }
 
   private hideSprites(id: number): void { for (const o of this.sprites.get(id) ?? []) o.setVisible(false); }
@@ -179,6 +225,8 @@ export class ProjectileViews {
     for (const g of this.glows.values()) g.destroy();
     for (const list of this.sprites.values()) for (const o of list) o.destroy();
     for (const list of this.anims.values()) for (const o of list) o.destroy();
+    for (const o of this.floors.values()) o.destroy();
+    this.floors.clear();
     this.anims.clear();
     this.bursts.clear();
     this.sprites.clear();

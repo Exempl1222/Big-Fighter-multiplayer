@@ -85,10 +85,13 @@ client/src/render/RigView.ts                draws a solved rig (shapes, or a fig
 client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate (carriesOverhead)
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
+client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), the Inferno Dive splash; elementDraw.ts code shapes are the fallback
+client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
+client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/resolution.ts             RES (2 on retina): canvas px per game px; every camera zooms by RES, text renders at RES (?res=1|2)
-client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, PROJECTILE_FISSURES for a crack that leaves slabs behind it, the freeze block in StatusView; code shapes stay as the fallback (?fx=code)
+client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, PROJECTILE_FISSURES for a crack that leaves slabs behind it, `veil` draws an effect solid behind whoever is in it and see-through in front, the ice round a frozen fighter (iceBack/iceFront) in StatusView; code shapes stay as the fallback (?fx=code)
 client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer
@@ -105,7 +108,7 @@ spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by g
 tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
-tools/build_fx.py            offline: vendor particles -> assets/fx (needs Pillow)
+tools/build_fx.py            superseded by build_fx_pixellab.py (would overwrite the pixel particles): Kenney particles -> assets/fx
 tools/build_fx2.py           offline: signature-move sprites from Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow); client/src/render/spriteFx.ts maps moves to them (?fx=code disables)
 tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&fx=code' for the code-shape baseline)
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
@@ -138,7 +141,7 @@ tools/wire_signature.py      offline: wire a fighter's Sheet G poses (rig copies
 docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scorecard, stride targets, roadmap
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops for every stage (needs Pillow)
-tools/build_fx_pixellab.py   offline: PixelLab /vfx sheets (assets/vendor/pixellab-fx, made by tools/pixellab/vfx.py, stills.py and loop_still.py) -> assets/fxanim + data/fx/effects.json (needs Pillow + numpy)
+tools/build_fx_pixellab.py   offline: PixelLab /vfx sheets (assets/vendor/pixellab-fx, made by tools/pixellab/pixen.py (1 generation a picture, start there), vfx.py, stills.py and loop_still.py) -> assets/fxanim + data/fx/effects.json, and the tinted particles in assets/fx (needs Pillow + numpy)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
 tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)

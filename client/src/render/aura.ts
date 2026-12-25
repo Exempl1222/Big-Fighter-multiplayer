@@ -33,14 +33,17 @@ export interface AuraStyle {
   /** peak alpha */ alpha: number;
 }
 
+/** The pixel bits fill their picture and are solid, where the old soft ones were mostly empty: drawn smaller and fewer to weigh the same. */
+const BIT = 0.62;
 const style = (s: Partial<AuraStyle> & Pick<AuraStyle, 'glow' | 'tex' | 'colors'>): AuraStyle => ({
-  add: true, rate: 12, life: 500, size: 12, source: 'fists', vx: [-10, 10], vy: [-30, -10], spread: 4, spin: 0, alpha: 0.9, ...s,
+  add: true, rate: 12, life: 500, source: 'fists', vx: [-10, 10], vy: [-30, -10], spread: 4, spin: 0, alpha: 0.9, ...s,
+  size: Math.round((s.size ?? 12) * BIT),
 });
 
 /** One look per element (character theme.element). Unknown elements get a plain white shimmer. */
 export const AURAS: Readonly<Record<string, AuraStyle>> = {
   fire: style({ glow: 0x2ecc71, tex: 'flame', colors: [0x3ddc84, 0xc8ffd4], rate: 28, life: 450, size: 13, vy: [-75, -40] }),
-  wind: style({ glow: 0x9ff5e6, tex: 'wisp', colors: [0xe8f6f3, 0x9ff5e6], rate: 9, life: 650, size: 20, source: 'body', vx: [-70, -40], vy: [-20, 0], spread: 14, spin: 220, alpha: 0.7 }),
+  wind: style({ glow: 0x9ff5e6, tex: 'wisp', colors: [0xe8f6f3, 0x9ff5e6], rate: 5, life: 650, size: 15, source: 'body', vx: [-70, -40], vy: [-20, 0], spread: 14, spin: 220, alpha: 0.5 }),
   water: style({ glow: 0x59b8ff, tex: 'drop', colors: [0x9fd8ff, 0x59b8ff], rate: 16, life: 380, size: 12, vy: [50, 90], vx: [-6, 6] }),
   earth: style({ glow: 0xd9a04a, tex: 'smoke', add: false, colors: [0xb59a70, 0x8a7350], rate: 7, life: 700, size: 18, source: 'feet', vx: [-25, 25], vy: [-18, -6], spread: 10, alpha: 0.55 }),
   shadow: style({ glow: 0x9c7bd6, tex: 'smoke', add: false, colors: [0x2c2c44, 0x4a3b7a], rate: 14, life: 650, size: 20, source: 'body', vx: [-30, -10], vy: [-30, -10], spread: 12, alpha: 0.45 }),

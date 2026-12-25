@@ -1,0 +1,18 @@
+{
+ "_style": " Tiny pixel art game status icon, front view, very simple bold shape, thick dark outline, three flat tones, crisp hard pixels. One single object, centred, fills the picture. No character, no text, no glow.",
+ "shieldIcon": {
+  "d": "A small heater shield, bright sky blue face with a white shine stripe, gold rim.",
+  "w": 32,
+  "h": 32
+ },
+ "wardIcon": {
+  "d": "A small retro cassette tape, hot pink body, two round cyan reels, dark label window.",
+  "w": 32,
+  "h": 32
+ },
+ "muteIcon": {
+  "d": "A small white speech bubble with one thick bright red X across it.",
+  "w": 32,
+  "h": 32
+ }
+}
