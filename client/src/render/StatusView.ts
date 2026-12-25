@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import type { Fighter } from '@bf/shared';
+import { ICON_PX, ICON_STEP, iconsCovered, statusIcons, type BodyBox } from './statusIcons';
 import { statusVisual, type StatusVisual } from './visuals';
 import { FX_ANIMS, fxAnimKey, hasFxAnim, placeFxAnim, placeFxFrame, type FxAnimName } from './fxAnim';
 
-const BODY_H = 90;
+export const BODY_H = 90;
+/** Over the floor and shadows, behind every fighter. */
+const UNDER_ALL = -0.4;
 /** Ice height as a multiple of the body's: peaks clear the head, and the clear window is as wide as a fighter. */
 const ICE_HEIGHT = 1.38;
 
@@ -18,12 +21,14 @@ export class StatusView {
     this.gfx = scene.add.graphics();
     const layer = (name: 'iceBack' | 'iceFront') => scene.add.image(0, 0, fxAnimKey(name)).setVisible(false);
     this.ice = hasFxAnim(scene, 'iceFront') ? [layer('iceBack'), layer('iceFront')] : null;
-    if (hasFxAnim(scene, 'bubble')) for (let i = 0; i < 24; i++) this.pool.push(scene.add.image(0, 0, fxAnimKey('bubble')).setVisible(false));
+    if (hasFxAnim(scene, 'mark')) for (let i = 0; i < 24; i++) this.pool.push(scene.add.image(0, 0, fxAnimKey('mark')).setVisible(false));
   }
 
   /** pixel art for every other status, drawn from a fixed pool (0 = not loaded: the code shapes are drawn) */
   private readonly pool: Phaser.GameObjects.Image[] = [];
   private used = 0;
+  /** the icon row is under the feet, out of another fighter's way */
+  private tucked = false;
 
   objects(): Phaser.GameObjects.GameObject[] { return [this.gfx, ...(this.ice ?? []), ...this.pool]; }
 
@@ -34,9 +39,8 @@ export class StatusView {
   }
 
   /** Every status but ice, as pixel art. Things that circle the body pass behind it on the far side. */
-  private drawArt(f: Fighter, v: StatusVisual, tick: number, sx: number, sy: number, alpha: number): void {
+  private drawArt(f: Fighter, v: StatusVisual, tick: number, sx: number, floorY: number, sy: number, alpha: number, others: readonly BodyBox[], tagged: boolean): void {
     const s = f.def.rigScale, h = BODY_H * s, w = 44 * s, front = f.z + 0.5, back = f.z - 0.02;
-    if (v.bubble) this.art('bubble', sx, sy + 5, h * 1.22, front, alpha * (0.85 + 0.15 * Math.sin(tick * 0.2)))?.setTint(f.def.theme.accent);
     if (v.stone) {
       for (let i = 0; i < 5; i++) { // slabs of rock circling at uneven heights
         const a = tick * 0.05 + (i * Math.PI * 2) / 5;
@@ -50,28 +54,28 @@ export class StatusView {
       }
     }
     if (v.stars) {
+      const over = iconsCovered(f.id, 3, sx, sy - h - 4, others, false); // never on someone standing further back
       for (let i = 0; i < 3; i++) {
         const a = tick * 0.15 + (i * Math.PI * 2) / 3;
-        this.art('stunStar', sx + Math.cos(a) * 19 * s, sy - h - 2 + Math.sin(a) * 5, 12, Math.sin(a) > 0 ? front : back, alpha);
+        this.art('stunStar', sx + Math.cos(a) * 19 * s, sy - h - 2 + Math.sin(a) * 5, 12, over ? UNDER_ALL : Math.sin(a) > 0 ? front : back, alpha);
       }
     }
-    if (v.vines) this.art('vines', sx, sy + 6, 32 * s, front, alpha);
-    if (v.marked) this.art('mark', sx, sy - h - 8 + Math.sin(tick * 0.1) * 2, 24, front, alpha);
+    if (v.vines) this.art('vines', sx, floorY + 6, 32 * s, front, alpha);
     if (v.steam) {
       for (let i = 0; i < 4; i++) {
         const life = (tick * 0.06 + i / 4) % 1;
         this.art('steamPuff', sx - f.facing * (w * 0.3 + life * 14) + Math.sin(i * 3.1) * 8, sy - h * 0.25 - life * h * 0.55, (8 + life * 10) * s, back, alpha * 0.8 * (1 - life));
       }
     }
-    if (v.ward) { // the frame jumps a pixel or two and drops out now and then, like a bad signal
-      const seed = Math.floor(tick / 3), jump = ((seed * 7) % 5) - 2;
-      this.art('ward', sx + jump, sy + 4, h * 1.2, front, alpha * (seed % 6 === 0 ? 0.35 : 0.9));
-    }
-    if (v.muted) this.art('mute', sx, sy - h - (v.stars ? 16 : 4) - (v.marked ? 22 : 0), 18, front, alpha);
+    // one row of small icons over the head (over the name tag and stars); when another fighter is drawn there, it moves under this one's feet
+    const icons = statusIcons(f.statuses, tick), head = sy - Math.max(h + 10, tagged ? f.def.stats.hurtbox.h * s + 34 : 0) - (v.stars ? 14 : 0);
+    this.tucked = icons.length > 0 && iconsCovered(f.id, icons.length, sx, head, others, this.tucked);
+    const base = this.tucked ? floorY + ICON_PX + 5 : head + Math.round(Math.sin(tick * 0.1) * 1.5);
+    icons.forEach(({ name, faint }, i) => this.art(name, sx + (i - (icons.length - 1) / 2) * ICON_STEP, base, ICON_PX, front, alpha * (faint ? 0.35 : 1)));
   }
 
-  /** `sx, sy` is the fighter's feet on screen. */
-  draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1): void {
+  /** `sx, sy` is the floor under the fighter on screen, `feetY` its drawn feet (higher in a jump), `others` everyone's drawn bodies. */
+  draw(f: Fighter, tick: number, sx: number, sy: number, alpha = 1, feetY = sy, others: readonly BodyBox[] = [], tagged = false): void {
     const v = statusVisual(f.statuses, tick);
     const g = this.gfx.clear().setPosition(sx, sy).setDepth(f.z + 0.5).setAlpha(alpha);
     const h = BODY_H * f.def.rigScale;
@@ -88,7 +92,7 @@ export class StatusView {
     }
     if (this.pool.length) {
       this.used = 0;
-      this.drawArt(f, v, tick, sx, sy, alpha);
+      this.drawArt(f, v, tick, sx, sy, feetY, alpha, others, tagged);
       for (let i = this.used; i < this.pool.length; i++) this.pool[i]!.setVisible(false);
       return;
     }

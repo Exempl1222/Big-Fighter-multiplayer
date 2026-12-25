@@ -164,9 +164,10 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
   an empty block with a "large calm smooth pale middle" and the build script makes that colour clear in the front layer.
 - **Start with `create-image-pixen`: 1 generation a picture, up to 256 px** (`tools/pixellab/pixen.py`, three seeds each). Batch 5 made every remaining
   projectile, status, swoosh, impact and particle for 177. Say "flying to the RIGHT", one object, and what it is not. It draws objects: asked for a
-  slash it drew a sword, for a whip a hose. Ask for the shape instead ("a crescent of water, only water, no rope"). It fills hollows in (`clear`).
+  slash it drew a sword, for a whip a hose. Ask for the shape instead ("a crescent of water, only water, no rope").
 - **Free motion for a still:** the build script sweeps strikes in and breaks them up (`sweep`), ripples a tail (`stream`) and recolours (`green`, `grey`).
 - **Solid pixels weigh more than soft glows:** a pixel burst at the old size hid the fighter. Drawn at about half the size, one star per spot.
+- **Statuses:** anything that needs reading (shield, ward, mark, silence) is a 16 px icon over the head, not a frame round the body (`statusIcons.ts`).
 - **Area moves:** ring the caster, shorter in front; seals and gears lie flat on the floor (`drawArea` in swooshArt.ts).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.

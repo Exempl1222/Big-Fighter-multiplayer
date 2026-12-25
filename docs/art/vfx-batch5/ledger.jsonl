@@ -175,3 +175,12 @@
 {"name": "p_burst", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "p_burst", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "p_burst", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "wardIcon", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shieldIcon", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shieldIcon", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "wardIcon", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shieldIcon", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "wardIcon", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "muteIcon", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "muteIcon", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "muteIcon", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}

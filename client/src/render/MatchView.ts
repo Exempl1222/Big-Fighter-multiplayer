@@ -15,7 +15,8 @@ import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
 import { ArtPool, drawDiveArt, drawSwooshArt } from './swooshArt';
 import { HelperViews } from './HelperView';
-import { StatusView } from './StatusView';
+import { BODY_H, StatusView } from './StatusView';
+import type { BodyBox } from './statusIcons';
 import { Whirl } from './whirl';
 import { launchLift, statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
@@ -474,6 +475,12 @@ export class MatchView {
 
     this.whirl.update(w);
     this.shadows.clear().fillStyle(0x000000, 0.35);
+    // where everyone is drawn, so nobody's status icons sit on someone else (an invisible fighter must not give itself away)
+    const bodies: BodyBox[] = w.fighters.filter((f) => goneFade(w, f, w.tick) > 0 && !f.statuses.some((s) => s.kind === 'invisible')).map((f) => {
+      const o = off(f), ring = this.whirl.offset(f.id), k = f.def.rigScale, down = f.state === 'lying' || f.state === 'ko';
+      const [x, b] = this.project(f.x + o.dx + ring.dx, f.y + o.dy + ring.dy, f.z + o.dz), half = (down ? 40 : 18) * k;
+      return { id: f.id, l: x - half, r: x + half, t: b - (down ? 28 : BODY_H) * k, b };
+    });
     for (const f of w.fighters) {
       const o = off(f), ring = this.whirl.offset(f.id);
       const x = f.x + o.dx + ring.dx, y = f.y + o.dy + ring.dy, z = f.z + o.dz;
@@ -504,7 +511,7 @@ export class MatchView {
       const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') ? carryBob(travel) : 0;
       view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, ring.near ? z + 0.4 : z, poseName, f.stateTick, travel);
       this.lifts[f.id] = carrying || poseName === 'holdOverhead' ? this.overheadLift(f.id, w) + bob : 0;
-      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
+      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade, sy, bodies, !!tags?.[f.id]);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
     this.drawElementFx(w);

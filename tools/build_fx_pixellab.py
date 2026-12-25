@@ -196,12 +196,12 @@ def build_freeze():
 
 
 # pixen/<name>.png: single pictures (tools/pixellab/pixen.py, 1 generation each). `sweep` = the way a strike sweeps in before it breaks
-# up (right, down, up, out); `stream` = a tail that ripples, px; `green` = Pyra's fire; `clear` = a hollow the model filled in; `grey` = tinted per use
+# up (right, down, up, out); `stream` = a tail that ripples, px; `green` = Pyra's fire; `grey` = tinted per use
 PIXEN = {
     "arrow": {}, "snareArrow": {}, "powerArrow": {"stream": 1}, "lance": {}, "frostBolt": {}, "boulder": {}, "orb": {}, "arcBolt": {}, "cog": {}, "feedback": {},
     "star": {}, "glyph": {}, "marker": {}, "turret": {},
     "fireBolt": {"stream": 2}, "greenBolt": {"of": "fireBolt", "stream": 2, "green": True}, "gale": {"stream": 1}, "undertow": {},
-    "stunStar": {}, "mark": {}, "mute": {}, "vines": {}, "stonePlate": {}, "ward": {}, "burnFlame": {}, "bubble": {"clear": True, "grey": True}, "steamPuff": {"of": "p_smoke"},
+    "stunStar": {}, "mark": {}, "muteIcon": {}, "vines": {}, "stonePlate": {}, "shieldIcon": {}, "wardIcon": {}, "burnFlame": {}, "steamPuff": {"of": "p_smoke"},
     "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
     "soundRings": {"sweep": "right"}, "gearBurst": {"sweep": "out"}, "glitchBurst": {"sweep": "right"}, "arcaneSeal": {"sweep": "out"},
     "steamJet": {"sweep": "up"}, "upStreak": {"sweep": "up", "grey": True}, "scorch": {"green": True},
@@ -229,18 +229,6 @@ def grey(im):
     v = light(a)
     top = np.percentile(v[a[..., 3] > 0], 96)
     a[..., :3] = np.clip(v / top * 255, 0, 255)[..., None]
-    return Image.fromarray(a)
-
-
-def cleared(im):
-    """An oval rim with its middle cut out (the model painted one in), a faint sheen left in it."""
-    a = np.asarray(im).copy()
-    h, w = a.shape[:2]
-    y, x = np.mgrid[:h, :w]
-    inside = ((x - (w - 1) / 2) / (w * 0.335)) ** 2 + ((y - (h - 1) / 2) / (h * 0.385)) ** 2 < 1
-    sheen = inside & (np.abs(x + y * 0.5 - w * 0.62) < 4)
-    a[inside] = (255, 255, 255, 26)
-    a[sheen] = (255, 255, 255, 80)
     return Image.fromarray(a)
 
 
@@ -277,7 +265,7 @@ def build_pixen(name):
     spec = PIXEN[name]
     im = Image.open(SRC / f"pixen/{spec.get('of', name)}.png").convert("RGBA")
     im = im.crop(im.getbbox())
-    for key, fn in (("clear", cleared), ("grey", grey), ("green", green)):
+    for key, fn in (("grey", grey), ("green", green)):
         if spec.get(key):
             im = fn(im)
     frames = sweeping(im, spec["sweep"]) if "sweep" in spec else streaming(im, spec["stream"]) if "stream" in spec else [im]
