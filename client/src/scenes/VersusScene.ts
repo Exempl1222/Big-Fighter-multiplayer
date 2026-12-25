@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  addFighter, botInput, createBotMind, createRng, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
+  addFighter, blockingDummyInput, botInput, createBotMind, createRng, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
   resolveStage, CLASSIC_RULES, newItem, type BotMind, type ItemKind,
   type CharacterDef, type RigDef, type StageDef, type World,
 } from '@bf/shared';
@@ -27,7 +27,7 @@ export class VersusScene extends Phaser.Scene {
   private rig!: RigDef;
   private stage!: StageDef;
   private chars!: CharacterDef[];
-  /** one bot brain per bot seat (index = seat), null for the players */
+  /** one bot brain per bot seat (index = seat), null for the players and the training dummies */
   private minds: (BotMind | null)[] = [];
   /** floating names over the fighters; none in a plain two-player match */
   private tags: string[] = [];
@@ -89,18 +89,21 @@ export class VersusScene extends Phaser.Scene {
     // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero.
     // A fresh seed per match so drops and scroll summons vary; ?test=1 keeps seed 1 for repeatable runs.
     const seed = new URLSearchParams(location.search).get('test') === '1' ? 1 : (Date.now() >>> 0) || 1;
-    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true, mode: setupMode(LOCAL_SETUP), stocks: LOCAL_SETUP.lives }, LOCAL_REGISTRY);
+    const { players, bots, botKinds, practice, lives } = LOCAL_SETUP;
+    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: !practice, mode: setupMode(LOCAL_SETUP), stocks: practice ? 1 : lives, practice }, LOCAL_REGISTRY);
     const teams = setupTeams(LOCAL_SETUP);
     this.chars.forEach((def, i) => addFighter(this.world, def, teams[i]!, i));
-    const { players, bots, level } = LOCAL_SETUP;
-    this.minds = this.chars.map((_, i) => (i < players ? null : createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), level)));
+    this.minds = this.chars.map((_, i) => {
+      const kind = i < players ? 'stand' : botKinds[i - players]!;
+      return kind === 'stand' || kind === 'block' ? null : createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), kind);
+    });
     this.tags = bots > 0 ? seatNames(LOCAL_SETUP) : [];
     this.view = new MatchView(this, this.rig, this.stage, this.world);
     this.view.focusIds = players === 1 ? [0] : [0, 1]; // the camera follows the players, not the bots
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     // created after the view so it draws over the HUD
     this.pauseView?.destroy();
-    this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
+    this.pauseView = new PauseOverlay(this, this.pause, practice ? 'PRACTICE' : 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
       (i) => ({ def: this.chars[i]!, keys: getBindings()[i]!, label: `Player ${i + 1}` }));
     matchIntro();
   }
@@ -156,7 +159,11 @@ export class VersusScene extends Phaser.Scene {
     if (this.pause.open) { view.render(this.world, undefined, undefined, this.tags); return; } // frozen: no steps, no particle ageing
     this.stepper.advance(dt, () => {
       const inputs: Record<number, number> = {};
-      this.minds.forEach((mind, i) => { inputs[i] = mind ? botInput(this.world, i, mind) : this.devices.read(i as 0 | 1); });
+      const { players, botKinds } = LOCAL_SETUP;
+      this.minds.forEach((mind, i) => {
+        inputs[i] = i < players ? this.devices.read(i as 0 | 1) : mind ? botInput(this.world, i, mind)
+          : botKinds[i - players] === 'block' ? blockingDummyInput(this.world, i) : 0;
+      });
       step(this.world, inputs);
       for (const e of this.world.events) {
         if (e.type === 'win' || e.type === 'draw') { view.hud.showBanner(outcomeOf(this.world)!.text); announceOutcome(e.type); }

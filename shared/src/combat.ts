@@ -410,6 +410,7 @@ export function resolveHits(w: World): void {
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));
     }
     t.hp -= damage;
+    if (w.rules.practice && !clone && t.summonedBy === null) t.hp = Math.max(1, t.hp);
     // a melee swing with a held weapon wears it (blocked hits too)
     if (h.sourceKind === 'fighter' && attacker?.moveId?.startsWith('item:')) {
       const wpn = heldItem(w, attacker);

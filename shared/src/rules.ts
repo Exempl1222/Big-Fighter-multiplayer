@@ -14,7 +14,12 @@ export interface ArenaRules {
   stageId: string;
   /** random item drops (drinks, weapons, throwables, scrolls) every ITEM_DROP_EVERY ticks */
   items: boolean;
+  /** practice (local only; lobby rules never carry it): hits leave at least 1 HP, HP refills once it has held still for
+   *  PRACTICE_REFILL_TICKS, MP is always full. Summons can still be KO'd. */
+  practice?: boolean;
 }
+
+export const PRACTICE_REFILL_TICKS = 60;
 
 /** Lobby stage choice meaning "pick one at Begin". */
 export const RANDOM_STAGE = 'random';
