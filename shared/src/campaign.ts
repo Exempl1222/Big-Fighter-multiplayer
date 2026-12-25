@@ -27,7 +27,7 @@ export interface DifficultyDef {
 export interface NpcAi {
   tier: number; attackPeriod: number; specialMin: number; specialSpread: number;
   /** extra reaction ticks (grunts are slower than the difficulty row) */ slower?: number;
-  keepAway?: number; useItems?: boolean; noSpecials?: boolean;
+  keepAway?: number; useItems?: boolean; noSpecials?: boolean; usesReach?: boolean;
   /** combo knobs (BotProfile): chance to take a branch, hit-confirm a cancel, jump-cancel chase a launch; absent = never */
   branchChance?: number; cancelChance?: number; chaseChance?: number;
 }
@@ -127,6 +127,7 @@ function profileFor(ai: NpcAi, d: DifficultyDef, boss: boolean): BotProfile {
   };
   if (!boss) p.tokens = d.tokens;
   if (ai.keepAway !== undefined) p.keepAway = ai.keepAway;
+  if (ai.usesReach) p.usesReach = true;
   if (ai.useItems) p.useItems = true;
   if (ai.noSpecials) p.noSpecials = true;
   if (ai.branchChance !== undefined) p.branchChance = ai.branchChance;

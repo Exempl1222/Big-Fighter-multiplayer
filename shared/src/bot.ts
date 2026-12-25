@@ -29,6 +29,8 @@ export interface BotProfile {
   tokens?: number;
   /** ranged: prefers to stand this far away in x and shoot (specials) from there */
   keepAway?: number;
+  /** fights at the length of its own weapon: swings from as far as its whole combo reaches, and uses melee specials from as far as they carry */
+  usesReach?: boolean;
   /** goes for loose items: drinks when hurt or low on MP, weapons and throwables when nothing is held */
   useItems?: boolean;
   /** never uses specials (grunts) */
@@ -113,6 +115,15 @@ export interface BotMind {
 
 /** swing range: inside every fighter's basic reach (BASIC_HITBOXES ~55 px + the target's half width), so swings land */
 const ATTACK_RANGE_X = 64;
+/** How far a move's strikes reach in front of its user, the slide while they are active included; 0 when it has none. */
+function moveReach(m: MoveDef | undefined): number {
+  return Math.max(0, ...(m?.frames ?? []).map((fr) => (fr.hitbox ? fr.hitbox.x + fr.hitbox.w + (fr.vx ?? 0) * fr.ticks : 0)));
+}
+/** Where a bot stops and swings: ATTACK_RANGE_X, or for one that uses its reach the shortest strike of its basic combo (so no hit of it falls short). */
+function swingRange(f: Fighter, p: BotProfile): number {
+  if (!p.usesReach || f.heldItemId !== null) return ATTACK_RANGE_X;
+  return Math.max(ATTACK_RANGE_X, Math.min(...['attack1', 'attack2', 'attack3'].map((id) => moveReach(f.def.moves[id]) || Infinity)));
+}
 const GUARD_RANGE_X = 110;
 /** a foe running at the bot is guarded against from this far out */
 const RUN_GUARD_RANGE_X = 160;
@@ -172,9 +183,9 @@ const MELEE_RANGE_X = 110;
 
 /**
  * A random special the bot can afford (MP), from every command its character has. Aiming bots only consider specials
- * that fit: none unless lined up in depth, melee ones only within MELEE_RANGE_X. Null (no rng drawn) when none fits.
+ * that fit: none unless lined up in depth, melee ones only within MELEE_RANGE_X (or `carry`: their own reach). Null (no rng drawn) when none fits.
  */
-function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean): string | null {
+function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean, carry: boolean): string | null {
   const aim = mind.profile.aimSpecials;
   if (aim && !inLane) return null;
   // a bot that hit-confirms keeps the MP for its payoff cancel in hand
@@ -182,7 +193,7 @@ function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean):
   const cmds = (Object.keys(f.def.commands) as (keyof typeof f.def.commands)[]).sort().filter((c) => {
     const move = f.def.moves[f.def.commands[c]!];
     if (!move || f.mp - (move.mpCost ?? 0) < reserve) return false;
-    return !aim || absDx <= MELEE_RANGE_X || !move.frames.some((fr) => fr.hitbox);
+    return !aim || absDx <= (carry ? Math.max(MELEE_RANGE_X, moveReach(move)) : MELEE_RANGE_X) || !move.frames.some((fr) => fr.hitbox);
   });
   return cmds.length === 0 ? null : cmds[Math.floor(mind.rng.next() * cmds.length)]!;
 }
@@ -235,7 +246,9 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   // or a cancel window: there the command's presses would cancel it or steer its chain into a branch by accident (cancels
   // are planned in comboInput). Moves without either (every campaign NPC move) are unaffected.
   if (!p.noSpecials && --mind.specialIn <= 0 && !waiting && !inComboMove(f)) {
-    const cmd = pickSpecial(f, mind, Math.abs(dx), inLane);
+    // one waiting for its turn (no attack token) does not lunge in from the ring
+    const carry = p.usesReach === true && (p.tokens === undefined || tokenRank(world, f, foe) < p.tokens);
+    const cmd = pickSpecial(f, mind, Math.abs(dx), inLane, carry);
     if (cmd !== null) {
       mind.specialIn = nextSpecialIn(mind.rng, p);
       mind.script = commandScript(cmd, fwd);
@@ -248,7 +261,7 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   if (npc !== null) return chainPress(f, npc);
 
   let out = 0;
-  const near = Math.abs(dx) <= ATTACK_RANGE_X;
+  const near = Math.abs(dx) <= swingRange(f, p);
   if (Math.abs(dz) > Z_HIT_RANGE - 4) out |= dz > 0 ? Button.Down : Button.Up;
   if (!near) return out | fwd;
   if ((f.facing === 1) !== (dx > 0)) return out | turnAround(world, f, dx, fwd); // in range but facing away: swings miss

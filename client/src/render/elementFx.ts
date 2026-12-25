@@ -115,9 +115,9 @@ const SIDE: Cut = { x: 14, y: 58, r: 57, tilt: -19 }, RISE: Cut = { x: 7, y: 64,
 const stab = (x: number, y: number, r: number): Cut => ({ kind: 'thrust', x, y, r });
 /** Where each fighter's own sword is drawn at the hit, game px (rigScale 1), measured off the frames: fighter -> move. */
 const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
-  'npc-lancer': { // from the front hand to the point
-    attack1: { ...stab(48, 46, 40), tilt: 4 }, attack2: { x: 9, y: 31, r: 72, tilt: -8, flat: 0.3 }, attack3: { ...stab(59, 48, 49), tilt: -30 },
-    runAttack: { ...stab(47, 44, 39), tilt: 6 }, jumpAttack: { ...stab(47, 40, 45), tilt: -47 }, lanceThrust: { ...stab(63, 40, 48), tilt: 5 },
+  'npc-lancer': { // from the front hand to the point; shorter on the down stabs, so the streak ends just past it (owner: they looked long)
+    attack1: { ...stab(48, 46, 40), tilt: 4 }, attack2: { x: 9, y: 31, r: 72, tilt: -8, flat: 0.3 }, attack3: { ...stab(59, 48, 22), tilt: -30 },
+    runAttack: { ...stab(47, 44, 39), tilt: 6 }, jumpAttack: { ...stab(47, 40, 32), tilt: -47 }, lanceThrust: { ...stab(63, 40, 48), tilt: 5 },
   },
   'npc-duelist': {
     attack1: stab(38, 61, 45), runAttack: stab(48, 65, 45), attack2: { x: 0, y: 66, r: 69, tilt: 40, up: true }, attack3: { x: 14, y: 61, r: 71, tilt: -16 },

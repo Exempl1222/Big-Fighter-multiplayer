@@ -47,6 +47,9 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Built:** `spear.py lancer` sets the spear on, `PACKS['npc-lancer']` builds 46 frames, `pack_check` 0 failures; the walk passes the normal 12% arm-motion floor.
 - **Hit boxes:** his own `spear` kind (`SPEAR_HITBOXES`); basics end within 3 px of the drawn point. Combo wind-ups 5 ticks, damage unchanged.
 
+- **Owner notes after seeing him (2026-12-25):** the down stab looked long, so the shaft is drawn 14 px back through his hands (`PULL` in `spear.py`), its box ends at 90 like the jab (was 102),
+  and the streaks on both down stabs are shorter (`lancer/down-stab.png`). His AI has `usesReach` (`campaign.json`): he stops and swings at 85 px instead of 64, and may start Lance Thrust from as far as it carries.
+
 ### Skeletons
 - **Combo:** jab (spear drawn back, level), low sweep (point low behind him), overhead stab (both hands overhead). Lance Thrust coils right down, then takes the longest lunge. Also a spear charge and a jump stab.
 - **Two hands in every pose, walk and run included** (owner: too heavy for one hand); only knocked down, lying, the first get-up and the roll keep one. `shaft` in `tools/pixellab/moves.py` (angle, gap between the hands) and

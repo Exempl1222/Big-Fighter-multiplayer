@@ -276,9 +276,9 @@
           "pose": "waveSweep",
           "hitbox": {
             "x": 20,
-            "y": 18,
-            "w": 82,
-            "h": 34,
+            "y": 22,
+            "w": 70,
+            "h": 32,
             "damage": 38,
             "knockback": [
               9,

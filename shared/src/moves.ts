@@ -60,7 +60,7 @@ export const SIGNATURE_REACH: Readonly<Record<NonNullable<CharacterDef['weapon']
 export const SPEAR_HITBOXES: typeof BASIC_HITBOXES = {
   attack1: { x: 15, y: 38, w: 75, h: 16 },
   attack2: { x: 15, y: 8, w: 70, h: 22 },
-  attack3: { x: 20, y: 18, w: 82, h: 34 },
+  attack3: { x: 20, y: 22, w: 70, h: 32 },
   runAttack: { x: 15, y: 34, w: 75, h: 18 },
   jumpAttack: { x: 10, y: -4, w: 72, h: 40 },
 };
