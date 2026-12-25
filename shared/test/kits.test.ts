@@ -302,7 +302,7 @@ const rows: Row[] = [
     } },
   { label: 'Sable D>J Iaido (tap: shortest cut, then through)', fighter: 'sable', cmd: 'D>J', moveId: 'iaido', mp: 150, spots: [{ dx: 120 }], ticks: 30,
     check: ({ a, move, dummies, hits, dealt, x0 }) => {
-      expect(move.frames[0]!.charge).toEqual({ maxTicks: 30 });
+      expect(move.frames[0]!.charge).toEqual({ maxTicks: 24 });
       const h = frameWithHitbox(move)[0]!;
       expect(h).toMatchObject({ x: 0, h: 70, zRange: 20, chargeScale: { w: [180, 420], damage: [65, 135] }, knockback: [-8, 6], hitstun: 16, fall: 100 }); // knocked back the way she came: they fall behind the cut
       expect(invulnTicks(move)).toBe(2);

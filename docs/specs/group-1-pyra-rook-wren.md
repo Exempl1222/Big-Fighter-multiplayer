@@ -10,7 +10,7 @@
 - MP ~120 (non-signature band: tune damage, keep the self-cost).
 
 **Signature 2: Kindle** (DvA, replaces `flareBurst`, stays the 150-MP signature).
-- Frames: 4-tick `windPalm` wind-up, 4-tick `pushPalms` active, 14-tick `idle` recovery.
+- Frames: 4-tick `pushGather` wind-up, 4-tick `pushPalms` active, 14-tick `idle` recovery.
 - Hitbox `x 0, w 110, h 80, zRange 30`, damage ~40, knockback [5, 6], hitstun 14, fall 60, and new HitSpec field
   `ignite: number`: if the target is **burning when hit** (and the hit is not defended), it takes `ignite` extra damage, its
   burn is removed, and a `{ type: 'ignite', id, x, y, z }` event is pushed (client: a big fire burst). Kindle ignite ~70.

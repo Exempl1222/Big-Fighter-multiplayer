@@ -63,7 +63,7 @@ Re-applying a status refreshes its duration (no stacking). Shield amounts do not
 | Pyra | DvA | Kindle | short palm push; ignites a burning target | 150 | 4-tick wind-up, 4 active, 14 recovery; x 0 w 110 zRange 30, dmg 55, fall 60; `ignite 90`: a burning, undefended target takes +90 and loses its burn (event `ignite`) |
 | Sable | D>A | Crescent Slash | wide arc | 75 | hitbox x 10 w 90 h 60, dmg 45, kb [6,4], fall 60 |
 | Sable | DvA | Riposte | counter stance | 75 | 20-tick stance; first hit received is nullified and triggers `riposteStrike`: dmg 80, fall 100 |
-| Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 4-tick sheathe, held on J up to 30 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 65..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
+| Sable | D>J | Iaido | charged instant cut, teleports through | 150 | 3-tick sheathe, held on J up to 24 ticks; 2-tick cut (invuln) x 0 h 70 z ±20, w 180..420 and dmg 65..135 by charge, kb [-8,6] (victims fall behind her), hitstun 16, fall 100; then teleports forward by the cut width (past every victim, clamped to the stage); 16-tick recovery |
 | Wren | D>A | Volley | 3 arrows fanned in z | 75 | speed 14, vz -2/0/+2, dmg 21 each (was 30, then 25; lowered so attack2 cancel Volley fits 1.2 C), ttl 50 |
 | Wren | D^A | Charged Shot | hold Attack to charge, release to fire | 90 | charge 0-30 ticks: dmg 30→90 and speed 12→18 linear, pierce 3 |
 | Wren | DvA | Snare Arrow | projectile + snare | 70 | speed 13, dmg 25, snare 45 |

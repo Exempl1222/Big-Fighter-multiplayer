@@ -164,11 +164,11 @@ describe('Sable: Iaido', () => {
   }
 
   it('charges only while the command\'s last button (Jump) is held: width and damage scale', () => {
-    // a foe 250 px ahead is out of the 180 px tap cut, inside a 10-tick charge (180 + 10/30 * 240 = 260)
+    // a foe 250 px ahead is out of the 180 px tap cut, inside a 10-tick charge (180 + 10/24 * 240 = 280)
     expect(iaido(250, 0, 0).hits).toEqual([]);
     expect(iaido(250, A, 10).hits).toEqual([]); // Attack does not charge a J command
-    expect(iaido(250, J, 10).hits).toEqual([65 + Math.round((10 / 30) * 70)]);
-    expect(iaido(120, J, 15).hits).toEqual([100]); // mid charge
+    expect(iaido(250, J, 10).hits).toEqual([65 + Math.round((10 / 24) * 70)]);
+    expect(iaido(120, J, 12).hits).toEqual([100]); // mid charge
     expect(iaido(400, J, 40).hits).toEqual([135]); // full charge caps at maxTicks (420 px)
   });
 

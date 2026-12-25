@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA_MARGIN, MIN_ZOOM, SCREEN_W, cameraTarget } from '../src/render/camera';
+import { CAMERA_MARGIN, MIN_ZOOM, SCREEN_W, SOLO_ZOOM, cameraTarget } from '../src/render/camera';
 
 const halfView = SCREEN_W / 2 / MIN_ZOOM;
 
@@ -13,6 +13,11 @@ describe('cameraTarget', () => {
 
   it('never zooms out past MIN_ZOOM and centres on P1 alone', () => {
     expect(cameraTarget([200, 1900], [200])).toEqual({ zoom: MIN_ZOOM, mid: 200 });
+  });
+
+  it('one player among bots: the camera stays on the player at one zoom, wherever the bots are', () => {
+    for (const bots of [[450], [900], [100, 1900]]) expect(cameraTarget([400, ...bots], [400], true)).toEqual({ zoom: SOLO_ZOOM, mid: 400 });
+    expect(cameraTarget([200, 600], [], true).mid).toBe(400); // the player is out: watch everyone left
   });
 
   it('with two players that fit, keeps both on screen and leans to P1', () => {

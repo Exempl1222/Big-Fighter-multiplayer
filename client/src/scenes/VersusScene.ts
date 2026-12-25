@@ -100,6 +100,7 @@ export class VersusScene extends Phaser.Scene {
     this.tags = bots > 0 ? seatNames(LOCAL_SETUP) : [];
     this.view = new MatchView(this, this.rig, this.stage, this.world);
     this.view.focusIds = players === 1 ? [0] : [0, 1]; // the camera follows the players, not the bots
+    this.view.solo = players === 1;
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     // created after the view so it draws over the HUD
     this.pauseView?.destroy();

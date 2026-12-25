@@ -166,6 +166,8 @@ export class MatchView {
   private camMid = NaN;
   /** Fighter ids the camera favours, P1 first (online: this machine's seats). Null = the world's human players. */
   focusIds: readonly number[] | null = null;
+  /** One human, everyone else a bot: the camera follows that player only (a boss's entrance and a player who is out still show everyone). */
+  solo = false;
 
   /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
   constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
@@ -479,10 +481,10 @@ export class MatchView {
 
   /**
    * Keep every fighter in view down to MIN_ZOOM; past that, centre on the players (leaning to P1) and let distant
-   * fighters leave the screen. The midpoint and zoom ease toward their targets (frame-rate independent).
+   * fighters leave the screen. With one player (`solo`) it stays on them instead. The midpoint and zoom ease toward their targets (frame-rate independent).
    */
-  private frameCamera(xs: number[], focus: number[]): void {
-    const { zoom: wantZoom, mid: wantMid } = cameraTarget(xs, focus);
+  private frameCamera(xs: number[], focus: number[], solo: boolean): void {
+    const { zoom: wantZoom, mid: wantMid } = cameraTarget(xs, focus, solo);
     if (Number.isNaN(this.camZoom)) { this.camZoom = wantZoom; this.camMid = wantMid; } // first frame: no glide in
     else {
       const dt = Math.min(this.scene.game.loop.delta, 100) / 1000;
@@ -522,7 +524,7 @@ export class MatchView {
     this.ensureViews(w);
     const focus = (this.focusIds?.map((id) => w.fighters.find((f) => f.id === id)).filter((f): f is Fighter => !!f) ?? humans(w)).filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
     const arriving = entranceOf(w);
-    this.frameCamera([...framed(w).map((f) => f.x + off(f).dx), ...(arriving ? [arriving.x] : [])], focus.map((f) => f.x + off(f).dx));
+    this.frameCamera([...framed(w).map((f) => f.x + off(f).dx), ...(arriving ? [arriving.x] : [])], focus.map((f) => f.x + off(f).dx), this.solo && !arriving);
 
     this.whirl.update(w);
     this.shadows.clear().fillStyle(0x000000, 0.35);

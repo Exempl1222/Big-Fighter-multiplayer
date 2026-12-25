@@ -132,6 +132,9 @@ const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
     risingSlash: { ...RISE, r: 58 }, risingEdge: { ...RISE, r: 72 },
   },
 };
+/** Fire pushed out of the palms, along the cast, instead of bursting from the floor: from the hands as drawn at the hit to `r` past them, game px. */
+export interface Jet { x: number; y: number; r: number }
+const JETS: Readonly<Record<string, Jet>> = { kindle: { x: 34, y: 74, r: 92 } };
 /** Reach of a picked-up weapon past the hand, game px. */
 const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, boomerang: 22 };
 
@@ -168,6 +171,7 @@ export interface Swoosh {
   /** hits everyone on the ground, wherever they stand (Malcor's Collapse) */ stageWide?: boolean;
   /** a launcher (the hit throws mostly upward): the shape rakes upward and rising streaks are added */ launch?: boolean;
   /** crescents only: which way the blade goes */ strike?: Strike;
+  /** a palm push: the fire leaves the hands (world px, `x` forward of the feet) */ jet?: Jet;
 }
 
 /** Picked-up weapons swing a steel crescent whatever the wielder's element. */
@@ -192,6 +196,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   if (!special && !weapon && (!basic || NO_BASIC_SWOOSH.has(f.def.id))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w, launch = isLaunch(hb.knockback[0], hb.knockback[1]);
+  const jet = JETS[f.moveId], k = f.def.rigScale ?? 1;
   return {
     shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : weapon ? 0.7 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
@@ -199,6 +204,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
     ...(hb.stageWide ? { stageWide: true } : {}),
     ...(launch ? { launch: true } : {}),
+    ...(jet ? { jet: { x: jet.x * k, y: f.y + jet.y * k, r: jet.r * k } } : {}),
     ...(fx.shape === 'crescent' && !raw.chargeScale ? { strike: strikeOf(f, f.moveId, frame.pose, hb, launch) } : {}),
   };
 }

@@ -107,8 +107,15 @@ describe('element bending styles', () => {
     expect(tap).toMatchObject({ shape: 'cut', special: true, x0: 500, x1: 680 });
     expect(tap.zRange).toBeUndefined();
     const f = onHitbox(fighter('sable'), 'iaido');
-    f.chargeTicks = 30;
+    f.chargeTicks = 24;
     expect(swooshFor(f)!.x1).toBe(920);
+  });
+
+  it('Kindle is pushed out of her palms, not up from the floor; her other fire strikes keep the floor flames', () => {
+    const f = onHitbox(fighter('pyra'), 'kindle'), hb = f.def.moves.kindle!.frames[f.frameIndex]!.hitbox!, j = swooshFor(f)!.jet!;
+    expect(j.y).toBeGreaterThan(50);
+    expect(Math.abs(j.x + j.r - (hb.x + hb.w))).toBeLessThanOrEqual(20); // the fire ends about where the hit does
+    expect(swooshFor(onHitbox(fighter('pyra'), 'detonation'))!.jet).toBeUndefined();
   });
 
   it('Wildsong draws sound rings around Wren on both sides', () => {

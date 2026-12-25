@@ -12,7 +12,7 @@ Signature 1 already hers: Riposte (the only counter).
 **Iaido** (D>J, replaces `bladeRush`; ends the multi-hit-dash clone cluster; stays the 150-MP signature).
 - Hold the command's last button to sheathe: generalise `charge` so a charge frame holds while the **command's last
   button** (A or J) is held, not always Attack (`repeatButton`-style lookup; existing Attack-charged moves unchanged).
-- Frames: 4-tick `counterStance` with `charge { maxTicks 30 }`, then a 2-tick `slashWide` active frame, then 16-tick
+- Frames: 3-tick `counterStance` with `charge { maxTicks 24 }` (was 4 and 30: owner, 2026-12-25), then a 2-tick `slashWide` active frame, then 16-tick
   `idle` recovery (long: a committed cut).
 - On the active frame: one hitbox whose width and damage scale with the charge: new Hitbox field
   `chargeScale: { w: [min, max], damage: [min, max] }` (w 180..420, damage 60..120), `x 0, h 70, zRange 20`, knockback

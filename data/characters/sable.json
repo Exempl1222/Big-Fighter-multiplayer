@@ -493,10 +493,10 @@
       "mpCost": 150,
       "frames": [
         {
-          "ticks": 4,
+          "ticks": 3,
           "pose": "counterStance",
           "charge": {
-            "maxTicks": 30
+            "maxTicks": 24
           }
         },
         {

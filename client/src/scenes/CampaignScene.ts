@@ -81,6 +81,7 @@ export class CampaignScene extends Phaser.Scene {
     this.minds = this.run.picks.map((_, i) => (i < humans ? null : createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), this.run.difficulty)));
     this.tags = this.run.picks.length > 1 ? this.run.picks.map((_, i) => (i < humans ? `P${i + 1}` : 'BOT')) : [];
     this.view = new MatchView(this, RIG, this.world.stage, this.world);
+    this.view.solo = humans === 1;
     this.hud = new CampaignHud(this);
     this.hud.flash(st.name, 2000);
     this.ended = null;
