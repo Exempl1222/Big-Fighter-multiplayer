@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
@@ -13,7 +13,7 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
-import { ArtPool, drawDiveArt, drawSwooshArt } from './swooshArt';
+import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, strikeElement } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
 import type { BodyBox } from './statusIcons';
@@ -142,6 +142,10 @@ export class MatchView {
   /** per fighter: how far above its real height an item held overhead is drawn, so it rests on the drawn hands (game px) */
   private readonly lifts: number[] = [];
   private particles: Particle[] = [];
+  /** element of the last hit each fighter took */
+  private readonly lastElement: string[] = [];
+  /** per fighter: where and when a stage-wide strike went off */
+  private readonly collapses: ({ tick: number; x: number; z: number } | undefined)[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
   /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
@@ -247,10 +251,12 @@ export class MatchView {
       return h && h.kind === 'clone' ? { ...h.body, def: fs[h.ownerId]!.def } : { x: 0, y: 0, z: 0, def: fs[0]!.def };
     };
     const ctx: FxContext = {
-      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
+      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, lastElement: (id) => this.lastElement[id] ?? '', bodyHeight: (id) => body(id).def.stats.hurtbox.h,
       elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
+    if (e.type === 'hit' && e.target >= 0) this.lastElement[e.target] = e.element;
+    if (e.type === 'status' && e.kind === 'snare') { const v = this.statusViews[e.id]; if (v) v.boundBy = this.lastElement[e.id] ?? ''; }
     let shown = e;
     if (e.type === 'hit') { const o = this.whirl.offset(e.target); shown = { ...e, x: e.x + o.dx, y: e.y + o.dy }; } // where the target is drawn
     const dir = e.type === 'hit' ? Math.sign(e.x - body(e.attacker).x) : 0; // bits fly on the way the blow went
@@ -361,9 +367,16 @@ export class MatchView {
     this.lastFxTick = w.tick;
     for (const f of w.fighters) {
       const s = swooshFor(f);
-      if (s) {
+      if (s?.stageWide && w.tick - (this.collapses[f.id]?.tick ?? -99) > COLLAPSE_TICKS) this.collapses[f.id] = { tick: w.tick, x: f.x, z: f.z };
+      const cast = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId)?.frames : undefined;
+      if (cast?.[f.frameIndex + 1]?.hitbox?.stageWide) { // the wind-up: the floor gives way from the caster outward
+        drawCollapse(this.scene, this.art, f, w.stage.depth, (x, y, z) => this.project(x, y, z), 0, f.frameTick / cast[f.frameIndex]!.ticks);
+      }
+      const fall = this.collapses[f.id];
+      if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+      if (s && !s.stageWide) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : el, proj);
+        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
         const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
         if (!art && (!sprite || s.shape === 'flames')) drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
@@ -393,7 +406,7 @@ export class MatchView {
         this.applyEffect({ kind: 'burst', x: f.x, y, z: f.z, color: el.colors[0], size: 0.9 });
       }
       this.prevMove[f.id] = f.state === 'move' ? f.moveId : null;
-      if (s?.special) {
+      if (s?.special && !s.stageWide) {
         const hx = s.x0 + fxHash(this.fxSeq++) * (s.x1 - s.x0), hy = s.y0 + fxHash(this.fxSeq++) * (s.y1 - s.y0);
         const style = el.shape === 'rings' ? 'note' : el.impact;
         this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);

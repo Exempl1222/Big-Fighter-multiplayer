@@ -109,6 +109,7 @@ export interface Swoosh {
   /** 0..1 through the hitbox frame */ progress: number;
   /** depth reach when wider than a normal hit (area attacks), else undefined */ zRange?: number;
   /** the move playing, so a signature can get its own extra visual */ moveId?: string;
+  /** hits everyone on the ground, wherever they stand (Malcor's Collapse) */ stageWide?: boolean;
   /** a launcher (the hit throws mostly upward): the shape rakes upward and rising streaks are added */ launch?: boolean;
 }
 
@@ -135,6 +136,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     moveId: f.moveId, fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
+    ...(hb.stageWide ? { stageWide: true } : {}),
     ...(isLaunch(hb.knockback[0], hb.knockback[1]) ? { launch: true } : {}),
   };
 }

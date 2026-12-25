@@ -202,7 +202,7 @@ PIXEN = {
     "star": {}, "glyph": {}, "marker": {}, "turret": {},
     "fireBolt": {"stream": 2}, "greenBolt": {"of": "fireBolt", "stream": 2, "green": True}, "gale": {"stream": 1}, "undertow": {},
     "stunStar": {}, "mark": {}, "muteIcon": {}, "vines": {}, "stonePlate": {}, "shieldIcon": {}, "wardIcon": {}, "burnFlame": {}, "steamPuff": {"of": "p_smoke"},
-    "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
+    "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "maceArc": {"sweep": "down"}, "shadowBind": {}, "shadowRise": {"of": "shadowBind", "sweep": "up"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
     "soundRings": {"sweep": "right"}, "gearBurst": {"sweep": "out"}, "glitchBurst": {"sweep": "right"}, "arcaneSeal": {"sweep": "out"},
     "steamJet": {"sweep": "up"}, "upStreak": {"sweep": "up", "grey": True}, "scorch": {"green": True},
 }
@@ -281,6 +281,19 @@ def build_pixen(name):
     return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
 
 
+def build_pool():
+    """A pool of shadow opening in the floor (the warning before Collapse): hard pixels, torn edge, violet rim. Drawn by the script."""
+    y, x = np.mgrid[:32, :120]
+    t = np.arctan2((y - 15.5) * 4, x - 59.5)
+    r = np.hypot((x - 59.5) / 56, (y - 15.5) / 13) + 0.05 * np.sin(t * 7) + 0.04 * np.sin(t * 13 + 1)
+    a = np.zeros((32, 120, 4), np.uint8)
+    a[r < 1] = (96, 52, 140, 255)
+    a[r < 0.88] = (38, 24, 58, 255)
+    a[r < 0.7] = (12, 10, 18, 255)
+    w, h, x0, y0 = pack("shadowPool", [Image.fromarray(a)])
+    return {"shadowPool": {"cell": [w, h], "frames": 1, "fps": 1, "body": [PAD, PAD, w - 2 * PAD, h - 2 * PAD]}}
+
+
 def build_ring():
     """A shockwave on the floor: a thin broken circle with chips knocked out of it (greys: the game tints and squashes it)."""
     n = 160
@@ -341,6 +354,7 @@ if __name__ == "__main__":
     effects.update(build_freeze())
     effects.update({n: build_pixen(n) for n in PIXEN})
     effects.update(build_ring())
+    effects.update(build_pool())
     build_particles()
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
     print(len(effects), "effects,", len(PARTICLES) + 2, "particles")

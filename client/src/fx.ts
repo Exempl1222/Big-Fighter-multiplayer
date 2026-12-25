@@ -42,6 +42,8 @@ export interface FxContext {
   bodyHeight(id: number): number;
   /** The element a hit is drawn in (render/elementFx.ts `elementOf`); omitted = the event's own. */
   elementOf?(attacker: number, source: string | undefined, element: string): string;
+  /** The element of the last hit a fighter took, so a shadow snare does not throw leaves. */
+  lastElement?(id: number): string;
   /** True when the hit came from a special (by attacker id and hit `source`); omitted = plain hits only. */
   isSpecialHit?(attacker: number, source: string | undefined): boolean;
 }
@@ -124,7 +126,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       return out;
     }
     case 'status': {
-      const s = STATUS_FX[e.kind];
+      const s = e.kind === 'snare' && ctx.lastElement?.(e.id) === 'shadow' ? STATUS_FX.mark : STATUS_FX[e.kind];
       if (!s) return [];
       const p = ctx.position(e.id);
       const y = e.kind === 'snare' ? p.y : p.y + ctx.bodyHeight(e.id) / 2; // vines at the feet, the rest at the torso

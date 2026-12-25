@@ -193,3 +193,9 @@
 {"name": "p_sigil", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "p_sigil", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "p_sigil", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shadowBind", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shadowBind", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "shadowBind", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "maceArc", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "maceArc", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "maceArc", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
