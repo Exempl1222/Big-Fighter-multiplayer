@@ -20,6 +20,7 @@ export interface DifficultyDef {
   guardChance: number; runGuardChance: number;
   /** multiplies NPC special-move intervals (smaller = more specials) */ specialScale: number;
   /** multiplies Hollowed boss HP */ bossHp: number;
+  /** multiplies the damage enemies' hits deal to the players' team */ enemyDamage: number;
   /** shared lives for the whole team; `perPlayer` multiplies by the player count */ lives: number; perPlayer?: boolean;
 }
 
@@ -64,6 +65,7 @@ export interface CampaignState {
    *  Optional so snapshots from before bot friends load. */
   botSeats?: number[];
   bossIds: number[];
+  /** from the difficulty; optional so snapshots from before it load (1) */ enemyDamage?: number;
   entrance?: Entrance;
   outcome: 'clear' | 'failed' | null;
   /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
@@ -193,7 +195,7 @@ export function createCampaignWorld(o: CampaignStart): World {
   w.campaign = {
     stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
     waves, wave: -1, phase: 'intro', timer: st.entrance?.ticks ?? INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
-    lives: o.lives ?? campaignLives(d, n - bots), bossIds: [], outcome: null, profiles,
+    lives: o.lives ?? campaignLives(d, n - bots), enemyDamage: d.enemyDamage, bossIds: [], outcome: null, profiles,
     botSeats: Array.from({ length: bots }, (_, k) => n - bots + k),
     ...(st.entrance ? { entrance: { ...st.entrance } } : {}),
   };
@@ -293,7 +295,7 @@ export function validateCampaign(v: unknown, characterIds: readonly string[], st
   for (const d of DIFFICULTIES) {
     const r = o.difficulty?.[d];
     if (!r) { errors.push(`difficulty.${d}: missing`); continue; }
-    for (const k of ['reaction', 'tokens', 'guardChance', 'runGuardChance', 'specialScale', 'bossHp', 'lives'] as const) {
+    for (const k of ['reaction', 'tokens', 'guardChance', 'runGuardChance', 'specialScale', 'bossHp', 'enemyDamage', 'lives'] as const) {
       if (typeof r[k] !== 'number' || !Number.isFinite(r[k])) errors.push(`difficulty.${d}.${k}: expected number`);
     }
   }

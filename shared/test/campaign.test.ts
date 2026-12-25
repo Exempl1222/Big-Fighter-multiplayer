@@ -51,7 +51,7 @@ describe('campaign director', () => {
   it('runs intro, waves with co-op scaled counts, then the boss', () => {
     const w = world(0, 'normal', ['kael', 'pyra']);
     expect(w.campaign!.waves[0]!.spawn).toHaveLength(5); // ceil(3 x 1.5)
-    expect(w.campaign!.lives).toBe(3);
+    expect(w.campaign!.lives).toBe(5);
     // nobody fights back: players stand still, enemies arrive one per SPAWN_GAP
     for (let i = 0; i < 61; i++) step(w, {});
     expect(w.campaign!.phase).toBe('fight');
@@ -69,6 +69,24 @@ describe('campaign director', () => {
     expect(w.campaign!.outcome).toBe('failed');
   });
 
+  it('enemies hit softer on Easy and Normal, in full on Hard; the players always hit in full', () => {
+    /** One jab from `by` on the other side: [damage dealt by an enemy, damage dealt by the player]. */
+    const jab = (difficulty: Difficulty, enemyStrikes: boolean): number => {
+      const w = world(0, difficulty, ['kael']);
+      for (let i = 0; i < 80; i++) step(w, {});
+      const p = w.fighters[0]!, e = w.fighters.find((f) => f.team === 1)!, [by, on] = enemyStrikes ? [e, p] : [p, e];
+      w.fighters = [p, e]; w.campaign!.queue = []; w.items = []; e.ai = null;
+      p.x = 700; e.x = 740; p.z = e.z = 100; p.facing = 1; e.facing = -1;
+      by.def = base.kael!; by.state = 'move'; by.moveId = 'attack3'; by.frameIndex = 0; by.frameTick = 0;
+      const hp = on.hp;
+      for (let i = 0; i < 12; i++) step(w, {});
+      return hp - on.hp;
+    };
+    const full = base.kael!.moves.attack3!.frames.find((f) => f.hitbox)!.hitbox!.damage;
+    expect((['easy', 'normal', 'hard'] as const).map((d) => jab(d, true))).toEqual([Math.round(full * 0.75), Math.round(full * 0.85), full]);
+    expect((['easy', 'normal', 'hard'] as const).map((d) => jab(d, false))).toEqual([full, full, full]);
+  });
+
   describe('bot friends have their own lives', () => {
     const withBots = (difficulty: Difficulty, botLives?: number[]): World => {
       const players = ['kael', 'rook', 'pyra'];
@@ -84,19 +102,19 @@ describe('campaign director', () => {
       const w = withBots('hard'); // hard: 1 life per player
       expect(w.campaign!.lives).toBe(1);
       expect(botLivesLeft(w)).toEqual([1, 1]);
-      expect(withBots('easy').campaign!.lives).toBe(5);
+      expect(withBots('easy').campaign!.lives).toBe(7);
     });
 
     it('a bot KO spends its own life, never the shared ones, and a bot out of lives stays out', () => {
       const w = withBots('normal');
       ko(w, 1);
-      expect(w.campaign!.lives).toBe(3);
-      expect(botLivesLeft(w)).toEqual([2, 3]);
+      expect(w.campaign!.lives).toBe(5);
+      expect(botLivesLeft(w)).toEqual([4, 5]);
       expect(w.fighters[1]!.respawnAt).toBeGreaterThan(0);
       w.fighters[1]!.stocks = 1; ko(w, 1);
-      expect(botLivesLeft(w)).toEqual([-1, 3]);
+      expect(botLivesLeft(w)).toEqual([-1, 5]);
       expect(w.fighters[1]!.respawnAt).toBe(-1);
-      expect(w.campaign!.lives).toBe(3);
+      expect(w.campaign!.lives).toBe(5);
     });
 
     it('the stage fails once every human is out, even with bots still standing', () => {

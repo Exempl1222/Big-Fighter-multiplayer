@@ -89,7 +89,8 @@ All names are original. Generic genre archetypes (a swordsman, an archer) are fi
 | Guard chance vs a seen attack | 10% | 25% | 45% |
 | Special use when MP allows (T3+) | 10% | 35% | 65% |
 | Boss and mini-boss HP multiplier | 0.8 | 1.0 | 1.2 |
-| Lives (shared pool in co-op) | 5 | 3 | 1 per player |
+| Damage enemies' hits deal to the players' side (2026-12-25) | 75% | 85% | 100% |
+| Lives (shared pool in co-op; were 5 and 3 until 2026-12-25) | 7 | 5 | 1 per player |
 
 **Tiers also have their own baseline profiles:**
 - T1 enemies are dumber than the difficulty table: reaction plus 6 ticks, never use specials.

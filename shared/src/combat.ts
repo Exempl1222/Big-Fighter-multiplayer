@@ -11,6 +11,7 @@ import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, THROW_WEAR, bounceBall, drop
 import { type Projectile } from './projectiles';
 import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
 import { onKo } from './arena';
+import { PLAYER_TEAM } from './campaign';
 import type { Fighter, Item, Sample, World } from './world';
 
 const COUNTER_HITSTOP = 6;
@@ -402,9 +403,11 @@ export function resolveHits(w: World): void {
     const airHit = !defended && !armored && (t.y > 0 || t.state === 'fall');
     const capped = airHit && t.juggle >= (t.def.stats.juggleMax ?? JUGGLE_MAX);
     const full = baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0);
-    const damage = absorbWithShield(t, defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
-      : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : capped ? Math.round(full * JUGGLE_CAPPED_DAMAGE) : full);
     const attacker = w.fighters[attackerId];
+    // campaign difficulty: enemies hit the players' side softer on the lower levels
+    const eased = w.campaign && t.team === PLAYER_TEAM && attacker && attacker.team !== PLAYER_TEAM ? w.campaign.enemyDamage ?? 1 : 1;
+    const damage = absorbWithShield(t, Math.round(eased * (defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
+      : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : capped ? Math.round(full * JUGGLE_CAPPED_DAMAGE) : full)));
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {
       t.stats.lastHitBy = attackerId;
       attacker.stats.damageDealt += Math.min(damage, Math.max(0, t.hp));

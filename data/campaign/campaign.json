@@ -1,8 +1,8 @@
 {
   "difficulty": {
-    "easy": { "reaction": 18, "tokens": 1, "guardChance": 0.1, "runGuardChance": 0.1, "specialScale": 2.5, "bossHp": 0.8, "lives": 5 },
-    "normal": { "reaction": 12, "tokens": 2, "guardChance": 0.25, "runGuardChance": 0.35, "specialScale": 1, "bossHp": 1, "lives": 3 },
-    "hard": { "reaction": 6, "tokens": 3, "guardChance": 0.45, "runGuardChance": 0.8, "specialScale": 0.6, "bossHp": 1.2, "lives": 1, "perPlayer": true }
+    "easy": { "reaction": 18, "tokens": 1, "guardChance": 0.1, "runGuardChance": 0.1, "specialScale": 2.5, "bossHp": 0.8, "enemyDamage": 0.75, "lives": 7 },
+    "normal": { "reaction": 12, "tokens": 2, "guardChance": 0.25, "runGuardChance": 0.35, "specialScale": 1, "bossHp": 1, "enemyDamage": 0.85, "lives": 5 },
+    "hard": { "reaction": 6, "tokens": 3, "guardChance": 0.45, "runGuardChance": 0.8, "specialScale": 0.6, "bossHp": 1.2, "enemyDamage": 1, "lives": 1, "perPlayer": true }
   },
   "npcs": {
     "npc-scrapper": { "tier": 1, "attackPeriod": 10, "specialMin": 9999, "specialSpread": 1, "slower": 6, "noSpecials": true },
