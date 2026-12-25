@@ -127,12 +127,42 @@ POSES = {
         'getup2':      (30, 0, 31, 0, (40, 40), (28, 10), ('p', 22), (-4, 84), {'head': -10}),
         'tuck':        (62, 0, 0, 6, (66, 84), (56, 92), (80, 142), (76, 144), {'head': 30}),
     },
+    # campaign brute: wide, slow, top-heavy. As for the Scrapper, his RIGHT (second arm and leg) is the near side
+    'npc-bruiser': {
+        'idle1':       (0, 0, 0, 0, (10, 16), (-32, 46), ('p', 26), ('p', -34)),
+        'idle2':       (4, 0, 3, 0, (14, 18), (-26, 44), ('p', 26), ('p', -34), {'head': 3}),
+        'shoveWind':   (-8, -8, 8, 0, (4, 118), (-34, 128), ('p', 28), ('p', -34), {'head': -4}),
+        'pushPalms':   (20, 0, 9, 0, (76, 10), (84, 4), ('p', 30), ('p', -46), {'head': -12, 'turn': .3}),
+        'punchWind':   (-10, 8, 8, 0, (62, 40), (-86, 30), ('p', 26), ('p', -34), {'head': -6, 'wide': True}),
+        'punchHit':    (18, 12, 8, 0, (-34, 66), (86, 2), ('p', 34), ('p', -44), {'head': -10, 'turn': .35}),
+        'slamWind':    (-10, -2, 3, 0, (166, 12), (156, 14), ('p', 26), ('p', -30), {'head': -6, 'turn': .25}),
+        'groundPunch': (44, -2, 16, 0, (22, 24), (36, 10), ('p', 30), ('p', -36), {'head': -26, 'turn': .2}),
+        'dash':        (26, 0, 15, 0, (-10, 70), (-34, 60), ('p', 28), ('p', -38), {'head': -12}),
+        'lunge':       (34, 14, 10, 0, (-52, 30), (24, 104), ('p', 36), ('p', -46), {'head': -14, 'turn': .3}),
+        'stomp':       (-4, 0, 0, 26, (126, 24), (-78, 20), (86, 96), (14, 6), {'head': 14, 'wide': True}),
+        'defend':      (10, 0, 9, 0, (36, 132), (70, 88), ('p', 26), ('p', -34), {'head': 8, 'turn': .15}),
+        'defendHit':   (-6, -8, 12, 0, (40, 128), (72, 88), ('p', 32), ('p', -28), {'head': 14, 'turn': .15}),
+        'hurt':        (-20, -8, 7, 0, (36, 30), (-32, 40), ('p', 28), ('p', -30), {'head': -16}),
+        'crouch':      (30, 0, 24, 0, (30, 20), (12, 30), ('p', 28), ('p', -32), {'head': -14}),
+        'jumpRise':    (8, 0, 0, 20, (118, 24), (-40, 44), (70, 86), (-14, 42)),
+        'jumpApex':    (16, 0, 0, 26, (60, 50), (6, 74), (80, 108), (52, 100)),
+        'jumpFall':    (0, 0, 0, 18, (118, 20), (-72, 24), (34, 46), (2, 30), {'wide': True}),
+        'fallBack':    (-54, 0, 0, 16, (112, 18), (84, 26), (84, 24), (62, 30), {'head': 10}),
+        'lying':       (-86, 0, 22, 0, (94, 4), (92, 2), (92, 4), (88, 8)),
+        'getup1':      (-28, 0, 26, 0, (68, 40), (-28, 6), (118, 104), (98, 28), {'head': 12}),
+        'getup2':      (28, 0, 24, 0, (36, 36), (24, 10), ('p', 24), (-4, 82), {'head': -10}),
+        'tuck':        (58, 0, 0, 4, (64, 84), (54, 92), (80, 140), (76, 142), {'head': 26}),
+        'holdOverhead':(0, 0, 3, 0, (158, 14), (164, 12), ('p', 26), ('p', -34)),
+        'throwRelease':(20, 0, 8, 0, (92, 10), (100, 6), ('p', 30), ('p', -44), {'head': -10, 'turn': .3}),
+        'slashWide':   (16, 8, 9, 0, (-36, 50), (68, 14), ('p', 32), ('p', -40), {'head': -8, 'turn': .35}),
+    },
 }
 # what PixelLab is told, the airborne clip, and the poses of the first test batch; Vesh's values are the defaults
 META = {
     'vesh': dict(action='ninja claw fighting poses', air_action='diving claw attack', air=['diveWind', 'dive', 'dive'], claw=12),
     'echo': dict(action='twitchy off-balance street fighting poses', air_action='airborne flying kick and dive', air=['kickHit', 'dive', 'dive'], claw=0),
     'npc-scrapper': dict(action='hunched street brawler fighting poses', air_action='airborne flying kick', air=['jumpRise', 'jumpApex', 'flyKick', 'jumpFall'], claw=0),
+    'npc-bruiser': dict(action='huge slow brawler fighting poses', air_action='airborne stomp', air=['jumpRise', 'jumpApex', 'stomp', 'jumpFall'], claw=0),
 }
 # move -> its frames (pose, ticks) as data/characters/<fighter>.json plays them; poses with art already draw the art
 MOVES = {
@@ -140,6 +170,7 @@ MOVES = {
     'echo': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'glitchJab', 'staticSweep', 'skip', 'playback', 'sample', 'echoClone',
              'bassDrop', 'rewind', 'mutePulse'],
     'npc-scrapper': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack'],
+    'npc-bruiser': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'throw'],
 }
 # META air: the airborne clip (flat airborne poses broke up in mixed batches, Brakka); the call takes 3 to 15 frames.
 # META claw: claw length past the wrist, px (the mockups draw it to show reach)

@@ -65,10 +65,12 @@ Lead with the answer, show one contact sheet or GIF, list generations used (job 
 The Scrapper's pose round measured it: two seeds of every clip cost 18, and one seed alone already gave a clean frame for 18 of the 20 drawn poses (the other two were smudged in both seeds). Replaces the older budget and "two seeds" lines above.
 `create-1-direction-object` already drew the enemies at 168 px with empty fists, so the approved design doubles as the base.
 
-1. **No base round.** Use the approved figure (`docs/art/enemies-pixellab/design/af_*.png`) as the anchor. Only the Bruiser needs one (15): his design is turned to the viewer.
+1. **No base round.** Use the approved figure (`docs/art/enemies-pixellab/design/af_*.png`) as the anchor, the Bruiser included (owner: save the cost).
+   If his face stays turned to the viewer in the first clip, fix that then, not before.
 2. **Full clips, one seed.** A clip costs 3 whether it has 8 or 14 frames, so all poses go in two clips of 14 (6). Use the spare slots to send risky poses twice in a row.
 3. **Fixes ride along.** Walk and run are 10 frames each with the warm-up, so each cycle clip (3) has 4 free slots: put the pose redos there, after the cycle frames.
 4. **A second seed only for a clip that fails the eye check** (3), never up front.
 5. **Free first:** block-hit is the block nudged back, lying and tuck can be turned in code, weapons are set on in code.
 
-About 12 an enemy (27 for the Bruiser, plus 3 if his carry and grip poses need a clip), 9 in reserve. New hard stop: 25 an enemy, 40 for the Bruiser.
+About 12 an enemy, 9 in reserve. New hard stop: 25 an enemy. Skeleton mockups for any enemy: `python3 docs/art/enemies-pixellab/mock.py <enemy> <outdir>`
+(it also flags a hand or foot that would leave the canvas or sink into the floor: a clipped fist is a paid redo).
