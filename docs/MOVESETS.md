@@ -218,7 +218,7 @@ Campaign bosses, shown with their full kit (the moves of their last phase). Loca
 | L ↑ J | Crown Rise | 80 | Armoured launcher, the juggle opener for the Lances. Jump cancel to chase. |
 | L ↓ J | Hollow Grasp | 90 | Slow shadow orb that drags foes in and snares them. Tap again to repeat. |
 | L ↑ K | Royal Decree | 100 | Summon two Scrappers to fight for him (Bruisers below 50% HP). |
-| L ↓ K | Collapse **SIGNATURE** | 150 | Below 50% HP only. The floor cracks, then a stage-wide shock: jump it. |
+| L ↓ K | Collapse **SIGNATURE** | 150 | Below 50% HP only. The whole floor goes dark, then glows: jump on the glow. Nowhere on the ground is safe. |
 
 | Basic string | Move | What it does |
 |---|---|---|

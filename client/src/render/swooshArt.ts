@@ -164,6 +164,30 @@ function floorRing(pool: ArtPool, s: Swoosh, project: Project, grow: number, alp
 export const COLLAPSE_TICKS = 18;
 const COLLAPSE_STEP = 58, COLLAPSE_ROWS = [-0.3, 0.16, -0.08, 0.34, 0.04, -0.2] as const;
 
+/** Share of Collapse's wind-up left when the floor glows: the last third of a second, in time for a jump to clear the shock. */
+export const JUMP_CUE = 2 / 3;
+
+/**
+ * The whole floor going dark before Collapse, so no spot looks safe: it spreads from the caster to both walls, then glows once
+ * (no strobe) when it is time to jump, and fades after the hit. `warn` 0..1 through the wind-up, 1 or more = the hit, up to 2 = gone.
+ */
+export function drawCollapseFloor(g: Phaser.GameObjects.Graphics, atX: number, stage: { width: number; depth: number }, project: Project, warn: number): void {
+  const glow = warn >= 1 ? 0 : Math.max(0, Math.min(1, (warn - JUMP_CUE) * 12)), fade = warn > 1 ? Math.max(0, 2 - warn) : 1;
+  const reach = Math.min(1, warn / 0.55) * (Math.max(atX, stage.width - atX) + 60), ROW = 9;
+  const clamp = (x: number): number => Math.max(0, Math.min(stage.width, x));
+  for (let z = 0, i = 0; z < stage.depth; z += ROW, i++) { // row by row, each reaching a little further or less: a torn front
+    const far = reach - 60 * UNEVEN[(i * 2) % 5]!, near = far - 10 - 16 * UNEVEN[(i * 3 + 1) % 5]!;
+    if (far <= 0) continue;
+    const row = (x0: number, x1: number, color: number, alpha: number): void => {
+      const [l, y0] = project(clamp(x0), 0, z), [r, y1] = project(clamp(x1), 0, Math.min(stage.depth, z + ROW));
+      if (r > l) g.fillStyle(color, alpha).fillRect(l, y0, r - l, y1 - y0);
+    };
+    row(atX - near, atX + near, 0x140b20, 0.66 * fade);
+    if (warn < 1) { row(atX - far, atX - near, 0x7a45b8, 0.75); row(atX + near, atX + far, 0x7a45b8, 0.75); }
+    if (glow > 0) row(atX - far, atX + far, 0x9a5cf0, 0.4 * glow);
+  }
+}
+
 /**
  * Shadow tearing out of the floor in a wave racing away from the caster to both ends of the stage. `age` in ticks
  * (the damage lands everywhere within 4, so the wave is that fast);

@@ -13,7 +13,7 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
-import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, strikeElement } from './swooshArt';
+import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, drawCollapseFloor, strikeElement } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
 import type { BodyBox } from './statusIcons';
@@ -370,10 +370,15 @@ export class MatchView {
       if (s?.stageWide && w.tick - (this.collapses[f.id]?.tick ?? -99) > COLLAPSE_TICKS) this.collapses[f.id] = { tick: w.tick, x: f.x, z: f.z };
       const cast = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId)?.frames : undefined;
       if (cast?.[f.frameIndex + 1]?.hitbox?.stageWide) { // the wind-up: the floor gives way from the caster outward
-        drawCollapse(this.scene, this.art, f, w.stage.depth, (x, y, z) => this.project(x, y, z), 0, f.frameTick / cast[f.frameIndex]!.ticks);
+        const warn = f.frameTick / cast[f.frameIndex]!.ticks;
+        drawCollapseFloor(this.shadows, f.x, w.stage, (x, y, z) => this.project(x, y, z), warn);
+        drawCollapse(this.scene, this.art, f, w.stage.depth, (x, y, z) => this.project(x, y, z), 0, warn);
       }
       const fall = this.collapses[f.id];
-      if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+      if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) {
+        drawCollapseFloor(this.shadows, fall.x, w.stage, (x, y, z) => this.project(x, y, z), 1 + (w.tick - fall.tick) / COLLAPSE_TICKS);
+        drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+      }
       if (s && !s.stageWide) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
         const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
