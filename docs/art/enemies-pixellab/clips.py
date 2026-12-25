@@ -1,4 +1,4 @@
-"""Draw an enemy's poses from its anchor. python3 clips.py <scrapper|bruiser|duelist> <clip>:<seed> ... --send   (up to 14 frames = 3 generations a clip)
+"""Draw an enemy's poses from its anchor. python3 clips.py <scrapper|bruiser|duelist|lancer> <clip>:<seed> ... --send   (up to 14 frames = 3 generations a clip)
 Similar poses sit together and each risky one is sent twice in a row: the first copy is warm-up (playbook, Gotchas)."""
 import json, sys, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -44,6 +44,17 @@ if WHO == 'bruiser':  # redo: bigger arm swing (the first walk failed the motion
 if WHO == 'duelist':
     CLIPS['walk'] = ('upright soldier marching walk cycle, then stands tall and raises one fist in front of his face', ['walk' + i for i in WARM] + ['salute'] * 4)
     CLIPS['run'] = ('soldier fast run cycle, cape streaming behind, then leaps up, then swings a straight arm down in the air', ['run' + i for i in WARM] + ['jumpRise', 'jumpRise', 'airCut', 'airCut'])
+if WHO == 'lancer':  # the spear is set on in code: never named here
+    DESC = ("tall soldier in pale silver plate armour with gold trim, tall pointed steel cone helmet, smooth blank gold mask over the whole face, face in exact profile looking right, "
+            "round shoulder plates, bright purple cloth hanging from the belt in front, steel gauntlets, steel greaves and boots, empty closed fists, strict side view facing right")
+    CLIPS = {
+     'fight': ('armoured soldier facing right, empty fists, one fist always ahead of the other: guards, draws the fists back to the hip, lunges with both fists forward, crouches low, twists back, raises both fists overhead, drives them down, blocks',
+               ['idle1', 'idle2', 'jabWind', 'jab', 'charge', 'lance', 'dash', 'lanceWind', 'sweepWind', 'sweep', 'stabWind', 'stab', 'defend', 'defendHit']),
+     'fall': ('armoured soldier facing right, empty fists: gets hit, crouches, jumps, raises both fists overhead in the air, drives them down, curls into a ball, is knocked down, lies flat on his back, pushes himself up',
+              ['hurt', 'crouch', 'jumpRise', 'jumpApex', 'jumpFall', 'airWind', 'airStab', 'tuck', 'tuck', 'fallBack', 'lying', 'lying', 'getup1', 'getup2']),
+    }
+    CLIPS['walk'] = ('armoured soldier marching walk cycle, both fists held still in front of the body, one ahead of the other, then crouches low with both fists forward', ['walk' + i for i in WARM] + ['crouch', 'crouch', 'sweep', 'sweep'])
+    CLIPS['run'] = ('armoured soldier fast run cycle, both fists held still in front of the body, one ahead of the other, then crouches low with both fists forward, then gets hit and leans back', ['run' + i for i in WARM] + ['sweep', 'sweep', 'hurt', 'hurt'])
 kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); lock = threading.Lock()
 GT.configure(F, kp, GT.body_h(Image.open(H / 'anchor.png').convert('RGBA'), F))
 CYC = {k: GT.cycle(k, kp, 256)[1] for k in ('walk', 'run')}

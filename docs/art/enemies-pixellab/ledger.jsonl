@@ -27,3 +27,7 @@
 {"stage": 3, "what": "duelist clip walk:31", "job": "9d477d0b-08a7-4092-bb93-e6666aa56f76", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "duelist clip run:31", "job": "090b57a1-e46f-4e7b-ab61-8a6223f9141e", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 2, "what": "lancer skeleton estimate", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 3, "what": "lancer clip fight:31", "job": "19f6ff5d-33c7-46ad-a249-5fdce275e746", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "lancer clip fall:31", "job": "b1a70fa9-2717-432a-b413-f3ba01a8c352", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "lancer clip run:31", "job": "452d02bf-040f-4052-855b-a87000b5fba0", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "lancer clip walk:31", "job": "223ec214-21fd-4ac5-8560-cf4a33e912af", "usage": {"type": "generations", "generations": 3.0}}
