@@ -12,8 +12,8 @@ GT.configure(F, kp, GT.body_h(body, F)); CYC = {k: GT.cycle(k, kp, 256) for k in
 if 'holdOverhead' in PX: CYC['carry'] = GT.carry_cycle(kp, 256, PX['holdOverhead'])  # walking under a crate
 SC = GT.game_scale(body, ch['rigScale'], F); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
 PAD = 64  # side room for a blade
-BL = (58 if WHO == 'lancer' else 40) / SC  # canvas px: the sim's blade length; for the spear, from the rear hand to the point
-TAIL = 26 / SC  # spear behind the rear hand
+BL = (74 if WHO == 'lancer' else 40) / SC  # canvas px: the sim's blade length; for the spear, from the rear hand to the point
+TAIL = 10 / SC  # spear behind the rear hand
 for n in S:
     if len(S[n]) > 8 and {'blade', 'shaft'} & set(S[n][8]): PX[n]['_blade'] = S[n][8]['shaft'][0] if 'shaft' in S[n][8] else S[n][8]['blade']
 if WHO == 'duelist':  # on the move the sword stays in guard (walk) or level at the hip (run)

@@ -44,6 +44,8 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 ## Lancer: skeletons, waiting for the owner (2026-12-25)
 - **Combo:** jab (spear drawn back, level), low sweep (point low behind him), overhead stab (both hands overhead). Lance Thrust coils right down, then takes the longest lunge. Also a spear charge and a jump stab.
 - **Two hands:** `shaft` in `tools/pixellab/moves.py` gives the spear's angle and the gap between the hands; the front arm is solved onto the shaft. One hand on it when hurt, falling, lying, rolling, walking and running.
-- **Spear:** 84 game px, 58 of them ahead of the rear hand. A longer one (100) put the point 19 to 32 px past where the combo and charge hit; now 3 to 16. Lance Thrust hits 22 px past the point.
+- **Grip (owner: "hands should be further back"):** rear hand at the hip, 10 px from the butt, front hand well ahead of it. Spear 84 game px, 74 of them ahead of the rear hand.
+- **Hit boxes (owner agreed to "slightly longer and narrower"; exact numbers shown in `lancer/hitboxes.png`):** basics reach 7 to 22 px further and are 27 to 60% thinner, so they follow the shaft.
+  Lance Thrust keeps its reach of 130 and gets thinner. To do with the build: the lancer's own `spear` weapon kind in `shared/src/moves.ts` (Morrow and Malcor share `staff` and must not change), its test, and the CLAUDE.md line on shared basics.
 - **Preview:** `lancer/skeletons.png` and `.gif`.
 - **Marksman:** made in another session, prompt in `docs/art/prompts/MARKSMAN.md`.
