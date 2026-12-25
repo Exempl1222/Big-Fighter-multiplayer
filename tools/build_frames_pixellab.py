@@ -228,6 +228,9 @@ PACKS: dict[str, dict] = {
                                      'ankleCut', 'recoverLow', 'throwRelease')},
             # shared item poses: drink, read a scroll, throw, spear dive
             **{n: f'{n}_1' for n in ('handsToHead', 'spreadArms', 'punchHit', 'dive')},
+            # her cuts (docs/art/sable-pixellab): side cut, rising cut, jump cut, Iaido; the rapier is set on in code
+            'sableCutWind': 'cutWind_1', 'sableCrescent': 'cut_1', 'sableRiseWind': 'riseWind_1', 'sableRisingEdge': 'rise_1',
+            'sableAirWind': 'airWind_1', 'sableDownArc': 'airCut_1', 'sableIaidoCut': 'drawCut_1',
         },
         # free-hand grip per frame (vendor canvas px, then degrees: 0 forward, 90 up) for picked-up weapons; the rapier stays in
         # the other hand. Found by the white-glove blobs (tools: grip pass in the sprite-check skill), cravat and feather picks
@@ -244,6 +247,8 @@ PACKS: dict[str, dict] = {
             'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [89.0, 125.0, 120], 'throwRelease': [160.0, 132.0, 0],
             'punchHit': [175.0, 133.0, 0], 'dive': [59.0, 188.0, -50], 'recoverHigh': [142.0, 140.0, 65], 'holdOverhead': [105.0, 93.0, 100], 'slam': [143.0, 187.0, -60],
             'counterStance': [103.0, 168.0, 65],
+            'sableCutWind': [65.0, 124.0, 65], 'sableCrescent': [73.4, 142.4, 120], 'sableIaidoCut': [86.8, 158.0, 120], 'sableRiseWind': [77.6, 136.1, 65],
+            'sableRisingEdge': [64.7, 154.4, 120], 'sableAirWind': [65.0, 112.8, 65], 'sableDownArc': [72.6, 123.9, 120],
         },
         'roll_from': 'tuck_1',  # vendor file of the tucked ball, turned clockwise for rollA..E
         'poses': {
@@ -257,6 +262,7 @@ PACKS: dict[str, dict] = {
             **{p: {'frame': p} for p in ('punchWind', 'slashWide', 'recoverHigh', 'counterStance', 'holdOverhead', 'slam', 'dash',
                                          'recoverLow', 'throwRelease', 'handsToHead', 'spreadArms', 'punchHit')},
             'dive': {'frame': 'dive'},
+            **{p: {'frame': p} for p in ('sableCutWind', 'sableCrescent', 'sableRiseWind', 'sableRisingEdge', 'sableAirWind', 'sableDownArc', 'sableIaidoCut')},
             'sweepKick': {'frame': 'ankleCut'},  # Ankle Cut is a low blade sweep, not a kick
         },
         'todo': [],
