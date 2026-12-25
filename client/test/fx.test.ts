@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SimEvent } from '@bf/shared';
-import { burstSize, effectsFor, fxHash, particleVelocity, DUST_COLOR, FLASH_FRAMES, STONE_COLOR, WIND_COLOR, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
+import { burstSize, castVelocity, particleStart, effectsFor, fxHash, particleVelocity, DUST_COLOR, FLASH_FRAMES, STONE_COLOR, WIND_COLOR, SHAKE_PX, SHAKE_MS, NEUTRAL_COLOR, type FxContext } from '../src/fx';
 
 const ctx: FxContext = {
   accentOf: (id) => (id === 0 ? 0x11aa33 : id === 1 ? 0xcc2244 : undefined),
@@ -133,5 +133,20 @@ describe('Perfect Guard (parry) look', () => {
     expect(fx.find((f) => f.kind === 'flash')).toMatchObject({ fighter: 0 });
     expect(fx.find((f) => f.kind === 'burst')).toMatchObject({ x: 300, y: 45, z: 100, color: 0xffffff });
     expect(fx.some((f) => f.kind === 'particles' && f.style === 'spark')).toBe(true);
+  });
+});
+
+describe('particles show the blow', () => {
+  it('fly the way it went, a few back; no direction leaves them alone', () => {
+    const v = { vx: -40, vy: 20 };
+    expect(castVelocity(v, 0, 0.5, 0.9)).toEqual(v);
+    expect(castVelocity(v, 1, 0.5, 0.9).vx).toBeGreaterThan(40);
+    expect(castVelocity(v, -1, 0.5, 0.9).vx).toBeLessThan(-40);
+    expect(castVelocity(v, 1, 0.5, 0.1).vx).toBeLessThan(0);
+  });
+  it('a batch never starts on one spot, and slow styles start further apart', () => {
+    const reach = (st: 'smoke' | 'spark'): number => Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(particleStart(st, { vx: 0, vy: 0 }, fxHash(i), fxHash(i + 99)).dx)));
+    expect(reach('spark')).toBeGreaterThan(3);
+    expect(reach('smoke')).toBeGreaterThan(reach('spark') * 2);
   });
 });

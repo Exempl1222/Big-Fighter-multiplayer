@@ -1,0 +1,6 @@
+{
+ "_style": " Tiny pixel art game particle, white and pale grey only, two or three flat tones, bold simple silhouette, crisp hard pixels. One single object, centred, fills the picture. No character, no text, no glow.",
+ "p_shade": {"d": "A thin wisp of shadow flying to the RIGHT: a pointed curl at the right end, tapering to two ragged torn tails at the left. Long and low, like a torn ribbon of smoke. Not a cloud, no round lumps, no face.", "w": 48, "h": 32},
+ "p_puff": {"d": "A small flat cartoon puff of dust, one soft cloud with three wide bumps on top and a flat bottom, empty and light. Not a pile of balls.", "w": 32, "h": 32},
+ "p_sigil": {"d": "A small magic sigil: a hollow diamond outline with a dot in the middle and one short tick at each corner. Flat symbol, thin lines.", "w": 32, "h": 32}
+}

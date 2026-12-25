@@ -207,7 +207,7 @@ PIXEN = {
     "steamJet": {"sweep": "up"}, "upStreak": {"sweep": "up", "grey": True}, "scorch": {"green": True},
 }
 # pixen/p_<source>.png -> assets/fx/<name>.png: small greys the game tints (hits, dust, sparks, the bits round a fighter's fists)
-PARTICLES = {"burst": "burst", "spark": "spark", "flame": "flame", "frost": "frost", "leaf": "leaf", "smoke": "smoke", "wisp": "wisp",
+PARTICLES = {"burst": "burst", "spark": "spark", "flame": "flame", "frost": "frost", "leaf": "leaf", "smoke": "smoke", "shade": "shade", "wisp": "wisp",
              "rock": "rock", "drop": "drop", "rune": "rune", "note": "note"}
 GREEN = ((0, (6, 26, 18)), (70, (14, 92, 52)), (125, (40, 190, 104)), (180, (96, 236, 140)), (225, (200, 255, 212)), (255, (255, 255, 255)))
 
@@ -229,6 +229,13 @@ def grey(im):
     v = light(a)
     top = np.percentile(v[a[..., 3] > 0], 96)
     a[..., :3] = np.clip(v / top * 255, 0, 255)[..., None]
+    return Image.fromarray(a)
+
+
+def flat(im):
+    """No outline, two tones: a flash of light, not a metal star."""
+    a = np.asarray(im).copy()
+    a[..., :3] = np.where(light(a) > 150, 255, 214)[..., None]
     return Image.fromarray(a)
 
 
@@ -295,7 +302,7 @@ def build_ring():
 def build_particles():
     for name, src in PARTICLES.items():
         im = Image.open(SRC / f"pixen/p_{src}.png").convert("RGBA")
-        im = grey(im.crop(im.getbbox()))
+        im = (flat if name == "burst" else grey)(im.crop(im.getbbox()))
         side = max(im.size) + 2
         out = Image.new("RGBA", (side, side))
         out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))

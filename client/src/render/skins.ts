@@ -39,7 +39,7 @@ export function preloadSkins(scene: Phaser.Scene): void {
 // the rest are the older CC0 sprites (tools/build_fx2.py), used only when the pixel sheets are missing.
 const fxUrls = import.meta.glob<string>('../../../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
 
-export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square' | 'rock' | 'note'
+export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square' | 'rock' | 'note' | 'shade'
   /** second batch (tools/build_fx2.py): CC0 sprites for signature moves */ | 'twirl' | 'zap' | 'claws' | 'fire_ring' | 'fire_burst' | 'fire_flame' | 'wave' | 'circle' | 'slash' | 'crescent' | 'lunge';
 export const fxKey = (name: FxSprite): string => `fx:${name}`;
 

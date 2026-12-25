@@ -184,3 +184,12 @@
 {"name": "muteIcon", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "muteIcon", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
 {"name": "muteIcon", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_puff", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_puff", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_shade", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_shade", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_shade", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_puff", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_sigil", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_sigil", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "p_sigil", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
