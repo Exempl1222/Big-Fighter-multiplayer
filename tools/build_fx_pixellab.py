@@ -281,26 +281,70 @@ def build_pixen(name):
     return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
 
 
-def build_thrust():
-    """The streak of a straight stab, in the crescent's own colours, so both read as one weapon (drawn here, no generation)."""
-    w, h = 112, 25
+WHITE, PALE, BLUE, DEEP, INK = (255, 255, 255, 255), (186, 224, 255, 255), (86, 150, 232, 255), (44, 82, 168, 255), (22, 26, 56, 255)
+
+
+def fading(a, along):
+    """Five frames of a blade's trail: whole at the hit, then eaten from its tail (`along` 0) towards the blade, breaking into bits."""
+    h, w = a.shape[:2]
+    bits = np.random.default_rng(5).random((h // 2 + 1, w // 2 + 1)).repeat(2, 0).repeat(2, 1)[:h, :w]
+    return [Image.fromarray(np.where((along < gone + (bits - 0.5) * 0.5 * (gone > 0))[..., None], 0, a).astype(np.uint8)) for gone in (0, 0, 0.3, 0.52, 0.74)]
+
+
+def inked(a):
+    on = a[..., 3] > 0
+    edge = np.zeros_like(on)
+    edge[1:] |= on[:-1]
+    edge[:-1] |= on[1:]
+    edge[:, 1:] |= on[:, :-1]
+    edge[:, :-1] |= on[:, 1:]
+    a[edge & ~on] = INK
+    return a
+
+
+SWING_R, SWING_TAIL = 88, 135  # art px from the shoulder to the sword's point; degrees of the swing left hanging in the air
+
+
+def build_blades():
+    """The trails of a swung and a stabbed blade (drawn here, no generation). A swing turns round the shoulder: thin where it
+    began, widest at the blade, which points right (swooshArt.ts turns it). `body` starts at the shoulder for the swing."""
+    R, m = SWING_R, 3
+    left = round(R * math.sin(math.radians(SWING_TAIL - 90))) + m
+    y, x = np.mgrid[-R - m:14, -left:R + m]
+    r = np.hypot(x, y)
+    t = 1 - (np.degrees(np.arctan2(-y, x)) - 5) / (SWING_TAIL - 5)  # 0 at the tail, 1 just short of the blade, so the steel stays in sight
+    a = np.zeros((*x.shape, 4), np.uint8)
+    inside = (t >= 0) & (t <= 1)
+    wide = (2 + 33 * np.clip(t, 0, 1) ** 1.6) * np.clip((1.06 - t) / 0.12, 0, 1) ** 0.5  # rounded off where it meets the blade
+    d = (R - r) / np.maximum(wide, 0.01)  # 0 on the outer edge, 1 on the inner
+    a[inside & (d >= 0) & (d < 1)] = DEEP
+    a[inside & (d >= 0) & (d < 0.86)] = BLUE
+    a[inside & (d >= 0) & (d < 0.66)] = PALE
+    a[inside & (d >= 0) & (d < 0.42)] = WHITE
+    for at, start, thick in ((0.7, 0.5, 1.0),):  # the blade's grain
+        a[inside & (t > start) & (np.abs(R - r - at * wide) < thick) & (d < 1)] = WHITE
+    for at, start, end in ((0.6, 0.25, 0.62), (0.86, 0.45, 0.84)):  # torn gaps, so it reads as speed and not as a solid plate
+        a[inside & (t > start) & (t < end) & (np.abs(R - r - at * wide) < 1.4)] = 0
+    a = inked(a)
+    cw, ch, x0, y0 = pack("swing", fading(a, np.clip(t, 0, 1)))
+    out = {"swing": {"cell": [cw, ch], "frames": 5, "fps": 12, "body": [PAD - x0 + left, PAD - y0 + R + m, R, R]}}
+
+    w, h = 150, 45
     y, x = np.mgrid[:h, :w]
-    t, dy = x / (w - 1), y - h // 2
-    thick = np.where(t < 0.8, 0.4 + 4.4 * (t / 0.8) ** 1.4, 4.8 * (1 - t) / 0.2)  # a needle: thin tail, widest near the point
+    dy, head = np.abs(y - h // 2), 112
+    half = np.where(x < head, 1 + 6.5 * (x / head) ** 1.5, 7.5 * (w - 4 - x) / (w - 4 - head))
     a = np.zeros((h, w, 4), np.uint8)
-    core = np.abs(dy) <= thick
-    a[core] = (78, 142, 224, 255)
-    a[core & (dy < thick * 0.45)] = (150, 205, 250, 255)
-    a[core & (np.abs(dy + 0.5) < thick * 0.6)] = (255, 255, 255, 255)
-    for row, lo, hi in ((-11, 0.34, 0.7), (-10, 0.42, 0.78), (-7, 0.1, 0.4), (7, 0.16, 0.5), (10, 0.5, 0.86), (11, 0.42, 0.76)):  # air torn along beside it
-        a[(dy == row) & (t > lo) & (t < hi)] = (236, 246, 255, 255)
-    edge = np.zeros((h, w), bool)
-    edge[1:] |= core[:-1]
-    edge[:-1] |= core[1:]
-    a[edge & ~core] = (24, 28, 56, 255)
-    im = Image.fromarray(a)
-    cw, ch, x0, y0 = pack("thrust", sweeping(im, "right"))
-    return {"thrust": {"cell": [cw, ch], "frames": 5, "fps": 12, "body": [PAD - x0, PAD - y0, w, h]}}
+    lag = head + 22 - (dy / 3.4) ** 1.7  # the air bursting open round the point, clear of the streak itself
+    a[(dy > 10) & (dy < 22) & (x < lag) & (x > lag - 5 * (1 - (dy - 10) / 14))] = WHITE
+    for row, lo, hi in ((9, 14, 62), (13, 40, 84), (17, 58, 92)):
+        a[(dy == row) & (x > lo) & (x < hi)] = WHITE
+    a[(dy <= half) & (half > 0)] = BLUE
+    a[dy <= half * 0.78] = PALE
+    a[(dy <= half * 0.55) & (half > 0)] = WHITE
+    a = inked(a)
+    cw, ch, x0, y0 = pack("thrust", fading(a, x / w))
+    out["thrust"] = {"cell": [cw, ch], "frames": 5, "fps": 12, "body": [PAD - x0, PAD - y0, w, h]}
+    return out
 
 
 def wrap(a, n):
@@ -442,7 +486,7 @@ if __name__ == "__main__":
     effects.update({n: build_loop(n) for n in LOOPS})
     effects.update(build_freeze())
     effects.update({n: build_pixen(n) for n in PIXEN})
-    effects.update(build_thrust())
+    effects.update(build_blades())
     effects.update(build_ring())
     effects.update(build_floor())
     effects.update(build_frost())

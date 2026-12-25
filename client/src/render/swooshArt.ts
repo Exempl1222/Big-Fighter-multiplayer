@@ -41,8 +41,6 @@ export const strikeElement = (element: string, armed: boolean): string => (eleme
 
 /** Smallest and biggest a picture gets, game px: a short jab still shows what hit, and a huge box does not bury the fight. */
 const MIN_H = 40, MAX_H = 92;
-/** A swung blade's arc is never smaller than the swing, however low its hitbox. */
-const ARC_H = 78;
 /** Uneven sizes and places along a row of ground bursts. */
 const UNEVEN = [0.78, 1, 0.68, 0.9, 0.74] as const;
 
@@ -105,7 +103,7 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
   };
   if (s.zRange !== undefined) floorRing(pool, s, project, Math.min(1, 0.55 + s.progress * 0.6), 0.8 * (1 - 0.5 * s.progress));
   if (s.zRange !== undefined && look.layout !== 'edge') drawArea(pool, s, look, names, project, alpha);
-  else if (s.strike && look.layout === 'edge') drawStrike(scene, pool, s, s.strike, look, project, h, alpha, depth);
+  else if (s.strike && hasFxAnim(scene, 'swing')) drawStrike(pool, s, s.strike, project, depth);
   else if (look.layout === 'ground') {
     const H = Math.max(look.height * 0.8, Math.min(look.height * 1.3, h)), n = Math.max(2, Math.min(4, Math.round(w / 38)));
     {
@@ -140,17 +138,16 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
   return true;
 }
 
-/** A blade's trail, following the blade: a streak along a stab, or an arc turned round the fighter to where the cut goes. */
-function drawStrike(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, k: Strike, look: SwooshLook, project: Project, h: number, alpha: number, depth: number): void {
-  const stab = k.kind === 'thrust' && hasFxAnim(scene, 'thrust'), name: FxAnimName = stab ? 'thrust' : look.names[0]!, a = FX_ANIMS[name], dir = s.facing;
-  const [px, py] = project(s.fx, k.y, s.z), reach = Math.abs((dir > 0 ? s.x1 : s.x0) - s.fx) + 5, rad = (k.tilt * Math.PI) / 180;
-  const H = k.flat !== undefined ? MAX_H : Math.max(ARC_H, Math.min(MAX_H, h * look.height)), tip = stab ? reach + 16 : reach; // a stab's streak runs on past the point
-  const size = stab ? tip - reach * 0.35 : (a.body[2]! * H) / a.body[3]!, at = tip - size / 2;
-  const { box, img } = pool.get(name);
-  placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, 100, dir < 0).setOrigin((a.body[0]! + a.body[2]! / 2) / a.cell[0]!, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!);
-  const g = size / a.body[2]!;
-  img.setScale(dir * g, stab ? Math.max(0.8, Math.min(1.1, g)) : g).setFlipY(k.up === true);
-  box.setPosition(px + dir * Math.cos(rad) * at, py - Math.sin(rad) * at).setScale(1, k.flat ?? 1).setAngle(-k.tilt * dir).setDepth(depth).setAlpha(alpha);
+/** How far a stab's streak runs on past the sword's point, game px. */
+const PAST_POINT = 18;
+/** A blade's trail: a streak along a stab, or the swing round the shoulder that ends at the blade. Whole at the hit, then it burns off from its tail. */
+function drawStrike(pool: ArtPool, s: Swoosh, k: Strike, project: Project, depth: number): void {
+  const thrust = k.kind === 'thrust', name: FxAnimName = thrust ? 'thrust' : 'swing', a = FX_ANIMS[name], dir = s.facing, [px, py] = project(s.fx + dir * k.x, k.y, s.z);
+  const { box, img } = pool.get(name), g = (thrust ? k.r + PAST_POINT : k.r) / a.body[2]!;
+  // origin: the hand end of the streak, or the shoulder the swing turns round
+  placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, 100).setOrigin(a.body[0]! / a.cell[0]!, (a.body[1]! + (thrust ? a.body[3]! / 2 : 0)) / a.cell[1]!);
+  img.setScale(dir * g, thrust ? Math.max(0.6, Math.min(1, g * 1.3)) : k.up ? -g : g);
+  box.setPosition(px, py).setScale(1, k.flat ?? 1).setAngle(-k.tilt * dir).setDepth(depth).setAlpha((s.special ? 1 : 0.92) * (1 - 0.25 * s.progress));
 }
 
 /**

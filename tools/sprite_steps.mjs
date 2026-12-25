@@ -44,6 +44,7 @@ const SCEN = {
   getUp: [['state', 'lying'], ['shoot', 2], ['until', 'getUp'], ['shoot', 14]],
   roll: [['state', 'lying'], ['down', KEY['>']], ['until', 'getUp'], ['shoot', 16]],
   sword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 8], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
+  swordChain: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 14], ...tap('A'), ['shoot', 6], ...tap('A'), ['shoot', 8], ...tap('A'), ['shoot', 14]],
   spearJump: [['item', 'spear'], ['tick', 2], ...tap('A'), ['tick', 14], ['down', KEY.J], ['tick', 1], ['up', KEY.J], ['tick', 5], ['down', KEY.A], ['shoot', 12]],
   crate: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['shoot', 1], ['down', KEY['>']], ['tick', 8], ['shoot', 4], ['up', KEY['>']], ['tick', 6], ...tap('A'), ['shoot', 10]],
   crateWalk: [['item', 'crate'], ['tick', 2], ...tap('A'), ['tick', 14], ['down', KEY['>']], ['tick', 4], ['shoot', 32]],

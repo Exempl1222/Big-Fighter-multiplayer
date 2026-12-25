@@ -67,12 +67,12 @@ describe('element bending styles', () => {
     const w = createWorld(loadStage(), 1), d = addFighter(w, CAMPAIGN_BASE['npc-duelist']!, 0, 0);
     const of = (m: string) => swooshFor(onHitbox(d, m))!.strike!;
     expect(of('attack1')).toMatchObject({ kind: 'thrust', tilt: 0 });
-    expect(of('attack2')).toMatchObject({ kind: 'arc', up: true });
-    expect(of('attack3').kind).toBe('arc');
+    expect(of('attack2')).toMatchObject({ kind: 'swing', up: true });
+    expect(of('attack3').kind).toBe('swing');
     expect(of('attack3').up).toBeUndefined();
     expect(of('runAttack').kind).toBe('thrust');
     expect([sparkAngle(of('attack2')) > 0, sparkAngle(of('attack3')) < 0, sparkAngle(of('attack1'))]).toEqual([true, true, 0]);
-    expect(swooshFor(onHitbox(fighter('sable'), 'risingEdge'))!.strike).toMatchObject({ kind: 'arc', up: true });
+    expect(swooshFor(onHitbox(fighter('sable'), 'risingEdge'))!.strike).toMatchObject({ kind: 'swing', up: true });
     expect(swooshFor(onHitbox(fighter('sable'), 'attack1'))!.strike!.kind).toBe('thrust');
     expect(swooshFor(onHitbox(fighter('kael'), 'spinKick'))!.strike).toBeUndefined(); // no blade
   });

@@ -1,6 +1,7 @@
 // Element "bending styles": how each element's hits, specials, casts and projectile trails look (docs/CHARACTERS.md).
 // Pure data + helpers (no Phaser), so it is testable; render/elementDraw.ts draws the shapes.
 import { Z_HIT_RANGE, chargedHitbox, isLaunch, moveOf, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
+import { framesFor } from './frames';
 import type { ParticleStyle } from '../fx';
 
 /** The shape drawn over an active hitbox: each element's motion language. */
@@ -99,34 +100,48 @@ export function specialProjectiles(def: CharacterDef): ReadonlySet<string> {
 export const isSpecialSource = (def: CharacterDef, source: string | undefined): boolean =>
   source !== undefined && (specialMoves(def).has(source) || specialProjectiles(def).has(source));
 
-/** The way a weapon goes through a strike, so its arc, streak and sparks follow the blade as drawn. */
+/** The way a weapon goes through a strike, so its trail and sparks follow the blade as drawn. World px, `x` forward of the feet. */
 export interface Strike {
-  kind: 'thrust' | 'arc';
-  /** degrees the strike points up (minus = down) */ tilt: number;
-  /** an arc cut upward: the blade sweeps from low to high */ up?: boolean;
-  /** a level cut, seen from the side: the arc's height, as a share of a full one */ flat?: number;
-  /** height of the blade's pivot in the world (default: the middle of the hitbox) */ y: number;
+  kind: 'thrust' | 'swing';
+  /** what the blade turns round (the shoulder), or for a stab the hand it starts from */ x: number; y: number;
+  /** from there to the sword's point */ r: number;
+  /** degrees the blade points up at the hit (minus = down): where a swing's trail ends */ tilt: number;
+  /** cut upward: the trail hangs below the blade instead of above it */ up?: boolean;
+  /** a level cut, seen from the side: the swing's height, as a share of a full one */ flat?: number;
 }
-/** Hand height of a lunge or a level cut, above the feet (x rigScale). */
-const HAND_Y = 62;
-type Cut = Partial<Omit<Strike, 'y'>> & { /** swung from the shoulder, whatever the hitbox */ high?: boolean; /** where the hand is drawn, if not HAND_Y */ handY?: number };
-const LEVEL: Cut = { flat: 0.42 };
-/** Strikes whose drawing goes another way than the default (a `lunge` stabs, a launcher cuts upward, the rest cut down): fighter -> move. */
+type Cut = Partial<Strike>;
+const LEVEL: Cut = { x: 0, y: 64, r: 58, flat: 0.45 };
+const stab = (x: number, y: number, r: number): Cut => ({ kind: 'thrust', x, y, r });
+/** Where each fighter's own sword is drawn at the hit, game px (rigScale 1), measured off the frames: fighter -> move. */
 const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
-  'npc-duelist': { attack2: { tilt: -15, up: true }, attack3: { tilt: 26, high: true }, runAttack: { kind: 'thrust' }, jumpAttack: { tilt: 8 }, duelSlash: { tilt: 14, flat: 0.55 } },
-  sable: { attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: LEVEL }, // her rapier is drawn level in all of these
+  'npc-duelist': {
+    attack1: stab(38, 61, 45), runAttack: stab(48, 65, 45), attack2: { x: 0, y: 66, r: 69, tilt: 40, up: true }, attack3: { x: 14, y: 61, r: 71, tilt: -16 },
+    jumpAttack: { x: 6, y: 75, r: 69, tilt: -41 }, duelSlash: { x: 16, y: 59, r: 76, tilt: 14 },
+  },
+  sable: { attack1: stab(26, 61, 42), attack3: stab(26, 61, 42), runAttack: stab(26, 61, 42), lungeThrust: stab(26, 61, 42), attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: { ...LEVEL, r: 80 } },
 };
-const ITEM_CUTS: Readonly<Record<string, Cut>> = { 'item:spearJump': { kind: 'thrust', handY: 53 } };
+/** Reach of a picked-up weapon past the hand, game px. */
+const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, boomerang: 22 };
 
-function strikeOf(f: Fighter, moveId: string, pose: string, y0: number, y1: number, launch: boolean): Strike {
-  const { high, handY, ...cut }: Cut = { ...(launch ? { tilt: 24, up: true } : {}), ...(pose === 'lunge' ? { kind: 'thrust' } : {}), ...(CUTS[f.def.id]?.[moveId] ?? ITEM_CUTS[moveId]) };
-  const kind = cut.kind ?? 'arc', hand = f.y + (handY ?? HAND_Y) * (f.def.rigScale ?? 1), mid = (y0 + y1) / 2;
-  const y = kind === 'thrust' || cut.flat !== undefined || high ? hand : mid;
-  return { tilt: 0, ...cut, kind, y };
+/** A picked-up weapon, from the hand and the angle it is drawn at in this fighter's frame; null when the frame does not hold it out in front. */
+function heldCut(f: Fighter, moveId: string, pose: string): Cut | null {
+  const set = framesFor(f.def.id), g = set?.frames[set.poses[pose]?.frame ?? ''], len = ITEM_LENGTH[/^item:([a-z]+)/.exec(moveId)?.[1] ?? ''];
+  if (!set || !g?.grip || !len) return null;
+  const x = (g.grip[0] - g.anchor[0]) * set.scale, y = (g.anchor[1] - g.grip[1]) * set.scale, deg = g.grip[2], a = (deg * Math.PI) / 180;
+  if (Math.abs(deg) > 60 || x < 0) return null;
+  if (pose !== 'slashWide') return { ...stab(x, y, len), tilt: deg };
+  const sx = 8, sy = 60, dx = x + Math.cos(a) * len - sx, dy = y + Math.sin(a) * len - sy;
+  return { x: sx, y: sy, r: Math.hypot(dx, dy), tilt: (Math.atan2(dy, dx) * 180) / Math.PI };
+}
+
+function strikeOf(f: Fighter, moveId: string, pose: string, hb: Hitbox, launch: boolean): Strike {
+  const k = f.def.rigScale ?? 1, cut = CUTS[f.def.id]?.[moveId] ?? heldCut(f, moveId, pose) ?? (pose === 'lunge' ? stab(30, 62, (hb.x + hb.w) / k - 30) : {});
+  const base = { kind: 'swing' as const, x: 8, y: 62, r: Math.max(50, (hb.x + hb.w) / k - 8), tilt: launch ? 40 : -10, ...(launch ? { up: true } : {}), ...cut };
+  return { ...base, tilt: cut.tilt ?? (cut.kind === 'thrust' || cut.flat !== undefined ? 0 : base.tilt), x: base.x * k, y: f.y + base.y * k, r: base.r * k };
 }
 
 /** Degrees above level that the sparks of a hit fly: the way the blade was going. */
-export const sparkAngle = (s: Strike): number => (s.kind === 'thrust' || s.flat !== undefined ? s.tilt : s.up ? 50 : -30);
+export const sparkAngle = (s: Strike): number => (s.kind === 'thrust' || s.flat !== undefined ? s.tilt : s.up ? 50 : -35);
 
 /** An active hitbox to dress up, in world space (x left/right edge, y bottom/top height, z depth). */
 export interface Swoosh {
@@ -171,7 +186,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
     ...(hb.stageWide ? { stageWide: true } : {}),
     ...(launch ? { launch: true } : {}),
-    ...(fx.shape === 'crescent' && !raw.chargeScale ? { strike: strikeOf(f, f.moveId, frame.pose, f.y + hb.y, f.y + hb.y + hb.h, launch) } : {}),
+    ...(fx.shape === 'crescent' && !raw.chargeScale ? { strike: strikeOf(f, f.moveId, frame.pose, hb, launch) } : {}),
   };
 }
 
