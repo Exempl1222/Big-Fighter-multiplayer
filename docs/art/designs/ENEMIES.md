@@ -40,3 +40,10 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Blade:** `sword.py` sets the same 40 px blade on every frame, on the fist as drawn, fingers in front. Order: `picks.py duelist`, `sword.py duelist`, `build_frames_pixellab.py npc-duelist`.
 - **Timing:** the three combo wind-ups are 5 ticks (were 2, 2, 3), the owner's call. Duel Slash, the charge, the jump cut, damage and reach are unchanged.
 - **Known flaws:** rough cape edges in `crouch`, `defend` and `jumpFall`, not seen at game size.
+
+## Marksman: skeletons drawn, waiting for the owner's yes (2026-12-25)
+- **Preview:** `marksman/skeletons.png` and `.gif`; 26 poses, walk and run, 0.1 generations (the skeleton estimate).
+- **Combo:** snap shot from the hip with the bow tilted; quick shot leaning away, front leg stretched out; power shot drawn tall with the bow raised, then a drop into a wide lunge.
+  Shoot goes down on one knee. The run attack is a sliding kick, the jump attack kicks off with the bow held clear.
+- **Arrow line:** the arrow leaves 40 game px up (canvas y 180). The four release poses put the bow hand at 40 to 42, so the arrow does not need to move.
+- **Bow:** far hand, `aim` angle per pose in `tools/pixellab/moves.py`, 34 game px from tip to tip, about half as long as Wren's. `nock` draws the arrow on the string.

@@ -106,6 +106,12 @@ FIGHTERS = {
         "run": dict(step=0.95, front=0.44, knee={.125: 34, .45: 90, .6: 92, .75: 74, .88: 34}, hip={.34: -38, .75: 54, .88: 50},
                     style=dict(hip_spread=0.4, lean=20, lean_wobble=3, face_lean=10, arm_gain=1.0, arm_max=44, elbow=66, lift=6, roll=4, hold={"RIGHT": (30, 60, 16)})),
     },
+    "npc-marksman": {  # campaign archer: light and wary, soft knees, the bow (LEFT, far) carried low ahead of him, the near arm swings free. RIGHT is his near side
+        "walk": dict(step=0.5, front=0.43, knee={0: 12, .125: 22, .25: 20, .375: 16, .5: 26, .6: 52, .85: 30, .95: 12, 1: 12},
+                     style=dict(hip_spread=0.3, lean=9, lean_wobble=2, face_lean=6, arm_gain=1.6, arm_max=48, elbow=20, elbow_fwd=34, roll=6, hold={"LEFT": (46, 14, 16)})),
+        "run": dict(step=0.96, front=0.46, knee={.125: 34, .45: 96, .6: 96, .75: 78, .88: 38}, hip={.34: -38, .75: 55, .88: 50},
+                    style=dict(hip_spread=0.3, lean=22, lean_wobble=3, face_lean=11, arm_gain=1.1, arm_max=46, elbow=62, lift=8, roll=4, hold={"LEFT": (56, 10, 18)})),
+    },
     "npc-bruiser": {  # campaign brute: a wide, heavy trudge. Short legs, shoulders rolling from side to side, arms swinging like weights. RIGHT is his near side
         "walk": dict(step=0.42, front=0.42, knee={0: 10, .125: 24, .25: 16, .375: 12, .5: 22, .6: 48, .85: 28, .95: 10, 1: 10},
                      style=dict(hip_spread=0.3, lean=7, lean_wobble=4, face_lean=5, arm_gain=1.4, arm_max=44, elbow=18, elbow_fwd=26, roll=11)),
@@ -117,7 +123,7 @@ GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fight
 FEET_Y = 248  # canvas y of the soles
 
 
-BODY_H = {"npc-duelist": 149, "solstice": 158}  # canvas px from head to sole where a tall crest or crown makes the image taller than the body
+BODY_H = {"npc-duelist": 149, "npc-marksman": 147, "solstice": 158}  # canvas px from head to sole where a tall crest, crown or quiver makes the image taller than the body
 
 
 def body_h(anchor: Image.Image, fighter: str = "") -> int:

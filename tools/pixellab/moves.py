@@ -156,6 +156,35 @@ POSES = {
         'getup2':      (26, 0, 28, 0, (40, 50), (30, 50), ('p', 24), (-4, 84), {'head': -10, 'blade': 30}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 40}),
     },
+    'npc-marksman': {  # campaign archer. LEFT = far = bow hand (first arm), RIGHT = near = string hand. `aim`: where the bow faces, 0 forward, 90 up (bow, string and arrow are set on in code);
+        # `nock`: the arrow is on the string and the near hand holds it. Shots leave at 40 game px, so every release puts the bow hand at canvas y 180, about hip height standing
+        'idle1':       (7, -2, 5, 0, (28, 34), (-14, 62), ('p', 22), ('p', -26), {'aim': -28}),
+        'idle2':       (10, -2, 8, 0, (24, 36), (-10, 64), ('p', 22), ('p', -26), {'head': 3, 'aim': -31}),
+        'snapWind':    (-4, -6, 7, 0, (44, 14), (-22, 90), ('p', 26), ('p', -24), {'head': 2, 'aim': 24, 'nock': 1}),
+        'snap':        (10, 4, 8, 0, (46, 14), (-66, 60), ('p', 32), ('p', -32), {'head': -6, 'aim': 24}),
+        'quickWind':   (-20, -20, 36, 0, (83, 4), (0, 0), ('p', 62), ('p', -8), {'head': 12, 'aim': 0, 'nock': 1, 'draw': (-19, 4, 2, 3)}),
+        'quick':       (-28, -18, 37, 0, (80, 4), (-84, 14), ('p', 62), ('p', -8), {'head': 16, 'aim': 10, 'wide': True}),
+        'powerWind':   (-18, -8, 2, 0, (124, 8), (0, 0), ('p', 32), ('p', -24), {'head': 0, 'aim': 36, 'nock': 1, 'draw': (-21, 2, -2, -5)}),
+        'power':       (-8, 6, 27, 0, (62, 12), (-96, 8), ('p', 54), ('p', -44), {'head': 4, 'aim': 0, 'wide': True}),
+        'aimWind':     (2, 0, 28, 0, (68, 8), (0, 0), ('p', 36), (-6, 88), {'aim': 0, 'nock': 1, 'draw': (-22, 7, -2, 8)}),
+        'aim':         (5, 0, 28, 0, (68, 8), (0, 0), ('p', 36), (-6, 88), {'aim': -16, 'draw': (-28, 6, -16, -8)}),
+        'dash':        (-12, -4, 14, 0, (108, 16), (-36, 50), ('p', 2), (92, 104), {'head': 6, 'aim': 34}),
+        'slide':       (-48, 26, 45, 0, (124, 16), (-78, 24), (118, 112), (84, 0), {'head': 24, 'aim': 40, 'wide': True}),
+        'airWind':     (14, 0, 0, 26, (116, 20), (-30, 70), (62, 100), (96, 120), {'head': -4, 'aim': 40}),
+        'airKick':     (-34, 0, 0, 26, (140, 10), (-24, 40), (30, 96), (88, 2), {'head': 20, 'aim': 62}),
+        'defend':      (-8, -8, 12, 0, (38, 88), (46, 104), ('p', 26), ('p', -28), {'head': 14, 'aim': 0}),
+        'defendHit':   (-20, -15, 15, 0, (40, 92), (42, 112), ('p', 34), ('p', -20), {'head': 18, 'aim': 16}),
+        'hurt':        (-24, -8, 6, 0, (64, 30), (-26, 40), ('p', 28), ('p', -26), {'head': -14, 'aim': 40}),
+        'crouch':      (30, 0, 28, 0, (40, 40), (8, 44), ('p', 26), ('p', -28), {'head': -18, 'aim': -20}),
+        'jumpRise':    (8, 0, 0, 20, (92, 26), (-34, 50), (72, 90), (-14, 42), {'aim': 16}),
+        'jumpApex':    (16, 0, 0, 26, (64, 40), (-10, 70), (82, 106), (50, 100), {'aim': 0}),
+        'jumpFall':    (0, 0, 0, 18, (112, 18), (-44, 30), (36, 46), (2, 30), {'aim': 30}),
+        'fallBack':    (-54, 0, 0, 16, (112, 18), (74, 24), (84, 26), (62, 34), {'head': 10, 'aim': 60}),
+        'lying':       (-86, 0, 56, 0, (96, 4), (92, 2), (92, 6), (88, 10), {'aim': 90}),
+        'getup1':      (-28, 0, 50, 0, (64, 40), (-26, 4), (116, 104), (98, 28), {'head': 12, 'aim': 10}),
+        'getup2':      (26, 0, 28, 0, (46, 44), (26, 20), ('p', 24), (-4, 84), {'head': -14, 'aim': -14}),
+        'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'aim': 0}),
+    },
     'npc-bruiser': {
         'idle1':       (0, 0, 0, 0, (10, 16), (-32, 46), ('p', 26), ('p', -34)),
         'idle2':       (4, 0, 3, 0, (14, 18), (-26, 44), ('p', 26), ('p', -34), {'head': 3}),
@@ -190,6 +219,7 @@ META = {
     'vesh': dict(action='ninja claw fighting poses', air_action='diving claw attack', air=['diveWind', 'dive', 'dive'], claw=12),
     'echo': dict(action='twitchy off-balance street fighting poses', air_action='airborne flying kick and dive', air=['kickHit', 'dive', 'dive'], claw=0),
     'npc-duelist': dict(action='upright fencer sword fighting poses', air_action='airborne overhead sword cut', air=['jumpRise', 'jumpApex', 'airWind', 'airCut'], claw=0),
+    'npc-marksman': dict(action='light careful hooded scout poses', air_action='airborne kick', air=['jumpRise', 'jumpApex', 'airWind', 'airKick'], claw=0),
     'npc-scrapper': dict(action='hunched street brawler fighting poses', air_action='airborne flying kick', air=['jumpRise', 'jumpApex', 'flyKick', 'jumpFall'], claw=0),
     'npc-bruiser': dict(action='huge slow brawler fighting poses', air_action='airborne stomp', air=['jumpRise', 'jumpApex', 'stomp', 'jumpFall'], claw=0),
 }
@@ -283,6 +313,9 @@ def solve(spec, P, claw=0):
         if lab not in out:
             v = rot((P[lab][0] - neck0[0], P[lab][1] - neck0[1]), turn * 0.7 + math.radians(ex.get('head', 0)))
             out[lab] = (neck[0] + v[0], neck[1] + v[1])
+    if 'draw' in ex:  # string arm of an archer: elbow and hand, px from the neck (the elbow points at the viewer, so the arm looks short)
+        x, y, hx, hy = ex['draw']
+        out['RIGHT ELBOW'], out['RIGHT ARM'] = (neck[0] + x, neck[1] + y), (neck[0] + hx, neck[1] + hy)
     return out
 
 
