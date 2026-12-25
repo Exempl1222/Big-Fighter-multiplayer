@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 H = Path(__file__).resolve().parent; R = H.parents[3]; sys.path[:0] = [str(R / 'tools/pixellab'), str(R / 'tools')]
 import moves as M, gait as GT
 from fighter_data import char_json
-F = 'npc-scrapper'; kp = json.load(open(H / 'standin_kp.json')); P = M.anchor_px(kp); body = Image.open(H / 'standin.png').convert('RGBA'); ch = char_json(F)
+F = 'npc-scrapper'; kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); body = Image.open(H / 'anchor.png').convert('RGBA'); ch = char_json(F)
 S = M.POSES[F]; PX = {n: M.solve(s, P) for n, s in S.items()}
 GT.configure(F, kp, GT.body_h(body)); CYC = {k: GT.cycle(k, kp, 256) for k in ('walk', 'run')}
 SC = GT.game_scale(body, ch['rigScale']); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
@@ -41,7 +41,7 @@ def main(o):
         d.text((8, y + 10), t, fill='white', font_size=24)
         for i, (n, a, b) in enumerate(row): s.alpha_composite(tile(man(PX[n]), a, b), (i * 256, y + 44))
         y += 300
-    s.alpha_composite(tile(body, 'Look (stand-in)', 'final base comes next'), (7 * 256, 44))
+    s.alpha_composite(tile(body, 'Base 4', 'the picked look'), (7 * 256, 44))
     for k in CYC:
         d.text((8, y + 10), k.capitalize() + ' (8 frames)', fill='white', font_size=24)
         for i, (n, f) in enumerate(zip(*CYC[k])): s.alpha_composite(tile(man(f), n), (i * 256, y + 44))

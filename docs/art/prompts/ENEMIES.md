@@ -59,3 +59,16 @@ Numbers are rigScale, hurtbox, walkX / runX, HP. "Poses" is the count of rig pos
 Lead with the answer, show one contact sheet or GIF, list generations used (job receipts, not the balance), say where it is weak, and batch every decision for me into one question.
 
 **Budget:** about 45 to 85 generations per enemy, hard stop 90, plus the design stage once. All five together: hard stop 495. Check the balance before each stage and tell me if it cannot cover what is left. After the Scrapper, compare its real cost with this estimate and correct the budget here.
+
+## Lean recipe (use this from the Bruiser on)
+
+The Scrapper's pose round measured it: two seeds of every clip cost 18, and one seed alone already gave a clean frame for 18 of the 20 drawn poses (the other two were smudged in both seeds). Replaces the older budget and "two seeds" lines above.
+`create-1-direction-object` already drew the enemies at 168 px with empty fists, so the approved design doubles as the base.
+
+1. **No base round.** Use the approved figure (`docs/art/enemies-pixellab/design/af_*.png`) as the anchor. Only the Bruiser needs one (15): his design is turned to the viewer.
+2. **Full clips, one seed.** A clip costs 3 whether it has 8 or 14 frames, so all poses go in two clips of 14 (6). Use the spare slots to send risky poses twice in a row.
+3. **Fixes ride along.** Walk and run are 10 frames each with the warm-up, so each cycle clip (3) has 4 free slots: put the pose redos there, after the cycle frames.
+4. **A second seed only for a clip that fails the eye check** (3), never up front.
+5. **Free first:** block-hit is the block nudged back, lying and tuck can be turned in code, weapons are set on in code.
+
+About 12 an enemy (27 for the Bruiser, plus 3 if his carry and grip poses need a clip), 9 in reserve. New hard stop: 25 an enemy, 40 for the Bruiser.
