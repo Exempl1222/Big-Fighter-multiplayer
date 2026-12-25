@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
-import { botLivesLeft, type World } from '@bf/shared';
+import { botLivesLeft, type CampaignState, type World } from '@bf/shared';
 
 const DEPTH = 100001;
+
+/** The line under STAGE CLEAR: the bonus lives, when there are any, and what is left with them counted in. */
+export const clearLine = (c: CampaignState): string => `${c.clearLives ? `+${c.clearLives} lives    ` : ''}Lives left: ${c.lives}`;
 
 /** Campaign overlay: stage and wave, shared lives (and each bot friend's own), and a bar per living Hollowed boss along the bottom. */
 export class CampaignHud {

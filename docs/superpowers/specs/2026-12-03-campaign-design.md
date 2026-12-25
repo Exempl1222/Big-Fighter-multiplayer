@@ -91,6 +91,7 @@ All names are original. Generic genre archetypes (a swordsman, an archer) are fi
 | Boss and mini-boss HP multiplier | 0.8 | 1.0 | 1.2 |
 | Damage enemies' hits deal to the players' side (2026-12-25) | 75% | 85% | 100% |
 | Lives (shared pool in co-op; were 5 and 3 until 2026-12-25) | 7 | 5 | 1 per player |
+| Shared lives gained per stage cleared (bot friends' own lives are not topped up) | 2 | 2 | 0 |
 
 **Tiers also have their own baseline profiles:**
 - T1 enemies are dumber than the difficulty table: reaction plus 6 ticks, never use specials.

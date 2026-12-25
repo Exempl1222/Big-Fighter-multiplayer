@@ -4,7 +4,7 @@ import {
 } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { CAMPAIGN } from '../campaignData';
-import { CampaignHud } from '../campaignHud';
+import { CampaignHud, clearLine } from '../campaignHud';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
@@ -239,7 +239,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       const c = this.rb.confirmedWorld.campaign;
       if (c) {
         const last = c.stage + 1 >= CAMPAIGN.stages.length;
-        if (c.outcome === 'clear' && !last) this.view.hud.showBanner('STAGE CLEAR', `Lives left: ${c.lives}    next stage soon`);
+        if (c.outcome === 'clear' && !last) this.view.hud.showBanner('STAGE CLEAR', `${clearLine(c)}    next stage soon`);
         else this.view.hud.showBanner(c.outcome === 'clear' ? 'CAMPAIGN CLEAR!' : 'GAME OVER', 'Results next    Esc: back to title');
         if (c.outcome === 'clear') announceOutcome('win');
       } else {

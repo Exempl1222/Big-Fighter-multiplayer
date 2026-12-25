@@ -3,7 +3,7 @@ import {
   botInput, botLivesLeft, createBotMind, createCampaignWorld, createRng, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS, type BotMind, type World,
 } from '@bf/shared';
 import { AUDIO, fightTrack, matchIntro } from '../audio/audio';
-import { CampaignHud } from '../campaignHud';
+import { CampaignHud, clearLine } from '../campaignHud';
 import { CAMPAIGN, runRegistry, type CampaignRun } from '../campaignData';
 import { loadStage } from '../gameData';
 import { Devices } from '../input/devices';
@@ -145,7 +145,7 @@ export class CampaignScene extends Phaser.Scene {
       return;
     }
     this.ended = 'clear';
-    view.hud.showBanner('STAGE CLEAR', `Lives left: ${c.lives}`);
+    view.hud.showBanner('STAGE CLEAR', clearLine(c));
     this.time.delayedCall(NEXT_STAGE_MS, () => {
       if (this.leaving || !this.scene.isActive()) return;
       this.scene.start('campaign', { ...this.run, stage: this.run.stage + 1, lives: c.lives, botLives: botLivesLeft(this.world) } satisfies CampaignRun);

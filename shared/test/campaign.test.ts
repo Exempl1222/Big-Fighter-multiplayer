@@ -69,6 +69,17 @@ describe('campaign director', () => {
     expect(w.campaign!.outcome).toBe('failed');
   });
 
+  it('clearing a stage adds shared lives on Easy and Normal, none on Hard or after the last stage', () => {
+    const gained = (stage: number, difficulty: Difficulty): number => {
+      const w = world(stage, difficulty, ['kael']), c = w.campaign!, before = c.lives;
+      c.phase = 'fight'; c.wave = c.waves.length - 1;
+      for (let i = 0; i < 3; i++) step(w, {});
+      expect(c.outcome).toBe('clear');
+      return c.lives - before;
+    };
+    expect([gained(0, 'easy'), gained(4, 'normal'), gained(0, 'hard'), gained(5, 'easy')]).toEqual([2, 2, 0, 0]);
+  });
+
   it('enemies hit softer on Easy and Normal, in full on Hard; the players always hit in full', () => {
     /** One jab from `by` on the other side: [damage dealt by an enemy, damage dealt by the player]. */
     const jab = (difficulty: Difficulty, enemyStrikes: boolean): number => {

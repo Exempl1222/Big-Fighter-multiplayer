@@ -22,6 +22,7 @@ export interface DifficultyDef {
   /** multiplies Hollowed boss HP */ bossHp: number;
   /** multiplies the damage enemies' hits deal to the players' team */ enemyDamage: number;
   /** shared lives for the whole team; `perPlayer` multiplies by the player count */ lives: number; perPlayer?: boolean;
+  /** shared lives gained for clearing a stage (not the last one) */ clearLives: number;
 }
 
 /** An NPC type's own AI knobs (difficulty fills in the rest). */
@@ -67,6 +68,7 @@ export interface CampaignState {
   bossIds: number[];
   /** from the difficulty; optional so snapshots from before it load (1) */ enemyDamage?: number;
   entrance?: Entrance;
+  /** shared lives this stage gives when cleared; optional so snapshots from before it load (0) */ clearLives?: number;
   outcome: 'clear' | 'failed' | null;
   /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
 }
@@ -195,7 +197,7 @@ export function createCampaignWorld(o: CampaignStart): World {
   w.campaign = {
     stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
     waves, wave: -1, phase: 'intro', timer: st.entrance?.ticks ?? INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
-    lives: o.lives ?? campaignLives(d, n - bots), enemyDamage: d.enemyDamage, bossIds: [], outcome: null, profiles,
+    lives: o.lives ?? campaignLives(d, n - bots), enemyDamage: d.enemyDamage, clearLives: o.stage + 1 < o.def.stages.length ? d.clearLives : 0, bossIds: [], outcome: null, profiles,
     botSeats: Array.from({ length: bots }, (_, k) => n - bots + k),
     ...(st.entrance ? { entrance: { ...st.entrance } } : {}),
   };
@@ -268,6 +270,7 @@ export function updateCampaign(w: World): void {
     c.bossIds = [];
     if (c.wave + 1 >= c.waves.length) {
       c.outcome = 'clear'; c.phase = 'done'; w.over = true;
+      c.lives += c.clearLives ?? 0;
       w.result = campaignResult(w, true);
       w.events.push({ type: 'stageClear' });
       return;
@@ -295,7 +298,7 @@ export function validateCampaign(v: unknown, characterIds: readonly string[], st
   for (const d of DIFFICULTIES) {
     const r = o.difficulty?.[d];
     if (!r) { errors.push(`difficulty.${d}: missing`); continue; }
-    for (const k of ['reaction', 'tokens', 'guardChance', 'runGuardChance', 'specialScale', 'bossHp', 'enemyDamage', 'lives'] as const) {
+    for (const k of ['reaction', 'tokens', 'guardChance', 'runGuardChance', 'specialScale', 'bossHp', 'enemyDamage', 'lives', 'clearLives'] as const) {
       if (typeof r[k] !== 'number' || !Number.isFinite(r[k])) errors.push(`difficulty.${d}.${k}: expected number`);
     }
   }
