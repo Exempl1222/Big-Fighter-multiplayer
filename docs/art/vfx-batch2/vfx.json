@@ -1,0 +1,22 @@
+{
+ "geyser": {
+  "description": "A geyser of water blasting out of the ground, side view, 158 px wide, 210 px tall, rushing up and leaning to the right. Twisting ropes of deep blue and cyan water, white foam bursting at the top and curling over to the right, uneven side jets, splash at the base. Detailed 16-bit fighting game pixel art, 5 shades, dark outline, no glow. Seamless loop, water races upward.",
+  "artist": "pro"
+ },
+ "flame": {
+  "description": "A roaring pillar of fire erupting from the ground, side view, 80 px wide, 210 px tall, leaning and whipping to the right. Ragged uneven flame tongues, deep red edges, orange body, yellow core, sparks torn off to the right, scorched rubble at the base. Detailed 16-bit fighting game pixel art, 5 shades, dark outline, no glow. Seamless loop, fire races upward.",
+  "artist": "pro"
+ },
+ "ash": {
+  "description": "A volcanic eruption column bursting from the ground, side view, 158 px wide, 228 px tall, leaning to the right. Dense billowing charcoal-black ash clouds, orange fire and glowing cracks inside, burning rocks thrown up and to the right, uneven ragged top. Detailed 16-bit fighting game pixel art, 5 shades, dark outline, no glow. Seamless loop, ash races upward.",
+  "artist": "pro"
+ },
+ "force": {
+  "description": "A wall of arcane force rushing to the right, side view, 88 px wide, 175 px tall. A curved shock wave bulging to the right, bright pale lilac front edge, layered violet bands behind it, broken rune fragments and torn energy streaks trailing off to the left, uneven edge. Detailed 16-bit fighting game pixel art, 5 shades, dark outline, no glow. Seamless loop, streaks flow left, it stays in place.",
+  "artist": "pro"
+ },
+ "blade": {
+  "description": "A flying sword slash wave travelling right, side view, 70 px wide, 110 px tall. One razor-sharp crescent blade of white and silver steel light bulging to the right, tilted forward, thin blue-grey shadow edge, jagged speed cuts and shards torn off to the left. Detailed 16-bit fighting game pixel art, 5 shades, dark outline, no glow. Seamless loop, shards stream left, it stays in place.",
+  "artist": "pro"
+ }
+}

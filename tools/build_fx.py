@@ -4,6 +4,9 @@
 The pack is white-on-black with no alpha; this turns brightness into alpha (white RGB) so the sprites
 tint cleanly in Phaser, and shrinks them to 128 px.
 
+Superseded: these sprites are now PixelLab art (tools/build_fx_pixellab.py, PARTICLES). Running this overwrites them,
+all but square.png.
+
 Reads  assets/vendor/kenney-particle-pack/<source>.png
 Writes assets/fx/<name>.png
     python3 tools/build_fx.py

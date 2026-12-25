@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
-import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
+import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
@@ -13,8 +13,11 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
+import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, drawCollapseFloor, strikeElement } from './swooshArt';
 import { HelperViews } from './HelperView';
-import { StatusView } from './StatusView';
+import { BODY_H, StatusView } from './StatusView';
+import type { BodyBox } from './statusIcons';
+import { Whirl } from './whirl';
 import { launchLift, statusVisual } from './visuals';
 import { AUDIO } from '../audio/audio';
 import { backdropFill, createBackdrop } from './backdrop';
@@ -37,35 +40,31 @@ const CAMERA_ZOOM_OUT_TAU = 0.45;
 const CAMERA_ZOOM_IN_TAU = 0.9;
 
 interface Particle { style: ParticleStyle; x: number; y: number; z: number; vx: number; vy: number; age: number; color: number; spin: number }
-interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number }
+interface Burst { x: number; y: number; z: number; color: number; size: number; age: number; spin: number; /** a second burst on the same spot: only its shockwave, or the spikes pile up into a flower */ wave: boolean }
 
 /** Sprite, on-screen size (px) and blend per particle style. Glowing styles add light; smoke and debris do not. */
 const PARTICLE_SPRITE: Record<ParticleStyle, { tex: FxSprite; px: number; add: boolean }> = {
-  spark: { tex: 'spark', px: 18, add: true },
-  ember: { tex: 'flame', px: 16, add: true },
-  frost: { tex: 'frost', px: 16, add: true },
-  leaf: { tex: 'leaf', px: 14, add: false },
-  puff: { tex: 'smoke', px: 26, add: false },
-  wisp: { tex: 'wisp', px: 22, add: true },
-  rock: { tex: 'square', px: 9, add: false },
-  drop: { tex: 'drop', px: 12, add: true },
-  rune: { tex: 'rune', px: 15, add: true },
-  smoke: { tex: 'smoke', px: 24, add: false },
-  pixel: { tex: 'square', px: 6, add: true },
-  note: { tex: 'note', px: 15, add: false },
-  steam: { tex: 'smoke', px: 20, add: false },
+  spark: { tex: 'spark', px: 15, add: false },
+  ember: { tex: 'flame', px: 13, add: false },
+  frost: { tex: 'frost', px: 13, add: false },
+  leaf: { tex: 'leaf', px: 12, add: false },
+  puff: { tex: 'smoke', px: 20, add: false },
+  wisp: { tex: 'wisp', px: 16, add: false },
+  rock: { tex: 'rock', px: 10, add: false },
+  drop: { tex: 'drop', px: 10, add: false },
+  rune: { tex: 'rune', px: 15, add: false },
+  smoke: { tex: 'shade', px: 26, add: false },
+  pixel: { tex: 'square', px: 6, add: false },
+  note: { tex: 'note', px: 14, add: false },
+  steam: { tex: 'smoke', px: 17, add: false },
 };
+/** The most of a style one spot holds: the big slow ones hide a fighter soonest. */
+const CROWD: Partial<Record<ParticleStyle, number>> = { smoke: 6, rune: 8, puff: 10, steam: 8, note: 8 };
 /** Styles that swell as they fade (smoke-like). */
-const SWELL: ReadonlySet<ParticleStyle> = new Set(['puff', 'smoke', 'steam']);
-
-/** Draws a white music note into the texture cache (tinted per use); there is no note sprite in the particle pack. */
-function ensureNoteTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists(fxKey('note'))) return;
-  const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 1).fillEllipse(7, 19, 12, 9).fillRect(11, 2, 3, 17).fillTriangle(14, 2, 22, 7, 14, 10);
-  g.generateTexture(fxKey('note'), 24, 24);
-  g.destroy();
-}
+const SWELL: ReadonlySet<ParticleStyle> = new Set(['puff', 'steam']);
+/** Styles whose art points somewhere: turned along their flight (degrees the art is off pointing right). The rest stay upright or tumble. */
+const POINTS: Partial<Record<ParticleStyle, number>> = { smoke: 0, drop: 90 };
+const UPRIGHT: ReadonlySet<ParticleStyle> = new Set(['note', 'pixel', 'rune', 'ember', 'puff', 'steam']);
 
 export interface Offset { dx: number; dy: number; dz: number }
 
@@ -110,6 +109,7 @@ export class MatchView {
   /** crack level each item's graphics was last drawn with */
   private readonly crateCracks: (0 | 1 | 2)[] = [];
   private readonly statusViews: StatusView[] = [];
+  private readonly whirl = new Whirl();
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
   private readonly entrance: EntranceView;
@@ -119,6 +119,8 @@ export class MatchView {
   /** `?boxes=1`: the sim's hurt/hit/grab/projectile boxes */ private readonly boxGfx: Phaser.GameObjects.Graphics | null;
   /** fx sprites for swooshes (charged cut, fire areas), drawn under the code shapes */
   private readonly swooshSprites: SpritePool;
+  /** pixel-art swooshes and the dive splash */
+  private readonly art: ArtPool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
   private prevMove: (string | null)[] = [];
   /** Inferno Dive: was the caster airborne last tick, and the sim tick it landed on (drives the splash visual) */
@@ -133,11 +135,17 @@ export class MatchView {
   /** Parallax art layers (empty when the stage has none). */
   private readonly layers: Phaser.GameObjects.GameObject[];
   private flash: number[] = [];
+  /** colour of each fighter's current hit blink: solid white, or a soft tint */
+  private readonly flashTint: number[] = [];
   /** per fighter: distance moved in the current state (walk and run sprite cycles play by it), keyed by fighter id */
   private travel = new Map<number, { state: string; x: number; z: number; dist: number }>();
   /** per fighter: how far above its real height an item held overhead is drawn, so it rests on the drawn hands (game px) */
   private readonly lifts: number[] = [];
   private particles: Particle[] = [];
+  /** element of the last hit each fighter took */
+  private readonly lastElement: string[] = [];
+  /** per fighter: where and when a stage-wide strike went off */
+  private readonly collapses: ({ tick: number; x: number; z: number } | undefined)[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
   /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
@@ -177,8 +185,8 @@ export class MatchView {
     this.swooshGfx = scene.add.graphics().setDepth(99999);
     this.boxGfx = boxesEnabled() ? scene.add.graphics().setDepth(100001) : null;
     this.swooshSprites = new SpritePool(scene, 99998, hideFromHud);
+    this.art = new ArtPool(scene, hideFromHud);
     this.fxSprites = scene.textures.exists(fxKey('spark'));
-    if (this.fxSprites) ensureNoteTexture(scene);
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
     this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx, ...(this.boxGfx ? [this.boxGfx] : [])]);
@@ -202,7 +210,7 @@ export class MatchView {
       if (old) continue;
       const st = new StatusView(this.scene);
       this.statusViews.push(st);
-      this.hudCam.ignore(st.gfx);
+      this.hudCam.ignore(st.objects());
     }
     for (let i = this.crates.length; i < w.items.length; i++) {
       const g = this.scene.add.image(0, 0, itemKey(w.items[i]!.kind));
@@ -226,6 +234,7 @@ export class MatchView {
     this.swooshGfx.destroy();
     this.boxGfx?.destroy();
     this.swooshSprites.destroy();
+    this.art.destroy();
     this.backdrop.destroy();
     for (const l of this.layers) l.destroy();
     this.shadows.destroy();
@@ -242,25 +251,34 @@ export class MatchView {
       return h && h.kind === 'clone' ? { ...h.body, def: fs[h.ownerId]!.def } : { x: 0, y: 0, z: 0, def: fs[0]!.def };
     };
     const ctx: FxContext = {
-      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
+      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, lastElement: (id) => this.lastElement[id] ?? '', bodyHeight: (id) => body(id).def.stats.hurtbox.h,
       elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
-    for (const fx of effectsFor(e, ctx)) this.applyEffect(fx);
+    if (e.type === 'hit' && e.target >= 0) this.lastElement[e.target] = e.element;
+    if (e.type === 'status' && e.kind === 'snare') { const v = this.statusViews[e.id]; if (v) v.boundBy = this.lastElement[e.id] ?? ''; }
+    let shown = e;
+    if (e.type === 'hit') { const o = this.whirl.offset(e.target); shown = { ...e, x: e.x + o.dx, y: e.y + o.dy }; } // where the target is drawn
+    const dir = e.type === 'hit' ? Math.sign(e.x - body(e.attacker).x) : 0; // bits fly on the way the blow went
+    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx, dir);
     AUDIO.playAll(soundsFor(e, world.tick));
   }
 
-  private applyEffect(fx: Effect): void {
-    if (fx.kind === 'flash') this.flash[fx.fighter] = fx.frames;
+  private applyEffect(fx: Effect, dir = 0): void {
+    if (fx.kind === 'flash') { this.flash[fx.fighter] = fx.frames; this.flashTint[fx.fighter] = fx.tint ?? 0xffffff; }
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
-    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360 });
+    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360, wave: this.bursts.some((b) => b.age < BURST_LIFE_MS * 0.7 && Math.abs(b.x - fx.x) < 40 && Math.abs(b.y - fx.y) < 40) });
     else {
-      for (let i = 0; i < fx.count; i++) {
+      // rapid hits on one spot top the cloud up instead of burying whoever is in it
+      const near = this.particles.filter((p) => p.style === fx.style && Math.abs(p.x - fx.x) < 50 && Math.abs(p.y - fx.y) < 50).length;
+      const count = Math.min(fx.count, Math.max(1, (CROWD[fx.style] ?? 24) - near));
+      for (let i = 0; i < count; i++) {
         const mag = fxHash(this.fxSeq++);
         const base = particleVelocity(fx.style, fxHash(this.fxSeq++), mag);
-        const v = fx.up ? launchVelocity(base, mag) : base;
+        const v = fx.up ? launchVelocity(base, mag) : castVelocity(base, fx.y <= 0 ? 0 : dir, mag, fxHash(this.fxSeq++));
+        const at = particleStart(fx.style, v, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
         this.particles.push({
-          style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
+          style: fx.style, x: fx.x + at.dx, y: Math.max(0, fx.y + at.dy), z: fx.z, color: fx.color, age: 0,
           vx: v.vx, vy: v.vy, spin: fxHash(this.fxSeq++) * 360,
         });
       }
@@ -293,7 +311,7 @@ export class MatchView {
     }
   }
 
-  /** Particles and impact bursts as tinted Kenney particle sprites from a reused pool. */
+  /** Particles and impact bursts as tinted pixel sprites (drawn in greys, so a tint keeps their shading) from a reused pool. */
   private drawFxSprites(): void {
     let n = 0;
     const next = (tex: FxSprite, add: boolean): Phaser.GameObjects.Image => {
@@ -309,15 +327,17 @@ export class MatchView {
     for (const b of this.bursts) {
       const t = b.age / BURST_LIFE_MS; // 0 -> 1
       const [sx, sy] = this.project(b.x, b.y, b.z);
-      const ring = next('ring', true);
+      const ring = next('ring', false);
       ring.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t)).setAngle(0);
-      ring.setScale(((18 + 52 * t) * b.size) / ring.width);
-      const star = next('burst', true);
-      star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t * t).setAngle(b.spin + t * 40);
-      star.setScale(((46 - 18 * t) * b.size) / star.width);
-      const core = next('burst', true);
-      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.8 * (1 - t)).setAngle(b.spin + 45 - t * 30);
-      core.setScale(((60 - 10 * t) * b.size) / core.width);
+      ring.setScale(((14 + 34 * t) * b.size) / ring.width);
+      if (b.wave) continue;
+      // a coloured burst with a white heart, both the same way round; they keep their angle, as spinning would smear the pixels
+      const core = next('burst', false);
+      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t) ** 1.5).setAngle(b.spin);
+      core.setScale(((25 + 9 * t) * b.size) / core.width);
+      const star = next('burst', false);
+      star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t).setAngle(b.spin);
+      star.setScale(((15 - 6 * t) * b.size) / star.width);
     }
     for (const p of this.particles) {
       const k = 1 - p.age / PARTICLE_LIFE[p.style];
@@ -326,7 +346,8 @@ export class MatchView {
       const swell = SWELL.has(p.style);
       const grow = swell ? 0.6 + (1 - k) * 0.9 : 0.5 + 0.5 * k;
       const o = next(spec.tex, spec.add);
-      const angle = p.style === 'note' || p.style === 'pixel' ? 0 : p.spin + p.age * 0.2; // notes stay upright, pixels snap
+      const points = POINTS[p.style];
+      const angle = points !== undefined ? (Math.atan2(-p.vy, p.vx) * 180) / Math.PI + points : UPRIGHT.has(p.style) ? 0 : p.spin + p.age * 0.2;
       o.setPosition(sx, sy).setTint(p.color).setAlpha(swell ? 0.7 * k : k).setAngle(angle);
       o.setScale((spec.px * grow) / o.width);
     }
@@ -340,22 +361,37 @@ export class MatchView {
   private drawElementFx(w: World): void {
     const g = this.swooshGfx.clear();
     this.swooshSprites.begin();
+    this.art.begin();
     const time = this.scene.time.now / 1000;
     const newTick = w.tick !== this.lastFxTick;
     this.lastFxTick = w.tick;
     for (const f of w.fighters) {
       const s = swooshFor(f);
-      if (s) {
+      if (s?.stageWide && w.tick - (this.collapses[f.id]?.tick ?? -99) > COLLAPSE_TICKS) this.collapses[f.id] = { tick: w.tick, x: f.x, z: f.z };
+      const cast = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId)?.frames : undefined;
+      if (cast?.[f.frameIndex + 1]?.hitbox?.stageWide) { // the wind-up: the floor gives way from the caster outward
+        const warn = f.frameTick / cast[f.frameIndex]!.ticks;
+        drawCollapseFloor(this.shadows, f.x, w.stage, (x, y, z) => this.project(x, y, z), warn);
+        drawCollapse(this.scene, this.art, f, w.stage.depth, (x, y, z) => this.project(x, y, z), 0, warn);
+      }
+      const fall = this.collapses[f.id];
+      if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) {
+        drawCollapseFloor(this.shadows, fall.x, w.stage, (x, y, z) => this.project(x, y, z), 1 + (w.tick - fall.tick) / COLLAPSE_TICKS);
+        drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+      }
+      if (s && !s.stageWide) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const sprite = drawSwooshSprite(this.scene, this.swooshSprites, s, elementOf(f.def, f.moveId), proj);
-        if (!sprite || s.shape === 'flames') drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
+        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
+        const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
+        if (!art && (!sprite || s.shape === 'flames')) drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
       const diving = f.state === 'move' && f.moveId === 'infernoDive';
       if (s && diving) this.diveLast[f.id] = s;
       const land = this.diveLand[f.id];
       if (land && w.tick - land.tick < DIVE_SPLASH_TICKS) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        drawDiveSplash(g, land.s, proj, (w.tick - land.tick) / DIVE_SPLASH_TICKS);
+        const age = (w.tick - land.tick) / DIVE_SPLASH_TICKS;
+        if (!drawDiveArt(this.scene, this.art, land.s, proj, age)) drawDiveSplash(g, land.s, proj, age);
       }
       if (!newTick) continue;
       const last = this.diveLast[f.id];
@@ -364,28 +400,30 @@ export class MatchView {
         this.applyEffect({ kind: 'shake', px: 5, ms: 160 });
         this.applyEffect({ kind: 'burst', x: f.x, y: 20, z: f.z, color: 0x2ecc71, size: 3 });
         this.applyEffect({ kind: 'particles', style: 'ember', x: f.x, y: 10, z: f.z, count: 24, color: 0xc8ffd4 });
-        this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
+        this.applyEffect({ kind: 'particles', style: 'puff', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
       }
       this.diveAir[f.id] = diving && f.y > 0;
       const el = elementFx(elementOf(f.def, f.moveId));
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
-        this.applyEffect({ kind: 'particles', style: el.cast, x: f.x, y, z: f.z, count: 10, color: el.colors[1] });
+        // gathered from behind and thrown the way the caster faces, in both of the element's colours
+        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: el.cast, x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
         this.applyEffect({ kind: 'burst', x: f.x, y, z: f.z, color: el.colors[0], size: 0.9 });
       }
       this.prevMove[f.id] = f.state === 'move' ? f.moveId : null;
-      if (s?.special) {
+      if (s?.special && !s.stageWide) {
         const hx = s.x0 + fxHash(this.fxSeq++) * (s.x1 - s.x0), hy = s.y0 + fxHash(this.fxSeq++) * (s.y1 - s.y0);
         const style = el.shape === 'rings' ? 'note' : el.impact;
-        this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 2, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] });
+        this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);
       }
     }
     this.swooshSprites.end();
+    this.art.end();
     if (!newTick) return;
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
       const el = elementFx(this.projElement(p, w));
-      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
+      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] }, -Math.sign(p.vx) * 0.3);
     }
   }
 
@@ -465,10 +503,17 @@ export class MatchView {
     const arriving = entranceOf(w);
     this.frameCamera([...framed(w).map((f) => f.x + off(f).dx), ...(arriving ? [arriving.x] : [])], focus.map((f) => f.x + off(f).dx));
 
+    this.whirl.update(w);
     this.shadows.clear().fillStyle(0x000000, 0.35);
+    // where everyone is drawn, so nobody's status icons sit on someone else (an invisible fighter must not give itself away)
+    const bodies: BodyBox[] = w.fighters.filter((f) => goneFade(w, f, w.tick) > 0 && !f.statuses.some((s) => s.kind === 'invisible')).map((f) => {
+      const o = off(f), ring = this.whirl.offset(f.id), k = f.def.rigScale, down = f.state === 'lying' || f.state === 'ko';
+      const [x, b] = this.project(f.x + o.dx + ring.dx, f.y + o.dy + ring.dy, f.z + o.dz), half = (down ? 40 : 18) * k;
+      return { id: f.id, l: x - half, r: x + half, t: b - (down ? 28 : BODY_H) * k, b };
+    });
     for (const f of w.fighters) {
-      const o = off(f);
-      const x = f.x + o.dx, y = f.y + o.dy, z = f.z + o.dz;
+      const o = off(f), ring = this.whirl.offset(f.id);
+      const x = f.x + o.dx + ring.dx, y = f.y + o.dy + ring.dy, z = f.z + o.dz;
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
       const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]?.frames['idle1_flank']);
@@ -487,16 +532,16 @@ export class MatchView {
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      view.setLook(flashing ? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
+      view.setLook(flashing ? this.flashTint[f.id] ?? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       view.setHeld(held ? held.kind : null, held ? crackLevel(held) : 0);
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
       const carrying = carriesOverhead(w, f), cur = fighterPoseRef(f).cur, travel = this.travelled(f);
       const poseName = fset ? spritePose(f, cur, (p) => p in fset.poses, carrying) : cur;
       const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') ? carryBob(travel) : 0;
-      view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, z, poseName, f.stateTick, travel);
+      view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, ring.near ? z + 0.4 : z, poseName, f.stateTick, travel);
       this.lifts[f.id] = carrying || poseName === 'holdOverhead' ? this.overheadLift(f.id, w) + bob : 0;
-      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade);
+      this.statusViews[f.id]!.draw(f, w.tick, sx, gy, look.alpha * fade, sy, bodies, !!tags?.[f.id]);
       this.drawTag(f, tags?.[f.id], sx, sy - f.def.stats.hurtbox.h * f.def.rigScale - 16, z);
     }
     this.drawElementFx(w);

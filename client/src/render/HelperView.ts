@@ -4,10 +4,13 @@ import { RigView } from './RigView';
 import { framesFor } from './frames';
 import { fighterPoseRef, spritePose } from './pose';
 import { skinFor } from './skins';
+import { fxAnimKey, hasFxAnim, placeFxAnim } from './fxAnim';
 import { afterimageEntry } from './visuals';
 
 type Project = (x: number, y: number, z: number) => [number, number];
 type PoseFn = (rig: RigDef, f: Fighter) => Pose;
+/** Drawn height of a turret, game px. */
+const TURRET_H = 46;
 const AFTERIMAGE_ALPHA = 0.4;
 /** A clone is solid enough to read as a fighter, but see-through and accent-tinted so it is never mistaken for the real one. */
 const CLONE_ALPHA = 0.7;
@@ -21,6 +24,8 @@ function spriteName(f: Fighter): string {
 /** Per-helper views keyed by helper id: turrets are drawn shapes, afterimages are a ghost rig built from the tape. */
 export class HelperViews {
   private readonly turrets = new Map<number, Phaser.GameObjects.Graphics>();
+  /** pixel-art turrets by helper id */
+  private readonly turretArt = new Map<number, Phaser.GameObjects.Image>();
   private readonly ghosts = new Map<number, RigView>();
   private readonly clones = new Map<number, RigView>();
 
@@ -41,10 +46,12 @@ export class HelperViews {
     }
     for (const [id, v] of this.clones) if (!live.has(id)) { v.destroy(); this.clones.delete(id); }
     for (const [id, g] of this.turrets) if (!live.has(id)) { g.destroy(); this.turrets.delete(id); }
+    for (const [id, o] of this.turretArt) if (!live.has(id)) { o.destroy(); this.turretArt.delete(id); }
     for (const [id, v] of this.ghosts) if (!live.has(id)) { v.destroy(); this.ghosts.delete(id); }
   }
 
   private drawTurret(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    if (hasFxAnim(this.scene, 'turret')) { this.drawTurretArt(w, t, project, shadows); return; }
     let g = this.turrets.get(t.id);
     if (!g) { g = this.scene.add.graphics(); this.turrets.set(t.id, g); this.onCreate(g); }
     const [sx, sy] = project(t.x, 0, t.z);
@@ -68,6 +75,17 @@ export class HelperViews {
     g.lineStyle(7, 0x4a4a4a, 1).lineBetween(0, -26, bx * 28, -26 + by * 28 * dir);
     g.lineStyle(3, 0x8a8a8a, 1).lineBetween(0, -26, bx * 26, -26 + by * 26 * dir);
     if (oc) g.lineStyle(2, 0xffd23a, 0.6 + 0.3 * Math.sin(t.age)).strokeRect(-17, -37, 34, 28);
+  }
+
+  /** The turret sprite: turns to its target, unfolds as it lands, kicks back on each shot and glows while overclocked. */
+  private drawTurretArt(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    let o = this.turretArt.get(t.id);
+    if (!o) { o = this.scene.add.image(0, 0, fxAnimKey('turret')); this.turretArt.set(t.id, o); this.onCreate(o); }
+    const [sx, sy] = project(t.x, 0, t.z), target = nearestEnemy(w, t), flip = !!target && target.x < t.x;
+    shadows.fillEllipse(sx, sy, 44, 10);
+    const shot = w.projectiles.some((p) => p.ownerId === t.ownerId && p.defKey === 'bolt' && p.age < 3 && Math.abs(p.x - t.x) < 45);
+    placeFxAnim(o, 'turret', t.age, sx + (shot ? (flip ? 3 : -3) : 0), sy + 2, TURRET_H * Math.min(1, 0.3 + t.age * 0.12), flip).setDepth(t.z + 0.2);
+    if (t.overclockLeft > 0 && t.age % 6 < 3) o.setTint(0xffd98a); else o.clearTint();
   }
 
   private drawGhost(w: World, h: Extract<Helper, { kind: 'afterimage' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
@@ -115,6 +133,8 @@ export class HelperViews {
 
   destroy(): void {
     for (const g of this.turrets.values()) g.destroy();
+    for (const o of this.turretArt.values()) o.destroy();
+    this.turretArt.clear();
     for (const v of this.ghosts.values()) v.destroy();
     for (const v of this.clones.values()) v.destroy();
     this.turrets.clear();

@@ -1,0 +1,248 @@
+{
+ "_style": " Pixel art game effect sprite, side view, bold readable silhouette, thin dark outline, three or four tones of shading, crisp hard pixels. One single object, centred. No character, no hands, no ground, no text, no glow haze.",
+ "arrow": {
+  "d": "A single wooden hunting arrow flying to the RIGHT, perfectly horizontal, thin shaft, sharp steel arrowhead on the right end, green feather fletching on the left end.",
+  "w": 64,
+  "h": 32
+ },
+ "snareArrow": {
+  "d": "A single arrow flying to the RIGHT, perfectly horizontal, wrapped in thorny green vines with little leaves, a coiled vine seed pod as the arrowhead on the right end.",
+  "w": 64,
+  "h": 32
+ },
+ "powerArrow": {
+  "d": "A single heavy arrow flying to the RIGHT, perfectly horizontal, large bright leaf-green energy arrowhead on the right, sharp green wind streaks trailing to the left along the shaft.",
+  "w": 80,
+  "h": 32
+ },
+ "lance": {
+  "d": "A royal golden spear head projectile flying to the RIGHT, horizontal, dark gold blade shaped like a crown spike pointing right, dark violet smoke wisps trailing to the left.",
+  "w": 80,
+  "h": 40
+ },
+ "fireBolt": {
+  "d": "A comet of orange fire flying to the RIGHT, white-hot round head on the right, ragged red and orange flame tails streaming to the left.",
+  "w": 64,
+  "h": 48
+ },
+ "frostBolt": {
+  "d": "A sharp ice crystal shard flying to the RIGHT, long pale blue pointed crystal aimed right, small ice splinters and frost trailing to the left.",
+  "w": 64,
+  "h": 48
+ },
+ "boulder": {
+  "d": "A single rough round boulder of grey-brown rock with deep cracks and chipped facets.",
+  "w": 80,
+  "h": 80
+ },
+ "gale": {
+  "d": "A spinning blade of wind flying to the RIGHT, curled pale mint and white crescent swirl, the point on the right, torn wind streaks trailing to the left.",
+  "w": 64,
+  "h": 48
+ },
+ "orb": {
+  "d": "A round arcane magic orb, violet sphere with a bright lavender core and a thin curved energy ring wrapped around it.",
+  "w": 48,
+  "h": 48
+ },
+ "arcBolt": {
+  "d": "A small dart of violet arcane energy flying to the RIGHT, pointed diamond tip on the right, lavender core, short jagged tail to the left.",
+  "w": 48,
+  "h": 32
+ },
+ "star": {
+  "d": "A falling star meteor plunging DOWNWARD, bright lavender four pointed star at the bottom, broken violet crystal rock around it, long violet tail streaming straight up.",
+  "w": 96,
+  "h": 96
+ },
+ "undertow": {
+  "d": "A small serpent head shaped jet of water rushing to the RIGHT, curling foamy front on the right, twisted blue water tail to the left, droplets.",
+  "w": 72,
+  "h": 48
+ },
+ "cog": {
+  "d": "A single small brass clockwork gear with eight teeth, seen flat from the front, round hole in the middle.",
+  "w": 48,
+  "h": 48
+ },
+ "feedback": {
+  "d": "A glitched digital sound wave shard flying to the RIGHT, broken hot pink and cyan rectangular blocks shaped like an arrowhead pointing right, trailing square pixels to the left.",
+  "w": 56,
+  "h": 48
+ },
+ "glyph": {
+  "d": "A round magic summoning circle seen flat from directly above, two violet rings with angular rune marks between them, a six pointed star in the middle, empty gaps between the lines.",
+  "w": 128,
+  "h": 128
+ },
+ "marker": {
+  "d": "A round violet magic target ring seen flat from directly above, one thick broken ring with four inward pointing arrows, empty middle.",
+  "w": 128,
+  "h": 128
+ },
+ "turret": {
+  "d": "A small steampunk clockwork gun turret, brass boiler body on three short iron legs, a stubby cannon barrel pointing to the RIGHT, one glowing amber lens.",
+  "w": 88,
+  "h": 88
+ },
+ "stunStar": {
+  "d": "A single chunky yellow five pointed cartoon star.",
+  "w": 32,
+  "h": 32
+ },
+ "mark": {
+  "d": "A sinister violet eye sigil, slit pupil eye inside a dark purple jagged ring, slashed diagonally by a claw mark.",
+  "w": 48,
+  "h": 48
+ },
+ "mute": {
+  "d": "A round violet silence symbol: a closed mouth with stitches inside a ring, crossed by one diagonal bar.",
+  "w": 48,
+  "h": 48
+ },
+ "vines": {
+  "d": "A tangle of thorny green vines growing up from the bottom edge and curling around, open in the middle, a few leaves, wide and low.",
+  "w": 88,
+  "h": 64
+ },
+ "stonePlate": {
+  "d": "A single jagged floating slab of grey brown stone armour, flat faceted plate.",
+  "w": 40,
+  "h": 40
+ },
+ "bubble": {
+  "d": "A tall oval magic barrier shell seen from the front, only a thick faceted violet crystal rim, the inside completely empty and clear.",
+  "w": 128,
+  "h": 160
+ },
+ "ward": {
+  "d": "A tall digital hologram frame made of hot pink and cyan glitch bracket corners and broken square pixels, the middle completely empty.",
+  "w": 112,
+  "h": 144
+ },
+ "burnFlame": {
+  "d": "A single small lick of orange fire, pointed curling flame tongue, yellow core.",
+  "w": 32,
+  "h": 48
+ },
+ "spiral": {
+  "d": "A whirling burst of wind, three curved pale mint and white crescent wind blades spinning around an empty centre, torn streaks.",
+  "w": 112,
+  "h": 112
+ },
+ "waterArc": {
+  "d": "A sweeping whip of water slashing to the RIGHT, curved thick blue water ribbon with white foam along the edge, breaking into droplets at the right tip.",
+  "w": 144,
+  "h": 96
+ },
+ "claws": {
+  "d": "Three parallel claw slash marks raking down and to the RIGHT, dark indigo tapered slashes with bright violet edges, sharp points at both ends.",
+  "w": 128,
+  "h": 112
+ },
+ "crescent": {
+  "d": "A sword slash arc, a thin tall crescent bulging to the RIGHT, bright white cutting edge on the right, silver to steel blue bands, tapering to points at top and bottom.",
+  "w": 112,
+  "h": 128
+ },
+ "cut": {
+  "d": "One long razor thin horizontal sword cut flash going to the RIGHT, needle sharp white streak, thickest near the right end, steel blue edge, small slivers splitting off.",
+  "w": 224,
+  "h": 48
+ },
+ "soundRings": {
+  "d": "Sound waves of a nature song rippling to the RIGHT, three curved leafy green arcs getting larger to the right, small leaves and music notes between them.",
+  "w": 144,
+  "h": 96
+ },
+ "gearBurst": {
+  "d": "A large brass clockwork gear bursting with white steam puffs and amber sparks around its rim, seen flat from the front.",
+  "w": 112,
+  "h": 112
+ },
+ "glitchBurst": {
+  "d": "A digital glitch explosion, broken hot pink and cyan rectangular blocks and scanline bars scattered outward to the RIGHT, sharp squares.",
+  "w": 128,
+  "h": 96
+ },
+ "arcaneSeal": {
+  "d": "A flat round arcane seal facing the viewer, violet ring with angular runes and a bright lavender triangle in the middle, energy shards bursting off the edge.",
+  "w": 112,
+  "h": 112
+ },
+ "steamJet": {
+  "d": "A tall jet of white steam blasting straight up, narrow at the bottom, billowing puffs at the top, pale grey shading.",
+  "w": 72,
+  "h": 128
+ },
+ "scorch": {
+  "d": "A burnt scorch mark on the floor seen at a low angle, wide flat dark oval with jagged edges and a few glowing green embers.",
+  "w": 160,
+  "h": 80
+ },
+ "upStreak": {
+  "d": "A sharp gust shooting straight UP, three thin white tapered streaks with pointed tops, pale grey shading, wider at the bottom.",
+  "w": 48,
+  "h": 112
+ },
+ "p_burst": {
+  "d": "A comic impact star burst, jagged irregular spikes of different lengths exploding from the centre. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 96,
+  "h": 96
+ },
+ "p_ring": {
+  "d": "A shockwave ring, a thin uneven broken circle with small sharp chips flying outward, completely empty middle. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 96,
+  "h": 96
+ },
+ "p_spark": {
+  "d": "A single four pointed spark, thin and sharp. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_flame": {
+  "d": "A single small flame tongue, pointed at the top. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_frost": {
+  "d": "A single small jagged ice crystal splinter. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_leaf": {
+  "d": "A single small pointed leaf with a centre vein. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_smoke": {
+  "d": "A single round puffy smoke cloud puff. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_wisp": {
+  "d": "A single thin curling wisp of wind, comma shaped. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_rock": {
+  "d": "A single small chipped rock fragment with sharp facets. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_drop": {
+  "d": "A single water droplet, pointed at the top. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_rune": {
+  "d": "A single angular magic rune letter, thick strokes. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ },
+ "p_note": {
+  "d": "A single eighth music note, thick. Drawn only in white and light grey tones with a dark grey outline.",
+  "w": 32,
+  "h": 32
+ }
+}

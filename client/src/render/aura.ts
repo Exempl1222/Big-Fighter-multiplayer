@@ -30,22 +30,26 @@ export interface AuraStyle {
   vx: readonly [number, number]; vy: readonly [number, number];
   /** spawn scatter radius, px */ spread: number;
   /** degrees per second */ spin: number;
+  /** turned along its flight instead of at random */ points?: boolean;
   /** peak alpha */ alpha: number;
 }
 
+/** The pixel bits fill their picture and are solid, where the old soft ones were mostly empty: drawn smaller and fewer to weigh the same. */
+const BIT = 0.62;
 const style = (s: Partial<AuraStyle> & Pick<AuraStyle, 'glow' | 'tex' | 'colors'>): AuraStyle => ({
-  add: true, rate: 12, life: 500, size: 12, source: 'fists', vx: [-10, 10], vy: [-30, -10], spread: 4, spin: 0, alpha: 0.9, ...s,
+  add: true, rate: 12, life: 500, source: 'fists', vx: [-10, 10], vy: [-30, -10], spread: 4, spin: 0, alpha: 0.9, ...s,
+  size: Math.round((s.size ?? 12) * BIT),
 });
 
 /** One look per element (character theme.element). Unknown elements get a plain white shimmer. */
 export const AURAS: Readonly<Record<string, AuraStyle>> = {
   fire: style({ glow: 0x2ecc71, tex: 'flame', colors: [0x3ddc84, 0xc8ffd4], rate: 28, life: 450, size: 13, vy: [-75, -40] }),
-  wind: style({ glow: 0x9ff5e6, tex: 'wisp', colors: [0xe8f6f3, 0x9ff5e6], rate: 9, life: 650, size: 20, source: 'body', vx: [-70, -40], vy: [-20, 0], spread: 14, spin: 220, alpha: 0.7 }),
+  wind: style({ glow: 0x9ff5e6, tex: 'wisp', colors: [0xe8f6f3, 0x9ff5e6], rate: 5, life: 650, size: 15, source: 'body', vx: [-70, -40], vy: [-20, 0], spread: 14, spin: 220, alpha: 0.5 }),
   water: style({ glow: 0x59b8ff, tex: 'drop', colors: [0x9fd8ff, 0x59b8ff], rate: 16, life: 380, size: 12, vy: [50, 90], vx: [-6, 6] }),
   earth: style({ glow: 0xd9a04a, tex: 'smoke', add: false, colors: [0xb59a70, 0x8a7350], rate: 7, life: 700, size: 18, source: 'feet', vx: [-25, 25], vy: [-18, -6], spread: 10, alpha: 0.55 }),
-  shadow: style({ glow: 0x9c7bd6, tex: 'smoke', add: false, colors: [0x2c2c44, 0x4a3b7a], rate: 14, life: 650, size: 20, source: 'body', vx: [-30, -10], vy: [-30, -10], spread: 12, alpha: 0.45 }),
+  shadow: style({ glow: 0x9c7bd6, tex: 'shade', add: false, colors: [0x4a3b7a, 0x7a5cc0], rate: 4, life: 650, size: 27, source: 'body', vx: [-45, -22], vy: [-20, -6], spread: 15, points: true, alpha: 0.65 }),
   glitch: style({ glow: 0x6ff0e6, tex: 'square', add: false, colors: [0x6ff0e6, 0xd64fa3, 0xffffff], rate: 22, life: 140, size: 4, source: 'body', vx: [0, 0], vy: [0, 0], spread: 22, alpha: 1 }),
-  arcane: style({ glow: 0xb48cff, tex: 'rune', colors: [0xd9ccff, 0xb48cff], rate: 6, life: 800, size: 14, vy: [-35, -15], spread: 6, spin: 120 }),
+  arcane: style({ glow: 0xb48cff, tex: 'rune', colors: [0xd9ccff, 0xb48cff], rate: 3, life: 900, size: 16, vy: [-35, -15], spread: 9 }),
   steel: style({ glow: 0xe9eef2, tex: 'spark', colors: [0xffffff, 0xe9eef2], rate: 5, life: 280, size: 16, vx: [0, 0], vy: [0, 0], spread: 10, spin: 90 }),
   clockwork: style({ glow: 0xffc94a, tex: 'spark', colors: [0xffd23a, 0xffffff], rate: 12, life: 420, size: 8, source: 'body', vx: [-50, 50], vy: [-60, -20], spread: 8 }),
   forest: style({ glow: 0x8fe06a, tex: 'leaf', add: false, colors: [0x6fae4f, 0x8fe06a, 0xc9b26a], rate: 6, life: 900, size: 9, source: 'body', vx: [-20, 10], vy: [15, 35], spread: 14, spin: 160, alpha: 0.95 }),

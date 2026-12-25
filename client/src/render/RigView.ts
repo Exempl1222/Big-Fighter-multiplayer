@@ -319,9 +319,9 @@ export class RigView {
     const hand: [number, number] = [sx + facing * at[0] * k, y + at[1] * k];
     if (this.heldKind) {
       const deg = f.grip[2];
-      this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + 0.06 + this.depthBias);
+      this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + (f.tucked ? 0.044 : 0.06) + this.depthBias);
     }
-    return hand;
+    return f.tucked || f.unlit ? null : hand;
   }
 
   /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */
@@ -409,9 +409,10 @@ export class RigView {
       }
       const [px, py] = src();
       const sp = aura.spread * this.scale;
+      const vx = r(aura.vx[0], aura.vx[1]) * facing, vy = r(aura.vy[0], aura.vy[1]);
       this.particles.push({
-        x: px + r(-sp, sp), y: py + r(-sp, sp), vx: r(aura.vx[0], aura.vx[1]) * facing, vy: r(aura.vy[0], aura.vy[1]),
-        age: 0, tex: aura.tex, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360), life: aura.life, size: aura.size,
+        x: px + r(-sp, sp), y: py + r(-sp, sp), vx, vy,
+        age: 0, tex: aura.tex, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: aura.points ? (Math.atan2(vy, vx) * 180) / Math.PI : aura.tex === 'rune' ? 0 : r(0, 360), life: aura.life, size: aura.size,
       });
     }
     if (this.emitAcc > 1) this.emitAcc = 1;

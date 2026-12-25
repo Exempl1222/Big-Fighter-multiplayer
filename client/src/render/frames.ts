@@ -4,7 +4,7 @@ import type Phaser from 'phaser';
 import { baseDefId } from '@bf/shared';
 
 /** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
-export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first. A fourth entry names that hand's own element (Solstice: one of each); such hands are listed only while on show, and lit in front of the body. Without it the fighter's aura colours the hand */ fire?: [number, number, number, HandElement?][] }
+export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** the grip hand is hidden behind the body: it does not glow, and a held item is drawn behind the fighter */ tucked?: boolean; /** the grip hand is out of sight: it does not glow, but a held item stays in front */ unlit?: boolean; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first. A fourth entry names that hand's own element (Solstice: one of each); such hands are listed only while on show, and lit in front of the body. Without it the fighter's aura colours the hand */ fire?: [number, number, number, HandElement?][] }
 export type HandElement = 'ember' | 'ice';
 /** An effect sprite drawn over the body (a shield), in the same frame px; its anchor may lie outside the image. */
 export type FxImage = Pick<FrameImage, 'image' | 'size' | 'anchor'>;

@@ -139,6 +139,41 @@ a cane: Morrow's staff timing, widest step 0.35-0.40 x height), 152 (running hig
 Morrow's shuffle keeps Muybridge's step and adds what an old man changes: stoop 25 degrees, knees never straight, feet
 only 2-4% of height off the floor, no flight frame, staff planted on the second step (`prop_clip.py` grip `"plant"`).
 
+## Effects: `/vfx` (pilot, December 2026: 32.4 generations)
+
+`tools/pixellab/vfx.py jobs.json out/`. Prompts, ledger, the pro wave and a comparison sheet are in `docs/art/vfx-pilot/`.
+- **Use `artist: pro`** (6.4 for the wave): layered shading and foam. **Lite (1 to 1.4) is flat vector shapes**: the tornado was a wire helix, the empty ice block a hoop.
+- **Size:** write it in the prompt ("120 px wide, 160 px tall"). All three no-sprite results came back within a few px. Ask for game px x 1.75.
+- **No sprite needed for free-standing effects.** For one that wraps a fighter (freeze), sending the sprite made lite see-through instead of hollow;
+  the fighter is baked into the sheet it returns, so ask for `game_pack` to get the layers.
+- **Under 400 characters** or pro costs more. The charge can run over the quote (the lite wave: 1.4 on a quote of 1).
+- **Pro worked first time on all three** (wave 6.4, tornado 7.3, freeze 6.4). For something hollow or see-through say what fills it
+  ("one filled slab, about 45% see-through all over, no hole"); "no wire lines" fixed the tornado.
+- **Show the cast (owner, ice spikes):** an effect leans, grows and travels the way it was cast, in an uneven formation. No row of identical
+  upright copies. Ice Pillars: one `generate-image-v2` at 168 px (15) gave four different lunging clusters (`docs/art/vfx-pilot/ice_spikes.py`);
+  `build_fx_pixellab.py` adds the thrust, glint and shatter for free (`STILLS`), and `PROJECTILE_BURSTS` sets each strike's size and place.
+  Check with `node tools/sprite_steps.mjs tide out sp_icePillars kael --gap=380` (and `--left`).
+- **Draw first, animate second (batch 2):** `tools/pixellab/stills.py` (`generate-image-v2`: 15 a call at 168 px for 4 pictures, 10 at 112 px, 15 at
+  84 px for 9) beats `/vfx` pro for anything with a strong shape. Pro's geyser was a vine, its blade a mushroom, its fire a slab; the drawn ones worked
+  first time. Pro is still fine for soft or simple things (force wave, ash).
+- **Free animation:** the pictures of one call are near twins, so play them as a loop (`LOOPS`: fire, grasping hand, blade). For more, `animate-with-text-v3`
+  with the picture as first and last frame: `tools/pixellab/loop_still.py`, 8 frames for 4.
+- **One silhouette per move:** a fighter's effects in one element must differ in outline and tone, not only in detail. Tide's wave is low, long and
+  dark; her geyser is upright, white and even on both sides. Say in the prompt what it must not look like ("not a wave").
+- **Never hide a fighter:** an effect big enough to cover someone gets a `veil` (fxAnim.ts): solid behind them, 35% in front. For ice they stand in, ask for
+  an empty block with a "large calm smooth pale middle" and the build script makes that colour clear in the front layer.
+- **Start with `create-image-pixen`: 1 generation a picture, up to 256 px** (`tools/pixellab/pixen.py`, three seeds each). Batch 5 made every remaining
+  projectile, status, swoosh, impact and particle for 177. Say "flying to the RIGHT", one object, and what it is not. It draws objects: asked for a
+  slash it drew a sword, for a whip a hose. Ask for the shape instead ("a crescent of water, only water, no rope").
+- **Free motion for a still:** the build script sweeps strikes in and breaks them up (`sweep`), ripples a tail (`stream`) and recolours (`green`, `grey`).
+- **Solid pixels weigh more than soft glows:** a pixel burst at the old size hid the fighter. Drawn at about half the size, one star per spot.
+- **Statuses:** anything that needs reading (shield, ward, mark, silence) is a 16 px icon over the head, not a frame round the body (`statusIcons.ts`).
+- **Loose bits:** never born on one point (they stack into a lump). Scatter the start, throw them the way the blow went, turn pointed ones along
+  their flight, and cap how many one spot holds (`particleStart`, `castVelocity` in fx.ts, `CROWD` in MatchView.ts).
+- **Area moves:** ring the caster, shorter in front; seals and gears lie flat on the floor (`drawArea` in swooshArt.ts).
+- **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
+  projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.
+
 ## Budget per fighter (computed)
 
 About 40 poses: 4 (skeleton estimates) + 1 (anchor) + 6 (walk, run) + 36 (moves, 3 seeds) + 30 (3 inpaints) + 6 (lying)
@@ -221,6 +256,8 @@ Scripts and receipts: `docs/art/solstice-pixellab/`. What differs from the roste
 7. **No mirrored halves** (owner: "too symmetrical"). Give each scenery layer a `walk` (it runs through the looping picture and turns round at uneven
    points), put landmarks over the turns, keep them off centre, space props unevenly, and `slide` the floor's rows. Only a stage's one main landmark may sit in the
    middle (Ember Shrine's volcano).
+   Better still, give `walk` as `(from, to)` runs that jump between columns that nearly match (compare every pair of columns, three wide), and put a larger, paler
+   copy of the range `behind` it (Training Yard, Old Market): no turning point shows and it costs no generations.
 8. **Landmarks** come as one wide cut-out (`generate-image-v2`, transparent, 15). Hide its cut edges behind the next layer.
 9. **Dark stages:** test with Vesh (black outfit) and mute the floor towards a lighter `tint` until the legs read.
 10. **Night for free:** `night` repaints dusk layers as a violet night, `glow` puts banded light behind a prop, `flash` layers are lightning (at least 5 s

@@ -224,7 +224,7 @@ export const MOVE_GUIDE: Record<string, FighterGuide> = {
       crownRise: { name: 'Crown Rise', desc: 'Armoured launcher, the juggle opener for the Lances. Jump cancel to chase.' },
       hollowGrasp: { name: 'Hollow Grasp', desc: 'Slow shadow orb that drags foes in and snares them. Tap again to repeat.' },
       royalDecree: { name: 'Royal Decree', desc: 'Summon two Scrappers to fight for him (Bruisers below 50% HP).' },
-      collapse: { name: 'Collapse', desc: 'Below 50% HP only. The floor cracks, then a stage-wide shock: jump it.' },
+      collapse: { name: 'Collapse', desc: 'Below 50% HP only. The floor goes dark, then glows: jump on the glow.' },
     },
     passives: [
       { name: 'Boss', desc: 'Takes half damage from the third air hit of a juggle; heavy enders are armoured.' },

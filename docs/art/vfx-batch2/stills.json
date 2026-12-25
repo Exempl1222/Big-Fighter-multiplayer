@@ -1,0 +1,40 @@
+{
+ "rock": {
+  "size": 168,
+  "style": "assets/vendor/pixellab-brakka/idle_1.png",
+  "description": "Earth bending attack: jagged slabs of broken stone thrust violently up out of the ground, lunging diagonally up and to the RIGHT like a breaking wave of rock. All slabs lean hard to the right at 35 to 55 degrees. Uneven: one big broken slab in front, several smaller ones of different sizes behind it at the lower left, loose rubble and dust chunks flying to the right. Warm grey-brown sandstone, light tan top faces, dark brown shadows and cracks. Side view, flat bottom edge on the ground. Asymmetric. No character, no floor, no glow. Bold dark outline, crisp pixel art."
+ },
+ "thorn": {
+  "size": 168,
+  "style": "assets/vendor/pixellab-wren/idle_1.png",
+  "description": "Nature magic attack: thick thorny bramble vines bursting out of the ground and whipping diagonally up and to the RIGHT, side view. All vines lean and curl to the right like grasping claws. Uneven: one thick main vine with big sharp pale thorns, two or three thinner ones of different lengths, a few torn leaves, broken soil at the base trailing to the lower left. Dark forest green vines, light green highlights, cream thorn tips. Side view, flat bottom edge on the ground. Asymmetric. No character, no floor, no glow. Bold dark outline, crisp pixel art."
+ },
+ "wall": {
+  "size": 168,
+  "style": "assets/vendor/pixellab-fx/stills/iceSpike4.png",
+  "description": "Ice bending defence: a tall narrow barrier of ice raised out of the ground, seen from the side, about 60 pixels wide and 165 pixels tall. Thick jagged slabs of ice frozen together, tilted slightly to the RIGHT, with short sharp shards jutting out of its RIGHT face toward the enemy and a smoother back on the left. Uneven broken top, frost and small shards at the base. Sharp faceted crystal, deep blue shadows, pale cyan faces, white edges, dark blue outline. Side view, flat bottom edge on the ground. Asymmetric. No character, no floor, no glow. Bold dark outline, crisp pixel art."
+ },
+ "hand": {
+  "size": 84,
+  "style": "assets/vendor/pixellab-malcor/idle_1.png",
+  "description": "Dark magic projectile: a huge spectral shadow hand flying to the RIGHT, side view, long clawed fingers spread open and reaching forward to the right to grab, the wrist dissolving on the left into torn trailing wisps of shadow smoke. Deep purple-black with violet edges and pale lilac claw tips. Bold dark outline, crisp pixel art. No body, no arm sleeve, no glow, no ground."
+ },
+ "geyser2": {
+  "size": 168,
+  "seed": 72,
+  "style": "assets/vendor/pixellab-tide/idle_1.png",
+  "description": "Water bending attack: a massive WIDE geyser blasting up out of the ground, side view. A thick solid column of churning water filling most of the picture, leaning and surging up to the RIGHT, its top exploding into heavy white foam that curls over to the right like a breaking wave, big splash crown at the wide base, thrown droplets on the right. Layered deep blue, mid blue and cyan water with flowing white streaks, dark blue outline. Uneven and powerful, not a tree, no branches. Flat bottom edge on the ground. No character, no floor, no glow. Crisp pixel art."
+ },
+ "blade2": {
+  "size": 112,
+  "seed": 72,
+  "style": "assets/vendor/pixellab-sable/idle_1.png",
+  "description": "Sword energy wave projectile flying to the RIGHT, side view: one tall razor-thin crescent moon shaped slash of cutting steel light, convex side facing RIGHT, tapering to two sharp points at the top and the bottom, tilted slightly forward. Bright white cutting edge on the right, silver then steel blue bands inside, the inner left side torn into thin horizontal speed streaks and sharp slivers trailing LEFT. Thin dark blue outline, crisp pixel art. No sword, no handle, no character, no ground, no glow."
+ },
+ "flame2": {
+  "size": 168,
+  "seed": 73,
+  "style": "assets/vendor/pixellab-solstice/idle_1.png",
+  "description": "Fire bending attack: a tall narrow pillar of fire exploding straight out of the ground and lashing up and to the RIGHT, side view, about 75 pixels wide and 165 pixels tall. Fierce uneven flame tongues all whipping to the right, ragged torn tips, a few embers thrown to the right, a low burst of flame spreading at the wide base. Deep red outer flames, bright orange body, small yellow and white-hot core streaks inside. Dark red outline, crisp pixel art, layered flowing shapes. Flat bottom edge on the ground. No character, no floor, no rocks, no logs, no glow."
+ }
+}

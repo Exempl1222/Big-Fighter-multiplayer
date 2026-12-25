@@ -2,11 +2,9 @@ import Phaser from 'phaser';
 import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel } from '../input/bindings';
-import { RigView } from '../render/RigView';
-import { skinFor } from '../render/skins';
-import { viewExtras } from '../render/aura';
+import { addPortrait } from '../render/portrait';
 import { AUDIO } from '../audio/audio';
-import { ARCHETYPES, BOSSES, RIG, ROSTER } from '../roster';
+import { ARCHETYPES, BOSSES, ROSTER } from '../roster';
 import {
   applyInput, BOSS_TILE0, GRID_COLS, colOf, isBossTile, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, tileDef,
   type SelectState,
@@ -38,7 +36,6 @@ export class SelectScene extends Phaser.Scene {
   private prev: [number, number] = [0, 0];
   private cursors!: Phaser.GameObjects.Graphics;
   private info: Phaser.GameObjects.Text[] = [];
-  private tileDraws: (() => void)[] = [];
   private startIn = 0;
 
   private fromMatch = false;
@@ -52,7 +49,6 @@ export class SelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.tileDraws = [];
     const testMode = new URLSearchParams(location.search).get('test') === '1';
     const picks = testMode ? bootPicks(location.search, this.fromMatch) : null;
     if (picks) {
@@ -75,24 +71,19 @@ export class SelectScene extends Phaser.Scene {
 
     this.add.text(480, 14, 'CHOOSE YOUR FIGHTER', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
+    // portraits start below the thickest cursor border (P2's, locked), so it never cuts across a head
     ROSTER.forEach((def, i) => {
       const r = tileRect(i);
       g.fillStyle(0x34344a, 1).fillRect(r.x, r.y, r.w, r.h);
-      const view = new RigView(this, RIG, def.theme.tint, def.rigScale, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
-      const drawTile = () => view.draw(RIG.poses['idle']!, 1, r.x + r.w / 2, r.y + 112, 1);
-      drawTile();
-      this.tileDraws.push(drawTile); // redrawn each frame so auras and gear animate
+      addPortrait(this, def.id, r.x, r.y + 10, r.w, 102);
       this.add.text(r.x + r.w / 2, r.y + 114, def.name.toUpperCase(), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5, 0);
       this.add.text(r.x + r.w / 2, r.y + 132, ARCHETYPES[i]!, { fontSize: '12px', color: '#b8b8d0' }).setOrigin(0.5, 0);
     });
-    // bosses (testing): a small figure and the name on a dark red tile beside Random
+    // bosses (testing): a head shot and the name on a dark red tile beside Random
     BOSSES.forEach((def, k) => {
       const r = tileRect(BOSS_TILE0 + k);
       g.fillStyle(0x4a2230, 1).fillRect(r.x, r.y, r.w, r.h);
-      const view = new RigView(this, RIG, def.theme.tint, def.rigScale * 0.5, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element));
-      const drawTile = () => view.draw(RIG.poses['idle']!, 1, r.x + 30, r.y + r.h - 4, 1);
-      drawTile();
-      this.tileDraws.push(drawTile);
+      addPortrait(this, def.id, r.x + 2, r.y + 9, 54, 55, def.id === 'malcor' ? 13 : 0); // his raised mace, outside the crop, stands above his crown
       this.add.text(r.x + 58, r.y + 14, def.name.toUpperCase(), { fontSize: '15px', color: '#ffffff' });
       this.add.text(r.x + 58, r.y + 36, 'BOSS', { fontSize: '12px', color: '#ff9a9a' });
     });
@@ -110,7 +101,6 @@ export class SelectScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     if (!this.devices) return;
-    for (const d of this.tileDraws) d();
     for (const p of [0, 1] as const) {
       const cur = this.devices.read(p);
       let pressed = pressedBits(this.prev[p], cur);

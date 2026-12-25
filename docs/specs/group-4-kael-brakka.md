@@ -8,7 +8,7 @@
   [0, 6], hitstun 10, fall 30 (lifts).
 - New ProjectileDef fields `pull: number` (px per tick) and `pullRange: number`: each tick, enemy fighters within
   `pullRange` (x/z) that are not KO'd, lying, getting up, held or invulnerable move `pull` px toward the projectile (x and
-  z, not past it). Tornado: pull 3, pullRange 160. Clone bodies are pulled too (they live in helpers).
+  z, not past it). Tornado: pull 3, pullRange 100 (was 160: it grabbed people well before they reached the visible wind). Clone bodies are pulled too (they live in helpers).
 - Moving `rehit` already works (re-hits never spend pierce; pierce counts distinct targets).
 
 **Signature 2: Tempest Step** (passive air jump; D^J Tempest Leap stays).

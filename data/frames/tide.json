@@ -35,7 +35,8 @@
     79.8,
     93.8,
     60
-   ]
+   ],
+   "tucked": true
   },
   "walk2": {
    "image": "walk2",
@@ -52,7 +53,8 @@
     84.9,
     92.7,
     60
-   ]
+   ],
+   "tucked": true
   },
   "walk3": {
    "image": "walk3",
@@ -154,7 +156,8 @@
     76.2,
     93.7,
     60
-   ]
+   ],
+   "tucked": true
   },
   "run1": {
    "image": "run1",
@@ -273,7 +276,8 @@
     100.3,
     86.3,
     35
-   ]
+   ],
+   "tucked": true
   },
   "run8": {
    "image": "run8",
@@ -290,7 +294,8 @@
     94.5,
     86.7,
     35
-   ]
+   ],
+   "tucked": true
   },
   "recoverHigh": {
    "image": "recoverHigh",
