@@ -117,7 +117,8 @@ export class RigView {
   }
 
   /** Status tint (null = natural colour) and overall alpha. Graphics parts are redrawn only when the tint changes. */
-  setLook(tint: number | null, alpha: number): void {
+  /** `copyTint`: a light shade that tells copies of one enemy apart (sprites only); a flash or status tint wins over it. */
+  setLook(tint: number | null, alpha: number, copyTint: number | null = null): void {
     const t = tint ?? this.baseTint;
     if (t !== this.curTint) {
       this.curTint = t;
@@ -128,7 +129,7 @@ export class RigView {
       }
     }
     for (const o of this.objs.values()) o.setAlpha(alpha);
-    for (const img of this.frameImgs.values()) { applyTint(img, tint); img.setAlpha(alpha); }
+    for (const img of this.frameImgs.values()) { applyTint(img, tint ?? copyTint); img.setAlpha(alpha); }
     this.weaponGfx?.setAlpha(alpha);
     this.heldImg.setAlpha(alpha);
     this.alpha = alpha;

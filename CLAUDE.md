@@ -84,6 +84,7 @@ client/src/gameData.ts                      STAGES, home stages, client dataVers
 client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
 client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate or barrel (carriesOverhead)
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
+client/src/render/copies.ts                  shades that tell copies of one campaign enemy apart (npc-* sprites only)
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
 client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Malcor's mace arc and Collapse, the Inferno Dive splash; elementDraw.ts code shapes are the fallback
 client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
