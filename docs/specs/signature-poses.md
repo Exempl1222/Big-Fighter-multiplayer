@@ -60,14 +60,16 @@ Do not wire a fighter before their art exists: a pose with no frame falls back t
 | Vesh | `veshMarkStrike` | `lunge` | `nightMark[1]` | a two-finger jab to the chest at full arm stretch, the rest of the hand closed, rear hand at the mask |
 | Sable | `sableEnGarde` | `punchWind` | `attack1[0]`, `attack3[0]`, `lungeThrust[0]` | fencing en garde: blade forward at chest height, back arm raised and curled behind the head, knees bent, side-on |
 | Sable | `sableQuickThrust` | `lunge` | `attack1[1]` | short quick thrust, front knee bent, blade straight out at chest height, back arm still raised |
-| Sable | `sableRisingArc` | `slashWide` | `attack2[1]`, `risingSlash[1]` | blade swept from low to high in front, ending above the head, body rising onto the front foot |
-| Sable | `sableFlecheLunge` | `lunge` | `attack3[1]`, `lungeThrust[1]`, `riposteStrike[0]` | full fencing lunge: back leg straight, front knee deep, blade and front arm in one straight line at chest height |
+| Sable | `sableFlecheLunge` | `lunge` | `attack3[1]`, `lungeThrust[1]` | full fencing lunge: back leg straight, front knee deep, blade and front arm in one straight line at chest height |
 | Sable | `sableDashThrust` | `lunge` | `runAttack[1]` | running fleche: blade fully extended, back foot off the ground, body leaning hard forward |
-| Sable | `sableDownArc` | `slashWide` | `jumpAttack[1]` | airborne downward cut: blade swept from overhead down to the front, knees tucked |
-| Sable | `sableCrescent` | `slashWide` | `crescentSlash[1]`, `riposteStrike[1]` | wide horizontal sweep finished: blade swept round behind, front arm across the body, back foot pivoted |
+| Sable | `sableAirWind` | wired | `jumpAttack[0]` | knees tucked in the air, blade cocked back over the head |
+| Sable | `sableDownArc` | wired | `jumpAttack[1]` | airborne downward cut: straight arm and blade slanting down at a foe below |
+| Sable | `sableCutWind` | wired | `attack2[0]`, `crescentSlash[0]`, `riposteStrike[0]` | blade drawn back behind the shoulder, free hand up behind, upright |
+| Sable | `sableCrescent` | wired | `attack2[1]`, `crescentSlash[1]`, `riposteStrike[1]` | side cut finished: long step, straight arm, blade slanting a little down in front, free arm straight back |
 | Sable | `sableSheathedDraw` | `counterStance` | `iaido[0]` | iaido stance: crouched low, blade sheathed at the back hip, front hand on the hilt, back hand on the scabbard, eyes closed |
-| Sable | `sableIaidoCut` | `slashWide` | `iaido[1]` | after the draw cut, past the target: very low, blade extended straight behind, back to the opponent side |
-| Sable | `sableRisingEdge` | `slashWide` | `risingEdge[1]` | leaping upward cut: blade straight up, feet leaving the ground, body stretched |
+| Sable | `sableIaidoCut` | wired | `iaido[1]` | draw cut: very long low lunge, arm straight, blade slightly up |
+| Sable | `sableRiseWind` | wired | `risingEdge[0]`, `risingSlash[0]` | deep crouch, blade low behind the hip, free hand up behind |
+| Sable | `sableRisingEdge` | wired | `risingEdge[1]`, `risingSlash[1]` | rising cut finished: standing tall, sword arm and blade straight up in front |
 | Sable | `sableOverheadRaise` | `holdOverhead` | `severingWave[0]` | blade raised overhead in both hands, rear foot planted wide |
 | Sable | `sableSeveringCut` | `slam` | `severingWave[1]` | two-handed downward cut finished at the ground in front, knees deep |
 | Sable | `sableAnkleCut` | `sweepKick` | `ankleCut[1]` | crouched very low, blade swept flat along the floor at ankle height |

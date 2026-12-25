@@ -53,18 +53,28 @@ export const BASIC_HITBOXES: Readonly<Record<string, Readonly<Pick<Hitbox, 'x' |
 
 /** Extra px of basic-attack reach a signature weapon gives (a picked-up weapon replaces the basics with item:* moves). */
 export const SIGNATURE_REACH: Readonly<Record<NonNullable<CharacterDef['weapon']>['kind'], number>> = {
-  wrench: 5, blade: 12, staff: 15, bow: 0,
+  wrench: 5, blade: 12, staff: 15, bow: 0, spear: 0, // a spear has boxes of its own, below
+};
+
+/** A two-handed spear (the Lancer): longer and thinner than the shared boxes, along the shaft as drawn. */
+export const SPEAR_HITBOXES: typeof BASIC_HITBOXES = {
+  attack1: { x: 15, y: 38, w: 75, h: 16 },
+  attack2: { x: 15, y: 8, w: 70, h: 22 },
+  attack3: { x: 20, y: 18, w: 82, h: 34 },
+  runAttack: { x: 15, y: 34, w: 75, h: 18 },
+  jumpAttack: { x: 10, y: -4, w: 72, h: 40 },
 };
 
 /**
  * `def` with every basic-attack hitbox set to the shared BASIC_HITBOXES box (plus its signature weapon's reach), so no
- * fighter out-ranges another with bare hands. Damage, knockback, hitstun, status and the rest stay per character, as do
+ * fighter out-ranges another with bare hands; a spear has boxes of its own (SPEAR_HITBOXES). Damage, knockback, hitstun, status and the rest stay per character, as do
  * hitbox-less basics (bow shots). Applied by validateCharacter, so every loaded character (and NPC) gets it.
  */
 export function standardizeBasics(def: CharacterDef): CharacterDef {
   const bonus = def.weapon ? SIGNATURE_REACH[def.weapon.kind] : 0;
+  const boxes = def.weapon?.kind === 'spear' ? SPEAR_HITBOXES : BASIC_HITBOXES;
   const moves = { ...def.moves };
-  for (const [id, box] of Object.entries(BASIC_HITBOXES)) {
+  for (const [id, box] of Object.entries(boxes)) {
     const m = moves[id];
     if (!m || !m.frames.some((f) => f.hitbox)) continue;
     moves[id] = { ...m, frames: m.frames.map((f) => (f.hitbox ? { ...f, hitbox: { ...f.hitbox, ...box, w: box.w + bonus } } : f)) };

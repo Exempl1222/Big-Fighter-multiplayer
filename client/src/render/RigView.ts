@@ -464,6 +464,7 @@ function drawWeapon(g: Phaser.GameObjects.Graphics, w: WeaponShape, l: number): 
       g.fillStyle(0xe9eef2, 1).fillRect(-2.5, grip + 5, 5, w.length);
       g.lineStyle(1, 0x7a8590, 1).strokeRect(-2.5, grip + 5, 5, w.length);
       break;
+    case 'spear':
     case 'staff':
       g.fillStyle(0x6b4a2a, 1).fillRect(-2, grip - w.length * 0.35, 4, w.length);
       g.fillStyle(0xd9ccff, 1).fillCircle(0, grip + w.length * 0.65, 5);

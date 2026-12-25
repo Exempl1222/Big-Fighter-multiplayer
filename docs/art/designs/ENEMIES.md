@@ -41,7 +41,13 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Timing:** the three combo wind-ups are 5 ticks (were 2, 2, 3), the owner's call. Duel Slash, the charge, the jump cut, damage and reach are unchanged.
 - **Known flaws:** rough cape edges in `crouch`, `defend` and `jumpFall`, not seen at game size.
 
-## Lancer: skeletons, waiting for the owner (2026-12-25)
+## Lancer: built, waiting for the owner's ship go (2026-12-25)
+
+- **Spend:** 0.1 + 12 generations, four clips at seed 31, no paid retries (the sweep, crouch and hurt redos used spare slots in the walk and run clips).
+- **Built:** `spear.py lancer` sets the spear on, `PACKS['npc-lancer']` builds 46 frames, `pack_check` 0 failures; the walk passes the normal 12% arm-motion floor.
+- **Hit boxes:** his own `spear` kind (`SPEAR_HITBOXES`); basics end within 3 px of the drawn point. Combo wind-ups 5 ticks, damage unchanged.
+
+### Skeletons
 - **Combo:** jab (spear drawn back, level), low sweep (point low behind him), overhead stab (both hands overhead). Lance Thrust coils right down, then takes the longest lunge. Also a spear charge and a jump stab.
 - **Two hands in every pose, walk and run included** (owner: too heavy for one hand); only knocked down, lying, the first get-up and the roll keep one. `shaft` in `tools/pixellab/moves.py` (angle, gap between the hands) and
   in the lancer's `gait.py` styles (angle, rock, gap): the front arm is solved onto the shaft (`onto_shaft`). The spear is held steady (owner: the tip and front hand moved too much):
@@ -49,6 +55,6 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
   steady arms are the owner's call here, as for Pyra's glide, so give him his own floor in `tools/locomotion.py` rather than add swing.
 - **Grip (owner: "hands should be further back"):** rear hand at the hip, 10 px from the butt, front hand well ahead of it. Spear 84 game px, 74 of them ahead of the rear hand.
 - **Hit boxes (owner agreed to "slightly longer and narrower"; exact numbers shown in `lancer/hitboxes.png`):** basics reach 7 to 22 px further and are 27 to 60% thinner, so they follow the shaft.
-  Lance Thrust keeps its reach of 130 and gets thinner. To do with the build: the lancer's own `spear` weapon kind in `shared/src/moves.ts` (Morrow and Malcor share `staff` and must not change), its test, and the CLAUDE.md line on shared basics.
+  Lance Thrust keeps its reach of 130 and gets thinner. Done with the build: the lancer's own `spear` weapon kind in `shared/src/moves.ts` (Morrow and Malcor share `staff` and must not change), its test, and the CLAUDE.md line on shared basics.
 - **Preview:** `lancer/skeletons.png` and `.gif`.
 - **Marksman:** made in another session, prompt in `docs/art/prompts/MARKSMAN.md`.

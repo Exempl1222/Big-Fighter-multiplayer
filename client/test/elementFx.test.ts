@@ -77,6 +77,25 @@ describe('element bending styles', () => {
     expect(swooshFor(onHitbox(fighter('kael'), 'spinKick'))!.strike).toBeUndefined(); // no blade
   });
 
+  it('the Lancer stabs along his spear and sweeps low', () => {
+    const w = createWorld(loadStage(), 1), l = addFighter(w, CAMPAIGN_BASE['npc-lancer']!, 0, 0);
+    const of = (m: string) => swooshFor(onHitbox(l, m))!.strike!;
+    for (const m of ['attack1', 'attack3', 'runAttack', 'jumpAttack', 'lanceThrust']) expect(of(m).kind, m).toBe('thrust');
+    expect(of('attack2')).toMatchObject({ kind: 'swing', flat: 0.3 });
+    expect([of('attack3').tilt < -20, of('jumpAttack').tilt < -20]).toEqual([true, true]);
+  });
+
+  it('Sable\'s combo follow-ups trail like her basics; fighters without a blade keep theirs bare', () => {
+    const of = (m: string) => swooshFor(onHitbox(fighter('sable'), m));
+    expect(of('risingSlash')).toMatchObject({ special: false, strike: { kind: 'swing', up: true } });
+    expect(of('lungeThrust')!.strike!.kind).toBe('thrust');
+    expect(of('ankleCut')!.strike!.y).toBeLessThan(of('lungeThrust')!.strike!.y);
+    // her cuts end where the rapier is drawn: slanting down on side and jump cuts, up on rising ones
+    for (const m of ['attack2', 'crescentSlash', 'riposteStrike', 'jumpAttack']) expect(of(m)!.strike!.tilt, m).toBeLessThan(0);
+    for (const m of ['risingEdge', 'risingSlash']) expect(of(m)!.strike!.tilt, m).toBeGreaterThan(45);
+    expect(swooshFor(onHitbox(fighter('kael'), 'risingKnee'))).toBeNull();
+  });
+
   it('Iaido draws a straight cut across its charged width', () => {
     const tap = swooshFor(onHitbox(fighter('sable'), 'iaido'))!;
     expect(tap).toMatchObject({ shape: 'cut', special: true, x0: 500, x1: 680 });

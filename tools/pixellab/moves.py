@@ -185,6 +185,17 @@ POSES = {
         'getup2':      (24, 0, 28, 0, (0, 0), (6, 70), ('p', 24), (-4, 84), {'head': -10, 'shaft': (46, 54)}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 176}),
     },
+    # Sable's cut drawings (the rest of her set is per-pose art). RIGHT = near = sword arm; `blade` as for the Duelist. Upright fencer:
+    # the free hand stays up behind her on the wind-ups, as in her idle, and swings straight back on the hits
+    'sable': {
+        'cutWind':     (-8, -4, 5, 0, (-60, -100), (-28, -62), ('p', 22), ('p', -26), {'head': 2, 'blade': 128}),
+        'cut':         (12, 10, 9, 0, (-86, -6), (72, 6), ('p', 32), ('p', -40), {'head': -8, 'turn': .1, 'blade': -24}),
+        'riseWind':    (18, -4, 20, 0, (-70, -80), (-40, 6), ('p', 26), ('p', -32), {'head': -8, 'blade': -152}),
+        'rise':        (-8, 8, -2, 0, (-50, -10), (136, 8), ('p', 24), ('p', -26), {'head': -2, 'turn': .1, 'blade': 66}),
+        'airWind':     (-8, 0, 0, 24, (-70, -80), (150, 40), (74, 92), (30, 90), {'blade': 140}),
+        'airCut':      (22, 0, 0, 22, (-86, -10), (56, 8), (58, 70), (-8, 60), {'head': -12, 'turn': .1, 'blade': -48}),
+        'drawCut':     (26, 16, 20, 0, (-80, -4), (98, 4), ('p', 48), ('p', -54), {'head': -18, 'turn': .2, 'blade': 14}),
+    },
     'npc-bruiser': {
         'idle1':       (0, 0, 0, 0, (10, 16), (-32, 46), ('p', 26), ('p', -34)),
         'idle2':       (4, 0, 3, 0, (14, 18), (-26, 44), ('p', 26), ('p', -34), {'head': 3}),
