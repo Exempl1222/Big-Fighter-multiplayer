@@ -1,0 +1,5 @@
+{
+ "_style": " Seamless game floor texture filling the whole picture edge to edge, seen from a high angle, evenly covered with no focal point, no border, no objects. Chunky pixel art, limited palette of near-black purples with bright violet.",
+ "crackA": {"d": "Dark cursed stone ground, almost black, split everywhere by a web of thin jagged glowing violet cracks of even density.", "w": 256, "h": 240, "opaque": true},
+ "crackB": {"d": "Pitch dark shadow-stained earth, flat irregular slabs with thin bright purple light shining out of the jagged gaps between them.", "w": 256, "h": 240, "opaque": true}
+}

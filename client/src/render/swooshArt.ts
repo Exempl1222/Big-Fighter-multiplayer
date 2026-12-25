@@ -48,8 +48,10 @@ const UNEVEN = [0.78, 1, 0.68, 0.9, 0.74] as const;
 export class ArtPool {
   private readonly pool: Phaser.GameObjects.Container[] = [];
   private n = 0;
+  private readonly strips: Phaser.GameObjects.TileSprite[] = [];
+  private used = 0;
   constructor(private readonly scene: Phaser.Scene, private readonly hide: (o: Phaser.GameObjects.GameObject) => void) {}
-  begin(): void { this.n = 0; }
+  begin(): void { this.n = 0; this.used = 0; }
   /** A picture inside a holder: turn the picture, squash or place the holder. */
   get(name: FxAnimName): { box: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image } {
     let box = this.pool[this.n];
@@ -61,8 +63,21 @@ export class ArtPool {
     this.n++;
     return { box: box.setVisible(true).setScale(1).setAlpha(1), img: (box.list[0] as Phaser.GameObjects.Image).clearTint().setAngle(0) };
   }
-  end(): void { for (let i = this.n; i < this.pool.length; i++) this.pool[i]!.setVisible(false); }
-  destroy(): void { for (const o of this.pool) o.destroy(); this.pool.length = 0; }
+  /** A strip of a repeating floor texture, under the shadows. The texture stays put on the stage however the strip grows. */
+  floor(name: FxAnimName, l: number, y0: number, r: number, y1: number, tileY: number, alpha: number, depth: number): void {
+    let o = this.strips[this.used++];
+    if (!o) {
+      o = this.scene.add.tileSprite(0, 0, 8, 8, fxAnimKey(name)).setOrigin(0, 0);
+      this.hide(o);
+      this.strips.push(o);
+    }
+    o.setTexture(fxAnimKey(name)).setPosition(l, y0).setSize(r - l, y1 - y0).setTilePosition(l, tileY).setAlpha(alpha).setDepth(depth).setVisible(true);
+  }
+  end(): void {
+    for (let i = this.n; i < this.pool.length; i++) this.pool[i]!.setVisible(false);
+    for (let i = this.used; i < this.strips.length; i++) this.strips[i]!.setVisible(false);
+  }
+  destroy(): void { for (const o of [...this.pool, ...this.strips]) o.destroy(); this.pool.length = this.strips.length = 0; }
 }
 
 /** Frame of a strike's picture at `progress` (0..1]: a ground burst thrusts and holds, a loop runs, a slash sweeps in and breaks up. */
@@ -169,15 +184,24 @@ export const JUMP_CUE = 2 / 3;
 
 /**
  * The whole floor going dark before Collapse, so no spot looks safe: it spreads from the caster to both walls, then glows once
- * (no strobe) when it is time to jump, and fades after the hit. `warn` 0..1 through the wind-up, 1 or more = the hit, up to 2 = gone.
+ * (no strobe) when it is time to jump, and fades after the hit. Cracked stone whose cracks light up; flat colour in `g` if that art is missing. `warn` 0..1 through the wind-up, 1 or more = the hit, up to 2 = gone.
  */
-export function drawCollapseFloor(g: Phaser.GameObjects.Graphics, atX: number, stage: { width: number; depth: number }, project: Project, warn: number): void {
+export function drawCollapseFloor(scene: Phaser.Scene, pool: ArtPool, g: Phaser.GameObjects.Graphics, atX: number, stage: { width: number; depth: number }, project: Project, warn: number): void {
   const glow = warn >= 1 ? 0 : Math.max(0, Math.min(1, (warn - JUMP_CUE) * 12)), fade = warn > 1 ? Math.max(0, 2 - warn) : 1;
-  const reach = Math.min(1, warn / 0.55) * (Math.max(atX, stage.width - atX) + 60), ROW = 9;
+  const reach = Math.min(1, warn / 0.55) * (Math.max(atX, stage.width - atX) + 60), art = hasFxAnim(scene, 'shadowFloor') && hasFxAnim(scene, 'shadowFloorLit'), ROW = art ? 6 : 9;
   const clamp = (x: number): number => Math.max(0, Math.min(stage.width, x));
   for (let z = 0, i = 0; z < stage.depth; z += ROW, i++) { // row by row, each reaching a little further or less: a torn front
     const far = reach - 60 * UNEVEN[(i * 2) % 5]!, near = far - 10 - 16 * UNEVEN[(i * 3 + 1) % 5]!;
     if (far <= 0) continue;
+    if (art) { // the lit floor races ahead and the dark one closes over it; at the cue the dark thins and the cracks shine through
+      const strip = (name: FxAnimName, reachX: number, alpha: number, depth: number): void => {
+        const [l, y0] = project(clamp(atX - reachX), 0, z), [r, y1] = project(clamp(atX + reachX), 0, Math.min(stage.depth, z + ROW));
+        if (r - l >= 1 && alpha > 0) pool.floor(name, l, y0, r, y1, z, alpha, depth);
+      };
+      if (warn < 1) strip('shadowFloorLit', far, 1, -1.6);
+      strip('shadowFloor', warn < 1 ? near : far, (1 - glow) * fade, -1.5);
+      continue;
+    }
     const row = (x0: number, x1: number, color: number, alpha: number): void => {
       const [l, y0] = project(clamp(x0), 0, z), [r, y1] = project(clamp(x1), 0, Math.min(stage.depth, z + ROW));
       if (r > l) g.fillStyle(color, alpha).fillRect(l, y0, r - l, y1 - y0);
@@ -190,23 +214,16 @@ export function drawCollapseFloor(g: Phaser.GameObjects.Graphics, atX: number, s
 
 /**
  * Shadow tearing out of the floor in a wave racing away from the caster to both ends of the stage. `age` in ticks
- * (the damage lands everywhere within 4, so the wave is that fast);
- * `warn` (0..1, the wind-up) spreads the pools it will come out of instead.
+ * (the damage lands everywhere within 4, so the wave is that fast).
  */
-export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number; z: number }, depth: number, project: Project, age: number, warn?: number): boolean {
+export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number; z: number }, depth: number, project: Project, age: number): boolean {
   if (!hasFxAnim(scene, 'shadowRise')) return false;
   const last = FX_ANIMS.shadowRise.frames;
   for (let k = 1; k <= 11; k++) for (const side of [-1, 1]) {
-    const own = warn !== undefined ? (k <= 1 + warn * 11 ? 0 : -1) : age + 2 - k * 0.35, i = k * 2 + (side > 0 ? 1 : 0);
+    const own = age + 2 - k * 0.35, i = k * 2 + (side > 0 ? 1 : 0);
     if (own < 0 || own >= 13) continue;
     const z = Math.max(8, Math.min(depth - 8, at.z + COLLAPSE_ROWS[i % 6]! * depth)), x = at.x + side * (k * COLLAPSE_STEP + UNEVEN[i % 5]! * 24);
     const [sx, sy] = project(x, 0, z), size = 70 * UNEVEN[(i * 2) % 5]!;
-    if (warn !== undefined) {
-      const { box, img } = pool.get('shadowPool');
-      box.setPosition(sx, sy).setDepth(-0.5).setAlpha(0.85);
-      placeFxFrame(img, 'shadowPool', 0, 0, 5, size * 0.42 * Math.min(1, 0.35 + (1 + warn * 11 - k) * 0.4), side < 0);
-      continue;
-    }
     const { box, img } = pool.get('shadowRise');
     box.setPosition(sx, sy).setDepth(z + 0.3).setAlpha(own > 9 ? 0.6 : 1);
     placeFxFrame(img, 'shadowRise', Math.min(last - 1, Math.floor((own / 13) * last)), 0, 5, size, side < 0);
