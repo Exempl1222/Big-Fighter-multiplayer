@@ -11,6 +11,11 @@ const CONNECT_TIMEOUT_MS = 90_000;
 const ITEMS = ['Campaign', 'Local match', 'Host online', 'Join', 'Moves', 'Controls'] as const;
 type Item = (typeof ITEMS)[number];
 
+declare global {
+  /** debug: set once the title menu takes keys (its art has loaded) */
+  interface Window { __bfTitle?: boolean }
+}
+
 /** First screen. With ?test=1 it steps aside so the local-match boot path (select -> versus) is exactly as before. */
 export class TitleScene extends Phaser.Scene {
   private cursor = 0;
@@ -69,6 +74,7 @@ export class TitleScene extends Phaser.Scene {
     this.draw();
     // test-only hook for tools/netload.mjs: `?debug=1&join=ABCD` joins that room without typing
     const q = new URLSearchParams(location.search);
+    if (q.get('debug') === '1') window.__bfTitle = true;
     const joinCode = q.get('debug') === '1' ? q.get('join') : null;
     if (joinCode && isValidCode(joinCode)) this.connect(() => NetClient.join(serverUrl(location.search), location.search, joinCode));
   }
