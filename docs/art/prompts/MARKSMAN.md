@@ -18,7 +18,7 @@ Make the campaign **Marksman**'s sprites (`npc-marksman`) in PixelLab with the s
 ## Who he is
 - **Look:** `docs/art/enemies-pixellab/design/af_5.png`: moss green hood and cloak, blank gold mask, brown leather, quiver on his back. It has empty fists, so use it as the anchor; no base round.
 - **Feel:** light and careful, keeps his distance. Must not be mistaken for Wren, our playable archer: compare them side by side at game size.
-- **Fights with his bow.** Today the combo and the special all share the same draw drawing, and his jump attack is a plain kick. Give each its own readable shape:
+- **Fights with his bow.** Today the first two combo shots and the special share one draw drawing, all four shots share one release, and his jump attack is a plain kick. Give each its own readable shape:
 
 | Move | Today (ticks) | Idea, open to challenge |
 |---|---|---|
