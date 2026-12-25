@@ -143,6 +143,12 @@ describe('particles show the blow', () => {
     expect(castVelocity(v, 1, 0.5, 0.9).vx).toBeGreaterThan(40);
     expect(castVelocity(v, -1, 0.5, 0.9).vx).toBeLessThan(-40);
     expect(castVelocity(v, 1, 0.5, 0.1).vx).toBeLessThan(0);
+    const flat = { vx: 60, vy: 0 };
+    for (const dir of [1, -1]) { // sparks follow the blade: up with a rising cut, down with a chop, always away from the attacker
+      expect(castVelocity(flat, dir, 0.5, 0.9, 50).vy).toBeGreaterThan(40);
+      expect(castVelocity(flat, dir, 0.5, 0.9, -30).vy).toBeLessThan(-40);
+      expect(castVelocity(flat, dir, 0.5, 0.9, 50).vx * dir).toBeGreaterThan(40);
+    }
   });
   it('a batch never starts on one spot, and slow styles start further apart', () => {
     const reach = (st: 'smoke' | 'spark'): number => Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(particleStart(st, { vx: 0, vy: 0 }, fxHash(i), fxHash(i + 99)).dx)));

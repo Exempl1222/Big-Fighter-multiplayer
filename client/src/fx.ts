@@ -279,10 +279,15 @@ export function fxHash(n: number): number {
 /** Styles that hang in the air: they start further apart, or a batch of them reads as one lump. */
 const SLOW: ReadonlySet<ParticleStyle> = new Set(['smoke', 'rune', 'puff', 'steam', 'note', 'frost', 'leaf']);
 
-/** Throw a particle the way the blow went (`dir` 1 right, -1 left, 0 = nowhere in particular); one in five still flies back. */
-export function castVelocity(v: { vx: number; vy: number }, dir: number, mag: number, roll: number): { vx: number; vy: number } {
+/**
+ * Throw a particle the way the blow went (`dir` 1 right, -1 left, 0 = nowhere in particular); one in five still flies back.
+ * `slice` turns the throw that many degrees up (minus = down), the way a blade went through. */
+export function castVelocity(v: { vx: number; vy: number }, dir: number, mag: number, roll: number, slice = 0): { vx: number; vy: number } {
   if (dir === 0) return v;
-  return { vx: Math.abs(v.vx) * dir * (roll < 0.2 ? -0.6 : 1) + dir * (roll < 0.2 ? 0 : 35 + mag * 75), vy: v.vy };
+  const out = { vx: Math.abs(v.vx) * dir * (roll < 0.2 ? -0.6 : 1) + dir * (roll < 0.2 ? 0 : 35 + mag * 75), vy: v.vy };
+  if (slice === 0) return out;
+  const c = Math.cos((slice * Math.PI) / 180), s = Math.sin((slice * Math.PI) / 180) * dir;
+  return { vx: out.vx * c - out.vy * s, vy: out.vx * s + out.vy * c };
 }
 
 /** Where a particle starts, off the point it bursts from: scattered (`a`, `b` in [0,1)) and already a little along its way. */

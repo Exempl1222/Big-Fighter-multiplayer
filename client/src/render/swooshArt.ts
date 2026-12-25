@@ -1,7 +1,7 @@
 // Pixel art for each element's swoosh (render/elementFx.ts) over an active hitbox; elementDraw.ts keeps the code shapes as the
 // fallback. The frame shown follows the move's own progress, so it redraws the same after a rollback. Looks only.
 import Phaser from 'phaser';
-import type { Swoosh, SwooshShape } from './elementFx';
+import type { Strike, Swoosh, SwooshShape } from './elementFx';
 import { FLOOR_SQUASH, FX_ANIMS, fxAnimKey, hasFxAnim, placeFxFrame, type FxAnimName } from './fxAnim';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -41,6 +41,8 @@ export const strikeElement = (element: string, armed: boolean): string => (eleme
 
 /** Smallest and biggest a picture gets, game px: a short jab still shows what hit, and a huge box does not bury the fight. */
 const MIN_H = 40, MAX_H = 92;
+/** A swung blade's arc is never smaller than the swing, however low its hitbox. */
+const ARC_H = 78;
 /** Uneven sizes and places along a row of ground bursts. */
 const UNEVEN = [0.78, 1, 0.68, 0.9, 0.74] as const;
 
@@ -61,7 +63,7 @@ export class ArtPool {
       this.pool.push(box);
     }
     this.n++;
-    return { box: box.setVisible(true).setScale(1).setAlpha(1), img: (box.list[0] as Phaser.GameObjects.Image).clearTint().setAngle(0) };
+    return { box: box.setVisible(true).setScale(1).setAngle(0).setAlpha(1), img: (box.list[0] as Phaser.GameObjects.Image).clearTint().setAngle(0).setFlipY(false) };
   }
   /** A strip of a repeating floor texture, under the shadows. The texture stays put on the stage however the strip grows. */
   floor(name: FxAnimName, l: number, y0: number, r: number, y1: number, tileY: number, alpha: number, depth: number): void {
@@ -103,6 +105,7 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
   };
   if (s.zRange !== undefined) floorRing(pool, s, project, Math.min(1, 0.55 + s.progress * 0.6), 0.8 * (1 - 0.5 * s.progress));
   if (s.zRange !== undefined && look.layout !== 'edge') drawArea(pool, s, look, names, project, alpha);
+  else if (s.strike && look.layout === 'edge') drawStrike(scene, pool, s, s.strike, look, project, h, alpha, depth);
   else if (look.layout === 'ground') {
     const H = Math.max(look.height * 0.8, Math.min(look.height * 1.3, h)), n = Math.max(2, Math.min(4, Math.round(w / 38)));
     {
@@ -135,6 +138,19 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
     for (let i = 0; i < n; i++) put('upStreak', l + ((i + 0.5) * w) / n, bot - h * 0.5 * s.progress + 6, Math.max(50, Math.min(80, h)) * UNEVEN[(i * 2 + 1) % 5]!, depth + 0.05, swooshFrame('upStreak', s.progress)).setTint(s.colors[1]);
   }
   return true;
+}
+
+/** A blade's trail, following the blade: a streak along a stab, or an arc turned round the fighter to where the cut goes. */
+function drawStrike(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, k: Strike, look: SwooshLook, project: Project, h: number, alpha: number, depth: number): void {
+  const stab = k.kind === 'thrust' && hasFxAnim(scene, 'thrust'), name: FxAnimName = stab ? 'thrust' : look.names[0]!, a = FX_ANIMS[name], dir = s.facing;
+  const [px, py] = project(s.fx, k.y, s.z), reach = Math.abs((dir > 0 ? s.x1 : s.x0) - s.fx) + 5, rad = (k.tilt * Math.PI) / 180;
+  const H = k.flat !== undefined ? MAX_H : Math.max(ARC_H, Math.min(MAX_H, h * look.height)), tip = stab ? reach + 16 : reach; // a stab's streak runs on past the point
+  const size = stab ? tip - reach * 0.35 : (a.body[2]! * H) / a.body[3]!, at = tip - size / 2;
+  const { box, img } = pool.get(name);
+  placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, 100, dir < 0).setOrigin((a.body[0]! + a.body[2]! / 2) / a.cell[0]!, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!);
+  const g = size / a.body[2]!;
+  img.setScale(dir * g, stab ? Math.max(0.8, Math.min(1.1, g)) : g).setFlipY(k.up === true);
+  box.setPosition(px + dir * Math.cos(rad) * at, py - Math.sin(rad) * at).setScale(1, k.flat ?? 1).setAngle(-k.tilt * dir).setDepth(depth).setAlpha(alpha);
 }
 
 /**

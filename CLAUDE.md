@@ -89,6 +89,7 @@ client/src/render/frames.ts                 sprite frame sets (framesFor), ancho
 client/src/render/copies.ts                  shades that tell copies of one campaign enemy apart (npc-* sprites only)
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
 client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash; elementDraw.ts code shapes are the fallback
+client/src/render/elementFx.ts             element looks and swooshFor (what an active hitbox draws); CUTS = which way a fighter's blade goes in a move (stab, rising, chop, level), for its trail and hit sparks
 client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
 client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)
 client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)

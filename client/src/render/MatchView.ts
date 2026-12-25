@@ -6,7 +6,7 @@ import { framesFor, marksHand, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
+import { elementFx, elementOf, isSpecialSource, sparkAngle, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
@@ -269,11 +269,12 @@ export class MatchView {
     let shown = e;
     if (e.type === 'hit') { const o = this.whirl.offset(e.target); shown = { ...e, x: e.x + o.dx, y: e.y + o.dy }; } // where the target is drawn
     const dir = e.type === 'hit' ? Math.sign(e.x - body(e.attacker).x) : 0; // bits fly on the way the blow went
-    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx, dir);
+    const by = e.type === 'hit' ? fs[e.attacker] : undefined, strike = by && e.type === 'hit' && e.source === by.moveId ? swooshFor(by)?.strike : undefined;
+    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx, dir, strike ? sparkAngle(strike) : 0);
     AUDIO.playAll(soundsFor(e, world.tick));
   }
 
-  private applyEffect(fx: Effect, dir = 0): void {
+  private applyEffect(fx: Effect, dir = 0, slice = 0): void {
     if (fx.kind === 'flash') { this.flash[fx.fighter] = fx.frames; this.flashTint[fx.fighter] = fx.tint ?? 0xffffff; }
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
     else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360, wave: this.bursts.some((b) => b.age < BURST_LIFE_MS * 0.7 && Math.abs(b.x - fx.x) < 40 && Math.abs(b.y - fx.y) < 40) });
@@ -284,7 +285,7 @@ export class MatchView {
       for (let i = 0; i < count; i++) {
         const mag = fxHash(this.fxSeq++);
         const base = particleVelocity(fx.style, fxHash(this.fxSeq++), mag);
-        const v = fx.up ? launchVelocity(base, mag) : castVelocity(base, fx.y <= 0 ? 0 : dir, mag, fxHash(this.fxSeq++));
+        const v = fx.up ? launchVelocity(base, mag) : castVelocity(base, fx.y <= 0 ? 0 : dir, mag, fxHash(this.fxSeq++), slice);
         const at = particleStart(fx.style, v, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
         this.particles.push({
           style: fx.style, x: fx.x + at.dx, y: Math.max(0, fx.y + at.dy), z: fx.z, color: fx.color, age: 0,

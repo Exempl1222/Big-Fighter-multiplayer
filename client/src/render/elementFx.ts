@@ -99,6 +99,35 @@ export function specialProjectiles(def: CharacterDef): ReadonlySet<string> {
 export const isSpecialSource = (def: CharacterDef, source: string | undefined): boolean =>
   source !== undefined && (specialMoves(def).has(source) || specialProjectiles(def).has(source));
 
+/** The way a weapon goes through a strike, so its arc, streak and sparks follow the blade as drawn. */
+export interface Strike {
+  kind: 'thrust' | 'arc';
+  /** degrees the strike points up (minus = down) */ tilt: number;
+  /** an arc cut upward: the blade sweeps from low to high */ up?: boolean;
+  /** a level cut, seen from the side: the arc's height, as a share of a full one */ flat?: number;
+  /** height of the blade's pivot in the world (default: the middle of the hitbox) */ y: number;
+}
+/** Hand height of a lunge or a level cut, above the feet (x rigScale). */
+const HAND_Y = 62;
+type Cut = Partial<Omit<Strike, 'y'>> & { /** swung from the shoulder, whatever the hitbox */ high?: boolean; /** where the hand is drawn, if not HAND_Y */ handY?: number };
+const LEVEL: Cut = { flat: 0.42 };
+/** Strikes whose drawing goes another way than the default (a `lunge` stabs, a launcher cuts upward, the rest cut down): fighter -> move. */
+const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
+  'npc-duelist': { attack2: { tilt: -15, up: true }, attack3: { tilt: 26, high: true }, runAttack: { kind: 'thrust' }, jumpAttack: { tilt: 8 }, duelSlash: { tilt: 14, flat: 0.55 } },
+  sable: { attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: LEVEL }, // her rapier is drawn level in all of these
+};
+const ITEM_CUTS: Readonly<Record<string, Cut>> = { 'item:spearJump': { kind: 'thrust', handY: 53 } };
+
+function strikeOf(f: Fighter, moveId: string, pose: string, y0: number, y1: number, launch: boolean): Strike {
+  const { high, handY, ...cut }: Cut = { ...(launch ? { tilt: 24, up: true } : {}), ...(pose === 'lunge' ? { kind: 'thrust' } : {}), ...(CUTS[f.def.id]?.[moveId] ?? ITEM_CUTS[moveId]) };
+  const kind = cut.kind ?? 'arc', hand = f.y + (handY ?? HAND_Y) * (f.def.rigScale ?? 1), mid = (y0 + y1) / 2;
+  const y = kind === 'thrust' || cut.flat !== undefined || high ? hand : mid;
+  return { tilt: 0, ...cut, kind, y };
+}
+
+/** Degrees above level that the sparks of a hit fly: the way the blade was going. */
+export const sparkAngle = (s: Strike): number => (s.kind === 'thrust' || s.flat !== undefined ? s.tilt : s.up ? 50 : -30);
+
 /** An active hitbox to dress up, in world space (x left/right edge, y bottom/top height, z depth). */
 export interface Swoosh {
   shape: SwooshShape; colors: readonly [number, number];
@@ -111,6 +140,7 @@ export interface Swoosh {
   /** the move playing, so a signature can get its own extra visual */ moveId?: string;
   /** hits everyone on the ground, wherever they stand (Malcor's Collapse) */ stageWide?: boolean;
   /** a launcher (the hit throws mostly upward): the shape rakes upward and rising streaks are added */ launch?: boolean;
+  /** crescents only: which way the blade goes */ strike?: Strike;
 }
 
 /** Picked-up weapons swing a steel crescent whatever the wielder's element. */
@@ -133,14 +163,15 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
   if (!special && !weapon && (!BASIC_MOVES.has(f.moveId) || NO_BASIC_SWOOSH.has(f.def.id))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
-  const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w;
+  const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w, launch = isLaunch(hb.knockback[0], hb.knockback[1]);
   return {
     shape: raw.chargeScale ? 'cut' : fx.shape, colors: fx.colors, alpha: special ? 1 : weapon ? 0.7 : basicAlpha(f.def), special,
     x0, x1: x0 + hb.w, y0: f.y + hb.y, y1: f.y + hb.y + hb.h, z: f.z,
     moveId: f.moveId, fx: f.x, facing: f.facing, progress: Math.min(1, (f.frameTick + 1) / frame.ticks),
     ...(hb.zRange !== undefined && hb.zRange > Z_HIT_RANGE && !raw.chargeScale ? { zRange: hb.zRange } : {}),
     ...(hb.stageWide ? { stageWide: true } : {}),
-    ...(isLaunch(hb.knockback[0], hb.knockback[1]) ? { launch: true } : {}),
+    ...(launch ? { launch: true } : {}),
+    ...(fx.shape === 'crescent' && !raw.chargeScale ? { strike: strikeOf(f, f.moveId, frame.pose, f.y + hb.y, f.y + hb.y + hb.h, launch) } : {}),
   };
 }
 

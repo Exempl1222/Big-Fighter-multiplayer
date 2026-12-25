@@ -281,6 +281,28 @@ def build_pixen(name):
     return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
 
 
+def build_thrust():
+    """The streak of a straight stab, in the crescent's own colours, so both read as one weapon (drawn here, no generation)."""
+    w, h = 112, 25
+    y, x = np.mgrid[:h, :w]
+    t, dy = x / (w - 1), y - h // 2
+    thick = np.where(t < 0.8, 0.4 + 4.4 * (t / 0.8) ** 1.4, 4.8 * (1 - t) / 0.2)  # a needle: thin tail, widest near the point
+    a = np.zeros((h, w, 4), np.uint8)
+    core = np.abs(dy) <= thick
+    a[core] = (78, 142, 224, 255)
+    a[core & (dy < thick * 0.45)] = (150, 205, 250, 255)
+    a[core & (np.abs(dy + 0.5) < thick * 0.6)] = (255, 255, 255, 255)
+    for row, lo, hi in ((-11, 0.34, 0.7), (-10, 0.42, 0.78), (-7, 0.1, 0.4), (7, 0.16, 0.5), (10, 0.5, 0.86), (11, 0.42, 0.76)):  # air torn along beside it
+        a[(dy == row) & (t > lo) & (t < hi)] = (236, 246, 255, 255)
+    edge = np.zeros((h, w), bool)
+    edge[1:] |= core[:-1]
+    edge[:-1] |= core[1:]
+    a[edge & ~core] = (24, 28, 56, 255)
+    im = Image.fromarray(a)
+    cw, ch, x0, y0 = pack("thrust", sweeping(im, "right"))
+    return {"thrust": {"cell": [cw, ch], "frames": 5, "fps": 12, "body": [PAD - x0, PAD - y0, w, h]}}
+
+
 def wrap(a, n):
     """Make a texture repeat sideways: its last `n` columns blend into its first along the least visible cut."""
     h, w = a.shape[:2]
@@ -380,6 +402,7 @@ if __name__ == "__main__":
     effects.update({n: build_loop(n) for n in LOOPS})
     effects.update(build_freeze())
     effects.update({n: build_pixen(n) for n in PIXEN})
+    effects.update(build_thrust())
     effects.update(build_ring())
     effects.update(build_floor())
     build_particles()

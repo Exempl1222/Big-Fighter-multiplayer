@@ -3,7 +3,7 @@ import { addFighter, createWorld, type Fighter } from '@bf/shared';
 import { LOCAL_REGISTRY, REGISTRY, loadStage } from '../src/gameData';
 import { CAMPAIGN_BASE } from '../src/campaignData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
-import { DEFAULT_FX, ELEMENT_FX, elementFx, elementOf, isSpecialSource, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
+import { DEFAULT_FX, ELEMENT_FX, elementFx, elementOf, isSpecialSource, sparkAngle, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
 import { SPECIAL_HIT } from '../src/fx';
 
 const fighter = (id: string): Fighter => {
@@ -61,6 +61,20 @@ describe('element bending styles', () => {
   it('the Scrapper strikes bare-handed: no shadow claws on any of his attacks', () => {
     const w = createWorld(loadStage(), 1), f = addFighter(w, CAMPAIGN_BASE['npc-scrapper']!, 0, 0);
     for (const m of ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']) expect(swooshFor(onHitbox(f, m)), m).toBeNull();
+  });
+
+  it('blade trails follow the blade: stabs run straight, rising cuts sweep up, chops come down', () => {
+    const w = createWorld(loadStage(), 1), d = addFighter(w, CAMPAIGN_BASE['npc-duelist']!, 0, 0);
+    const of = (m: string) => swooshFor(onHitbox(d, m))!.strike!;
+    expect(of('attack1')).toMatchObject({ kind: 'thrust', tilt: 0 });
+    expect(of('attack2')).toMatchObject({ kind: 'arc', up: true });
+    expect(of('attack3').kind).toBe('arc');
+    expect(of('attack3').up).toBeUndefined();
+    expect(of('runAttack').kind).toBe('thrust');
+    expect([sparkAngle(of('attack2')) > 0, sparkAngle(of('attack3')) < 0, sparkAngle(of('attack1'))]).toEqual([true, true, 0]);
+    expect(swooshFor(onHitbox(fighter('sable'), 'risingEdge'))!.strike).toMatchObject({ kind: 'arc', up: true });
+    expect(swooshFor(onHitbox(fighter('sable'), 'attack1'))!.strike!.kind).toBe('thrust');
+    expect(swooshFor(onHitbox(fighter('kael'), 'spinKick'))!.strike).toBeUndefined(); // no blade
   });
 
   it('Iaido draws a straight cut across its charged width', () => {
