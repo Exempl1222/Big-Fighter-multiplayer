@@ -86,7 +86,8 @@
     46.0,
     101.5,
     200
-   ]
+   ],
+   "unlit": true
   },
   "walk2": {
    "image": "walk2",
@@ -103,7 +104,8 @@
     39.0,
     100.5,
     200
-   ]
+   ],
+   "unlit": true
   },
   "walk3": {
    "image": "walk3",
@@ -134,7 +136,7 @@
    ],
    "air": false,
    "grip": [
-    41.0,
+    25.0,
     103.0,
     200
    ]
@@ -358,7 +360,8 @@
     52,
     70,
     170
-   ]
+   ],
+   "unlit": true
   },
   "blockRaise": {
    "image": "blockRaise",

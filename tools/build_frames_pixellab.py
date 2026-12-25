@@ -131,14 +131,15 @@ PACKS: dict[str, dict] = {
         # the other hand. Found by the white-glove blobs (tools: grip pass in the sprite-check skill), cravat and feather picks
         # corrected by eye; walk/run frames where the back hand is hidden use the cycle mean; where no free hand shows
         # (recoverHigh, holdOverhead, slam, counterStance, dive) the weapon sits at the rapier hand
+        'unlit': ('walk1', 'walk2', 'walk3', 'walk7', 'walk8', 'run2', 'run3', 'run7', 'run8'),  # the grip hand is out of sight: no glow; it is his or her near arm, so a held item stays in front
         'grips': {
             'idle1': [76.0, 118.0, 65], 'idle2': [76.1, 117.5, 65], 'idle3': [76.4, 116.9, 65], 'idle4': [75.5, 118.1, 65], 'walk4': [91.3, 174.2, 65],
             'walk5': [83.8, 173.9, 65], 'run4': [108.4, 162.6, 65], 'run5': [101.0, 169.6, 65], 'run6': [110.9, 177.5, 65], 'jumpRise': [77.1, 114.3, 65],
             'jumpApex': [76.3, 102.2, 65], 'jumpFall': [80.6, 110.7, 65], 'blockRaise': [76.2, 117.3, 65], 'blockHold': [75.9, 117.9, 65], 'hurt': [66.9, 125.2, 65],
             'fallBack': [89.5, 196.6, 65], 'lungeHit': [62.8, 121.3, 120], 'punchWind': [81.8, 129.6, 65], 'slashWide': [67.0, 135.1, 120], 'recoverLow': [79.9, 146.7, 65],
             'walk1': [87.5, 174.1, 65], 'walk2': [87.5, 174.1, 65], 'walk3': [87.5, 174.1, 65], 'walk6': [87.5, 174.1, 65], 'walk7': [87.5, 174.1, 65],
-            'walk8': [87.5, 174.1, 65], 'run1': [106.8, 169.9, 65], 'run2': [106.8, 169.9, 65], 'run3': [106.8, 169.9, 65], 'run7': [106.8, 169.9, 65],
-            'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [125.0, 115.0, 120], 'throwRelease': [160.0, 132.0, 0],
+            'walk8': [87.5, 174.1, 65], 'run1': [105.8, 163.9, 65], 'run2': [106.8, 169.9, 65], 'run3': [106.8, 169.9, 65], 'run7': [106.8, 169.9, 65],
+            'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [89.0, 125.0, 120], 'throwRelease': [160.0, 132.0, 0],
             'punchHit': [175.0, 133.0, 0], 'dive': [59.0, 188.0, -50], 'recoverHigh': [142.0, 140.0, 65], 'holdOverhead': [105.0, 93.0, 100], 'slam': [143.0, 187.0, -60],
             'counterStance': [103.0, 168.0, 65],
         },
@@ -171,17 +172,18 @@ PACKS: dict[str, dict] = {
                 'lying', 'getup1', 'getup2', 'getup3')},
         },
         # leading hand per frame (vendor canvas px, degrees), from the skeletons that drew the frames; kicks and ground poses hold nothing
+        'tucked': ('walk1', 'walk2', 'walk8'),  # the grip hand is behind the body: no glow, a held item is drawn behind too
         'grips': {
             'idle1': [163.9, 122.6, 65], 'recoverHigh': [172.1, 133.7, 65], 'recoverRaise': [163.0, 128.2, 65], 'punchWind': [163.3, 112.6, 70],
-            'punchHit': [194.4, 101.5, 0], 'lunge': [202.8, 130.7, 0], 'windPalm': [175.8, 116.3, 0], 'throwRelease': [179.6, 110.5, 10],
+            'punchHit': [194.4, 101.5, 0], 'lunge': [196.8, 130.7, 0], 'windPalm': [175.8, 116.3, 0], 'throwRelease': [179.6, 110.5, 10],
             'uppercutHit': [152.4, 80.9, 80], 'slashWide': [193.9, 127.6, 0], 'palmDown': [188.5, 245.4, -60], 'dash': [213.8, 149.3, 20],
-            'jumpRise': [172.2, 87.9, 60], 'jumpApex': [200.2, 147.2, 40], 'jumpFall': [180.1, 124.6, 50], 'dive': [181.6, 147.4, 0],
+            'jumpRise': [172.2, 87.9, 60], 'jumpApex': [200.2, 147.2, 40], 'jumpFall': [180.1, 124.6, 50], 'dive': [174.6, 147.4, 0],
             'crouch': [170.5, 179.3, 45], 'defend': [165.2, 137.5, 75], 'barrierRaise': [93.8, 89.9, 85], 'holdOverhead': [105.8, 69.1, 100],
-            'spin': [208.0, 115.9, 20], 'spreadArms': [180.1, 135.5, 20], 'hurt': [95.1, 157.2, 65], 'handsToHead': [148.1, 88.0, 65],
+            'spin': [208.0, 115.9, 20], 'spreadArms': [175.1, 135.5, 20], 'hurt': [83.1, 146.7, 65], 'handsToHead': [148.1, 88.0, 65],
             'walk1': [137.6, 178.1, 60], 'walk2': [146.9, 172.7, 60], 'walk3': [164.9, 165.5, 60], 'walk4': [179.8, 155.8, 60],
-            'walk5': [183.3, 149.1, 60], 'walk6': [172.4, 160.9, 60], 'walk7': [149.3, 171.5, 60], 'walk8': [138.7, 177.7, 60],
-            'run1': [174.3, 174.5, 35], 'run2': [188.0, 149.8, 35], 'run3': [190.3, 146.2, 35], 'run4': [192.0, 139.1, 35],
-            'run5': [192.4, 151.1, 35], 'run6': [182.0, 158.6, 35], 'run7': [155.7, 180.6, 35], 'run8': [150.2, 173.8, 35],
+            'walk5': [183.3, 149.1, 60], 'walk6': [172.4, 160.9, 60], 'walk7': [151.3, 165.0, 60], 'walk8': [138.7, 177.7, 60],
+            'run1': [170.3, 167.5, 35], 'run2': [181.0, 151.8, 35], 'run3': [190.3, 146.2, 35], 'run4': [192.0, 139.1, 35],
+            'run5': [192.4, 151.1, 35], 'run6': [182.0, 158.6, 35], 'run7': [153.7, 171.6, 35], 'run8': [150.2, 164.8, 35],
         },
         'roll_from': 'tuck_1',
         'cycle_ground': True,  # one ground line per cycle, so the run's flight frames leave the floor
@@ -212,12 +214,12 @@ PACKS: dict[str, dict] = {
                 'getup3', 'slashWide', 'punchWind', 'punchHit', 'fallBack', 'getup1', 'getup2', 'lying')},
         },
         'grips': {
-            'recoverHigh': [181.0, 121.6, 65], 'windPalm': [192.9, 117.6, 8], 'cast': [175.5, 122.5, 0], 'recoverRaise': [173.1, 116.8, 65], 'pushGather': [157.3, 140.5, -5],
+            'recoverHigh': [181.0, 121.6, 65], 'windPalm': [192.9, 117.6, 8], 'cast': [175.5, 122.5, 0], 'recoverRaise': [173.1, 116.8, 65], 'pushGather': [140.3, 140.5, -5],
             'pushPalms': [191.7, 115.6, 10], 'throwRelease': [183.4, 132.2, -14], 'defendRaise': [169.4, 112.3, 65], 'defendHold': [167.2, 99.6, 65], 'defendImpact': [151.7, 101.1, 65],
             'orbHold': [167.3, 112.0, 65], 'groundRaise': [166.2, 85.2, 65], 'castUp': [158.4, 78.6, 65], 'powerBurst': [163.9, 89.1, 65], 'holdOverhead': [144.2, 75.3, 65],
             'recoverLow': [182.1, 154.8, 65], 'palmDown': [178.9, 165.6, -58], 'grabReach': [193.6, 145.3, -16], 'hurt': [164.4, 161.1, 65], 'crouch': [176.5, 192.5, 65],
-            'kneel': [188.4, 160.0, 65], 'powerFlex': [168.0, 152.0, 65], 'lunge': [193.5, 154.6, -12], 'dash': [202.9, 142.4, 4], 'flameLash': [199.5, 175.8, -24],
-            'flameSweep': [193.8, 210.1, -42], 'dive': [210.4, 202.4, -10], 'jumpRise': [121.0, 158.1, 65], 'jumpApex': [179.2, 150.1, 65], 'jumpFall': [176.6, 101.8, 65],
+            'kneel': [188.4, 160.0, 65], 'powerFlex': [158.0, 156.0, 65], 'lunge': [193.5, 154.6, -12], 'dash': [202.9, 142.4, 4], 'flameLash': [199.5, 175.8, -24],
+            'flameSweep': [193.8, 210.1, -42], 'dive': [210.4, 202.4, -10], 'jumpRise': [101.0, 146.1, 65], 'jumpApex': [179.2, 150.1, 65], 'jumpFall': [176.6, 101.8, 65],
             'slashWide': [93.1, 126.6, -60], 'punchWind': [175.4, 126.3, 65], 'punchHit': [184.9, 124.9, -4], 'idle1': [153.0, 144.0, 65], 'idle2': [153.0, 143.0, 65],
             'idle3': [153.0, 141.0, 65], 'idle4': [153.0, 141.0, 65], 'idle5': [153.0, 142.0, 65], 'idle6': [153.0, 143.0, 65], 'glide1': [166.0, 139.0, 65],
             'fast1': [115.0, 170.0, 160], 'glide2': [166.0, 138.0, 65], 'fast2': [115.0, 170.0, 160], 'glide3': [166.0, 137.0, 65], 'fast3': [115.0, 169.0, 160],
@@ -271,6 +273,7 @@ PACKS: dict[str, dict] = {
                 'getup1', 'getup2', 'getup3', 'crouch')},
         },
         # leading hand per frame (vendor canvas px, degrees), from the skeletons that drew the frames; kicks and ground poses hold nothing
+        'tucked': ('walk1', 'walk2', 'walk8', 'run7', 'run8'),  # the grip hand is behind the body: no glow, a held item is drawn behind too
         'grips': {
             'idle1': [155.6, 175.0, 65], 'recoverHigh': [189.1, 129.1, 65], 'throwRelease': [197.2, 128.2, 11], 'palmPull': [158.6, 150.5, 10], 'pushGather': [180.2, 144.3, 7],
             'pushPalms': [177.9, 148.6, 9], 'wallRaise': [169.8, 95.0, 80], 'groundRaise': [187.1, 103.5, 80], 'castUp': [179.4, 98.5, 80], 'recoverRaise': [176.3, 123.4, 80],
@@ -311,15 +314,16 @@ PACKS: dict[str, dict] = {
         },
         # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist from
         # estimate-skeleton on each frame (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'unlit': ('run1', 'run4'),  # the grip hand is out of sight: no glow; it is his or her near arm, so a held item stays in front
         'grips': {
             'idle1': [170.9, 152.0, 65], 'idle2': [168.3, 149.1, 65], 'idle3': [165.6, 149.6, 65], 'idle4': [168.4, 148.3, 65], 'walk1': [178.0, 142.3, 65],
             'walk2': [177.3, 149.4, 65], 'walk3': [169.2, 160.6, 65], 'walk4': [161.2, 168.8, 65], 'walk5': [156.9, 163.1, 65], 'walk6': [160.7, 145.4, 65],
-            'walk7': [160.3, 149.6, 65], 'walk8': [150.5, 164.2, 65], 'run1': [133.0, 133.3, 65], 'run2': [116.3, 167.8, 65], 'run3': [117.9, 177.8, 65],
+            'walk7': [160.3, 149.6, 65], 'walk8': [150.5, 164.2, 65], 'run1': [130.0, 159.3, 65], 'run2': [116.3, 167.8, 65], 'run3': [117.9, 177.8, 65],
             'run4': [130.0, 179.3, 65], 'run5': [108.4, 175.2, 65], 'run6': [119.5, 175.0, 65], 'run7': [115.7, 170.9, 65], 'run8': [112.5, 170.3, 65],
             'jumpRise': [160.5, 142.0, 65], 'jumpApex': [165.9, 147.0, 65], 'jumpFall': [166.0, 154.6, 65], 'blockRaise': [155.3, 128.8, 95], 'blockHold': [151.6, 138.4, 110],
             'hurt': [167.6, 172.1, 65], 'fallBack': [108.2, 134.8, 80], 'lying': [137.0, 228.1, 0], 'crouch': [168.2, 165.9, 65], 'lungeHit': [206.7, 145.2, 4],
             'punchWind': [132.8, 115.3, 100], 'punchHit': [205.4, 148.9, 12], 'slashWide': [191.0, 166.0, 0], 'risingSpin': [115.0, 104.4, 74], 'recoverRaise': [167.2, 116.4, 75],
-            'recoverHigh': [167.9, 106.7, 80], 'recoverLow': [195.7, 220.8, -30], 'dash': [146.9, 197.6, -30], 'dive': [214.1, 155.7, 16], 'uppercutHit': [171.7, 111.0, 58],
+            'recoverHigh': [167.9, 106.7, 80], 'recoverLow': [195.7, 220.8, -30], 'dash': [115.9, 186.6, -30], 'dive': [214.1, 155.7, 16], 'uppercutHit': [171.7, 111.0, 58],
             'palmDown': [198.7, 217.5, -30], 'sweepKick': [215.0, 200.1, -10], 'holdOverhead': [141.6, 89.4, 95], 'throwRelease': [199.6, 177.6, -29], 'handsToHead': [163.8, 137.2, 60],
             'spreadArms': [189.8, 129.9, 14],
         },
@@ -396,16 +400,17 @@ PACKS: dict[str, dict] = {
         },
         # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist of the skeleton
         # each frame was drawn from (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
+        'tucked': ('walk1', 'walk2', 'walk8', 'handsToHead'),  # the grip hand is behind the body: no glow, a held item is drawn behind too
         'grips': {
             'idle1': [168.2, 171.7, 65], 'idle2': [169.2, 177.7, 65], 'idle3': [170.6, 176.3, 65], 'idle4': [168.2, 178.0, 65], 'walk1': [125.6, 180.5, 65],
             'walk2': [131.3, 178.6, 65], 'walk3': [149.6, 177.2, 65], 'walk4': [166.7, 170.8, 65], 'walk5': [171.6, 163.3, 65], 'walk6': [159.3, 173.0, 65],
-            'walk7': [134.4, 178.3, 65], 'walk8': [124.7, 178.7, 65], 'run1': [173.4, 185.1, 65], 'run2': [187.6, 163.4, 65], 'run3': [190.6, 155.4, 65],
-            'run4': [190.7, 152.7, 65], 'run5': [189.6, 166.0, 65], 'run6': [181.2, 168.1, 65], 'run7': [157.0, 184.3, 65], 'run8': [148.7, 183.1, 65],
-            'jumpRise': [189.1, 112.1, 65], 'jumpApex': [195.9, 146.5, 65], 'jumpFall': [168.0, 152.0, 65], 'blockHold': [171.6, 121.7, 65], 'blockImpact': [144.6, 134.9, 65],
+            'walk7': [134.4, 178.3, 65], 'walk8': [124.7, 178.7, 65], 'run1': [165.4, 184.1, 65], 'run2': [179.6, 168.4, 65], 'run3': [190.6, 155.4, 65],
+            'run4': [190.7, 152.7, 65], 'run5': [189.6, 166.0, 65], 'run6': [181.2, 168.1, 65], 'run7': [156.0, 179.3, 65], 'run8': [146.7, 176.6, 65],
+            'jumpRise': [189.1, 112.1, 65], 'jumpApex': [195.9, 146.5, 65], 'jumpFall': [172.0, 139.0, 65], 'blockHold': [171.6, 121.7, 65], 'blockImpact': [144.6, 134.9, 65],
             'glitchTwitch': [153.7, 90.9, 106], 'punchWind': [170.7, 158.1, 65], 'punchHit': [207.7, 136.5, 3], 'recoverHigh': [185.2, 145.8, 65], 'uppercutHit': [178.4, 116.3, 82],
-            'lunge': [226.5, 153.2, 8], 'dash': [211.9, 175.9, 65], 'spreadArms': [193.4, 131.4, 12], 'handsToHead': [146.8, 123.2, 65], 'castUp': [147.7, 77.3, 86],
-            'pushGather': [161.1, 160.6, 65], 'pushPalms': [214.4, 148.1, 2], 'slam': [191.7, 233.5, -30], 'echoStaticSweep': [158.1, 175.3, 20], 'kickHit': [125.4, 85.8, 65],
-            'dive': [225.6, 155.2, 12], 'crouch': [168.1, 178.3, 65], 'hurt': [95.9, 156.5, 65], 'fallBack': [141.7, 99.4, 38], 'lying': [137.3, 238.8, 3],
+            'lunge': [220.5, 142.2, 8], 'dash': [211.9, 175.9, 65], 'spreadArms': [193.4, 131.4, 12], 'handsToHead': [146.8, 123.2, 65], 'castUp': [147.7, 77.3, 86],
+            'pushGather': [161.1, 160.6, 65], 'pushPalms': [214.4, 148.1, 2], 'slam': [191.7, 233.5, -30], 'echoStaticSweep': [166.6, 187.8, 20], 'kickHit': [143.4, 105.3, 65],
+            'dive': [225.6, 155.2, 12], 'crouch': [168.1, 178.3, 65], 'hurt': [81.9, 148.5, 65], 'fallBack': [141.7, 99.4, 38], 'lying': [137.3, 238.8, 3],
             'holdOverhead': [137.4, 74.7, 95], 'throwRelease': [180.0, 122.7, -1], 'slashWide': [152.8, 84.4, 89], 'echoStutterHook': [193.7, 172.8, 0], 'echoMute': [187.8, 100.8, 42],
             'echoPlayback': [188.3, 128.0, 8], 'echoCloneSplit': [164.3, 100.1, 38], 'echoRewindStep': [162.3, 147.2, 8],
         },
@@ -437,9 +442,10 @@ PACKS: dict[str, dict] = {
         # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up). The staff stays in the front hand, so a
         # pickup trails low from the free hand (200); where both hands are on the staff (strikes, guard) it lies along the staff at the front
         # hand. walk1, walk2 (free hand hidden) use the cycle mean. Found by the skin blob nearest an eyeballed point
+        'unlit': ('walk1', 'walk2', 'jumpFall'),  # the grip hand is out of sight: no glow; it is his or her near arm, so a held item stays in front
         'grips': {
             'idle1': [102.9, 183.4, 200], 'idle2': [106.3, 184.8, 200], 'idle3': [110.1, 185.2, 200], 'idle4': [112.4, 182.5, 200], 'walk3': [111.7, 182.4, 200],
-            'walk4': [114.0, 186.0, 200], 'walk5': [103.3, 187.0, 200], 'walk6': [111.1, 182.6, 200], 'run1': [133.0, 173.5, 200], 'run2': [130.4, 179.1, 200],
+            'walk4': [98.0, 186.0, 200], 'walk5': [103.3, 187.0, 200], 'walk6': [111.1, 182.6, 200], 'run1': [133.0, 173.5, 200], 'run2': [130.4, 179.1, 200],
             'run3': [116.4, 178.1, 200], 'run4': [106.5, 181.0, 200], 'run5': [102.8, 187.6, 200], 'run6': [114.9, 182.3, 200], 'run7': [123.4, 177.5, 200],
             'run8': [131.7, 173.3, 200], 'jumpRise': [91.7, 117.5, 110], 'jumpApex': [68.4, 142.0, 160], 'blockRaise': [170.9, 159.1, 65], 'blockHold': [175.4, 152.0, 65],
             'hurt': [87.7, 176.2, 200], 'fallBack': [42.6, 195.1, 200], 'crouch': [122.8, 179.3, 170], 'punchWind': [124.4, 153.8, 165], 'recoverHigh': [122.5, 173.4, 200],
@@ -486,17 +492,17 @@ PACKS: dict[str, dict] = {
                   'rookWrenchHurl': -36, 'recoverLow': -30, 'recoverHigh': -10, 'dash': -14, 'dive': -36, 'hurt': -8, 'lying': 20},
         # picked-up weapons sit in the free (near) hand, as Sable's do; in strikes they follow the wrench hand
         'grips': {
-            'idle1': [89.2, 193.0, 65], 'idle2': [89.2, 193.0, 65], 'idle3': [89.2, 193.0, 65], 'idle4': [89.2, 193.0, 65], 'walk1': [135.4, 199.5, 65],
-            'walk2': [133.4, 193.2, 65], 'walk3': [110.7, 195.2, 65], 'walk4': [89.3, 196.8, 65], 'walk5': [83.2, 196.2, 65], 'walk6': [95.9, 191.0, 65],
-            'walk7': [110.7, 195.2, 65], 'walk8': [126.7, 199.1, 65], 'run1': [145.0, 192.6, 65], 'run2': [142.7, 183.5, 65], 'run3': [117.8, 192.4, 65],
-            'run4': [93.9, 197.6, 65], 'run5': [87.3, 190.2, 65], 'run6': [101.0, 181.9, 65], 'run7': [117.8, 192.4, 65], 'run8': [135.7, 199.2, 65],
+            'idle1': [89.2, 193.0, 65], 'idle2': [89.2, 193.0, 65], 'idle3': [89.2, 193.0, 65], 'idle4': [89.2, 193.0, 65], 'walk1': [133.4, 191.5, 65],
+            'walk2': [131.4, 188.2, 65], 'walk3': [110.7, 195.2, 65], 'walk4': [89.3, 196.8, 65], 'walk5': [83.2, 196.2, 65], 'walk6': [95.9, 191.0, 65],
+            'walk7': [105.7, 191.2, 65], 'walk8': [120.7, 191.1, 65], 'run1': [140.0, 188.6, 65], 'run2': [141.7, 179.5, 65], 'run3': [111.8, 190.4, 65],
+            'run4': [93.9, 197.6, 65], 'run5': [87.3, 190.2, 65], 'run6': [101.0, 181.9, 65], 'run7': [112.8, 189.4, 65], 'run8': [129.7, 193.2, 65],
             'rookWrenchTap': [199.3, 140.9, 15], 'rookRatchetA': [66.9, 191.7, 65], 'rookGearWindup': [87.1, 203.8, 65], 'rookGearSlam': [75.7, 205.9, 65], 'rookBoltJab': [93.4, 191.0, 65],
-            'rookWrenchSwing': [197.1, 143.6, 10], 'rookGearTrip': [59.7, 207.2, 65], 'rookSteamRam': [214.9, 175.5, 40], 'rookTurretBuild': [115.7, 212.7, 65], 'rookOverclock': [50.0, 184.8, 65],
-            'defend': [99.4, 206.5, 65], 'hurt': [108.5, 194.3, 65], 'crouch': [111.8, 216.0, 65], 'rookRecall': [98.9, 67.8, 65], 'rookRatchetB': [91.2, 203.7, 65],
+            'rookWrenchSwing': [197.1, 143.6, 10], 'rookGearTrip': [59.7, 207.2, 65], 'rookSteamRam': [214.9, 175.5, 40], 'rookTurretBuild': [96.7, 207.7, 65], 'rookOverclock': [50.0, 184.8, 65],
+            'defend': [99.4, 206.5, 65], 'hurt': [103.5, 189.3, 65], 'crouch': [96.8, 211.0, 65], 'rookRecall': [100.9, 88.8, 65], 'rookRatchetB': [91.2, 203.7, 65],
             'rookEmpCharge': [86.6, 199.1, 65], 'punchWind': [161.5, 87.4, 95], 'recoverHigh': [201.8, 102.6, 40], 'recoverLow': [75.6, 204.4, 65], 'dash': [75.4, 184.6, 65],
-            'pushGather': [95.6, 193.3, 65], 'holdOverhead': [164.4, 69.6, 80], 'handsToHead': [130.0, 130.0, 65], 'spreadArms': [207.2, 119.9, 15], 'rookWrenchHurl': [66.0, 191.6, 65],
-            'jumpRise': [93.8, 179.5, 65], 'jumpApex': [89.7, 190.0, 65], 'jumpFall': [52.3, 169.0, 65], 'rookPistonDrop': [97.7, 178.0, 65], 'dive': [208.7, 180.6, 5],
-            'fallBack': [95.4, 225.9, 65], 'lying': [163.1, 239.0, 65], 'defendHold': [83.6, 214.0, 65], 'throwRelease': [208.0, 140.0, 0], 'rookVentBlast': [62.0, 212.0, 65],
+            'pushGather': [95.6, 193.3, 65], 'holdOverhead': [164.4, 69.6, 80], 'handsToHead': [125.0, 124.0, 65], 'spreadArms': [207.2, 119.9, 15], 'rookWrenchHurl': [66.0, 191.6, 65],
+            'jumpRise': [93.8, 179.5, 65], 'jumpApex': [89.7, 190.0, 65], 'jumpFall': [52.3, 169.0, 65], 'rookPistonDrop': [97.7, 178.0, 65], 'dive': [195.7, 182.6, 5],
+            'fallBack': [95.4, 225.9, 65], 'lying': [163.1, 239.0, 65], 'defendHold': [83.6, 214.0, 65], 'throwRelease': [201.0, 133.0, 0], 'rookVentBlast': [53.0, 190.0, 65],
         },
         'roll_from': 'tuck_1',
         'poses': {
@@ -532,21 +538,21 @@ PACKS: dict[str, dict] = {
         },
         # picked-up weapons sit in the near (string) hand; the bow stays in the far one; at rest the blade leans back over the shoulder, clear of the face
         'grips': {
-            'idle1': [92.1, 180.7, 125], 'idle2': [92.5, 189.4, 125], 'idle3': [89.8, 191.7, 125], 'idle4': [90.7, 189.6, 125], 'bowDraw':
+            'idle1': [92.1, 180.7, 125], 'idle2': [91.5, 181.4, 125], 'idle3': [90.8, 184.7, 125], 'idle4': [91.7, 181.6, 125], 'bowDraw':
             [102.6, 143.2, 125], 'bowRelease': [57.3, 130.3, 125], 'bowFullDraw': [103.1, 140.0, 125], 'bowAimHigh': [54.0, 173.8, 125],
-            'bowSkyward': [91.0, 148.7, 125], 'wrenSnapDraw': [97.7, 167.9, 125], 'wrenSnapRelease': [62.8, 119.7, 125], 'wrenVolleyDraw':
+            'bowSkyward': [77.0, 159.7, 125], 'wrenSnapDraw': [97.7, 167.9, 125], 'wrenSnapRelease': [62.8, 119.7, 125], 'wrenVolleyDraw':
             [99.1, 143.1, 125], 'wrenVolleyRelease': [36.3, 165.0, 125], 'wrenRetreatDraw': [91.8, 122.2, 125], 'wrenRetreatRelease': [39.3,
             115.1, 125], 'wrenPointBlankDraw': [104.2, 152.7, 125], 'wrenPointBlankRelease': [65.7, 169.4, 125], 'wrenBowHook': [64.0, 209.3,
             65], 'wrenBowUpper': [69.0, 186.1, 125], 'wrenSlideShot': [30.6, 218.4, 125], 'wrenFluteRaise': [137.0, 143.7, 125],
-            'wrenFluteSong': [124.3, 130.3, 125], 'recoverHigh': [72.4, 176.7, 125], 'recoverLow': [74.6, 204.8, 125], 'defend': [70.9, 199.5,
-            65], 'defendHit': [46.7, 202.1, 125], 'hurt': [136.7, 181.3, 125], 'fallBack': [93.3, 204.0, 125], 'lying': [142.0, 229.2, 125],
+            'wrenFluteSong': [114.3, 135.3, 125], 'recoverHigh': [64.4, 172.7, 125], 'recoverLow': [74.6, 204.8, 125], 'defend': [70.9, 199.5,
+            65], 'defendHit': [53.7, 201.1, 125], 'hurt': [136.7, 181.3, 125], 'fallBack': [93.3, 204.0, 125], 'lying': [120.0, 228.2, 125],
             'crouch': [103.1, 214.0, 125], 'dash': [66.0, 153.7, 125], 'jumpRise': [89.9, 174.7, 125], 'jumpApex': [83.2, 180.6, 125],
-            'jumpFall': [52.2, 159.7, 125], 'punchWind': [52.5, 123.2, 115], 'throwRelease': [145.7, 167.6, 0], 'slashWide': [146.2, 150.6,
-            10], 'lunge': [148.9, 175.2, 5], 'dive': [180.0, 145.4, 0], 'spreadArms': [41.3, 165.7, 120], 'handsToHead': [114.7, 141.7, 125],
+            'jumpFall': [52.2, 159.7, 125], 'punchWind': [54.5, 131.2, 115], 'throwRelease': [145.7, 167.6, 0], 'slashWide': [146.2, 150.6,
+            10], 'lunge': [148.9, 175.2, 5], 'dive': [175.0, 145.4, 0], 'spreadArms': [41.3, 165.7, 120], 'handsToHead': [116.7, 132.7, 125],
             'holdOverhead': [90.7, 103.1, 80], 'walk1': [99.1, 184.9, 125], 'walk2': [94.2, 180.5, 125], 'walk3': [82.0, 181.1, 125], 'walk4':
             [74.9, 183.9, 125], 'walk5': [71.9, 185.5, 125], 'walk6': [77.2, 180.8, 125], 'walk7': [84.6, 181.2, 125], 'walk8': [95.1, 183.8,
-            65], 'run1': [105.4, 181.8, 125], 'run2': [89.5, 176.6, 125], 'run3': [69.9, 183.6, 125], 'run4': [70.6, 174.2, 125], 'run5': [82.6,
-            184.6, 125], 'run6': [97.4, 175.7, 125], 'run7': [104.5, 184.4, 125], 'run8': [105.2, 175.0, 125],
+            65], 'run1': [105.4, 181.8, 125], 'run2': [101.5, 169.6, 125], 'run3': [69.9, 183.6, 125], 'run4': [70.6, 174.2, 125], 'run5': [82.6,
+            184.6, 125], 'run6': [96.4, 170.7, 125], 'run7': [107.0, 178.4, 125], 'run8': [109.2, 171.0, 125],
         },
         'steady': ('walk1', 'run1'),  # not the idle: the upright bow tip is above the head and would drag the planted feet
         'roll_from': 'tuck_1',
@@ -652,6 +658,10 @@ def build(who: str, out: Path | None) -> None:
         if name in cfg.get('grips', {}):
             gx, gy, deg = cfg['grips'][name]
             frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
+            if name in cfg.get('tucked', ()):
+                frames[name]['tucked'] = True
+            if name in cfg.get('unlit', ()):
+                frames[name]['unlit'] = True
         if name in cfg.get('heads', {}):
             hx, hy = cfg['heads'][name]
             frames[name]['head'] = [round(hx - x0, 1), round(hy - y0, 1)]

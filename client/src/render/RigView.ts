@@ -319,9 +319,9 @@ export class RigView {
     const hand: [number, number] = [sx + facing * at[0] * k, y + at[1] * k];
     if (this.heldKind) {
       const deg = f.grip[2];
-      this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + 0.06 + this.depthBias);
+      this.placeHeld(this.heldKind, hand[0], hand[1], facing === 1 ? -deg : 180 + deg, facing, depth + (f.tucked ? 0.044 : 0.06) + this.depthBias);
     }
-    return hand;
+    return f.tucked || f.unlit ? null : hand;
   }
 
   /** Screen point of `local` (part frame: x forward, y up, rig px) on solved part `t`. */

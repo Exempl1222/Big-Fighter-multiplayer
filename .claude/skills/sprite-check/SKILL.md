@@ -119,6 +119,7 @@ Add the licence line in `assets/LICENSES.md` (PixelLab ToS s3.3: the user owns o
 
    Then look at every head side by side: `tools/head_sheet.py`, or for a hatted fighter a crop at the first solid row, since `head_sheet` centres on a raised blade.
 2. **Contact sheet.** Look at all frames together: sizes, outfit colours, anything cut off, glow or effects, and the blade in every frame.
+   Then `python3 tools/hand_sheet.py <fighter> <out.png>`: every grip and lit hand must sit on the drawn hand. Marks read off a skeleton can be wrong (Solstice's run glowed at the elbow).
 3. **Playtest.** `npm run build`, then `node tools/sprite_playtest.mjs <fighter> <outdir>`. Look at:
    - idle, walk, run, jump (rise, apex and fall follow vertical speed),
    - the basic chain and every special by its D-command,
