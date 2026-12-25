@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import {
-  addFighter, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
-  resolveStage, CLASSIC_RULES, newItem, type ItemKind,
+  addFighter, botInput, createBotMind, createRng, createWorld, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS,
+  resolveStage, CLASSIC_RULES, newItem, type BotMind, type ItemKind,
   type CharacterDef, type RigDef, type StageDef, type World,
 } from '@bf/shared';
 import { LOCAL_REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
+import { LOCAL_SETUP, matchPicks, seatNames, setupMode, setupTeams } from '../localSetup';
+import { outcomeOf } from '../net/outcome';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
@@ -20,10 +22,15 @@ declare global {
   interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void; item(kind: ItemKind, x: number, z: number): void } }
 }
 
+/** A local match: the players on this machine plus any bots, as chosen in LOCAL_SETUP. Seats: players first, then bots. */
 export class VersusScene extends Phaser.Scene {
   private rig!: RigDef;
   private stage!: StageDef;
-  private chars!: [CharacterDef, CharacterDef];
+  private chars!: CharacterDef[];
+  /** one bot brain per bot seat (index = seat), null for the players */
+  private minds: (BotMind | null)[] = [];
+  /** floating names over the fighters; none in a plain two-player match */
+  private tags: string[] = [];
   private world!: World;
   private devices!: Devices;
   private stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
@@ -33,16 +40,16 @@ export class VersusScene extends Phaser.Scene {
   private leaving = false;
   private pauseView: PauseOverlay | null = null;
 
-  private picks: [number, number] = [0, 1];
+  private picks: number[] = [0, 1];
   private stageId = STAGE_IDS[0]!;
 
   constructor() {
     super('versus');
   }
 
-  /** `stageId` may be RANDOM_STAGE: it is drawn once here, so Restart replays the same stage. */
-  init(data: { picks?: [number, number]; stageId?: string }): void {
-    this.picks = data.picks ?? [0, 1];
+  /** `picks`: the players' tiles. Random bots and a RANDOM_STAGE are drawn once here, so Restart replays the same line-up. */
+  init(data: { picks?: number[]; stageId?: string }): void {
+    this.picks = matchPicks(LOCAL_SETUP, data.picks ?? [0, 1], Math.random);
     this.stageId = resolveStage(data.stageId ?? STAGE_IDS[0]!, STAGE_IDS, Math.random());
   }
 
@@ -55,7 +62,7 @@ export class VersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
     AUDIO.attach(this);
 
-    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS, 2);
+    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS, LOCAL_SETUP.players);
     this.leaving = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.pauseView?.destroy(); this.pauseView = null; });
     onKeyDown(this, (e) => this.onKey(e));
@@ -70,7 +77,7 @@ export class VersusScene extends Phaser.Scene {
           f.x = x; f.z = z;
         },
         /** Test hook: restart the match with other (already validated) characters. */
-        setChars(a: CharacterDef, b: CharacterDef) { scene.chars = [a, b]; scene.startMatch(); },
+        setChars(a: CharacterDef, b: CharacterDef) { scene.chars.splice(0, 2, a, b); scene.startMatch(); },
         /** Test hook: put an item on the floor. */
         item(kind: ItemKind, x: number, z: number) { newItem(scene.world, kind, x, z); },
       } as Window['__bf'];
@@ -82,10 +89,14 @@ export class VersusScene extends Phaser.Scene {
     // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero.
     // A fresh seed per match so drops and scroll summons vary; ?test=1 keeps seed 1 for repeatable runs.
     const seed = new URLSearchParams(location.search).get('test') === '1' ? 1 : (Date.now() >>> 0) || 1;
-    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true }, LOCAL_REGISTRY);
-    addFighter(this.world, this.chars[0], 0, 0);
-    addFighter(this.world, this.chars[1], 1, 1);
+    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: true, mode: setupMode(LOCAL_SETUP), stocks: LOCAL_SETUP.lives }, LOCAL_REGISTRY);
+    const teams = setupTeams(LOCAL_SETUP);
+    this.chars.forEach((def, i) => addFighter(this.world, def, teams[i]!, i));
+    const { players, bots, level } = LOCAL_SETUP;
+    this.minds = this.chars.map((_, i) => (i < players ? null : createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), level)));
+    this.tags = bots > 0 ? seatNames(LOCAL_SETUP) : [];
     this.view = new MatchView(this, this.rig, this.stage, this.world);
+    this.view.focusIds = players === 1 ? [0] : [0, 1]; // the camera follows the players, not the bots
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     // created after the view so it draws over the HUD
     this.pauseView?.destroy();
@@ -142,17 +153,17 @@ export class VersusScene extends Phaser.Scene {
     this.onPadMenu(this.devices.pollMenu()); // may restart (new view) or leave the scene
     if (this.leaving) return;
     const view = this.view!;
-    if (this.pause.open) { view.render(this.world); return; } // frozen: no steps, no particle ageing
+    if (this.pause.open) { view.render(this.world, undefined, undefined, this.tags); return; } // frozen: no steps, no particle ageing
     this.stepper.advance(dt, () => {
-      step(this.world, { 0: this.devices.read(0), 1: this.devices.read(1) });
+      const inputs: Record<number, number> = {};
+      this.minds.forEach((mind, i) => { inputs[i] = mind ? botInput(this.world, i, mind) : this.devices.read(i as 0 | 1); });
+      step(this.world, inputs);
       for (const e of this.world.events) {
-        if (e.type === 'win') view.hud.showBanner(`${this.world.fighters.find((f) => f.team === e.team)!.def.name.toUpperCase()} WINS`);
-        else if (e.type === 'draw') view.hud.showBanner('DRAW');
-        if (e.type === 'win' || e.type === 'draw') announceOutcome(e.type);
+        if (e.type === 'win' || e.type === 'draw') { view.hud.showBanner(outcomeOf(this.world)!.text); announceOutcome(e.type); }
         view.applyEventFx(e, this.world);
       }
     });
     view.updateParticles(dt);
-    view.render(this.world);
+    view.render(this.world, undefined, undefined, this.tags);
   }
 }

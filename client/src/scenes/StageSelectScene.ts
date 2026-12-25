@@ -23,7 +23,7 @@ let lastChoice: string = STAGE_IDS[0]!;
 /** Local versus stage pick after character select: either player moves (directions), Attack confirms, Jump goes back. */
 export class StageSelectScene extends Phaser.Scene {
   private devices!: Devices;
-  private picks: [number, number] = [0, 1];
+  private picks: number[] = [0, 1];
   private cursor = 0;
   private prev: [number, number] = [0, 0];
   private gfx!: Phaser.GameObjects.Graphics;
@@ -33,7 +33,7 @@ export class StageSelectScene extends Phaser.Scene {
     super('stage');
   }
 
-  init(data: { picks: [number, number] }): void {
+  init(data: { picks: number[] }): void {
     this.picks = data.picks;
   }
 

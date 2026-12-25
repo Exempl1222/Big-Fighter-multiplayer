@@ -72,8 +72,8 @@ export function applyInput(s: SelectState, p: 0 | 1, pressed: InputFrame, rng: (
   }
 }
 
-export function selectionComplete(s: SelectState): boolean {
-  return s.locked[0] !== null && s.locked[1] !== null;
+export function selectionComplete(s: SelectState, players: 1 | 2 = 2): boolean {
+  return s.locked[0] !== null && (players === 1 || s.locked[1] !== null);
 }
 
 /** The tile of fighter or boss `id`, or -1. */
@@ -92,15 +92,20 @@ export function parsePicks(search: string): [number, number] | null {
   return a < 0 || b < 0 ? null : [a, b];
 }
 
-/** Character defs for a match. On a mirror match P2 gets a copy with tint and accent swapped; the shared def is never mutated. */
-export function resolveDefs(picks: readonly [number, number]): [CharacterDef, CharacterDef] {
-  const a = tileDef(picks[0])!;
-  const b = tileDef(picks[1])!;
-  if (picks[0] !== picks[1]) return [a, b];
-  return [a, { ...b, theme: { ...b.theme, tint: b.theme.accent, accent: b.theme.tint } }];
+/** Character defs for a match, one per seat. A seat repeating an earlier pick gets a copy with tint and accent swapped; the shared def is never mutated. */
+export function resolveDefs(picks: readonly number[]): CharacterDef[] {
+  return picks.map((p, i) => {
+    const def = tileDef(p)!;
+    return picks.indexOf(p) === i ? def : { ...def, theme: { ...def.theme, tint: def.theme.accent, accent: def.theme.tint } };
+  });
 }
 
-/** Picks that let the select screen be skipped: only on first boot (not when returning from a match) and only with valid p1/p2. */
-export function bootPicks(search: string, fromMatch: boolean): [number, number] | null {
-  return fromMatch ? null : parsePicks(search);
+/** The players' picks that let the select screen be skipped: only on first boot (not when returning from a match) and only
+ *  with valid p1/p2 (p1 alone will do when `bots` are given). */
+export function bootPicks(search: string, fromMatch: boolean): number[] | null {
+  if (fromMatch) return null;
+  const q = new URLSearchParams(search);
+  if (!q.get('bots') || q.get('p2') !== null) return parsePicks(search);
+  const p1 = tileIndex(q.get('p1'));
+  return p1 < 0 ? null : [p1];
 }

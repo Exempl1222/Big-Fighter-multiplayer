@@ -4,6 +4,7 @@ import { Devices } from '../input/devices';
 import { getBindings, keyLabel } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
 import { AUDIO } from '../audio/audio';
+import { bootSetup, LOCAL_SETUP, setupSummary } from '../localSetup';
 import { ARCHETYPES, BOSSES, ROSTER } from '../roster';
 import {
   applyInput, BOSS_TILE0, GRID_COLS, colOf, isBossTile, newSelect, bootPicks, pressedBits, RANDOM_TILE, selectionComplete, tileDef,
@@ -28,8 +29,9 @@ function tileRect(i: number): { x: number; y: number; w: number; h: number } {
   return { x: GRID_X + (i % GRID_COLS) * (TILE_W + GAP), y: ROW_Y[Math.floor(i / GRID_COLS)]!, w: TILE_W, h: TILE_H };
 }
 
-/** Character select, then stage select. With ?test=1&p1=<id>&p2=<id> (both valid) it skips straight to the match (stage from
- *  ?stage=<id>, default Training Yard); otherwise it shows the grid. */
+/** Character select for the local players (the bots' fighters come from the setup screen), then stage select. With
+ *  ?test=1&p1=<id>&p2=<id> (both valid) it skips straight to the match (stage from ?stage=<id>, default Training Yard; bots
+ *  from bootSetup's params); otherwise it shows the grid. */
 export class SelectScene extends Phaser.Scene {
   private devices!: Devices;
   private state = newSelect();
@@ -37,6 +39,8 @@ export class SelectScene extends Phaser.Scene {
   private cursors!: Phaser.GameObjects.Graphics;
   private info: Phaser.GameObjects.Text[] = [];
   private startIn = 0;
+  /** the local players choosing here: [0] or [0, 1] */
+  private seats: readonly (0 | 1)[] = [0, 1];
 
   private fromMatch = false;
 
@@ -50,6 +54,7 @@ export class SelectScene extends Phaser.Scene {
 
   create(): void {
     const testMode = new URLSearchParams(location.search).get('test') === '1';
+    if (testMode && !this.fromMatch) Object.assign(LOCAL_SETUP, bootSetup(location.search));
     const picks = testMode ? bootPicks(location.search, this.fromMatch) : null;
     if (picks) {
       this.scene.start('versus', { picks, stageId: new URLSearchParams(location.search).get('stage') ?? undefined });
@@ -58,12 +63,13 @@ export class SelectScene extends Phaser.Scene {
     AUDIO.attach(this);
     AUDIO.music('menu');
     if (!this.fromMatch) AUDIO.play({ key: 'vo_choose' });
+    this.seats = LOCAL_SETUP.players === 1 ? [0] : [0, 1];
     this.state = newSelect();
-    this.prev = [0, 0];
+    this.prev = [~0, ~0]; // ignore buttons still held from the setup screen
     this.startIn = 0;
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
-    this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('title'); });
+    this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('localSetup'); });
     if (import.meta.env.DEV || testMode) {
       window.__bfSelect = { state: this.state };
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete window.__bfSelect; });
@@ -94,14 +100,15 @@ export class SelectScene extends Phaser.Scene {
     this.info = [0, 1].map((p) =>
       this.add.text(p === 0 ? 20 : 940, 456, '', { fontSize: '16px', color: '#ffffff', align: p === 0 ? 'left' : 'right' }).setOrigin(p === 0 ? 0 : 1, 0),
     );
-    const [b1, b2] = getBindings();
-    const hint = (m: typeof b1) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
-    this.add.text(480, 520, `P1: ${hint(b1)}     P2: ${hint(b2)}     Esc: title     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    if (LOCAL_SETUP.bots > 0) this.add.text(480, 496, setupSummary(LOCAL_SETUP), { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
+    const maps = getBindings();
+    const hint = (m: (typeof maps)[number]) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
+    this.add.text(480, 520, `${this.seats.map((p) => `P${p + 1}: ${hint(maps[p])}`).join('     ')}     Esc: match setup     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 
   update(_t: number, dt: number): void {
     if (!this.devices) return;
-    for (const p of [0, 1] as const) {
+    for (const p of this.seats) {
       const cur = this.devices.read(p);
       let pressed = pressedBits(this.prev[p], cur);
       this.prev[p] = cur;
@@ -112,10 +119,10 @@ export class SelectScene extends Phaser.Scene {
       if (this.state.locked[p] !== lock0) AUDIO.play({ key: this.state.locked[p] !== null ? 'ui_select' : 'ui_back' });
       else if (this.state.cursor[p] !== cur0) AUDIO.play({ key: 'ui_move' });
     }
-    if (selectionComplete(this.state)) {
+    if (selectionComplete(this.state, LOCAL_SETUP.players)) {
       this.startIn += dt;
       if (this.startIn >= START_DELAY_MS) {
-        this.scene.start('stage', { picks: [this.state.locked[0]!, this.state.locked[1]!] });
+        this.scene.start('stage', { picks: this.seats.map((p) => this.state.locked[p]!) });
         return;
       }
     } else {
@@ -126,7 +133,7 @@ export class SelectScene extends Phaser.Scene {
 
   private draw(): void {
     const g = this.cursors.clear();
-    for (const p of [0, 1] as const) {
+    for (const p of this.seats) {
       const r = tileRect(this.state.cursor[p]);
       const inset = p * 5;
       const locked = this.state.locked[p] !== null;

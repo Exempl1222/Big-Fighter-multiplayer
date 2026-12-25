@@ -99,7 +99,7 @@ export class TitleScene extends Phaser.Scene {
     this.status = '';
     AUDIO.play({ key: 'ui_select' });
     if (item === 'Campaign') this.scene.start('campaignSelect');
-    else if (item === 'Local match') this.scene.start('select');
+    else if (item === 'Local match') this.scene.start('localSetup');
     else if (item === 'Host online') this.connect(() => NetClient.host(serverUrl(location.search), location.search));
     else if (item === 'Moves') this.scene.start('moves');
     else if (item === 'Controls') this.scene.start('controls', { from: 'title' });
