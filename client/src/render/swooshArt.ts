@@ -101,7 +101,7 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
     box.setPosition(x, base).setDepth(d).setAlpha(a);
     return placeFxFrame(img, name, frame, 0, 0, height, flip);
   };
-  if (s.jet && hasFxAnim(scene, 'greenBolt')) { drawJet(pool, s, s.jet, project, depth); return true; }
+  if (s.jet && hasFxAnim(scene, 'kindleBlast')) { drawJet(pool, s, s.jet, project, depth); return true; }
   if (s.zRange !== undefined) floorRing(pool, s, project, Math.min(1, 0.55 + s.progress * 0.6), 0.8 * (1 - 0.5 * s.progress));
   if (s.zRange !== undefined && look.layout !== 'edge') drawArea(pool, s, look, names, project, alpha);
   else if (s.strike && hasFxAnim(scene, 'swing')) drawStrike(pool, s, s.strike, project, depth);
@@ -139,15 +139,11 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
   return true;
 }
 
-/** Fire thrown from both palms: one big blast, its tail at the hands and its white-hot front where the hit ends, with two short licks fanning off it. */
-const BLAST = [{ tilt: 24, len: 0.62, tall: 0.62 }, { tilt: -26, len: 0.62, tall: 0.62 }, { tilt: -3, len: 1, tall: 1.55 }] as const;
+/** Fire thrown from both palms: it leaves the hands thin and ends in a billow where the hit does, dipping a little toward the body it hits. */
 function drawJet(pool: ArtPool, s: Swoosh, j: Jet, project: Project, depth: number): void {
-  const name: FxAnimName = 'greenBolt', a = FX_ANIMS[name], dir = s.facing, [px, py] = project(s.fx + dir * j.x, j.y, s.z), out = Math.min(1, 0.55 + 1.5 * s.progress);
-  BLAST.forEach((t, i) => {
-    const { box, img } = pool.get(name), k = (j.r * t.len * out) / a.body[2]!;
-    placeFxFrame(img, name, (Math.floor(s.progress * 8) + i) % a.frames, 0, 0, 100).setOrigin(a.body[0]! / a.cell[0]!, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setScale(dir * k, k * t.tall);
-    box.setPosition(px, py).setAngle(-t.tilt * dir).setDepth(depth + i * 0.01).setAlpha(1 - 0.4 * s.progress * s.progress);
-  });
+  const name: FxAnimName = 'kindleBlast', a = FX_ANIMS[name], dir = s.facing, [px, py] = project(s.fx + dir * j.x, j.y, s.z), { box, img } = pool.get(name), k = j.r / a.body[2]!;
+  placeFxFrame(img, name, swooshFrame(name, s.progress), 0, 0, 100).setOrigin(a.body[0]! / a.cell[0]!, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setScale(dir * k, k);
+  box.setPosition(px, py).setAngle(6 * dir).setDepth(depth);
 }
 
 /** How far a stab's streak runs on past the sword's point, game px. */

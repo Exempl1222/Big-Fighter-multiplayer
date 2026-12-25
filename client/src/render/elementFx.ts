@@ -134,7 +134,7 @@ const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
 };
 /** Fire pushed out of the palms, along the cast, instead of bursting from the floor: from the hands as drawn at the hit to `r` past them, game px. */
 export interface Jet { x: number; y: number; r: number }
-const JETS: Readonly<Record<string, Jet>> = { kindle: { x: 34, y: 74, r: 92 } };
+const JETS: Readonly<Record<string, Jet>> = { kindle: { x: 34, y: 74, r: 96 } };
 /** Reach of a picked-up weapon past the hand, game px. */
 const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, boomerang: 22 };
 
