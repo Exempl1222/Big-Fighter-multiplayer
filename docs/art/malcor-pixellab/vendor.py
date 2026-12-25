@@ -38,5 +38,10 @@ for n,(mk,nose) in JOBS.items():
     if g and g['two']: x,y=g['RIGHT'];a=g['a']
     else: (ex,ey),(wx,wy)=q['RIGHT ELBOW'],q['RIGHT ARM'];z=math.hypot(wx-ex,wy-ey) or 1;x,y=wx+7*(wx-ex)/z,wy+7*(wy-ey)/z;a=math.degrees(math.atan2(ey-wy,wx-ex)) if n in FORE else 95 if n=='holdOverhead' else 200
     G[n]=[round(x+dx,1),round(y,1),round(a)]
+# where the drawn hand is not where the skeleton put it (read off the art, vendor px; check with tools/hand_sheet.py)
+AT={"walk1": [141.4, 184.0], "walk2": [134.5, 184.0], "walk3": [117.9, 187.3], "walk4": [114.4, 190.0], "walk5": [109.7, 194.1], "walk6": [113.9, 188.1], "walk7": [120.3, 186.8], "walk8": [140.9, 183.2], "run1": [159.7, 171.9], "run2": [147.9, 179.0], "run3": [128.8, 191.5], "run4": [126.2, 187.1], "run5": [142.9, 183.6], "run6": [153.0, 171.8], "run7": [161.5, 172.9], "run8": [162.0, 167.9], "crouch": [139.9, 196.9], "cast": [176.0, 144.1], "grabReach": [190.8, 147.0], "defend": [139.2, 162.4], "defendHit": [137.8, 154.2], "recoverRaise": [106.6, 181.2], "holdOverhead": [103.9, 87.8], "throwRelease": [161.7, 138.5], "spreadArms": [168.1, 142.1], "itemSlash": [171.0, 179.4], "butt": [142.9, 173.1], "lunge": [92.2, 173.9], "decreeWind": [109.6, 177.1], "roar": [88.1, 120.2], "getup2": [118.1, 201.5], "getup3": [138.9, 184.3], "jumpFall": [100, 146]}
+for n,q in AT.items(): G[n][:2]=q
+# both hands are on the mace: a pick-up is out of sight for the swing, and no free hand glows
+for n in 'recoverLow gravemark collapseHit smash drive exile gravemarkWind stepGather stepStrike collapseRest smashWind smashMid swingWind driveMid exileWind exileMid collapseWind collapseMid'.split(): G.pop(n,None)
 (V/'hands.json').write_text('{\n'+',\n'.join(f' "{k}": {{\n'+',\n'.join(f'  "{n}": {json.dumps(v)}' for n,v in d.items())+'\n }' for k,d in(('grips',G),('shift',SH),('heads',HD)))+'\n}\n')
 print(len(JOBS),'frames, moved:',SH)

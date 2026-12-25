@@ -63,6 +63,7 @@ What went wrong in the first pass and what the tools now do about it. Read befor
 | Malcor: two-handed swings looked impossible | wrists and forearms were posed past human limits | check the joints in 3D before drawing | `docs/art/malcor-pixellab/mech.py` |
 | Malcor: "the head wanders" on a steady walk | the mace above his head was measured as his head (the mask moved 1.0 px) | mark the drawn face in the pack | `tools/pack_check.py`, `head` |
 | Solstice: in the run the ice glow (and a held sword) sat on her elbow | the marks came from the skeleton, but PixelLab bent the arm another way | look at every mark on the art before shipping; read moved hands off the frame | `tools/hand_sheet.py`, `AT` in `docs/art/solstice-pixellab/vendor.py` |
+| Nine more fighters and Malcor: the glow sat on a belt, a thigh or in the air behind him | same cause, or the hand is hidden behind the body and was marked anyway | mark a hidden hand `tucked` (far arm: no glow, held item behind the body) or `unlit` (near arm: no glow, item in front); drop the grip when both hands swing the weapon | `PACKS` in `tools/build_frames_pixellab.py`, `AT` in `docs/art/malcor-pixellab/vendor.py` |
 
 ## Rules for the next fighter
 
