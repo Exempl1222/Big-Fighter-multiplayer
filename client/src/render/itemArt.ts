@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { itemHealth, type Item, type ItemKind } from '@bf/shared';
+import { ITEM_SPECS, itemHealth, type Item, type ItemKind } from '@bf/shared';
 
 // Item sprites, built by tools/build_items.py from PixelLab art (assets/vendor/pixellab-items). Looks only: hit boxes live in ITEM_SPECS.
 const urls = import.meta.glob<string>('../../../assets/items/*.png', { eager: true, query: '?url', import: 'default' });
@@ -12,11 +12,15 @@ const ITEM_LENGTH: Readonly<Record<ItemKind, number>> = {
   crate: 31, barrel: 44, rock: 23, ball: 26, shuriken: 26, net: 29, sword: 62, spear: 88, boomerang: 29, potion: 30, beer: 28, milk: 31, scroll: 39,
 };
 
-export type HeldKind = 'sword' | 'spear' | 'boomerang';
-export const isHeldKind = (k: ItemKind | null): k is HeldKind => k === 'sword' || k === 'spear' || k === 'boomerang';
-
-/** Where the hand holds each weapon, as a fraction of its image (weapons point right). */
-export const ITEM_GRIP: Readonly<Record<HeldKind, readonly [number, number]>> = { sword: [0.18, 0.5], spear: [0.4, 0.37], boomerang: [0.1, 0.85] };
+/** Items drawn in the leading hand: weapons, and the thrown ones light enough for one hand (crates and barrels go overhead). */
+export type HeldKind = 'sword' | 'spear' | 'boomerang' | 'rock' | 'ball' | 'shuriken' | 'net';
+/** Where the hand holds each, as a fraction of its image (weapons point right). */
+export const ITEM_GRIP: Readonly<Record<HeldKind, readonly [number, number]>> = {
+  sword: [0.18, 0.5], spear: [0.4, 0.37], boomerang: [0.1, 0.85], rock: [0.5, 0.6], ball: [0.5, 0.65], shuriken: [0.5, 0.5], net: [0.45, 0.15],
+};
+export const isHeldKind = (k: ItemKind | null): k is HeldKind => k !== null && k in ITEM_GRIP;
+/** Light thrown items stay upright in the hand and keep their floor size; weapons turn with the grip and scale with the fighter. */
+export const isUpright = (k: HeldKind): boolean => ITEM_SPECS[k].use === 'throw';
 
 /** Wear shown on an item: 0 none, 1 cracked (half its durability used), 2 badly cracked (three quarters). */
 export function crackLevel(c: Item): 0 | 1 | 2 {

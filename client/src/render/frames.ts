@@ -75,6 +75,9 @@ export function carryHeight(set: FrameSet): number | null {
   return f ? -(handOffset(f)?.[1] ?? -f.anchor[1]) * set.scale : null;
 }
 
+/** Whether the art marks the leading hand, so a light item can sit in it. Without marks (the Scrapper) every thrown item is held overhead. */
+export const marksHand = (set: FrameSet): boolean => !!set.frames[set.poses['idle']?.frame ?? '']?.grip;
+
 export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(json).map((s) => [s.id, s]));
 /** Second-phase looks by base id: the same poses, anchors and hands with the `_phase2` images. */
 const PHASE2_SETS: ReadonlyMap<string, FrameSet> = new Map([...FRAME_SETS.values()].filter((s) => s.phase2).map((s) => [s.id, {

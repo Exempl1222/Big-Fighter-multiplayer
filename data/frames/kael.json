@@ -865,6 +865,142 @@
     79
    ],
    "air": false
+  },
+  "carry1": {
+   "image": "carry1",
+   "size": [
+    118,
+    172
+   ],
+   "anchor": [
+    66,
+    172
+   ],
+   "air": false,
+   "grip": [
+    43.5,
+    1.1,
+    100
+   ]
+  },
+  "carry2": {
+   "image": "carry2",
+   "size": [
+    97,
+    174
+   ],
+   "anchor": [
+    63,
+    174
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry3": {
+   "image": "carry3",
+   "size": [
+    85,
+    176
+   ],
+   "anchor": [
+    63,
+    176
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry4": {
+   "image": "carry4",
+   "size": [
+    101,
+    172
+   ],
+   "anchor": [
+    63,
+    172
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry5": {
+   "image": "carry5",
+   "size": [
+    113,
+    172
+   ],
+   "anchor": [
+    63,
+    172
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry6": {
+   "image": "carry6",
+   "size": [
+    91,
+    176
+   ],
+   "anchor": [
+    63,
+    176
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry7": {
+   "image": "carry7",
+   "size": [
+    85,
+    177
+   ],
+   "anchor": [
+    63,
+    177
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
+  },
+  "carry8": {
+   "image": "carry8",
+   "size": [
+    102,
+    173
+   ],
+   "anchor": [
+    63,
+    173
+   ],
+   "air": false,
+   "grip": [
+    40.5,
+    1.1,
+    100
+   ]
   }
  },
  "poses": {
@@ -1060,6 +1196,24 @@
   },
   "rollE": {
    "frame": "tuck5"
+  },
+  "holdOverhead:walk": {
+   "frame": "carry1",
+   "cycle": {
+    "frames": [
+     "carry1",
+     "carry2",
+     "carry3",
+     "carry4",
+     "carry5",
+     "carry6",
+     "carry7",
+     "carry8"
+    ],
+    "ticks": 3,
+    "bob": 0,
+    "step": 11.5
+   }
   }
  },
  "todo": []

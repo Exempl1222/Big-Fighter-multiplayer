@@ -13,7 +13,7 @@ In-game: title menu, Moves; or Moves in the pause menu. Inputs below use the def
 | Run + J | Run attack | Attack while running for a heavier hit. |
 | K, then J | Jump attack | Attack in the air. |
 | Hold L | Defend | Blocks hits from the front; grabs and unblockables get through. |
-| J | Items | Attack next to an item picks it up; Attack again throws it. |
+| J | Items | Attack next to an item picks it up; Attack again throws it, in the air too. No running with a crate or barrel. |
 | L → J / K | Specials | Defend, a direction, then Attack or Jump (see the table). Costs MP. |
 
 Travelling projectile specials repeat when you tap their last button again while you have MP. Charge moves hold on their last button.

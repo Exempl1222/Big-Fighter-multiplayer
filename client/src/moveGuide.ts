@@ -301,7 +301,7 @@ export function basicsRows(keys: KeyMap): BasicRow[] {
     { input: `Run + ${a}`, name: 'Run attack', desc: 'Attack while running for a heavier hit.' },
     { input: `${j}, then ${a}`, name: 'Jump attack', desc: 'Attack in the air.' },
     { input: `Hold ${d}`, name: 'Defend', desc: 'Blocks hits from the front; grabs and unblockables get through.' },
-    { input: a, name: 'Items', desc: 'Attack next to an item picks it up; Attack again throws it.' },
+    { input: a, name: 'Items', desc: 'Attack next to an item picks it up; Attack again throws it, in the air too. No running with a crate or barrel.' },
     { input: `${d} → ${a} / ${j}`, name: 'Specials', desc: 'Defend, a direction, then Attack or Jump (see the table). Costs MP.' },
   ];
 }
