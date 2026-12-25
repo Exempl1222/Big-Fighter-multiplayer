@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, FISSURE_STEP, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
 import { ELEMENT_FX } from '../src/render/elementFx';
-import { SWOOSH_LOOKS, copies, swooshFrame, swooshNames } from '../src/render/swooshArt';
+import { SWOOSH_LOOKS, copies, strikeElement, swooshFrame, swooshLook } from '../src/render/swooshArt';
 import type { Projectile } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY } from '../src/gameData';
 
@@ -49,9 +49,11 @@ describe('animated effects', () => {
   });
   it('every element strikes with art that exists, and Solstice keeps her two colours', () => {
     for (const { shape } of Object.values(ELEMENT_FX)) for (const n of SWOOSH_LOOKS[shape].names) expect(FX_ANIMS[n], n).toBeDefined();
-    expect(swooshNames('flames', 'fire')).toEqual(['flameGreen']);
-    expect(swooshNames('flames', 'ember')).toEqual(['flame']);
-    expect(swooshNames('spikes', 'ice')).toContain('iceSpike1');
+    expect(swooshLook('flames', 'fire').names).toEqual(['flameGreen']);
+    expect(swooshLook('flames', 'ember').names).toEqual(['flame']);
+    expect(swooshLook('spikes', 'ice').names).toContain('iceSpike1');
+    expect(swooshLook('claws', strikeElement('shadow', false)).names).toEqual(['claws']); // Vesh's bare claws
+    expect(swooshLook('claws', strikeElement('shadow', true)).names).toEqual(['maceArc']); // Malcor's mace
   });
   it('a strike plays from its first picture to its last as the hit goes on', () => {
     expect([0.1, 0.5, 1].map((t) => swooshFrame('crescent', t))).toEqual([0, 2, 4]);

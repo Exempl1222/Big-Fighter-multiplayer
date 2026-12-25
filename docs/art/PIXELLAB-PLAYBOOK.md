@@ -168,6 +168,8 @@ only 2-4% of height off the floor, no flight frame, staff planted on the second 
 - **Free motion for a still:** the build script sweeps strikes in and breaks them up (`sweep`), ripples a tail (`stream`) and recolours (`green`, `grey`).
 - **Solid pixels weigh more than soft glows:** a pixel burst at the old size hid the fighter. Drawn at about half the size, one star per spot.
 - **Statuses:** anything that needs reading (shield, ward, mark, silence) is a 16 px icon over the head, not a frame round the body (`statusIcons.ts`).
+- **Loose bits:** never born on one point (they stack into a lump). Scatter the start, throw them the way the blow went, turn pointed ones along
+  their flight, and cap how many one spot holds (`particleStart`, `castVelocity` in fx.ts, `CROWD` in MatchView.ts).
 - **Area moves:** ring the caster, shorter in front; seals and gears lie flat on the floor (`drawArea` in swooshArt.ts).
 - **Into the game:** copy the `.png` and `.json` to `assets/vendor/pixellab-fx/<name>`, run `tools/build_fx_pixellab.py`, then add the
   projectile's defKey to `PROJECTILE_ANIMS` (`client/src/render/fxAnim.ts`). Check with `FXQ='&boxes=1' node tools/fx_capture.mjs`.

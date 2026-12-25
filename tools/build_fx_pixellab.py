@@ -202,12 +202,12 @@ PIXEN = {
     "star": {}, "glyph": {}, "marker": {}, "turret": {},
     "fireBolt": {"stream": 2}, "greenBolt": {"of": "fireBolt", "stream": 2, "green": True}, "gale": {"stream": 1}, "undertow": {},
     "stunStar": {}, "mark": {}, "muteIcon": {}, "vines": {}, "stonePlate": {}, "shieldIcon": {}, "wardIcon": {}, "burnFlame": {}, "steamPuff": {"of": "p_smoke"},
-    "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
+    "spiral": {"sweep": "out"}, "waterArc": {"sweep": "down"}, "claws": {"sweep": "down"}, "maceArc": {"sweep": "down"}, "shadowBind": {}, "shadowRise": {"of": "shadowBind", "sweep": "up"}, "crescent": {"sweep": "down"}, "cut": {"sweep": "right"},
     "soundRings": {"sweep": "right"}, "gearBurst": {"sweep": "out"}, "glitchBurst": {"sweep": "right"}, "arcaneSeal": {"sweep": "out"},
     "steamJet": {"sweep": "up"}, "upStreak": {"sweep": "up", "grey": True}, "scorch": {"green": True},
 }
 # pixen/p_<source>.png -> assets/fx/<name>.png: small greys the game tints (hits, dust, sparks, the bits round a fighter's fists)
-PARTICLES = {"burst": "burst", "spark": "spark", "flame": "flame", "frost": "frost", "leaf": "leaf", "smoke": "smoke", "wisp": "wisp",
+PARTICLES = {"burst": "burst", "spark": "spark", "flame": "flame", "frost": "frost", "leaf": "leaf", "smoke": "smoke", "shade": "shade", "wisp": "wisp",
              "rock": "rock", "drop": "drop", "rune": "rune", "note": "note"}
 GREEN = ((0, (6, 26, 18)), (70, (14, 92, 52)), (125, (40, 190, 104)), (180, (96, 236, 140)), (225, (200, 255, 212)), (255, (255, 255, 255)))
 
@@ -229,6 +229,13 @@ def grey(im):
     v = light(a)
     top = np.percentile(v[a[..., 3] > 0], 96)
     a[..., :3] = np.clip(v / top * 255, 0, 255)[..., None]
+    return Image.fromarray(a)
+
+
+def flat(im):
+    """No outline, two tones: a flash of light, not a metal star."""
+    a = np.asarray(im).copy()
+    a[..., :3] = np.where(light(a) > 150, 255, 214)[..., None]
     return Image.fromarray(a)
 
 
@@ -274,6 +281,19 @@ def build_pixen(name):
     return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
 
 
+def build_pool():
+    """A pool of shadow opening in the floor (the warning before Collapse): hard pixels, torn edge, violet rim. Drawn by the script."""
+    y, x = np.mgrid[:32, :120]
+    t = np.arctan2((y - 15.5) * 4, x - 59.5)
+    r = np.hypot((x - 59.5) / 56, (y - 15.5) / 13) + 0.05 * np.sin(t * 7) + 0.04 * np.sin(t * 13 + 1)
+    a = np.zeros((32, 120, 4), np.uint8)
+    a[r < 1] = (96, 52, 140, 255)
+    a[r < 0.88] = (38, 24, 58, 255)
+    a[r < 0.7] = (12, 10, 18, 255)
+    w, h, x0, y0 = pack("shadowPool", [Image.fromarray(a)])
+    return {"shadowPool": {"cell": [w, h], "frames": 1, "fps": 1, "body": [PAD, PAD, w - 2 * PAD, h - 2 * PAD]}}
+
+
 def build_ring():
     """A shockwave on the floor: a thin broken circle with chips knocked out of it (greys: the game tints and squashes it)."""
     n = 160
@@ -295,7 +315,7 @@ def build_ring():
 def build_particles():
     for name, src in PARTICLES.items():
         im = Image.open(SRC / f"pixen/p_{src}.png").convert("RGBA")
-        im = grey(im.crop(im.getbbox()))
+        im = (flat if name == "burst" else grey)(im.crop(im.getbbox()))
         side = max(im.size) + 2
         out = Image.new("RGBA", (side, side))
         out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
@@ -334,6 +354,7 @@ if __name__ == "__main__":
     effects.update(build_freeze())
     effects.update({n: build_pixen(n) for n in PIXEN})
     effects.update(build_ring())
+    effects.update(build_pool())
     build_particles()
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
     print(len(effects), "effects,", len(PARTICLES) + 2, "particles")

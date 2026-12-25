@@ -14,6 +14,7 @@ export interface SwooshLook {
   layout: 'over' | 'edge' | 'line' | 'ground'; names: readonly FxAnimName[];
   /** height as a multiple of the box's (ground: game px) */ height: number;
   /** degrees it turns over the strike */ turn?: number;
+  /** biggest it gets, game px (default MAX_H) */ max?: number;
 }
 const ROCKS = ['rock1', 'rock2', 'rock3', 'rock4'] as const;
 const SPIKES = ['iceSpike1', 'iceSpike2', 'iceSpike3', 'iceSpike4'] as const;
@@ -30,11 +31,13 @@ export const SWOOSH_LOOKS: Readonly<Record<SwooshShape, SwooshLook>> = {
   gear: { layout: 'over', names: ['gearBurst'], height: 1.6, turn: 45 },
   blocks: { layout: 'over', names: ['glitchBurst'], height: 1.6 },
 };
-/** Same shape, other colours: Solstice's ice and orange fire. */
-const BY_ELEMENT: Readonly<Record<string, Partial<Record<SwooshShape, readonly FxAnimName[]>>>> = {
-  ice: { spikes: SPIKES }, ember: { flames: ['flame'] },
+/** Same shape, another look: Solstice's ice and orange fire; `crown` = shadow swung with a weapon (Malcor's mace), not clawed. */
+const BY_ELEMENT: Readonly<Record<string, Partial<Record<SwooshShape, Partial<SwooshLook>>>>> = {
+  ice: { spikes: { names: SPIKES } }, ember: { flames: { names: ['flame'] } }, crown: { claws: { layout: 'edge', names: ['maceArc'], height: 1.5, max: 125 } },
 };
-export const swooshNames = (shape: SwooshShape, element: string): readonly FxAnimName[] => BY_ELEMENT[element]?.[shape] ?? SWOOSH_LOOKS[shape].names;
+export const swooshLook = (shape: SwooshShape, element: string): SwooshLook => ({ ...SWOOSH_LOOKS[shape], ...BY_ELEMENT[element]?.[shape] });
+/** The element a fighter's strikes are drawn in: shadow with a weapon in hand strikes with the weapon. */
+export const strikeElement = (element: string, armed: boolean): string => (element === 'shadow' && armed ? 'crown' : element);
 
 /** Smallest and biggest a picture gets, game px: a short jab still shows what hit, and a huge box does not bury the fight. */
 const MIN_H = 40, MAX_H = 92;
@@ -74,7 +77,7 @@ export const copies = (w: number, one: number): number => Math.max(1, Math.min(5
 
 /** Draws a swoosh as pixel art; false when the art is not loaded, so the caller draws the code shape. */
 export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, element: string, project: Project): boolean {
-  const look = SWOOSH_LOOKS[s.shape], names = swooshNames(s.shape, element);
+  const look = swooshLook(s.shape, element), names = look.names;
   if (!hasFxAnim(scene, names[0]!)) return false;
   const [l, top] = project(s.x0, s.y1, s.z), [r, bot] = project(s.x1, s.y0, s.z), gy = project(s.x0, 0, s.z)[1];
   const w = r - l, h = bot - top, dir = s.facing, flip = dir < 0, alpha = s.alpha * (1 - 0.35 * s.progress), depth = s.z + 0.4;
@@ -99,7 +102,7 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
     const kx = (w * 1.05) / a.body[2]!; // a cut is as long as what it cuts; it only gets a little thicker with it
     img.setOrigin(img.originX, (a.body[1]! + a.body[3]! / 2) / a.cell[1]!).setScale(flip ? -kx : kx, Math.max(0.55, Math.min(1.1, kx)));
   } else {
-    const name = names[0]!, a = FX_ANIMS[name], H = Math.max(MIN_H, Math.min(MAX_H, h * look.height)), one = (a.body[2]! * H) / a.body[3]!;
+    const name = names[0]!, a = FX_ANIMS[name], H = Math.max(MIN_H, Math.min(look.max ?? MAX_H, h * look.height)), one = (a.body[2]! * H) / a.body[3]!;
     const mid = (top + bot) / 2, n = look.layout === 'edge' ? 1 : copies(w, one);
     for (let i = 0; i < n; i++) {
       const x = look.layout === 'edge' ? (dir > 0 ? r + 4 - one / 2 : l - 4 + one / 2) : l + ((i + 0.5) * w) / n;
@@ -155,6 +158,36 @@ function floorRing(pool: ArtPool, s: Swoosh, project: Project, grow: number, alp
   const b = FX_ANIMS.floorRing.body;
   placeFxFrame(img, 'floorRing', 0, 0, 0, 100).setOrigin(0.5, 0.5).setScale(1).setTint(s.colors[0]);
   box.setPosition((l + r) / 2, (y0 + y1) / 2).setScale(((r - l) * grow) / b[2]!, ((y1 - y0) * grow) / b[3]!).setDepth(s.z - s.zRange! - 1).setAlpha(alpha);
+}
+
+/** Ticks a stage-wide eruption (Malcor's Collapse) is drawn for, and how it spreads. */
+export const COLLAPSE_TICKS = 18;
+const COLLAPSE_STEP = 58, COLLAPSE_ROWS = [-0.3, 0.16, -0.08, 0.34, 0.04, -0.2] as const;
+
+/**
+ * Shadow tearing out of the floor in a wave racing away from the caster to both ends of the stage. `age` in ticks
+ * (the damage lands everywhere within 4, so the wave is that fast);
+ * `warn` (0..1, the wind-up) spreads the pools it will come out of instead.
+ */
+export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number; z: number }, depth: number, project: Project, age: number, warn?: number): boolean {
+  if (!hasFxAnim(scene, 'shadowRise')) return false;
+  const last = FX_ANIMS.shadowRise.frames;
+  for (let k = 1; k <= 11; k++) for (const side of [-1, 1]) {
+    const own = warn !== undefined ? (k <= 1 + warn * 11 ? 0 : -1) : age + 2 - k * 0.35, i = k * 2 + (side > 0 ? 1 : 0);
+    if (own < 0 || own >= 13) continue;
+    const z = Math.max(8, Math.min(depth - 8, at.z + COLLAPSE_ROWS[i % 6]! * depth)), x = at.x + side * (k * COLLAPSE_STEP + UNEVEN[i % 5]! * 24);
+    const [sx, sy] = project(x, 0, z), size = 70 * UNEVEN[(i * 2) % 5]!;
+    if (warn !== undefined) {
+      const { box, img } = pool.get('shadowPool');
+      box.setPosition(sx, sy).setDepth(-0.5).setAlpha(0.85);
+      placeFxFrame(img, 'shadowPool', 0, 0, 5, size * 0.42 * Math.min(1, 0.35 + (1 + warn * 11 - k) * 0.4), side < 0);
+      continue;
+    }
+    const { box, img } = pool.get('shadowRise');
+    box.setPosition(sx, sy).setDepth(z + 0.3).setAlpha(own > 9 ? 0.6 : 1);
+    placeFxFrame(img, 'shadowRise', Math.min(last - 1, Math.floor((own / 13) * last)), 0, 5, size, side < 0);
+  }
+  return true;
 }
 
 /** Pyra's Inferno Dive landing: a scorch on the floor, two shockwaves, and fire leaping up round the rim. `age` is 0..1. */

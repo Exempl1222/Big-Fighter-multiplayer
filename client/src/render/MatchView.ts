@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World } from '@bf/shared';
+import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { framesFor, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
-import { PARTICLE_GRAVITY, PARTICLE_LIFE, effectsFor, fxHash, launchVelocity, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
+import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { elementFx, elementOf, isSpecialSource, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
@@ -13,7 +13,7 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
-import { ArtPool, drawDiveArt, drawSwooshArt } from './swooshArt';
+import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, strikeElement } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
 import type { BodyBox } from './statusIcons';
@@ -52,14 +52,19 @@ const PARTICLE_SPRITE: Record<ParticleStyle, { tex: FxSprite; px: number; add: b
   wisp: { tex: 'wisp', px: 16, add: false },
   rock: { tex: 'rock', px: 10, add: false },
   drop: { tex: 'drop', px: 10, add: false },
-  rune: { tex: 'rune', px: 13, add: false },
-  smoke: { tex: 'smoke', px: 19, add: false },
+  rune: { tex: 'rune', px: 15, add: false },
+  smoke: { tex: 'shade', px: 26, add: false },
   pixel: { tex: 'square', px: 6, add: false },
   note: { tex: 'note', px: 14, add: false },
   steam: { tex: 'smoke', px: 17, add: false },
 };
+/** The most of a style one spot holds: the big slow ones hide a fighter soonest. */
+const CROWD: Partial<Record<ParticleStyle, number>> = { smoke: 6, rune: 8, puff: 10, steam: 8, note: 8 };
 /** Styles that swell as they fade (smoke-like). */
-const SWELL: ReadonlySet<ParticleStyle> = new Set(['puff', 'smoke', 'steam']);
+const SWELL: ReadonlySet<ParticleStyle> = new Set(['puff', 'steam']);
+/** Styles whose art points somewhere: turned along their flight (degrees the art is off pointing right). The rest stay upright or tumble. */
+const POINTS: Partial<Record<ParticleStyle, number>> = { smoke: 0, drop: 90 };
+const UPRIGHT: ReadonlySet<ParticleStyle> = new Set(['note', 'pixel', 'rune', 'ember', 'puff', 'steam']);
 
 export interface Offset { dx: number; dy: number; dz: number }
 
@@ -137,6 +142,10 @@ export class MatchView {
   /** per fighter: how far above its real height an item held overhead is drawn, so it rests on the drawn hands (game px) */
   private readonly lifts: number[] = [];
   private particles: Particle[] = [];
+  /** element of the last hit each fighter took */
+  private readonly lastElement: string[] = [];
+  /** per fighter: where and when a stage-wide strike went off */
+  private readonly collapses: ({ tick: number; x: number; z: number } | undefined)[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
   /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
@@ -242,27 +251,34 @@ export class MatchView {
       return h && h.kind === 'clone' ? { ...h.body, def: fs[h.ownerId]!.def } : { x: 0, y: 0, z: 0, def: fs[0]!.def };
     };
     const ctx: FxContext = {
-      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, bodyHeight: (id) => body(id).def.stats.hurtbox.h,
+      accentOf: (id) => (id >= 0 ? fs[id]?.def.theme.accent : undefined), position: body, lastElement: (id) => this.lastElement[id] ?? '', bodyHeight: (id) => body(id).def.stats.hurtbox.h,
       elementOf: (id, source, element) => (id >= 0 && fs[id] ? elementOf(fs[id]!.def, source, element) : element),
       isSpecialHit: (id, source) => { const f = fs[id]; return !!f && isSpecialSource(f.def, source); },
     };
+    if (e.type === 'hit' && e.target >= 0) this.lastElement[e.target] = e.element;
+    if (e.type === 'status' && e.kind === 'snare') { const v = this.statusViews[e.id]; if (v) v.boundBy = this.lastElement[e.id] ?? ''; }
     let shown = e;
     if (e.type === 'hit') { const o = this.whirl.offset(e.target); shown = { ...e, x: e.x + o.dx, y: e.y + o.dy }; } // where the target is drawn
-    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx);
+    const dir = e.type === 'hit' ? Math.sign(e.x - body(e.attacker).x) : 0; // bits fly on the way the blow went
+    for (const fx of effectsFor(shown, ctx)) this.applyEffect(fx, dir);
     AUDIO.playAll(soundsFor(e, world.tick));
   }
 
-  private applyEffect(fx: Effect): void {
+  private applyEffect(fx: Effect, dir = 0): void {
     if (fx.kind === 'flash') { this.flash[fx.fighter] = fx.frames; this.flashTint[fx.fighter] = fx.tint ?? 0xffffff; }
     else if (fx.kind === 'shake') this.scene.cameras.main.shake(fx.ms, fx.px / SCREEN_W);
-    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360, wave: this.bursts.some((b) => b.age === 0 && b.x === fx.x && b.y === fx.y) });
+    else if (fx.kind === 'burst') this.bursts.push({ x: fx.x, y: fx.y, z: fx.z, color: fx.color, size: fx.size, age: 0, spin: fxHash(this.fxSeq++) * 360, wave: this.bursts.some((b) => b.age < BURST_LIFE_MS * 0.7 && Math.abs(b.x - fx.x) < 40 && Math.abs(b.y - fx.y) < 40) });
     else {
-      for (let i = 0; i < fx.count; i++) {
+      // rapid hits on one spot top the cloud up instead of burying whoever is in it
+      const near = this.particles.filter((p) => p.style === fx.style && Math.abs(p.x - fx.x) < 50 && Math.abs(p.y - fx.y) < 50).length;
+      const count = Math.min(fx.count, Math.max(1, (CROWD[fx.style] ?? 24) - near));
+      for (let i = 0; i < count; i++) {
         const mag = fxHash(this.fxSeq++);
         const base = particleVelocity(fx.style, fxHash(this.fxSeq++), mag);
-        const v = fx.up ? launchVelocity(base, mag) : base;
+        const v = fx.up ? launchVelocity(base, mag) : castVelocity(base, fx.y <= 0 ? 0 : dir, mag, fxHash(this.fxSeq++));
+        const at = particleStart(fx.style, v, fxHash(this.fxSeq++), fxHash(this.fxSeq++));
         this.particles.push({
-          style: fx.style, x: fx.x, y: fx.y, z: fx.z, color: fx.color, age: 0,
+          style: fx.style, x: fx.x + at.dx, y: Math.max(0, fx.y + at.dy), z: fx.z, color: fx.color, age: 0,
           vx: v.vx, vy: v.vy, spin: fxHash(this.fxSeq++) * 360,
         });
       }
@@ -317,7 +333,7 @@ export class MatchView {
       if (b.wave) continue;
       // a coloured burst with a white heart, both the same way round; they keep their angle, as spinning would smear the pixels
       const core = next('burst', false);
-      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t * t)).setAngle(b.spin);
+      core.setPosition(sx, sy).setTint(b.color).setAlpha(0.9 * (1 - t) ** 1.5).setAngle(b.spin);
       core.setScale(((25 + 9 * t) * b.size) / core.width);
       const star = next('burst', false);
       star.setPosition(sx, sy).setTint(0xffffff).setAlpha(1 - t).setAngle(b.spin);
@@ -330,7 +346,8 @@ export class MatchView {
       const swell = SWELL.has(p.style);
       const grow = swell ? 0.6 + (1 - k) * 0.9 : 0.5 + 0.5 * k;
       const o = next(spec.tex, spec.add);
-      const angle = p.style === 'note' || p.style === 'pixel' ? 0 : p.spin + p.age * 0.2; // notes stay upright, pixels snap
+      const points = POINTS[p.style];
+      const angle = points !== undefined ? (Math.atan2(-p.vy, p.vx) * 180) / Math.PI + points : UPRIGHT.has(p.style) ? 0 : p.spin + p.age * 0.2;
       o.setPosition(sx, sy).setTint(p.color).setAlpha(swell ? 0.7 * k : k).setAngle(angle);
       o.setScale((spec.px * grow) / o.width);
     }
@@ -350,9 +367,16 @@ export class MatchView {
     this.lastFxTick = w.tick;
     for (const f of w.fighters) {
       const s = swooshFor(f);
-      if (s) {
+      if (s?.stageWide && w.tick - (this.collapses[f.id]?.tick ?? -99) > COLLAPSE_TICKS) this.collapses[f.id] = { tick: w.tick, x: f.x, z: f.z };
+      const cast = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId)?.frames : undefined;
+      if (cast?.[f.frameIndex + 1]?.hitbox?.stageWide) { // the wind-up: the floor gives way from the caster outward
+        drawCollapse(this.scene, this.art, f, w.stage.depth, (x, y, z) => this.project(x, y, z), 0, f.frameTick / cast[f.frameIndex]!.ticks);
+      }
+      const fall = this.collapses[f.id];
+      if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+      if (s && !s.stageWide) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : el, proj);
+        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
         const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
         if (!art && (!sprite || s.shape === 'flames')) drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
       }
@@ -371,20 +395,21 @@ export class MatchView {
         this.applyEffect({ kind: 'shake', px: 5, ms: 160 });
         this.applyEffect({ kind: 'burst', x: f.x, y: 20, z: f.z, color: 0x2ecc71, size: 3 });
         this.applyEffect({ kind: 'particles', style: 'ember', x: f.x, y: 10, z: f.z, count: 24, color: 0xc8ffd4 });
-        this.applyEffect({ kind: 'particles', style: 'smoke', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
+        this.applyEffect({ kind: 'particles', style: 'puff', x: f.x, y: 10, z: f.z, count: 8, color: 0x5a3a28 });
       }
       this.diveAir[f.id] = diving && f.y > 0;
       const el = elementFx(elementOf(f.def, f.moveId));
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
-        this.applyEffect({ kind: 'particles', style: el.cast, x: f.x, y, z: f.z, count: 10, color: el.colors[1] });
+        // gathered from behind and thrown the way the caster faces, in both of the element's colours
+        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: el.cast, x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
         this.applyEffect({ kind: 'burst', x: f.x, y, z: f.z, color: el.colors[0], size: 0.9 });
       }
       this.prevMove[f.id] = f.state === 'move' ? f.moveId : null;
-      if (s?.special) {
+      if (s?.special && !s.stageWide) {
         const hx = s.x0 + fxHash(this.fxSeq++) * (s.x1 - s.x0), hy = s.y0 + fxHash(this.fxSeq++) * (s.y1 - s.y0);
         const style = el.shape === 'rings' ? 'note' : el.impact;
-        this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 2, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] });
+        this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);
       }
     }
     this.swooshSprites.end();
@@ -393,7 +418,7 @@ export class MatchView {
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
       const el = elementFx(this.projElement(p, w));
-      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] });
+      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] }, -Math.sign(p.vx) * 0.3);
     }
   }
 

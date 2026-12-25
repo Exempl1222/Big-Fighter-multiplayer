@@ -1,0 +1,5 @@
+{
+ "_style": " Pixel art game effect sprite, side view, bold readable silhouette, thin dark outline, three or four tones of shading, crisp hard pixels. One single object, centred. No character, no hands, no ground, no text, no glow haze.",
+ "maceArc": {"d": "The motion trail left by a very heavy swing towards the RIGHT: one broad thick crescent of black and deep violet shadow, bulging to the right, its outer edge burning with royal gold, breaking into jagged shards at the top. Only shadow and gold light. No weapon, no handle, no claws, no moon.", "w": 160, "h": 160},
+ "shadowBind": {"d": "Dark violet shadow tendrils rising out of a low black pool and curling round an empty space in the middle, two of them ending in small clawed fingers, thin gold sparks. Wide and low, about twice as wide as tall. No leaves, no plants, nobody inside.", "w": 128, "h": 80}
+}

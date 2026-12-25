@@ -409,9 +409,10 @@ export class RigView {
       }
       const [px, py] = src();
       const sp = aura.spread * this.scale;
+      const vx = r(aura.vx[0], aura.vx[1]) * facing, vy = r(aura.vy[0], aura.vy[1]);
       this.particles.push({
-        x: px + r(-sp, sp), y: py + r(-sp, sp), vx: r(aura.vx[0], aura.vx[1]) * facing, vy: r(aura.vy[0], aura.vy[1]),
-        age: 0, tex: aura.tex, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: r(0, 360), life: aura.life, size: aura.size,
+        x: px + r(-sp, sp), y: py + r(-sp, sp), vx, vy,
+        age: 0, tex: aura.tex, color: aura.colors[Math.floor(Math.random() * aura.colors.length)]!, spin: aura.points ? (Math.atan2(vy, vx) * 180) / Math.PI : aura.tex === 'rune' ? 0 : r(0, 360), life: aura.life, size: aura.size,
       });
     }
     if (this.emitAcc > 1) this.emitAcc = 1;

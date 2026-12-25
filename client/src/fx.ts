@@ -42,6 +42,8 @@ export interface FxContext {
   bodyHeight(id: number): number;
   /** The element a hit is drawn in (render/elementFx.ts `elementOf`); omitted = the event's own. */
   elementOf?(attacker: number, source: string | undefined, element: string): string;
+  /** The element of the last hit a fighter took, so a shadow snare does not throw leaves. */
+  lastElement?(id: number): string;
   /** True when the hit came from a special (by attacker id and hit `source`); omitted = plain hits only. */
   isSpecialHit?(attacker: number, source: string | undefined): boolean;
 }
@@ -52,7 +54,7 @@ const WHIRL_BURST = 0.6;
 const WHIRL_FLASH = 0xa8e6da;
 
 /** Special hits land big: a larger burst, an element-coloured shockwave, a shower of element particles, a shake. */
-export const SPECIAL_HIT = { burstMult: 1.5, minBurst: 1.8, maxBurst: 3, wave: 2.6, particles: 16, sparks: 8, shake: [3, 120], shakeKnockdown: [7, 240] } as const;
+export const SPECIAL_HIT = { burstMult: 1.5, minBurst: 1.8, maxBurst: 3, wave: 2.6, particles: 9, sparks: 5, shake: [3, 120], shakeKnockdown: [7, 240] } as const;
 
 const STATUS_FX: Partial<Record<string, { style: ParticleStyle; color: number }>> = {
   burn: { style: 'ember', color: 0xff8a2b },
@@ -124,7 +126,7 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       return out;
     }
     case 'status': {
-      const s = STATUS_FX[e.kind];
+      const s = e.kind === 'snare' && ctx.lastElement?.(e.id) === 'shadow' ? STATUS_FX.mark : STATUS_FX[e.kind];
       if (!s) return [];
       const p = ctx.position(e.id);
       const y = e.kind === 'snare' ? p.y : p.y + ctx.bodyHeight(e.id) / 2; // vines at the feet, the rest at the torso
@@ -272,6 +274,21 @@ export function fxHash(n: number): number {
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
   h ^= h >>> 15;
   return (h >>> 0) / 4294967296;
+}
+
+/** Styles that hang in the air: they start further apart, or a batch of them reads as one lump. */
+const SLOW: ReadonlySet<ParticleStyle> = new Set(['smoke', 'rune', 'puff', 'steam', 'note', 'frost', 'leaf']);
+
+/** Throw a particle the way the blow went (`dir` 1 right, -1 left, 0 = nowhere in particular); one in five still flies back. */
+export function castVelocity(v: { vx: number; vy: number }, dir: number, mag: number, roll: number): { vx: number; vy: number } {
+  if (dir === 0) return v;
+  return { vx: Math.abs(v.vx) * dir * (roll < 0.2 ? -0.6 : 1) + dir * (roll < 0.2 ? 0 : 35 + mag * 75), vy: v.vy };
+}
+
+/** Where a particle starts, off the point it bursts from: scattered (`a`, `b` in [0,1)) and already a little along its way. */
+export function particleStart(style: ParticleStyle, v: { vx: number; vy: number }, a: number, b: number): { dx: number; dy: number } {
+  const r = SLOW.has(style) ? 17 : 6;
+  return { dx: (a - 0.5) * 2 * r + v.vx * 0.05, dy: (b - 0.5) * 2 * r + v.vy * 0.03 };
 }
 
 /**

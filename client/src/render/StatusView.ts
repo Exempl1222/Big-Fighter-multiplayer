@@ -27,6 +27,8 @@ export class StatusView {
   /** pixel art for every other status, drawn from a fixed pool (0 = not loaded: the code shapes are drawn) */
   private readonly pool: Phaser.GameObjects.Image[] = [];
   private used = 0;
+  /** the element that snared this fighter: shadow grips with tendrils, the forest with vines */
+  boundBy = '';
   /** the icon row is under the feet, out of another fighter's way */
   private tucked = false;
 
@@ -60,7 +62,7 @@ export class StatusView {
         this.art('stunStar', sx + Math.cos(a) * 19 * s, sy - h - 2 + Math.sin(a) * 5, 12, over ? UNDER_ALL : Math.sin(a) > 0 ? front : back, alpha);
       }
     }
-    if (v.vines) this.art('vines', sx, floorY + 6, 32 * s, front, alpha);
+    if (v.vines) this.art(this.boundBy === 'shadow' ? 'shadowBind' : 'vines', sx, floorY + 6, (this.boundBy === 'shadow' ? 40 : 32) * s, front, alpha);
     if (v.steam) {
       for (let i = 0; i < 4; i++) {
         const life = (tick * 0.06 + i / 4) % 1;
