@@ -32,8 +32,17 @@ describe('local setup', () => {
     const s = { players: 2 as const, bots: 2 };
     expect(setupTeams(mk({ ...s, teams: 'ffa' }))).toEqual([0, 1, 2, 3]);
     expect(setupTeams(mk({ ...s, teams: 'coop' }))).toEqual([0, 0, 1, 1]);
-    expect(setupTeams(mk({ ...s, teams: 'even' }))).toEqual([0, 1, 0, 1]);
-    expect(setupSummary(mk({ ...s, teams: 'even' }))).toBe('P1 + BOT 1  vs  P2 + BOT 2');
+    expect(setupTeams(mk({ ...s, teams: 'two' }))).toEqual([0, 1, 0, 1]);
+    expect(setupSummary(mk({ ...s, teams: 'two' }))).toBe('P1 + BOT 1  vs  P2 + BOT 2');
+  });
+  it('splits up to 4 teams, and offers a split only when there are more fighters than teams', () => {
+    expect(setupTeams(mk({ bots: 7, teams: 'three' }))).toEqual([0, 1, 2, 0, 1, 2, 0, 1]);
+    expect(setupTeams(mk({ bots: 7, teams: 'four' }))).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
+    expect(setupSummary(mk({ bots: 4, teams: 'four' }))).toBe('P1 + BOT 4  vs  BOT 1  vs  BOT 2  vs  BOT 3');
+    const s = mk({ bots: 3 }), seen: string[] = [];
+    for (let i = 0; i < 4; i++) { changeSetup(s, 'teams', 1); seen.push(s.teams); }
+    expect(seen).toEqual(['coop', 'two', 'three', 'ffa']);
+    expect(setupMode(mk({ bots: 3, teams: 'four' }))).toBe('ffa'); // remembered from a bigger match
   });
   it('two players alone are opponents even if a team choice is remembered', () => {
     const s = mk({ players: 2, bots: 0, teams: 'coop' });
@@ -58,7 +67,7 @@ describe('local setup', () => {
 
 describe('a full local match', () => {
   it.each(STAGES.map((s) => [s.id, s] as const))('8 fighters fight to a result on %s', (_id, stage) => {
-    const s = mk({ bots: 7, teams: 'even' });
+    const s = mk({ bots: 7, teams: 'four' });
     const w = createWorld(stage, 1, { ...CLASSIC_RULES, mode: setupMode(s), items: true }, LOCAL_REGISTRY);
     const teams = setupTeams(s);
     resolveDefs(matchPicks(s, [0], () => 0)).forEach((d, i) => addFighter(w, d, teams[i]!, i));

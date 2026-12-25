@@ -149,7 +149,7 @@ async function main() {
 
   // Local match with bots: one player and an ally bot against two; the bots act on their own, the player's fighter does not.
   const bu = new URL(base);
-  for (const [k, v] of Object.entries({ test: '1', p1: 'kael', bots: 'brakka,wren,pyra', teams: 'even' })) bu.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ test: '1', p1: 'kael', bots: 'brakka,wren,pyra', teams: 'two' })) bu.searchParams.set(k, v);
   const pv = await browser.newPage();
   pv.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   pv.on('pageerror', (e) => errors.push(String(e)));

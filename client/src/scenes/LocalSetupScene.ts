@@ -3,14 +3,14 @@ import { Button } from '@bf/shared';
 import { AUDIO } from '../audio/audio';
 import { DIFFICULTY_LABEL } from '../campaignData';
 import { Devices } from '../input/devices';
-import { changeSetup, LOCAL_SETUP, setupRows, setupSummary, tileName, type LocalTeams, type SetupRow } from '../localSetup';
+import { changeSetup, LOCAL_SETUP, setupRows, setupSummary, teamsInUse, tileName, type LocalTeams, type SetupRow } from '../localSetup';
 import { pressedBits } from '../select';
 import { onKeyDown } from '../ui';
 
 const TOP = 122;
 const ROW_H = 28;
 const MAX_ROWS = 13; // 5 options, 7 bots, next
-const TEAM_LABEL: Record<LocalTeams, string> = { ffa: 'Free for all', coop: 'Players vs bots', even: 'Two even teams' };
+const TEAM_LABEL: Record<LocalTeams, string> = { ffa: 'Free for all', coop: 'Players vs bots', two: '2 teams', three: '3 teams', four: '4 teams' };
 
 declare global {
   interface Window { __bfSetup?: { setup: typeof LOCAL_SETUP } }
@@ -103,7 +103,7 @@ export class LocalSetupScene extends Phaser.Scene {
     const [name, value] = r === 'players' ? ['Players', s.players]
       : r === 'bots' ? ['Bots', s.bots]
       : r === 'level' ? ['Bot level', DIFFICULTY_LABEL[s.level]]
-      : r === 'teams' ? ['Teams', TEAM_LABEL[s.teams]]
+      : r === 'teams' ? ['Teams', TEAM_LABEL[teamsInUse(s)]]
       : r === 'lives' ? ['Lives', s.lives]
       : [`  Bot ${Number(r.slice(3)) + 1}`, tileName(s.botPicks[Number(r.slice(3))]!)];
     return `${String(name).padEnd(11)}< ${value} >`;

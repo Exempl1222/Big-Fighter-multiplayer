@@ -77,7 +77,7 @@ client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses
 client/src/scenes/StageSelectScene.ts       local stage pick after character select (thumbnails, Random)
 client/src/localSetup.ts                    who fights in a local match (players, bots, level, teams, lives): pure setup rules, LOCAL_SETUP is read by every local-match scene
 client/src/scenes/LocalSetupScene.ts        local match setup, before character select
-client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 8 fighters at most (?test=1&p1=&p2=&stage= skips the menus; &bots=<id,id>&level=&teams=ffa|coop|even&lives= adds bots, p2 optional then)
+client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 8 fighters at most (?test=1&p1=&p2=&stage= skips the menus; &bots=<id,id>&level=&teams=ffa|coop|two|three|four&lives= adds bots, p2 optional then)
 client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
