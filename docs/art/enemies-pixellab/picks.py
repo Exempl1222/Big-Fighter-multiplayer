@@ -1,4 +1,4 @@
-"""Best frame per pose from the clips (free): python3 picks.py <scrapper|bruiser|duelist|marksman> -> assets/vendor/pixellab-npc-<enemy> and <enemy>/poses.png"""
+"""Best frame per pose from the clips (free): python3 picks.py <scrapper|bruiser|duelist|lancer|marksman> -> assets/vendor/pixellab-npc-<enemy> and <enemy>/poses.png"""
 import shutil, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -18,6 +18,12 @@ if WHO == 'duelist':  # bodies only: sword.py sets the blade on afterwards
     PICK = {'idle1': 'anchor.png', **{n: f'{A}/{i:02d}' for i, n in enumerate(('idle2', 'thrustWind', 'thrust', 'fleche', 'grandCut', 'chop', 'dash', 'cutWind', 'cutUp', 'chopWind')) },
      'salute': 'walk_s31/13', 'defend': f'{A}/11', 'defendHit': f'{A}/12', 'hurt': f'{A}/13', 'crouch': f'{B}/00', 'jumpRise': 'run_s31/11', 'jumpApex': f'{B}/02', 'jumpFall': f'{B}/03',
      'airWind': f'{B}/05', 'airCut': 'run_s31/13', 'tuck': f'{B}/08', 'fallBack': f'{B}/09', 'lying': f'{B}/11', 'getup1': f'{B}/12', 'getup2': f'{B}/13',
+     **{f'{c}{i}': f'{c}_s31/{i + 1:02d}' for c in ('walk', 'run') for i in range(1, 9)}}
+if WHO == 'lancer':  # bodies only: spear.py sets the spear on afterwards
+    A, B = 'fight_s31', 'fall_s31'
+    PICK = {**{n: f'{A}/{i:02d}' for i, n in enumerate(('idle1', 'idle2', 'jabWind', 'jab', 'charge', 'lance', 'dash', 'lanceWind', 'sweepWind'))}, 'sweep': 'walk_s31/13',
+     'stabWind': f'{A}/10', 'stab': f'{A}/11', 'defend': f'{A}/12', 'defendHit': f'{A}/13', 'hurt': 'run_s31/13', 'crouch': 'walk_s31/11', 'jumpRise': f'{B}/02', 'jumpApex': f'{B}/03', 'jumpFall': f'{B}/04',
+     'airWind': f'{B}/05', 'airStab': f'{B}/06', 'tuck': f'{B}/08', 'fallBack': f'{B}/09', 'lying': f'{B}/11', 'getup1': f'{B}/12', 'getup2': f'{B}/13',
      **{f'{c}{i}': f'{c}_s31/{i + 1:02d}' for c in ('walk', 'run') for i in range(1, 9)}}
 if WHO == 'marksman':  # bodies only: bow.py sets bow, string and arrow on afterwards. The drawn crouch smudged: getup2 is the same pose and stands in for it
     A, B = 'fight_s31', 'fall_s31'

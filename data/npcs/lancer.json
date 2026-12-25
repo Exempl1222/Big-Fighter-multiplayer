@@ -208,16 +208,16 @@
     "attack1": {
       "frames": [
         {
-          "ticks": 2,
+          "ticks": 5,
           "pose": "punchWind"
         },
         {
           "ticks": 3,
           "pose": "lunge",
           "hitbox": {
-            "x": 20,
-            "y": 45,
-            "w": 85,
+            "x": 15,
+            "y": 38,
+            "w": 75,
             "h": 16,
             "damage": 21,
             "knockback": [
@@ -238,17 +238,17 @@
     "attack2": {
       "frames": [
         {
-          "ticks": 2,
-          "pose": "punchWind"
+          "ticks": 5,
+          "pose": "recoverLow"
         },
         {
           "ticks": 3,
-          "pose": "slashWide",
+          "pose": "sweepKick",
           "hitbox": {
-            "x": 10,
-            "y": 15,
-            "w": 105,
-            "h": 55,
+            "x": 15,
+            "y": 8,
+            "w": 70,
+            "h": 22,
             "damage": 26,
             "knockback": [
               3,
@@ -268,17 +268,17 @@
     "attack3": {
       "frames": [
         {
-          "ticks": 3,
-          "pose": "punchWind"
+          "ticks": 5,
+          "pose": "slam"
         },
         {
           "ticks": 4,
-          "pose": "lunge",
+          "pose": "waveSweep",
           "hitbox": {
             "x": 20,
-            "y": 35,
-            "w": 120,
-            "h": 24,
+            "y": 22,
+            "w": 70,
+            "h": 32,
             "damage": 38,
             "knockback": [
               9,
@@ -303,13 +303,13 @@
         },
         {
           "ticks": 5,
-          "pose": "lunge",
+          "pose": "dive",
           "vx": 8,
           "hitbox": {
-            "x": 20,
-            "y": 30,
-            "w": 110,
-            "h": 30,
+            "x": 15,
+            "y": 34,
+            "w": 75,
+            "h": 18,
             "damage": 42,
             "knockback": [
               7,
@@ -329,16 +329,16 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "armsRaised"
         },
         {
           "ticks": 6,
-          "pose": "slashWide",
+          "pose": "stompDown",
           "hitbox": {
             "x": 10,
-            "y": -10,
-            "w": 105,
-            "h": 70,
+            "y": -4,
+            "w": 72,
+            "h": 40,
             "damage": 34,
             "knockback": [
               4,
@@ -359,17 +359,17 @@
       "frames": [
         {
           "ticks": 8,
-          "pose": "punchWind"
+          "pose": "pushGather"
         },
         {
           "ticks": 6,
-          "pose": "lunge",
+          "pose": "flameSweep",
           "vx": 9,
           "hitbox": {
             "x": 20,
-            "y": 35,
+            "y": 30,
             "w": 110,
-            "h": 24,
+            "h": 16,
             "damage": 50,
             "knockback": [
               9,
@@ -390,7 +390,7 @@
     "D>A": "lanceThrust"
   },
   "weapon": {
-    "kind": "staff",
+    "kind": "spear",
     "length": 66
   }
 }

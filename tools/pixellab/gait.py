@@ -56,6 +56,7 @@ STYLE = {  # torso lean (+ = forward), arm swing per degree of opposite hip, elb
 #   hips_fwd: px the shoulders trail behind the hips     lean_uneven: degrees more lean on one step than on the other
 #   face_lean: the lean at which the face sits as on the anchor (default: the walk's own lean)
 #   arm_bias: {side: degrees} added to that upper arm (minus = back, keeps a free forearm off the chest, where it blurs)
+#   shaft: (angle, rock, gap) both hands on one weapon: 0 forward, 90 up, rocking by that many degrees a stride; px between the hands
 #   hold: {side: (upper, forearm, sway)} that arm carries a weapon: anchor arm turned down by those degrees, swaying only a little
 #   head: extra head tilt in degrees for each of the 8 frames (+ = chin down)
 FIGHTERS = {
@@ -106,6 +107,12 @@ FIGHTERS = {
         "run": dict(step=0.95, front=0.44, knee={.125: 34, .45: 90, .6: 92, .75: 74, .88: 34}, hip={.34: -38, .75: 54, .88: 50},
                     style=dict(hip_spread=0.4, lean=20, lean_wobble=3, face_lean=10, arm_gain=1.0, arm_max=44, elbow=66, lift=6, roll=4, hold={"RIGHT": (30, 60, 16)})),
     },
+    "npc-lancer": {  # campaign spearman: a measured march in plate, both hands on the spear (owner), held steady while the legs work; lowered to run
+        "walk": dict(step=0.46, front=0.44, knee={0: 8, .125: 20, .25: 12, .375: 10, .5: 26, .6: 54, .85: 30, .95: 8, 1: 8},
+                     style=dict(hip_spread=0.35, lean=4, lean_wobble=2, face_lean=3, arm_gain=2.4, arm_max=66, elbow=14, elbow_fwd=30, roll=8, hold={"RIGHT": (12, 6, 5)}, shaft=(20, -1.5, 62))),
+        "run": dict(step=0.92, front=0.44, knee={.125: 34, .45: 88, .6: 90, .75: 74, .88: 34}, hip={.34: -36, .75: 52, .88: 48},
+                    style=dict(hip_spread=0.35, lean=22, lean_wobble=3, face_lean=12, arm_gain=1.1, arm_max=46, elbow=62, lift=6, roll=4, hold={"RIGHT": (16, 4, 7)}, shaft=(8, -2, 60))),
+    },
     "npc-marksman": {  # campaign archer: light and wary, soft knees, the bow (LEFT, far) carried low ahead of him, the near arm swings free. RIGHT is his near side
         "walk": dict(step=0.5, front=0.43, knee={0: 12, .125: 22, .25: 20, .375: 16, .5: 26, .6: 52, .85: 30, .95: 12, 1: 12},
                      style=dict(hip_spread=0.3, lean=9, lean_wobble=2, face_lean=6, arm_gain=1.6, arm_max=48, elbow=20, elbow_fwd=34, roll=6, hold={"LEFT": (46, 14, 16)})),
@@ -123,7 +130,7 @@ GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fight
 FEET_Y = 248  # canvas y of the soles
 
 
-BODY_H = {"npc-duelist": 149, "npc-marksman": 147, "solstice": 158}  # canvas px from head to sole where a tall crest, crown or quiver makes the image taller than the body
+BODY_H = {"npc-lancer": 143, "npc-duelist": 149, "npc-marksman": 147, "solstice": 158}  # canvas px from head to sole where a tall crest, crown or quiver makes the image taller than the body
 
 
 def body_h(anchor: Image.Image, fighter: str = "") -> int:
@@ -218,6 +225,18 @@ def hip_knots(kind, thigh, shin):
     return sorted(hip.items())
 
 
+def onto_shaft(shoulder, rear, deg, gap, upper, fore):
+    """The front arm of a two-handed weapon: its hand sits `gap` px along the shaft from the rear hand (deg: 0 forward, 90 up), the elbow hangs below.
+    Returns elbow, hand, px the hand falls short."""
+    to = (rear[0] + gap * math.cos(math.radians(deg)), rear[1] - gap * math.sin(math.radians(deg)))
+    want = math.dist(shoulder, to)
+    d = min(max(want, abs(upper - fore) + .5), upper + fore - .5)
+    a = math.atan2(to[0] - shoulder[0], to[1] - shoulder[1]) - math.acos((upper ** 2 + d * d - fore ** 2) / (2 * upper * d))
+    el = (shoulder[0] + math.sin(a) * upper, shoulder[1] + math.cos(a) * upper)
+    k = fore / math.dist(el, to)
+    return el, (el[0] + (to[0] - el[0]) * k, el[1] + (to[1] - el[1]) * k), abs(want - d)
+
+
 def pose(kind, t, kp, size):
     """18 joints for one frame at phase t (pixel coordinates, y down)."""
     g, st = (WALK if kind == "walk" else RUN), STYLE[kind]
@@ -276,6 +295,10 @@ def pose(kind, t, kp, size):
         hp = (hip[0] + ho[0], hip[1] + ho[1] + drop[s])
         (kx, ky), (ax, ay) = legs[s]
         out[f"{s} HIP"], out[f"{s} KNEE"], out[f"{s} LEG"] = hp, (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
+    if "shaft" in st:  # two hands on one weapon: the rear (RIGHT) hand comes from its hold, the front one is solved onto the shaft
+        deg, rock, gap = st["shaft"]
+        out["_blade"] = deg + rock * math.cos(2 * math.pi * t)
+        out["LEFT ELBOW"], out["LEFT ARM"], out["_miss"] = onto_shaft(out["LEFT SHOULDER"], out["RIGHT ARM"], out["_blade"], gap, L["LEFT"]["upper"], L["LEFT"]["fore"])
     head = st.get("head")
     nod = math.radians(head[round(t * 8) % 8]) if head else 0
     for lab in P:  # face points ride on the neck, turned with the lean

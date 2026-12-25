@@ -69,6 +69,33 @@ MALCOR_SWINGS = {'malcorSmashWind': ('smashWind', 'smashMid', 2), 'malcorDriveWi
                  'groundRaise': ('collapseWind', 'collapseMid', 26)}
 
 PACKS: dict[str, dict] = {
+    'npc-lancer': {
+        # campaign enemy (data/npcs/lancer.json): skeleton route; the spear is set on in code (docs/art/enemies-pixellab/spear.py), on a 384 wide canvas; never picks up items
+        'body': 143,  # sole to crown, without the helmet's point
+        'frames': {
+            'idle1': 'idle_1', 'idle2': 'idle_2',
+            **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
+            **{n: f'{n}_1' for n in ('jabWind', 'jab', 'sweepWind', 'sweep', 'stabWind', 'stab', 'lanceWind', 'lance', 'dash', 'charge', 'airWind', 'airStab', 'jumpRise', 'jumpApex',
+                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+            'getup1': 'getup_1', 'getup2': 'getup_2',
+        },
+        'roll_from': 'tuck_1',
+        'cycle_ground': True,
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2'], 'ticks': 16, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 16.5), 'run': ('run', 8, 2, 0, 32.9),  # gait.py skeletons (owner-approved)
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'crouch'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'defendHit'},
+            # the spear combo (jab, low sweep, overhead stab), Lance Thrust, the charge and the jump stab: one wind-up drawing each
+            'punchWind': {'frame': 'jabWind'}, 'lunge': {'frame': 'jab'}, 'recoverLow': {'frame': 'sweepWind'}, 'sweepKick': {'frame': 'sweep'},
+            'slam': {'frame': 'stabWind'}, 'waveSweep': {'frame': 'stab'}, 'pushGather': {'frame': 'lanceWind'}, 'flameSweep': {'frame': 'lance'},
+            'dive': {'frame': 'charge'}, 'armsRaised': {'frame': 'airWind'}, 'stompDown': {'frame': 'airStab'},
+            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying')},
+            'holdOverhead': {'frame': 'stabWind'}, 'throwRelease': {'frame': 'stab'},
+        },
+        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+    },
     'npc-duelist': {
         # campaign enemy (data/npcs/duelist.json): skeleton route; the blade is set on in code (docs/art/enemies-pixellab/sword.py), on a 384 wide canvas; never picks up items
         'body': 149,  # sole to helmet, without the crest

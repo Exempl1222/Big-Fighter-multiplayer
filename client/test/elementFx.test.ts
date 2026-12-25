@@ -3,7 +3,7 @@ import { addFighter, createWorld, type Fighter } from '@bf/shared';
 import { LOCAL_REGISTRY, REGISTRY, loadStage } from '../src/gameData';
 import { CAMPAIGN_BASE } from '../src/campaignData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
-import { DEFAULT_FX, ELEMENT_FX, elementFx, elementOf, isSpecialSource, sparkAngle, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
+import { DEFAULT_FX, ELEMENT_FX, castStyle, elementFx, elementOf, isSpecialSource, sparkAngle, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
 import { SPECIAL_HIT } from '../src/fx';
 
 const fighter = (id: string): Fighter => {
@@ -25,6 +25,12 @@ describe('element bending styles', () => {
     for (const e of elements) expect(ELEMENT_FX[e], e).toBeDefined();
     expect(new Set(elements.map((e) => ELEMENT_FX[e]!.shape)).size).toBe(elements.length);
     expect(elementFx('crate')).toBe(DEFAULT_FX);
+  });
+
+  it('music notes stay with Wren: the Marksman casts with leaves', () => {
+    expect(castStyle(ELEMENT_FX.forest!.cast, 'wren')).toBe('note');
+    expect(castStyle(ELEMENT_FX.forest!.cast, 'npc-marksman')).toBe('leaf');
+    expect(castStyle('ember', 'npc-marksman')).toBe('ember');
   });
 
   it('Solstice draws each move and projectile in ice or ember, in both phases; everyone else keeps their element', () => {
@@ -75,6 +81,14 @@ describe('element bending styles', () => {
     expect(swooshFor(onHitbox(fighter('sable'), 'risingEdge'))!.strike).toMatchObject({ kind: 'swing', up: true });
     expect(swooshFor(onHitbox(fighter('sable'), 'attack1'))!.strike!.kind).toBe('thrust');
     expect(swooshFor(onHitbox(fighter('kael'), 'spinKick'))!.strike).toBeUndefined(); // no blade
+  });
+
+  it('the Lancer stabs along his spear and sweeps low', () => {
+    const w = createWorld(loadStage(), 1), l = addFighter(w, CAMPAIGN_BASE['npc-lancer']!, 0, 0);
+    const of = (m: string) => swooshFor(onHitbox(l, m))!.strike!;
+    for (const m of ['attack1', 'attack3', 'runAttack', 'jumpAttack', 'lanceThrust']) expect(of(m).kind, m).toBe('thrust');
+    expect(of('attack2')).toMatchObject({ kind: 'swing', flat: 0.3 });
+    expect([of('attack3').tilt < -20, of('jumpAttack').tilt < -20]).toEqual([true, true]);
   });
 
   it('Sable\'s combo follow-ups trail like her basics; fighters without a blade keep theirs bare', () => {

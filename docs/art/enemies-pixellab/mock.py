@@ -1,4 +1,4 @@
-"""Skeleton gate (free): every pose, the attacks and walk/run as mannequins on the enemy's own bones. python3 mock.py <scrapper|bruiser|duelist|marksman> <outdir>"""
+"""Skeleton gate (free): every pose, the attacks and walk/run as mannequins on the enemy's own bones. python3 mock.py <scrapper|bruiser|duelist|lancer|marksman> <outdir>"""
 import json, sys, math
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -12,12 +12,17 @@ GT.configure(F, kp, GT.body_h(body, F)); CYC = {k: GT.cycle(k, kp, 256) for k in
 if 'holdOverhead' in PX: CYC['carry'] = GT.carry_cycle(kp, 256, PX['holdOverhead'])  # walking under a crate
 SC = GT.game_scale(body, ch['rigScale'], F); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
 PAD = 64  # side room for a blade
-BL = 40 / SC  # blade length in canvas px: the sim's weapon length
+BL = (74 if WHO == 'lancer' else 40) / SC  # canvas px: the sim's blade length; for the spear, from the rear hand to the point
+TAIL = 10 / SC  # spear behind the rear hand
 for n in S:
-    if len(S[n]) > 8 and 'blade' in S[n][8]: PX[n]['_blade'] = S[n][8]['blade']
+    if len(S[n]) > 8 and {'blade', 'shaft'} & set(S[n][8]): PX[n]['_blade'] = S[n][8]['shaft'][0] if 'shaft' in S[n][8] else S[n][8]['blade']
 if WHO == 'duelist':  # on the move the sword stays in guard (walk) or level at the hip (run)
     for k, a in (('walk', 32), ('run', 12)):
         for i, f in enumerate(CYC[k][1]): f['_blade'] = a + 5 * math.cos(2 * math.pi * i / 8)
+def spear(d, px):
+    x, y = px['RIGHT ARM']; a = math.radians(px['_blade']); c, s = math.cos(a), -math.sin(a); at = lambda u, v=0: (x + c * u - s * v, y + s * u + c * v); neck = BL - 26
+    d.line([at(-TAIL), at(neck)], fill=INK, width=9); d.line([at(-TAIL + 2), at(neck)], fill=(120, 78, 48), width=5)
+    d.polygon([at(neck - 3, -7), at(neck + 7, -8), at(BL), at(neck + 7, 8), at(neck - 3, 7)], fill=(226, 234, 244), outline=INK); d.line([at(neck - 5, -8), at(neck - 5, 8)], fill=GOLD, width=5)
 if WHO == 'marksman':
     BW = 34 / SC  # bow, tip to tip, in canvas px: the sim's length
     for n in S: PX[n]['_bow'] = (S[n][8]['aim'], S[n][8].get('nock', 0))
@@ -39,14 +44,15 @@ def bow(d, px, part):
         d.polygon([(tip[0] + 8 * u[0], tip[1] + 8 * u[1]), (tip[0] - 5 * u[1], tip[1] + 5 * u[0]), (tip[0] + 5 * u[1], tip[1] - 5 * u[0])], fill=(226, 234, 244), outline=INK)
 def sword(d, px):
     if '_blade' not in px: return
+    if WHO == 'lancer': return spear(d, px)
     x, y = px['RIGHT ARM']; ex, ey = px['RIGHT ELBOW']; q = math.dist((x, y), (ex, ey)) or 1; x += 5 * (x - ex) / q; y += 5 * (y - ey) / q
     a = math.radians(px['_blade']); c, s = math.cos(a), -math.sin(a); tip = (x + c * BL, y + s * BL)
     d.line([(x - c * 9, y - s * 9), tip], fill=INK, width=9); d.line([(x, y), tip], fill=(226, 234, 244), width=5)
     g = (x + c * 9, y + s * 9); d.line([(g[0] - s * 9, g[1] + c * 9), (g[0] + s * 9, g[1] - c * 9)], fill=INK, width=8); d.line([(g[0] - s * 8, g[1] + c * 8), (g[0] + s * 8, g[1] - c * 8)], fill=GOLD, width=4)
 def man(px, black=False):
-    SK, SKD, BONE, BONED = (SKIN if WHO == 'scrapper' else ((112, 146, 74), (72, 98, 48), (158, 112, 66), (104, 72, 42)) if WHO == 'marksman' else ((92, 150, 216), (48, 88, 150), (66, 120, 190), (36, 68, 124)) if WHO == 'duelist' else ((226, 156, 120), (168, 106, 86), (186, 84, 38), (120, 58, 34)))
+    SK, SKD, BONE, BONED = (SKIN if WHO == 'scrapper' else ((92, 150, 216), (48, 88, 150), (66, 120, 190), (36, 68, 124)) if WHO == 'duelist' else ((112, 146, 74), (72, 98, 48), (158, 112, 66), (104, 72, 42)) if WHO == 'marksman' else ((204, 208, 226), (112, 114, 140), (168, 104, 214), (100, 56, 142)) if WHO == 'lancer' else ((226, 156, 120), (168, 106, 86), (186, 84, 38), (120, 58, 34)))
     """solid figure: far limbs darker, the near (RIGHT) side in front, fists and feet as blobs, half mask on the face"""
-    px = {n: (v if n in ('_blade', '_bow') else (v[0] + PAD, v[1])) for n, v in px.items()}; im = Image.new('RGBA', (256 + 2 * PAD, 256)); d = ImageDraw.Draw(im); g = lambda n: px[n]
+    px = {n: (v if n in ('_blade', '_miss', '_bow') else (v[0] + PAD, v[1])) for n, v in px.items()}; im = Image.new('RGBA', (256 + 2 * PAD, 256)); d = ImageDraw.Draw(im); g = lambda n: px[n]
     def limb(pts, w, c):
         w = round(w * G)
         for ww, cc in ((w + 4, INK), (w, c)):
@@ -85,6 +91,11 @@ if WHO == 'duelist':
     ATT = [('Combo', [('thrustWind', 2), ('thrust', 3), ('idle1', 5), ('cutWind', 2), ('cutUp', 3), ('idle1', 6), ('chopWind', 3), ('chop', 4), ('idle1', 9)]), ('Duel Slash', [('salute', 8), ('grandCut', 4), ('idle1', 10)])]
     TELL, LONG, LOOK, G, NOW = ('idle1', 'thrustWind', 'cutWind', 'chopWind', 'salute', 'defend'), 5, 'Approved design', 1.15, 'today: combo wind-ups 2 to 3 ticks'
     ROWS[1][1][:] = ROWS[1][1]
+if WHO == 'lancer':
+    ROWS[2] = ('The spear combo', [('jabWind', '1 JAB wind-up', 'spear drawn back, level'), ('jab', '1 Jab', 'straight, chest high'), ('sweepWind', '2 SWEEP wind-up', 'point low behind him'), ('sweep', '2 Low sweep', 'across the shins'), ('stabWind', '3 STAB wind-up', 'both hands overhead'), ('stab', '3 Overhead stab', 'the big finisher')])
+    ROWS.append(('Special, running and jumping', [('lanceWind', 'LANCE THRUST wind-up', 'coils right down'), ('lance', 'Lance Thrust', 'longest reach'), ('dash', 'CHARGE wind-up', 'spear under the arm'), ('charge', 'Spear charge', ''), ('airWind', 'JUMP STAB wind-up', ''), ('airStab', 'Jump stab', '')]))
+    ATT = [('Combo', [('jabWind', 2), ('jab', 3), ('idle1', 5), ('sweepWind', 2), ('sweep', 3), ('idle1', 6), ('stabWind', 3), ('stab', 4), ('idle1', 9)]), ('Lance Thrust', [('lanceWind', 8), ('lance', 6), ('idle1', 10)])]
+    TELL, LONG, LOOK, G, NOW = ('idle1', 'jabWind', 'sweepWind', 'stabWind', 'lanceWind', 'defend'), 5, 'Approved design', 1.3, 'today: combo wind-ups 2 to 3 ticks'
 if WHO == 'marksman':
     ROWS[2] = ('The bow combo', [('snapWind', '1 SNAP SHOT draw', 'from the hip, bow tilted'), ('snap', '1 Snap shot', ''), ('quickWind', '2 QUICK SHOT draw', 'leans away, front leg out'), ('quick', '2 Quick shot', ''), ('powerWind', '3 POWER SHOT draw', 'tall, bow raised, string at the jaw'), ('power', '3 Power shot', 'drops into a wide lunge')])
     ROWS.append(('Special, running and jumping', [('aimWind', 'SHOOT draw', 'one knee down, long level aim'), ('aim', 'Shoot', 'bow tips over'), ('dash', 'SLIDE wind-up', 'near knee up'), ('slide', 'Sliding kick', ''), ('airWind', 'JUMP KICK wind-up', 'knees tucked'), ('airKick', 'Jump kick', 'kicks off, bow clear')]))
@@ -96,9 +107,17 @@ def swing():
     for k in ('walk', 'run'):
         ms = [np.asarray(man(f).getchannel('A')) > 128 for f in CYC[k][1]]; ys = np.nonzero(ms[0].any(1))[0]; h = ys.max() - ys.min(); b = slice(int(ys.min() + .22 * h), int(ys.min() + .6 * h))
         print(f'{k}: arms and torso change {np.mean([(ms[i][b] ^ ms[(i + 1) % 8][b]).sum() / ms[i][b].sum() for i in range(8)]):.0%} a frame (aim for 25%+)')
-def slow(fr, w): return [(p, w if (i == 0 or p.endswith('Wind')) and p not in ('salute', 'aimWind', 'dash') else t) for i, (p, t) in enumerate(fr)]
+def slow(fr, w): return [(p, w if (i == 0 or p.endswith('Wind')) and p not in ('salute', 'lanceWind', 'aimWind', 'dash') else t) for i, (p, t) in enumerate(fr)]
 def main(o):
-    o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]; print('joints:', bad or 'all in human range')
+    o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]
+    for c in CYC.values():  # a two-handed walk or run: the front hand on the shaft, both elbows in range
+        for n, q in zip(*c):
+            if '_miss' not in q: continue
+            for sd in ('LEFT', 'RIGHT'):
+                u, f = [math.degrees(math.atan2(q[f'{sd} {b}'][0] - q[f'{sd} {a}'][0], q[f'{sd} {b}'][1] - q[f'{sd} {a}'][1])) for a, b in (('SHOULDER', 'ELBOW'), ('ELBOW', 'ARM'))]
+                if (f - u) % 360 > 150: bad.append(f'{n}: {sd} elbow {(f - u) % 360:.0f}')
+            if q['_miss'] > 1: bad.append(f"{n}: front hand {q['_miss']:.0f} px off the shaft")
+    print('joints:', bad or 'all in human range')
     OUT = PX | {n: q for c in CYC.values() for n, q in zip(*c)}
     out = [f'{n} {j} {round(q[j][0])},{round(q[j][1])}' for n, q in OUT.items() for j in q if j.endswith((' ARM', ' LEG', ' KNEE', ' ELBOW')) and not j.startswith('_') and not (14 <= q[j][0] <= 242 and 12 <= q[j][1] <= 240)]
     print('canvas:', out or 'every hand and foot fits (14 px to spare)')

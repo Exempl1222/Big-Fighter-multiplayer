@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BASIC_HITBOXES, ITEM_MOVES, SIGNATURE_REACH, validateCharacter, validateRig, type CharacterDef } from '../src';
+import { BASIC_HITBOXES, ITEM_MOVES, SIGNATURE_REACH, SPEAR_HITBOXES, validateCharacter, validateRig, type CharacterDef } from '../src';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
 const rig = validateRig(load('../../data/rigs/humanoid.json'));
@@ -15,6 +15,7 @@ const reach = (h: { x: number; w: number }) => h.x + h.w;
 describe('basic attack reach', () => {
   it('every fighter (roster and NPCs) shares the same basic hitboxes; a signature weapon adds a little reach', () => {
     for (const def of all) {
+      if (def.weapon?.kind === 'spear') continue; // its own boxes, below
       const bonus = def.weapon ? SIGNATURE_REACH[def.weapon.kind] : 0;
       for (const [id, box] of Object.entries(BASIC_HITBOXES)) {
         for (const fr of def.moves[id]?.frames ?? []) {
@@ -23,6 +24,17 @@ describe('basic attack reach', () => {
           expect({ x, y, w, h }, `${def.id}.${id}`).toEqual({ ...box, w: box.w + bonus });
         }
       }
+    }
+  });
+
+  it('only the Lancer has the spear boxes: longer and thinner than a staff, for every basic', () => {
+    const spears = all.filter((d) => d.weapon?.kind === 'spear');
+    expect(spears.map((d) => d.id)).toEqual(['npc-lancer']);
+    for (const [id, box] of Object.entries(BASIC_HITBOXES)) {
+      const { x, y, w, h } = spears[0]!.moves[id]!.frames.find((f) => f.hitbox)!.hitbox!;
+      expect({ x, y, w, h }, id).toEqual(SPEAR_HITBOXES[id]);
+      expect(reach({ x, w }), id).toBeGreaterThan(reach(box) + SIGNATURE_REACH.staff);
+      expect(h, id).toBeLessThan(box.h);
     }
   });
 

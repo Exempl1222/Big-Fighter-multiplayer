@@ -128,7 +128,7 @@ export interface CharacterDef {
     /** air hits taken (since landing) from which a hit deals half damage and no longer lifts (default JUGGLE_MAX) */ juggleMax?: number;
     /** MP regained per tick (default MP_REGEN_PER_TICK) */ mpRegen?: number;
   };
-  weapon?: { kind: 'blade' | 'bow' | 'staff' | 'wrench'; length: number };
+  weapon?: { kind: 'blade' | 'bow' | 'spear' | 'staff' | 'wrench'; length: number };
   projectiles?: Record<string, ProjectileDef>;
   turret?: TurretDef; afterimage?: AfterimageDef; clone?: CloneDef;
   /** passive mimic: the last copyable hit taken (a projectile, or a strike from a special) is stored as the sample */ mimic?: boolean;
@@ -172,7 +172,7 @@ export const REQUIRED_MOVES: readonly string[] = [
 
 const STATUS_KINDS: readonly string[] = ['burn', 'slow', 'stun', 'snare', 'invisible', 'shield', 'silence', 'freeze', 'mark', 'haste',
   'armor', 'ward'];
-const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'staff', 'wrench'];
+const WEAPON_KINDS: readonly string[] = ['blade', 'bow', 'spear', 'staff', 'wrench'];
 /** Frame keys that make something happen: none may sit in the frames a wind-up jump out can cancel. */
 const JUMP_OUT_FORBIDDEN: readonly string[] = ['hitbox', 'spawn', 'grab', 'release', 'teleport', 'helper', 'selfDamage', 'areaStatus', 'allyStatus', 'emp', 'rewind', 'playback', 'charge', 'counter', 'invuln', 'selfStatus', 'refundMp', 'summon'];
 const TELEPORT_TO: readonly string[] = ['forward', 'behindTarget', 'behindFarthest', 'history', 'cut'];

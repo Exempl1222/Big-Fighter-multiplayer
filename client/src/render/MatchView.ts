@@ -6,7 +6,7 @@ import { framesFor, marksHand, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
-import { elementFx, elementOf, isSpecialSource, sparkAngle, startsSpecial, swooshFor, type Swoosh } from './elementFx';
+import { castStyle, elementFx, elementOf, isSpecialSource, sparkAngle, startsSpecial, swooshFor, type Swoosh } from './elementFx';
 import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
 import { RigView } from './RigView';
@@ -428,13 +428,13 @@ export class MatchView {
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
         // gathered from behind and thrown the way the caster faces, in both of the element's colours
-        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: el.cast, x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
+        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: castStyle(el.cast, f.def.id), x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
         this.applyEffect({ kind: 'burst', x: f.x, y, z: f.z, color: el.colors[0], size: 0.9 });
       }
       this.prevMove[f.id] = f.state === 'move' ? f.moveId : null;
       if (s?.special && !s.stageWide) {
         const hx = s.x0 + fxHash(this.fxSeq++) * (s.x1 - s.x0), hy = s.y0 + fxHash(this.fxSeq++) * (s.y1 - s.y0);
-        const style = el.shape === 'rings' ? 'note' : el.impact;
+        const style = castStyle(el.shape === 'rings' ? 'note' : el.impact, f.def.id);
         this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);
       }
     }
