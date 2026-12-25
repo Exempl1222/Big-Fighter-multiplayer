@@ -118,7 +118,7 @@ const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
     attack1: stab(38, 61, 45), runAttack: stab(48, 65, 45), attack2: { x: 0, y: 66, r: 69, tilt: 40, up: true }, attack3: { x: 14, y: 61, r: 71, tilt: -16 },
     jumpAttack: { x: 6, y: 75, r: 69, tilt: -41 }, duelSlash: { x: 16, y: 59, r: 76, tilt: 14 },
   },
-  sable: { attack1: stab(26, 61, 42), attack3: stab(26, 61, 42), runAttack: stab(26, 61, 42), lungeThrust: stab(26, 61, 42), attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: { ...LEVEL, r: 80 } },
+  sable: { attack1: stab(26, 61, 42), attack3: stab(26, 61, 42), runAttack: stab(26, 61, 42), lungeThrust: stab(26, 61, 42), attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: { ...LEVEL, r: 80 }, risingSlash: { r: 66 }, ankleCut: stab(26, 25, 46) },
 };
 /** Reach of a picked-up weapon past the hand, game px. */
 const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, boomerang: 22 };
@@ -176,7 +176,8 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const hb = chargedHitbox(f, raw); // a charged cut is drawn at the width it actually hits
   const special = specialMoves(f.def).has(f.moveId);
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
-  if (!special && !weapon && (!BASIC_MOVES.has(f.moveId) || NO_BASIC_SWOOSH.has(f.def.id))) return null;
+  const basic = BASIC_MOVES.has(f.moveId) || CUTS[f.def.id]?.[f.moveId] !== undefined; // a blade fighter's combo follow-ups trail too
+  if (!special && !weapon && (!basic || NO_BASIC_SWOOSH.has(f.def.id))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w, launch = isLaunch(hb.knockback[0], hb.knockback[1]);
   return {
