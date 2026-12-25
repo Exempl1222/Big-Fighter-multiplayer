@@ -1,0 +1,18 @@
+{"stage": 0, "what": "design a: sent", "job": "5206103b-230f-4c6f-afb1-990876568315", "object": "ebcbad3b-91f1-4832-a0d6-5150e22382bd"}
+{"stage": 0, "what": "design a", "job": "5206103b-230f-4c6f-afb1-990876568315", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 0, "what": "design b: sent", "job": "5f7e801d-fd20-473f-adef-e077ff07714c", "object": "84670a6a-9148-4728-b9cf-723a69622d19"}
+{"stage": 0, "what": "design b", "job": "5f7e801d-fd20-473f-adef-e077ff07714c", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 0, "what": "design c: sent", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "object": "8b974814-65d7-4b16-aa14-eda0086a4e5c"}
+{"stage": 0, "what": "design c", "job": "5cda8b67-a9e0-4537-a8fa-0750f223e7f7", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 0, "what": "estimate scrapper stand-in skeleton", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 1, "what": "scrapper base", "job": "d8bf23cf-7b72-46f4-9f26-990fd25f5774", "usage": {"type": "generations", "generations": 15.0}}
+{"stage": 2, "what": "estimate scrapper base 4 skeleton", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 3, "what": "scrapper clip air:32", "job": "9c7ee5f3-0d7d-49c4-a996-e8659531ac70", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip ground:32", "job": "80f4fc83-119c-4793-aa44-c07d5ede1f3b", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip air:31", "job": "a5456378-2385-4c97-944b-b010907c87fd", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip stand:31", "job": "7d102c8a-965c-440b-ab9c-e0ea1a979ca0", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip ground:31", "job": "d83e5ff1-61a9-442d-a4ba-279406231d05", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip stand:32", "job": "2d8bd22b-1197-4af9-a2b7-5374916cabeb", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip walk:31", "job": "2ae46e8d-87cd-4485-b991-64a6ad46c4b7", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip run:31", "job": "5508405e-d54a-49bb-a688-abe58de91207", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "estimate bruiser skeleton", "usage": {"type": "generations", "generations": 0.1}}

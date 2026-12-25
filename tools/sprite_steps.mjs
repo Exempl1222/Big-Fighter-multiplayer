@@ -19,7 +19,8 @@ const GAP = Number(flags.find((f) => f.startsWith('--gap='))?.slice(6) ?? 170); 
 const [id = 'tide', out = '/tmp/sprite-steps', only = '', foe = 'kael'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 mkdirSync(out, { recursive: true });
 const KEY = { '<': LEFT ? 'KeyD' : 'KeyA', D: 'KeyL', '>': LEFT ? 'KeyA' : 'KeyD', v: 'KeyS', '^': 'KeyW', A: 'KeyJ', J: 'KeyK' };
-const file = ['characters', 'bosses'].map((d) => path.join(root, `data/${d}/${id}.json`)).find(existsSync); // campaign bosses live in data/bosses
+const NPC = id.startsWith('npc-'); // campaign enemies: data/npcs/<name>.json; not pickable, so the match starts as Kael and swaps the def in
+const file = NPC ? path.join(root, `data/npcs/${id.slice(4)}.json`) : ['characters', 'bosses'].map((d) => path.join(root, `data/${d}/${id}.json`)).find(existsSync); // campaign bosses live in data/bosses
 const def = JSON.parse(readFileSync(file, 'utf8'));
 const kit = (PHASE2 && def.phaseKits?.[`${id}@2`]) || {}, cmds = { ...def.commands, ...kit.commands }; // moves only the second phase has
 
@@ -65,8 +66,9 @@ async function run(name) {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
   page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
   await page.clock.install();
-  await page.goto(`http://127.0.0.1:${port}/?test=1&p1=${id}&p2=${foe}&stage=${stage}&res=2`);
+  await page.goto(`http://127.0.0.1:${port}/?test=1&p1=${NPC ? 'kael' : id}&p2=${foe}&stage=${stage}&res=2`);
   await page.waitForFunction(() => window.__bf && window.__bf.world, null, { timeout: 30000 });
+  if (NPC) await page.evaluate((d) => window.__bf.setChars(d, window.__bf.world.fighters[1].def), def);
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   let z = 110;
   const hold = () => page.evaluate(([zz, first, side, GAP]) => {

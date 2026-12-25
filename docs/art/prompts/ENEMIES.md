@@ -11,10 +11,11 @@ Make this campaign enemy's sprites in PixelLab with the sprite-check skill. Stop
 
 ## What makes an enemy different from a hero or boss
 - **Up to 12 are on screen at once.** I must be able to tell the five types apart in a crowd, at game size, by silhouette first and colour second. Detail matters less than on a hero.
-- **There is no approved design.** Today's art is a recoloured Kenney puppet: a placeholder, not an identity reference.
+- Today's in-game art is a recoloured Kenney puppet: a placeholder, not an identity reference.
 - **They are many copies of one drawing.** They need to look like rank and file, not like a named character, and never like one of the roster.
-- **Read first:** `data/npcs/npc-<enemy>.json`, `docs/superpowers/specs/2026-12-03-campaign-design.md` (tiers, stages), `docs/art/PIXELLAB-PLAYBOOK.md` (above all "Bosses" and its Malcor part: rigid props set on in code), `docs/art/SPRITE-LESSONS.md`. Worked example: `docs/art/malcor-pixellab/`.
-- **Tools do not know `data/npcs/` yet.** `tools/fighter_data.py` looks in `data/bosses/` and `data/characters/` only. Teach it the npc folder, then check `pack_check.py`, `locomotion.py`, `sprite_steps.mjs`, `gait.py`, `from_frames.py`, `wire_signature.py` and `client/test/frames.test.ts`. Prove every existing pack still builds byte for byte the same.
+- **Read first:** `data/npcs/<enemy>.json` (its id is `npc-<enemy>`), `docs/superpowers/specs/2026-12-03-campaign-design.md` (tiers, stages), `docs/art/PIXELLAB-PLAYBOOK.md` (above all "Bosses" and its Malcor part: rigid props set on in code), `docs/art/SPRITE-LESSONS.md`. Worked example: `docs/art/malcor-pixellab/`.
+- **Tools know `data/npcs/`** (done in the Scrapper session): pass the id, `npc-<enemy>`, to any of them. `sprite_steps.mjs` starts the match as Kael and swaps the enemy in.
+- **Design approved:** `docs/art/designs/ENEMIES.md` and `ENEMIES.png`. **Skeleton mockups of every pose come before any generation** (owner); copy `docs/art/enemies-pixellab/scrapper/mock.py`.
 - **The pack id is the def id** (`npc-scrapper`), so `framesFor` finds it with no new lookup.
 
 ## The army (direction for stage 0, open to challenge)
@@ -58,3 +59,18 @@ Numbers are rigScale, hurtbox, walkX / runX, HP. "Poses" is the count of rig pos
 Lead with the answer, show one contact sheet or GIF, list generations used (job receipts, not the balance), say where it is weak, and batch every decision for me into one question.
 
 **Budget:** about 45 to 85 generations per enemy, hard stop 90, plus the design stage once. All five together: hard stop 495. Check the balance before each stage and tell me if it cannot cover what is left. After the Scrapper, compare its real cost with this estimate and correct the budget here.
+
+## Lean recipe (use this from the Bruiser on)
+
+The Scrapper's pose round measured it: two seeds of every clip cost 18, and one seed alone already gave a clean frame for 18 of the 20 drawn poses (the other two were smudged in both seeds). Replaces the older budget and "two seeds" lines above.
+`create-1-direction-object` already drew the enemies at 168 px with empty fists, so the approved design doubles as the base.
+
+1. **No base round.** Use the approved figure (`docs/art/enemies-pixellab/design/af_*.png`) as the anchor, the Bruiser included (owner: save the cost).
+   If his face stays turned to the viewer in the first clip, fix that then, not before.
+2. **Full clips, one seed.** A clip costs 3 whether it has 8 or 14 frames, so all poses go in two clips of 14 (6). Use the spare slots to send risky poses twice in a row.
+3. **Fixes ride along.** Walk and run are 10 frames each with the warm-up, so each cycle clip (3) has 4 free slots: put the pose redos there, after the cycle frames.
+4. **A second seed only for a clip that fails the eye check** (3), never up front.
+5. **Free first:** block-hit is the block nudged back, lying and tuck can be turned in code, weapons are set on in code.
+
+About 12 an enemy, 9 in reserve. New hard stop: 25 an enemy. Skeleton mockups for any enemy: `python3 docs/art/enemies-pixellab/mock.py <enemy> <outdir>`
+(it also flags a hand or foot that would leave the canvas or sink into the floor: a clipped fist is a paid redo).

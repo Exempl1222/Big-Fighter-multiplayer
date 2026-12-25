@@ -119,6 +119,9 @@ const WEAPON_FX: ElementFx = ELEMENT_FX.steel!;
 /** Basics: weapon fighters show their swing arc clearly (sword arcs), others only a hint of their element. */
 const basicAlpha = (def: CharacterDef): number => (def.weapon ? 0.55 : 0.3);
 
+/** Plain brawlers whose bare-handed strikes draw no element swoosh (owner: the Scrapper does not need shadow claws). */
+const NO_BASIC_SWOOSH = new Set(['npc-scrapper']);
+
 /** The swoosh for `f` this frame, or null when it has no active hitbox. */
 export function swooshFor(f: Fighter): Swoosh | null {
   if (f.state !== 'move' || f.moveId === null) return null;
@@ -128,7 +131,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const hb = chargedHitbox(f, raw); // a charged cut is drawn at the width it actually hits
   const special = specialMoves(f.def).has(f.moveId);
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
-  if (!special && !weapon && !BASIC_MOVES.has(f.moveId)) return null;
+  if (!special && !weapon && (!BASIC_MOVES.has(f.moveId) || NO_BASIC_SWOOSH.has(f.def.id))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w;
   return {

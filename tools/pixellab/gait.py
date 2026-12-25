@@ -94,6 +94,18 @@ FIGHTERS = {
         "walk": dict(step=0.54, front=0.42, knee={.125: 20, .25: 12, .5: 22, .6: 46, .72: 56}, style=dict(hip_spread=0.2, lean=2, lean_wobble=0.5, face_lean=2, arm_gain=0.6, arm_max=18, elbow=14, elbow_fwd=16)),
         "run": dict(step=0.90, front=0.46, knee={.125: 40, .45: 92, .6: 88, .75: 72, .88: 36}, hip={.34: -36, .75: 48, .88: 46}, style=dict(hip_spread=0.2, lean=16, lean_wobble=2, face_lean=6, arm_gain=0.8, arm_max=30, elbow=62, lift=5)),
     },
+    "npc-scrapper": {  # campaign thug: a hunched scurry. Head low and forward, long arms hanging and swinging loose, shoulders see-sawing. RIGHT is his near side
+        "walk": dict(step=0.46, front=0.42, knee={0: 14, .125: 26, .25: 26, .375: 20, .5: 30, .6: 54, .85: 32, .95: 14, 1: 14},
+                     style=dict(hip_spread=0.2, lean=20, lean_wobble=2, face_lean=17, arm_gain=1.0, arm_max=30, elbow=14, elbow_fwd=20, roll=6)),
+        "run": dict(step=0.90, front=0.46, knee={.125: 40, .45: 100, .6: 98, .75: 80, .88: 40}, hip={.34: -38, .75: 54, .88: 50},
+                    style=dict(hip_spread=0.2, lean=34, lean_wobble=3, face_lean=22, arm_gain=1.1, arm_max=44, elbow=44, lift=8, arm_bias={"LEFT": -14, "RIGHT": -14}, roll=5)),
+    },
+    "npc-bruiser": {  # campaign brute: a wide, heavy trudge. Short legs, shoulders rolling from side to side, arms swinging like weights. RIGHT is his near side
+        "walk": dict(step=0.42, front=0.42, knee={0: 10, .125: 24, .25: 16, .375: 12, .5: 22, .6: 48, .85: 28, .95: 10, 1: 10},
+                     style=dict(hip_spread=0.3, lean=7, lean_wobble=3, face_lean=5, arm_gain=0.8, arm_max=22, elbow=26, elbow_fwd=14, roll=9)),
+        "run": dict(step=0.78, front=0.46, knee={.125: 38, .45: 86, .6: 86, .75: 72, .88: 36}, hip={.34: -34, .75: 48, .88: 45},
+                    style=dict(hip_spread=0.3, lean=20, lean_wobble=3, face_lean=12, arm_gain=0.9, arm_max=34, elbow=58, lift=5, roll=7)),
+    },
 }
 GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fighter's standing height
 FEET_Y = 248  # canvas y of the soles
@@ -113,7 +125,9 @@ def game_scale(anchor: Image.Image, rig_scale: float, fighter: str = "") -> floa
 
 
 def char_def(root: Path, fighter: str) -> dict:
-    """A fighter's data file; campaign bosses live in data/bosses."""
+    """A fighter's data file; campaign bosses live in data/bosses, enemies (npc-<name>) in data/npcs/<name>.json."""
+    if fighter.startswith("npc-"):
+        return json.load(open(root / f"data/npcs/{fighter[4:]}.json"))
     p = root / f"data/characters/{fighter}.json"
     return json.load(open(p if p.exists() else root / f"data/bosses/{fighter}.json"))
 

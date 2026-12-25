@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  Button, MP_REGEN_PER_TICK, addFighter, campaignRegistry, createCampaignWorld, createWorld, restoreWorld, snapshotWorld,
+  BOT_DIFFICULTIES, Button, MP_REGEN_PER_TICK, addFighter, botInput, createBotMind, createRng, campaignRegistry, createCampaignWorld, createWorld, restoreWorld, snapshotWorld,
   step, summonPool, validateBoss, validateCampaign, validateCharacter, validateRig, validateStage,
   type CampaignDef, type CharacterDef, type CharacterRegistry, type MoveDef, type World,
 } from '../src';
@@ -341,5 +341,39 @@ describe('bosses in the campaign', () => {
     expect(def.boss.branchChance).toBeGreaterThan(0);
     expect(def.boss.cancelChance).toBeGreaterThan(0);
     expect(def.boss.chaseChance).toBeGreaterThan(0);
+  });
+});
+
+describe('bots and Collapse', () => {
+  /** Share of Collapses a seat bot of this difficulty is hit by: 100 seeded fights, the bot free to do as it likes until then. */
+  const hitRate = (difficulty: (typeof BOT_DIFFICULTIES)[number]): number => {
+    let hits = 0, struck = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const w = createWorld(stage, seed, undefined, registry);
+      const b = addFighter(w, registry['malcor@2']!, 0, 0), t = addFighter(w, roster[seed % roster.length]!, 1, 1);
+      const mind = createBotMind(createRng(seed * 7919), difficulty);
+      Object.assign(b, { phase: 1, hp: 700 }); // past his roar already
+      b.x = 500; b.z = 100; t.x = 560 + (seed % 5) * 60; t.z = 100;
+      for (let i = 0; i < 30 + (seed % 17); i++) { t.hp = t.def.stats.hp; step(w, { 1: botInput(w, 1, mind) }); }
+      Object.assign(b, { state: 'move', moveId: 'collapse', frameIndex: 0, frameTick: 0, y: 0, vx: 0, vy: 0, stun: 0, hitstop: 0, hp: 700 });
+      let went = false;
+      for (let i = 0; i < 40; i++) {
+        t.hp = t.def.stats.hp;
+        step(w, { 1: botInput(w, 1, mind) });
+        if (b.moveId === 'collapse' && b.frameIndex === 1) went = true;
+        if (w.events.some((e) => e.type === 'hit' && e.target === t.id && e.source === 'collapse')) { hits++; break; }
+      }
+      if (went) struck++;
+    }
+    expect(struck).toBeGreaterThan(85); // the rest were stopped by the bot in the wind-up
+    return hits / struck;
+  };
+
+  it('better bots jump it more often, and none of them always do', () => {
+    const [easy, normal, hard] = BOT_DIFFICULTIES.map(hitRate) as [number, number, number];
+    expect(easy).toBeGreaterThan(normal);
+    expect(normal).toBeGreaterThan(hard);
+    expect(normal).toBeLessThan(0.5);
+    expect(hard).toBeGreaterThan(0);
   });
 });

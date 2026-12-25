@@ -40,6 +40,8 @@ export interface BotProfile {
   cancelChance?: number;
   /** chance to jump-cancel a launcher that connected (cancel.jump) and chase the airborne target with the jump attack */
   chaseChance?: number;
+  /** chance, rolled once per wind-up, to jump a stage-wide strike (Hitbox.stageWide, Malcor's Collapse); absent = never, draws no rng */
+  dodgeChance?: number;
 }
 
 /** What the bot means to do with the basic move it is playing, decided once on the first tick it sees that move. */
@@ -55,7 +57,7 @@ export interface AiState extends Omit<BotMind, 'rng'> { rngState: number }
 
 export function createAiState(seed: number, profile: BotProfile): AiState {
   const rng = createRng(seed);
-  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null } as BotMind;
+  const mind = { rng, profile: { ...profile }, specialIn: 0, script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null, dodge: null } as BotMind;
   mind.specialIn = nextSpecialIn(rng, profile);
   const { rng: _r, ...rest } = mind;
   return { ...rest, rngState: rng.state() };
@@ -70,7 +72,7 @@ export function aiInput(w: World, f: Fighter): number {
   const out = botInput(w, f.id, mind);
   ai.specialIn = mind.specialIn; ai.script = mind.script; ai.guardFor = mind.guardFor;
   ai.foeState = mind.foeState; ai.runGuard = mind.runGuard; ai.targetId = mind.targetId; ai.rngState = rng.state();
-  ai.plan = mind.plan ?? null; ai.chase = mind.chase ?? null;
+  ai.plan = mind.plan ?? null; ai.chase = mind.chase ?? null; ai.dodge = mind.dodge ?? null;
   return out;
 }
 
@@ -85,15 +87,15 @@ const ITEM_IGNORE_FOE_X = 150;
 
 export const BOT_PROFILES: Readonly<Record<BotDifficulty, Readonly<BotProfile>>> = {
   // every arena bot (and co-op bot seat, and scroll helper) picks up and uses items like the campaign NPCs do
-  easy: { attackPeriod: 12, specialMin: 120, specialSpread: 120, guardChance: 0, guardTicks: 0, runGuardChance: 0, aimSpecials: false, useItems: true },
+  easy: { attackPeriod: 12, specialMin: 120, specialSpread: 120, guardChance: 0, guardTicks: 0, runGuardChance: 0, aimSpecials: false, useItems: true, dodgeChance: 0.35 },
   // normal keeps the Phase 2 attack and special timing, so netload numbers stay comparable
   normal: {
     attackPeriod: 6, specialMin: 60, specialSpread: 60, guardChance: 0, guardTicks: 10, runGuardChance: 0.35, aimSpecials: true, useItems: true,
-    branchChance: 0.5, cancelChance: 0.5, chaseChance: 0.6,
+    branchChance: 0.5, cancelChance: 0.5, chaseChance: 0.6, dodgeChance: 0.7,
   },
   hard: {
     attackPeriod: 4, specialMin: 40, specialSpread: 40, guardChance: 0.4, guardTicks: 10, runGuardChance: 0.8, aimSpecials: true, useItems: true,
-    branchChance: 0.85, cancelChance: 0.9, chaseChance: 0.9,
+    branchChance: 0.85, cancelChance: 0.9, chaseChance: 0.9, dodgeChance: 0.9,
   },
 };
 
@@ -106,6 +108,7 @@ export interface BotMind {
   targetId?: number | null;
   /** the combo plan for the basic move in progress (see ComboPlan); optional like targetId */ plan?: ComboPlan | null;
   /** id of the airborne foe a jump-cancel chase is after, else null */ chase?: number | null;
+  /** this stage-wide wind-up's roll: ticks before the strike to jump at, 0 = it misses the cue; null = none coming */ dodge?: number | null;
 }
 
 /** swing range: inside every fighter's basic reach (BASIC_HITBOXES ~55 px + the target's half width), so swings land */
@@ -118,7 +121,7 @@ const nextSpecialIn = (rng: Rng, p: BotProfile) => p.specialMin + Math.floor(rng
 
 export function createBotMind(rng: Rng, difficulty: BotDifficulty = 'normal'): BotMind {
   const profile = BOT_PROFILES[difficulty];
-  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null };
+  return { rng, profile, specialIn: nextSpecialIn(rng, profile), script: [], guardFor: 0, foeState: null, runGuard: null, targetId: null, plan: null, chase: null, dodge: null };
 }
 
 /** Nearest opponent that can be hit: KO'd ones are skipped; respawn-invulnerable ones only if nobody else is left. */
@@ -193,6 +196,8 @@ function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean):
 export function botInput(world: World, seat: number, mind: BotMind): number {
   const f = world.fighters[seat];
   if (!f || f.hp <= 0 || f.state === 'ko' || world.over) return 0;
+  const dodge = dodgeInput(world, f, mind);
+  if (dodge !== null) return dodge;
   const queued = mind.script.shift();
   if (queued !== undefined) return queued;
   const foe = stickyTarget(world, f, mind);
@@ -249,6 +254,37 @@ export function botInput(world: World, seat: number, mind: BotMind): number {
   if ((f.facing === 1) !== (dx > 0)) return out | turnAround(world, f, dx, fwd); // in range but facing away: swings miss
   if (inLane && !waiting && world.tick % p.attackPeriod === 0) out |= Button.Attack;
   return chainPress(f, out);
+}
+
+/** Ticks until an enemy's stage-wide strike lands, or null when none is winding up. */
+function shockIn(w: World, f: Fighter): number | null {
+  let soonest: number | null = null;
+  for (const t of w.fighters) {
+    if (t.team === f.team || t.state !== 'move' || t.moveId === null) continue;
+    const frames = moveOf(t, t.moveId)?.frames;
+    if (!frames?.[t.frameIndex + 1]?.hitbox?.stageWide) continue;
+    const left = frames[t.frameIndex]!.ticks - t.frameTick;
+    if (soonest === null || left < soonest) soonest = left;
+  }
+  return soonest;
+}
+
+/** A bot jumps a stage-wide strike this many ticks before it lands: LEAD_MIN + [0, LEAD_SPREAD). A standing jump clears it from about 2 to 14. */
+const LEAD_MIN = 5, LEAD_SPREAD = 6;
+/** ...and stops starting anything new this many ticks before that, so it is free to jump. */
+const LEAD_READY = 6;
+
+/** Jumping a stage-wide strike: decided once per wind-up, then it gets ready and jumps on its cue. Null = carry on as usual. */
+function dodgeInput(w: World, f: Fighter, mind: BotMind): number | null {
+  const chance = mind.profile.dodgeChance ?? 0;
+  if (chance <= 0) return null;
+  const left = shockIn(w, f);
+  if (left === null) { mind.dodge = null; return null; }
+  if (mind.dodge === null || mind.dodge === undefined) mind.dodge = mind.rng.next() < chance ? LEAD_MIN + Math.floor(mind.rng.next() * LEAD_SPREAD) : 0;
+  if (mind.dodge === 0 || f.y > 0 || left > mind.dodge + LEAD_READY) return null;
+  mind.script = [];
+  if (left > mind.dodge) return 0;
+  return f.input.last() & Button.Jump ? 0 : Button.Jump; // presses are edges
 }
 
 /** Closer than this (px in x) a turn-around step could carry the bot past its foe, so it backs off first. */

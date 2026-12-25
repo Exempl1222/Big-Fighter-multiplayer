@@ -22,6 +22,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from gait import char_def
+
 ROOT = Path(__file__).resolve().parents[2]
 FEET_Y = 248   # soles on the 256 canvas
 TICK_MS = 1000 / 30
@@ -100,17 +102,75 @@ POSES = {
         'echoCloneSplit': (-20, 0, 4, 0, (128, 0), (-66, 0), (64, 78), ('p', 0), {'head': 24, 'sh': 6, 'wide': True}),
         'echoRewindStep': (-26, -8, 8, 0, (84, 14), (58, 24), (42, 14), ('p', -26), {'head': 26, 'sh': -7}),
     },
+    # Scrapper, campaign street thug (docs/art/enemies-pixellab). RIGHT is his NEAR side (anchor's labels), so the R arm and leg strike.
+    # Always hunched; each wind-up has its own outline so the hit can be read in a crowd: fist cocked behind the head / knee up / fist on the floor.
+    'npc-scrapper': {
+        'idle1':       (13, 0, 0, 0, (16, 22), (-22, 14), ('p', 23), ('p', -30)),
+        'idle2':       (17, 0, 3, 0, (12, 26), (-18, 18), ('p', 23), ('p', -30), {'head': 4}),
+        'punchWind':   (-14, -10, 8, 0, (64, 40), (152, 78), ('p', 28), ('p', -26), {'head': -8}),
+        'punchHit':    (23, 12, 8, 0, (-36, 60), (82, 0), ('p', 34), ('p', -42), {'head': -14}),
+        'kickWind':    (-6, -4, 0, 0, (62, 85), (-38, 60), ('p', 4), (86, 92)),
+        'kickHit':     (-26, 0, 1, 0, (40, 70), (-30, 45), ('p', -4), (94, 4), {'head': 12}),
+        'upperWind':   (46, -2, 27, 0, (52, 95), (4, 8), ('p', 28), ('p', -28), {'head': -26}),
+        'uppercutHit': (-8, 8, -3, 0, (-28, 40), (98, 56), ('p', 8), (-24, 36), {'head': -12}),
+        'flyKick':     (-14, 6, 0, 30, (112, 30), (-42, 40), (44, 104), (90, 4), {'head': 8}),
+        'defend':      (30, -2, 10, 0, (92, 82), (78, 88), ('p', 20), ('p', -28), {'head': 14}),
+        'defendHit':   (12, -10, 14, 0, (92, 82), (78, 88), ('p', 30), ('p', -20), {'head': 20}),
+        'hurt':        (-26, -8, 8, 0, (34, 30), (-26, 40), ('p', 24), ('p', -26), {'head': -22}),
+        'crouch':      (38, 0, 28, 0, (34, 28), (8, 40), ('p', 22), ('p', -26), {'head': -16}),
+        'jumpRise':    (12, 0, 0, 24, (112, 24), (-36, 36), (74, 92), (-14, 48)),
+        'jumpApex':    (24, 0, 0, 30, (62, 50), (24, 60), (84, 112), (56, 108)),
+        'jumpFall':    (2, 0, 0, 20, (132, 18), (-50, 20), (36, 48), (4, 34)),
+        'fallBack':    (-58, 0, 0, 16, (112, 18), (84, 26), (84, 24), (62, 30), {'head': 10}),
+        'lying':       (-88, 0, 54, 0, (96, 4), (86, 2), (92, 4), (88, 8)),
+        'getup1':      (-34, 0, 54, 0, (70, 40), (-24, 4), (122, 108), (100, 30), {'head': 14}),
+        'getup2':      (30, 0, 31, 0, (40, 40), (28, 10), ('p', 22), (-4, 84), {'head': -10}),
+        'tuck':        (62, 0, 0, 6, (66, 84), (56, 92), (80, 142), (76, 144), {'head': 30}),
+    },
+    # campaign brute: wide, slow, top-heavy. As for the Scrapper, his RIGHT (second arm and leg) is the near side
+    'npc-bruiser': {
+        'idle1':       (0, 0, 0, 0, (10, 16), (-32, 46), ('p', 26), ('p', -34)),
+        'idle2':       (4, 0, 3, 0, (14, 18), (-26, 44), ('p', 26), ('p', -34), {'head': 3}),
+        'shoveWind':   (-8, -8, 8, 0, (4, 118), (-34, 128), ('p', 28), ('p', -34), {'head': -4}),
+        'pushPalms':   (20, 0, 9, 0, (76, 10), (84, 4), ('p', 30), ('p', -46), {'head': -12, 'turn': .3}),
+        'punchWind':   (-10, 8, 8, 0, (62, 40), (-86, 30), ('p', 26), ('p', -34), {'head': -6, 'wide': True}),
+        'punchHit':    (18, 12, 8, 0, (-34, 66), (86, 2), ('p', 34), ('p', -44), {'head': -10, 'turn': .35}),
+        'slamWind':    (-10, -2, 3, 0, (166, 12), (156, 14), ('p', 26), ('p', -30), {'head': -6, 'turn': .25}),
+        'groundPunch': (44, -2, 16, 0, (22, 24), (36, 10), ('p', 30), ('p', -36), {'head': -26, 'turn': .2}),
+        'dash':        (26, 0, 15, 0, (-10, 70), (-34, 60), ('p', 28), ('p', -38), {'head': -12}),
+        'lunge':       (34, 14, 10, 0, (-52, 30), (24, 104), ('p', 36), ('p', -46), {'head': -14, 'turn': .3}),
+        'stomp':       (-4, 0, 0, 26, (126, 24), (-78, 20), (86, 96), (14, 6), {'head': 14, 'wide': True}),
+        'defend':      (10, 0, 9, 0, (36, 132), (70, 88), ('p', 26), ('p', -34), {'head': 8, 'turn': .15}),
+        'defendHit':   (-6, -8, 12, 0, (40, 128), (72, 88), ('p', 32), ('p', -28), {'head': 14, 'turn': .15}),
+        'hurt':        (-20, -8, 7, 0, (36, 30), (-32, 40), ('p', 28), ('p', -30), {'head': -16}),
+        'crouch':      (30, 0, 24, 0, (30, 20), (12, 30), ('p', 28), ('p', -32), {'head': -14}),
+        'jumpRise':    (8, 0, 0, 20, (118, 24), (-40, 44), (70, 86), (-14, 42)),
+        'jumpApex':    (16, 0, 0, 26, (60, 50), (6, 74), (80, 108), (52, 100)),
+        'jumpFall':    (0, 0, 0, 18, (118, 20), (-72, 24), (34, 46), (2, 30), {'wide': True}),
+        'fallBack':    (-54, 0, 0, 16, (112, 18), (84, 26), (84, 24), (62, 30), {'head': 10}),
+        'lying':       (-86, 0, 22, 0, (94, 4), (92, 2), (92, 4), (88, 8)),
+        'getup1':      (-28, 0, 26, 0, (68, 40), (-28, 6), (118, 104), (98, 28), {'head': 12}),
+        'getup2':      (28, 0, 24, 0, (36, 36), (24, 10), ('p', 24), (-4, 82), {'head': -10}),
+        'tuck':        (58, 0, 0, 4, (64, 84), (54, 92), (80, 140), (76, 142), {'head': 26}),
+        'holdOverhead':(0, 0, 3, 0, (158, 14), (164, 12), ('p', 26), ('p', -34)),
+        'throwRelease':(20, 0, 8, 0, (92, 10), (100, 6), ('p', 30), ('p', -44), {'head': -10, 'turn': .3}),
+        'slashWide':   (16, 8, 9, 0, (-36, 50), (68, 14), ('p', 32), ('p', -40), {'head': -8, 'turn': .35}),
+    },
 }
 # what PixelLab is told, the airborne clip, and the poses of the first test batch; Vesh's values are the defaults
 META = {
     'vesh': dict(action='ninja claw fighting poses', air_action='diving claw attack', air=['diveWind', 'dive', 'dive'], claw=12),
     'echo': dict(action='twitchy off-balance street fighting poses', air_action='airborne flying kick and dive', air=['kickHit', 'dive', 'dive'], claw=0),
+    'npc-scrapper': dict(action='hunched street brawler fighting poses', air_action='airborne flying kick', air=['jumpRise', 'jumpApex', 'flyKick', 'jumpFall'], claw=0),
+    'npc-bruiser': dict(action='huge slow brawler fighting poses', air_action='airborne stomp', air=['jumpRise', 'jumpApex', 'stomp', 'jumpFall'], claw=0),
 }
 # move -> its frames (pose, ticks) as data/characters/<fighter>.json plays them; poses with art already draw the art
 MOVES = {
     'vesh': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'umbralClaw', 'nightfallRise', 'shadowBind', 'lowClaw', 'wraithRake', 'throw'],
     'echo': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'glitchJab', 'staticSweep', 'skip', 'playback', 'sample', 'echoClone',
              'bassDrop', 'rewind', 'mutePulse'],
+    'npc-scrapper': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack'],
+    'npc-bruiser': ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack', 'throw'],
 }
 # META air: the airborne clip (flat airborne poses broke up in mixed batches, Brakka); the call takes 3 to 15 frames.
 # META claw: claw length past the wrist, px (the mockups draw it to show reach)
@@ -288,7 +348,7 @@ def main():
     sheet.save(out / 'poses_mockup.png')
 
     # 2. each move at game timing, art where the fighter already has it, and the claw-tip arc of the move
-    ch = json.load(open(ROOT / 'data/characters' / f'{a.fighter}.json'))
+    ch = char_def(ROOT, a.fighter)
     vendor = ROOT / 'assets/vendor' / f'pixellab-{a.fighter}'
     files = {'idle': 'idle_1', 'crouch': 'crouch_1', 'lunge': 'lunge_1', 'jump': 'jump_5'}
     moves = MOVES[a.fighter]
