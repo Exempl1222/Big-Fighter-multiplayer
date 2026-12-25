@@ -110,7 +110,8 @@ export interface Strike {
   /** a level cut, seen from the side: the swing's height, as a share of a full one */ flat?: number;
 }
 type Cut = Partial<Strike>;
-const LEVEL: Cut = { x: 0, y: 64, r: 58, flat: 0.45 };
+/** Sable's side cut and rising cut: the shoulder and the way the rapier points in `sableCrescent` and `sableRisingEdge`. */
+const SIDE: Cut = { x: 14, y: 58, r: 57, tilt: -19 }, RISE: Cut = { x: 7, y: 64, tilt: 62, up: true };
 const stab = (x: number, y: number, r: number): Cut => ({ kind: 'thrust', x, y, r });
 /** Where each fighter's own sword is drawn at the hit, game px (rigScale 1), measured off the frames: fighter -> move. */
 const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
@@ -118,7 +119,11 @@ const CUTS: Readonly<Record<string, Readonly<Record<string, Cut>>>> = {
     attack1: stab(38, 61, 45), runAttack: stab(48, 65, 45), attack2: { x: 0, y: 66, r: 69, tilt: 40, up: true }, attack3: { x: 14, y: 61, r: 71, tilt: -16 },
     jumpAttack: { x: 6, y: 75, r: 69, tilt: -41 }, duelSlash: { x: 16, y: 59, r: 76, tilt: 14 },
   },
-  sable: { attack1: stab(26, 61, 42), attack3: stab(26, 61, 42), runAttack: stab(26, 61, 42), lungeThrust: stab(26, 61, 42), attack2: LEVEL, jumpAttack: LEVEL, riposteStrike: { ...LEVEL, r: 80 }, risingSlash: { r: 66 }, ankleCut: stab(26, 25, 46) },
+  sable: {
+    attack1: stab(26, 61, 42), attack3: stab(26, 61, 42), runAttack: stab(26, 61, 42), lungeThrust: stab(26, 61, 42), ankleCut: stab(26, 25, 46),
+    attack2: SIDE, crescentSlash: { ...SIDE, r: 96 }, riposteStrike: { ...SIDE, r: 72 }, jumpAttack: { x: 12, y: 54, r: 54, tilt: -40 },
+    risingSlash: { ...RISE, r: 58 }, risingEdge: { ...RISE, r: 72 },
+  },
 };
 /** Reach of a picked-up weapon past the hand, game px. */
 const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, boomerang: 22 };

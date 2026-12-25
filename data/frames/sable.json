@@ -745,6 +745,125 @@
     -50
    ]
   },
+  "sableCutWind": {
+   "image": "sableCutWind",
+   "size": [
+    105,
+    156
+   ],
+   "anchor": [
+    73.3,
+    154
+   ],
+   "air": false,
+   "grip": [
+    28.0,
+    30.0,
+    65
+   ]
+  },
+  "sableCrescent": {
+   "image": "sableCrescent",
+   "size": [
+    160,
+    151
+   ],
+   "anchor": [
+    45.3,
+    148
+   ],
+   "air": false,
+   "grip": [
+    8.4,
+    42.4,
+    120
+   ]
+  },
+  "sableRiseWind": {
+   "image": "sableRiseWind",
+   "size": [
+    108,
+    141
+   ],
+   "anchor": [
+    68.3,
+    139
+   ],
+   "air": false,
+   "grip": [
+    35.6,
+    27.1,
+    65
+   ]
+  },
+  "sableRisingEdge": {
+   "image": "sableRisingEdge",
+   "size": [
+    107,
+    206
+   ],
+   "anchor": [
+    51.3,
+    204
+   ],
+   "air": false,
+   "grip": [
+    5.7,
+    111.4,
+    120
+   ]
+  },
+  "sableAirWind": {
+   "image": "sableAirWind",
+   "size": [
+    100,
+    181
+   ],
+   "anchor": [
+    52.3,
+    179
+   ],
+   "air": false,
+   "grip": [
+    7.0,
+    62.8,
+    65
+   ]
+  },
+  "sableDownArc": {
+   "image": "sableDownArc",
+   "size": [
+    147,
+    148
+   ],
+   "anchor": [
+    56.3,
+    146
+   ],
+   "air": false,
+   "grip": [
+    18.6,
+    40.9,
+    120
+   ]
+  },
+  "sableIaidoCut": {
+   "image": "sableIaidoCut",
+   "size": [
+    182,
+    140
+   ],
+   "anchor": [
+    53.3,
+    136
+   ],
+   "air": false,
+   "grip": [
+    29.8,
+    46.0,
+    120
+   ]
+  },
   "tuck1": {
    "image": "tuck1",
    "size": [
@@ -1105,6 +1224,27 @@
   },
   "dive": {
    "frame": "dive"
+  },
+  "sableCutWind": {
+   "frame": "sableCutWind"
+  },
+  "sableCrescent": {
+   "frame": "sableCrescent"
+  },
+  "sableRiseWind": {
+   "frame": "sableRiseWind"
+  },
+  "sableRisingEdge": {
+   "frame": "sableRisingEdge"
+  },
+  "sableAirWind": {
+   "frame": "sableAirWind"
+  },
+  "sableDownArc": {
+   "frame": "sableDownArc"
+  },
+  "sableIaidoCut": {
+   "frame": "sableIaidoCut"
   },
   "sweepKick": {
    "frame": "ankleCut"

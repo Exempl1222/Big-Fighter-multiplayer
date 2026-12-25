@@ -260,11 +260,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "sableCutWind"
         },
         {
           "ticks": 3,
-          "pose": "slashWide",
+          "pose": "sableCrescent",
           "hitbox": {
             "x": 0,
             "y": 15,
@@ -380,11 +380,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "sableAirWind"
         },
         {
           "ticks": 6,
-          "pose": "slashWide",
+          "pose": "sableDownArc",
           "hitbox": {
             "x": 0,
             "y": -10,
@@ -410,11 +410,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "punchWind"
+          "pose": "sableCutWind"
         },
         {
           "ticks": 4,
-          "pose": "slashWide",
+          "pose": "sableCrescent",
           "hitbox": {
             "x": 10,
             "y": 15,
@@ -460,11 +460,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "lunge"
+          "pose": "sableCutWind"
         },
         {
           "ticks": 4,
-          "pose": "slashWide",
+          "pose": "sableCrescent",
           "hitbox": {
             "x": 10,
             "y": 15,
@@ -501,7 +501,7 @@
         },
         {
           "ticks": 2,
-          "pose": "slashWide",
+          "pose": "sableIaidoCut",
           "invuln": true,
           "hitbox": {
             "x": 0,
@@ -542,11 +542,11 @@
       "frames": [
         {
           "ticks": 4,
-          "pose": "crouch"
+          "pose": "sableRiseWind"
         },
         {
           "ticks": 6,
-          "pose": "slashWide",
+          "pose": "sableRisingEdge",
           "hitbox": {
             "x": 0,
             "y": 0,
@@ -634,11 +634,11 @@
       "frames": [
         {
           "ticks": 6,
-          "pose": "crouch"
+          "pose": "sableRiseWind"
         },
         {
           "ticks": 4,
-          "pose": "slashWide",
+          "pose": "sableRisingEdge",
           "hitbox": {
             "x": 10,
             "y": 10,
