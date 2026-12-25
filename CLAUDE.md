@@ -143,6 +143,7 @@ docs/art/SPRITE-REVIEW.md    best-in-class sprite logic vs our pipeline: scoreca
 docs/art/SPRITE-PIPELINE.md  the sprite pack flow (route, prompts, slice, build, gate, playtest); docs/art/SPRITE-LESSONS.md says why each step exists (Kael, Pyra, Tide)
 tools/build_stage_pixellab.py offline: PixelLab stage art (assets/vendor/pixellab-stages) -> looping layers, floor, props, thumbnail, data/backdrops for every stage (needs Pillow)
 tools/build_fx_pixellab.py   offline: PixelLab /vfx sheets (assets/vendor/pixellab-fx, made by tools/pixellab/pixen.py (1 generation a picture, start there), vfx.py, stills.py and loop_still.py) -> assets/fxanim + data/fx/effects.json, and the tinted particles in assets/fx (needs Pillow + numpy)
+docs/art/enemies-pixellab/    campaign enemy sprites, one route: mock.py (free skeletons), clips.py (paid), picks.py, sword.py (the Duelist's blade set on in code), then tools/build_frames_pixellab.py npc-<name>; decisions in docs/art/designs/ENEMIES.md
 tools/build_carry.py          offline: walking under a crate or barrel (`holdOverhead:walk`): the arms-up frame on the legs of the walk frames, a recipe per fighter; run by build_frames_pixellab.py (--sheet out.png to check by eye)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)

@@ -16,7 +16,7 @@ BL = 40 / SC  # blade length in canvas px: the sim's weapon length
 for n in S:
     if len(S[n]) > 8 and 'blade' in S[n][8]: PX[n]['_blade'] = S[n][8]['blade']
 if WHO == 'duelist':  # on the move the sword stays in guard (walk) or level at the hip (run)
-    for k, a in (('walk', 40), ('run', 12)):
+    for k, a in (('walk', 32), ('run', 12)):
         for i, f in enumerate(CYC[k][1]): f['_blade'] = a + 5 * math.cos(2 * math.pi * i / 8)
 def sword(d, px):
     if '_blade' not in px: return

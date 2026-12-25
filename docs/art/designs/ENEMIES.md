@@ -30,9 +30,13 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Timing (owner: "a little slower"):** wind-ups of the shove, haymaker and slam are 6 ticks (were 4, 4, 5). The shove has its own wind-up (`pushGather`).
 - **Walking under a heavy item:** free, a recipe in `tools/build_carry.py`.
 
-## Duelist: skeletons drawn, waiting for the owner (2026-12-25)
+## Duelist: drawn and built, waiting for the owner's go to ship (2026-12-25)
 - **Owner:** the last three enemies fight with their weapons, so their combos must look different from the first two.
 - **Combo:** thrust (blade level at the hip), rising cut (blade low behind), chop (blade over the shoulder). Duel Slash starts from a salute, upright with the blade straight up. Also a charging thrust and a jump cut.
 - **Sword:** near hand, `blade` angle per pose in `tools/pixellab/moves.py`, 40 game px (the sim's length). Set on in code; PixelLab draws an empty fist.
 - **Preview:** `duelist/skeletons.png` and `.gif`. `mock.py` now also prints the arm-swing measure of the walk and run.
 - **Copies of one enemy** each get their own light shade in game (`client/src/render/copies.ts`).
+- **Drawn (12 generations, no retries):** four clips, seed 31. The salute, the jump take-off and the jump cut were redone in the spare slots of the walk and run.
+- **Blade:** `sword.py` sets the same 40 px blade on every frame, on the fist as drawn, fingers in front. Order: `picks.py duelist`, `sword.py duelist`, `build_frames_pixellab.py npc-duelist`.
+- **Timing:** the three combo wind-ups are 5 ticks (were 2, 2, 3), the owner's call. Duel Slash, the charge, the jump cut, damage and reach are unchanged.
+- **Known flaws:** rough cape edges in `crouch`, `defend` and `jumpFall`, not seen at game size.

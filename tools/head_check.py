@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REF = {'kael': 'idle1', 'pyra': 'idle1', 'tide': 'idle1', 'echo': 'idle1'}  # a new fighter: add its upright idle frame here (or pass --ref)
 THRESH = {'kael': 56, 'pyra': 95, 'tide': 95, 'echo': 0}  # max channel below this counts as hair (or pass --thresh)
 PURPLE = {'echo'}  # coloured hair over dark clothes: count the purple, not the dark (the black hood would join the hair)
-BALD = {'npc-bruiser', 'npc-scrapper', 'solstice', 'malcor', 'brakka', 'sable', 'vesh', 'morrow', 'rook', 'wren'}  # no hair to measure (Malcor: hood and mask; Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask; Morrow: the hat hides it and a raised staff reads as hair; Rook: a brass robot; Wren: brown hair over a brown vest, bow and quiver): checked by eye
+BALD = {'npc-bruiser', 'npc-duelist', 'npc-scrapper', 'solstice', 'malcor', 'brakka', 'sable', 'vesh', 'morrow', 'rook', 'wren'}  # no hair to measure (Malcor: hood and mask; Brakka: a grey stone head; Sable: the hat hides it and a raised blade reads as hair; Vesh: hood and mask; Morrow: the hat hides it and a raised staff reads as hair; Rook: a brass robot; Wren: brown hair over a brown vest, bow and quiver): checked by eye
 PIXEL = {'kael'}  # PixelLab packs with dark hair: black outlines join the hair to sleeves and wraps, so thin lines are stripped before measuring
 HAIR_RGB = {'pyra': (43, 69, 61)}  # dark-green hair, sleeves and outlines all pass a darkness threshold and join up: count the hair's own colour near the head instead
 

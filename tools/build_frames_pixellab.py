@@ -69,6 +69,33 @@ MALCOR_SWINGS = {'malcorSmashWind': ('smashWind', 'smashMid', 2), 'malcorDriveWi
                  'groundRaise': ('collapseWind', 'collapseMid', 26)}
 
 PACKS: dict[str, dict] = {
+    'npc-duelist': {
+        # campaign enemy (data/npcs/duelist.json): skeleton route; the blade is set on in code (docs/art/enemies-pixellab/sword.py), on a 384 wide canvas; never picks up items
+        'body': 149,  # sole to helmet, without the crest
+        'frames': {
+            'idle1': 'idle_1', 'idle2': 'idle_2',
+            **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
+            **{n: f'{n}_1' for n in ('thrustWind', 'thrust', 'cutWind', 'cutUp', 'chopWind', 'chop', 'dash', 'fleche', 'airWind', 'airCut', 'salute', 'grandCut', 'jumpRise', 'jumpApex',
+                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+            'getup1': 'getup_1', 'getup2': 'getup_2',
+        },
+        'roll_from': 'tuck_1',
+        'cycle_ground': True,
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2'], 'ticks': 15, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.7), 'run': ('run', 8, 2, 0, 35.4),  # gait.py skeletons (owner-approved)
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'crouch'], 'ticks': 3, 'bob': 0, 'once': True}},
+            'defend:hit': {'frame': 'defendHit'},
+            # the sword combo, the special (a salute, then the long cut), the charge and the jump cut: one wind-up drawing each
+            'punchWind': {'frame': 'thrustWind'}, 'lunge': {'frame': 'thrust'}, 'recoverLow': {'frame': 'cutWind'}, 'slashWide': {'frame': 'cutUp'},
+            'slam': {'frame': 'chopWind'}, 'waveSweep': {'frame': 'chop'}, 'castUp': {'frame': 'salute'}, 'flameSweep': {'frame': 'grandCut'},
+            'dive': {'frame': 'fleche'}, 'armsRaised': {'frame': 'airWind'}, 'stompDown': {'frame': 'airCut'},
+            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying')},
+            'holdOverhead': {'frame': 'chopWind'}, 'throwRelease': {'frame': 'chop'},
+        },
+        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+    },
     'npc-bruiser': {
         # campaign enemy (data/npcs/bruiser.json): skeleton route straight from his approved design; he picks up items, so he has grips
         'frames': {

@@ -37,7 +37,7 @@ const SCEN = {
   runLeft: [...tap('<'), ['down', KEY['<']], ['tick', 8], ['shoot', 12]],
   runSword: [['item', 'sword'], ['tick', 2], ...tap('A'), ['tick', 12], ...tap('>'), ['down', KEY['>']], ['tick', 8], ['shoot', 8]],
   jump: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['shoot', 22]],
-  chain: [...tap('A'), ['shoot', 4], ...tap('A'), ['shoot', 5], ...tap('A'), ['shoot', 12]],
+  chain: [...tap('A'), ['shoot', 4], ...tap('A'), ['shoot', 5], ...tap('A'), ['shoot', 20]],
   runAttack: [...tap('>'), ['down', KEY['>']], ['tick', 6], ['down', KEY.A], ['shoot', 14]],
   jumpAttack: [['down', KEY.J], ['tick', 1], ['up', KEY.J], ['tick', 5], ['down', KEY.A], ['shoot', 12]],
   defend: [['down', KEY.D], ['shoot', 9], ['hitstop', 5], ['shoot', 8]],
