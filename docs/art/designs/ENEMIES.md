@@ -30,7 +30,7 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Timing (owner: "a little slower"):** wind-ups of the shove, haymaker and slam are 6 ticks (were 4, 4, 5). The shove has its own wind-up (`pushGather`).
 - **Walking under a heavy item:** free, a recipe in `tools/build_carry.py`.
 
-## Duelist: drawn and built, waiting for the owner's go to ship (2026-12-25)
+## Duelist: done, live (2026-12-25)
 - **Owner:** the last three enemies fight with their weapons, so their combos must look different from the first two.
 - **Combo:** thrust (blade level at the hip), rising cut (blade low behind), chop (blade over the shoulder). Duel Slash starts from a salute, upright with the blade straight up. Also a charging thrust and a jump cut.
 - **Sword:** near hand, `blade` angle per pose in `tools/pixellab/moves.py`, 40 game px (the sim's length). Set on in code; PixelLab draws an empty fist.
@@ -40,3 +40,10 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Blade:** `sword.py` sets the same 40 px blade on every frame, on the fist as drawn, fingers in front. Order: `picks.py duelist`, `sword.py duelist`, `build_frames_pixellab.py npc-duelist`.
 - **Timing:** the three combo wind-ups are 5 ticks (were 2, 2, 3), the owner's call. Duel Slash, the charge, the jump cut, damage and reach are unchanged.
 - **Known flaws:** rough cape edges in `crouch`, `defend` and `jumpFall`, not seen at game size.
+
+## Lancer: skeletons, waiting for the owner (2026-12-25)
+- **Combo:** jab (spear drawn back, level), low sweep (point low behind him), overhead stab (both hands overhead). Lance Thrust coils right down, then takes the longest lunge. Also a spear charge and a jump stab.
+- **Two hands:** `shaft` in `tools/pixellab/moves.py` gives the spear's angle and the gap between the hands; the front arm is solved onto the shaft. One hand on it when hurt, falling, lying, rolling, walking and running.
+- **Spear:** 84 game px, 58 of them ahead of the rear hand. A longer one (100) put the point 19 to 32 px past where the combo and charge hit; now 3 to 16. Lance Thrust hits 22 px past the point.
+- **Preview:** `lancer/skeletons.png` and `.gif`.
+- **Marksman:** made in another session, prompt in `docs/art/prompts/MARKSMAN.md`.

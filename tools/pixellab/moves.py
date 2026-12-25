@@ -156,6 +156,35 @@ POSES = {
         'getup2':      (26, 0, 28, 0, (40, 50), (30, 50), ('p', 24), (-4, 84), {'head': -10, 'blade': 30}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 40}),
     },
+    'npc-lancer': {  # campaign spearman. RIGHT = near = the rear hand (second arm); `shaft`: (where the spear points, 0 forward, 90 up; px from the rear hand to the
+        # front one): the front (first) arm is solved onto the shaft. `blade` alone = one hand on it. The spear is set on in code
+        'idle1':       (3, 0, 2, 0, (0, 0), (-28, 92), ('p', 26), ('p', -30), {'shaft': (10, 46)}),
+        'idle2':       (5, 0, 5, 0, (0, 0), (-24, 90), ('p', 26), ('p', -30), {'head': 3, 'shaft': (8, 46)}),
+        'jabWind':     (-8, -12, 9, 0, (0, 0), (-52, 72), ('p', 36), ('p', -24), {'head': -4, 'shaft': (3, 44)}),
+        'jab':         (20, 14, 12, 0, (0, 0), (22, 52), ('p', 42), ('p', -50), {'head': -14, 'shaft': (2, 40)}),
+        'sweepWind':   (4, -6, 14, 0, (0, 0), (40, 62), ('p', 30), ('p', -34), {'head': -2, 'shaft': (-152, 30), 'wide': True}),
+        'sweep':       (32, 6, 28, 0, (0, 0), (16, 46), ('p', 44), ('p', -46), {'head': -18, 'shaft': (-14, 42)}),
+        'stabWind':    (-12, -6, 3, 0, (0, 0), (150, 62), ('p', 28), ('p', -30), {'head': -2, 'shaft': (-10, 42)}),
+        'stab':        (30, 12, 16, 0, (0, 0), (74, 24), ('p', 40), ('p', -50), {'head': -18, 'shaft': (-34, 38)}),
+        'lanceWind':   (28, -10, 29, 0, (0, 0), (-72, 60), ('p', 36), ('p', -40), {'head': -22, 'shaft': (2, 74)}),
+        'lance':       (40, 24, 24, 0, (0, 0), (44, 36), ('p', 52), ('p', -62), {'head': -30, 'shaft': (0, 34)}),
+        'dash':        (24, 0, 12, 0, (0, 0), (-50, 84), ('p', 32), ('p', -42), {'head': -16, 'shaft': (4, 46)}),
+        'charge':      (40, 16, 12, 0, (0, 0), (-20, 80), ('p', 28), ('p', -64), {'head': -28, 'shaft': (0, 46)}),
+        'airWind':     (-8, 0, 0, 24, (0, 0), (150, 58), (74, 92), (30, 90), {'shaft': (-26, 42)}),
+        'airStab':     (28, 0, 0, 22, (0, 0), (66, 26), (58, 70), (-8, 60), {'head': -14, 'shaft': (-50, 38)}),
+        'defend':      (-4, -4, 6, 0, (0, 0), (10, 62), ('p', 28), ('p', -30), {'head': 2, 'shaft': (64, 48)}),
+        'defendHit':   (-16, -12, 10, 0, (0, 0), (18, 74), ('p', 34), ('p', -24), {'head': 8, 'shaft': (78, 48)}),
+        'hurt':        (-22, -8, 6, 0, (62, 40), (-18, 44), ('p', 28), ('p', -26), {'head': -14, 'blade': -24}),
+        'crouch':      (26, 0, 28, 0, (0, 0), (-20, 80), ('p', 26), ('p', -30), {'head': -14, 'shaft': (14, 44)}),
+        'jumpRise':    (8, 0, 0, 20, (0, 0), (-16, 84), (72, 88), (-12, 40), {'shaft': (30, 44)}),
+        'jumpApex':    (14, 0, 0, 26, (0, 0), (-10, 84), (80, 104), (50, 100), {'shaft': (22, 44)}),
+        'jumpFall':    (2, 0, 0, 18, (0, 0), (0, 84), (36, 46), (2, 30), {'shaft': (36, 44)}),
+        'fallBack':    (-54, 0, 0, 16, (110, 20), (66, 24), (84, 26), (62, 34), {'head': 10, 'blade': 40}),
+        'lying':       (-86, 0, 56, 0, (94, 4), (92, 2), (92, 6), (88, 10), {'blade': 2}),
+        'getup1':      (-28, 0, 50, 0, (64, 40), (-26, 4), (116, 104), (98, 28), {'head': 12, 'blade': 8}),
+        'getup2':      (24, 0, 28, 0, (0, 0), (22, 70), ('p', 24), (-4, 84), {'head': -10, 'shaft': (52, 40)}),
+        'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 176}),
+    },
     'npc-bruiser': {
         'idle1':       (0, 0, 0, 0, (10, 16), (-32, 46), ('p', 26), ('p', -34)),
         'idle2':       (4, 0, 3, 0, (14, 18), (-26, 44), ('p', 26), ('p', -34), {'head': 3}),
@@ -189,6 +218,7 @@ POSES = {
 META = {
     'vesh': dict(action='ninja claw fighting poses', air_action='diving claw attack', air=['diveWind', 'dive', 'dive'], claw=12),
     'echo': dict(action='twitchy off-balance street fighting poses', air_action='airborne flying kick and dive', air=['kickHit', 'dive', 'dive'], claw=0),
+    'npc-lancer': dict(action='armoured spearman fighting poses', air_action='airborne overhead stab', air=['jumpRise', 'jumpApex', 'airWind', 'airStab'], claw=0),
     'npc-duelist': dict(action='upright fencer sword fighting poses', air_action='airborne overhead sword cut', air=['jumpRise', 'jumpApex', 'airWind', 'airCut'], claw=0),
     'npc-scrapper': dict(action='hunched street brawler fighting poses', air_action='airborne flying kick', air=['jumpRise', 'jumpApex', 'flyKick', 'jumpFall'], claw=0),
     'npc-bruiser': dict(action='huge slow brawler fighting poses', air_action='airborne stomp', air=['jumpRise', 'jumpApex', 'stomp', 'jumpFall'], claw=0),
@@ -279,6 +309,20 @@ def solve(spec, P, claw=0):
             (kx, ky), (ax, ay) = free[s]
             knee, foot = (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
         out[f'{s} HIP'], out[f'{s} KNEE'], out[f'{s} LEG'] = hp, knee, foot
+    if 'shaft' in ex:  # both hands on one shaft: the front hand sits `gap` px along it, the elbow follows
+        deg, gap = ex['shaft']
+        sh, h = out['LEFT SHOULDER'], out['RIGHT ARM']
+        to = (h[0] + gap * math.cos(math.radians(deg)), h[1] - gap * math.sin(math.radians(deg)))
+        d = math.dist(sh, to)
+        out['_miss'] = max(0.0, d - (L['upper'] + L['fore'] - .5), abs(L['upper'] - L['fore']) + .5 - d)  # px the hand falls short of the shaft
+        d = min(max(d, abs(L['upper'] - L['fore']) + .5), L['upper'] + L['fore'] - .5)
+        base = math.degrees(math.atan2(to[0] - sh[0], to[1] - sh[1]))
+        off = math.degrees(math.acos((L['upper'] ** 2 + d * d - L['fore'] ** 2) / (2 * L['upper'] * d)))
+        ux, uy = vec(base - off, L['upper'])  # the elbow hangs below the line
+        el = (sh[0] + ux, sh[1] + uy)
+        k = L['fore'] / math.dist(el, to)
+        out['LEFT ELBOW'], out['LEFT ARM'] = el, (el[0] + (to[0] - el[0]) * k, el[1] + (to[1] - el[1]) * k)
+        out['_LEFT CLAW'] = out['LEFT ARM']
     for lab in P:  # face points ride on the neck, turned with the lean
         if lab not in out:
             v = rot((P[lab][0] - neck0[0], P[lab][1] - neck0[1]), turn * 0.7 + math.radians(ex.get('head', 0)))
@@ -294,6 +338,12 @@ def anatomy(name, spec, px):
     """Warnings for joints outside human range: shoulder past full extension, an elbow or knee bent backwards."""
     lean, dx, drop, lift, la, ra, ll, rl = spec[:8]
     bad = []
+    if len(spec) > 8 and 'shaft' in spec[8]:
+        a, b, c = px['LEFT SHOULDER'], px['LEFT ELBOW'], px['LEFT ARM']
+        sa = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
+        la = (sa, round((math.degrees(math.atan2(c[0] - b[0], c[1] - b[1])) - sa) % 360))
+        if px['_miss'] > 1:
+            bad.append(f'front hand {px["_miss"]:.0f} px off the shaft')
     for side, (sa, e) in (('near', la), ('far', ra)):
         rel = sa + lean  # the arm's angle measured from the torso, not the floor
         wide = len(spec) > 8 and spec[8].get('wide')  # arms flung out sideways: abduction, not a swing past the back

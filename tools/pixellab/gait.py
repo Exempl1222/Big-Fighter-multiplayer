@@ -106,6 +106,12 @@ FIGHTERS = {
         "run": dict(step=0.95, front=0.44, knee={.125: 34, .45: 90, .6: 92, .75: 74, .88: 34}, hip={.34: -38, .75: 54, .88: 50},
                     style=dict(hip_spread=0.4, lean=20, lean_wobble=3, face_lean=10, arm_gain=1.0, arm_max=44, elbow=66, lift=6, roll=4, hold={"RIGHT": (30, 60, 16)})),
     },
+    "npc-lancer": {  # campaign spearman: a measured march in plate, spear at the slope in the near (RIGHT) hand, the free arm swinging; he levels it to run
+        "walk": dict(step=0.46, front=0.44, knee={0: 8, .125: 20, .25: 12, .375: 10, .5: 26, .6: 54, .85: 30, .95: 8, 1: 8},
+                     style=dict(hip_spread=0.35, lean=4, lean_wobble=2, face_lean=3, arm_gain=2.4, arm_max=66, elbow=14, elbow_fwd=30, roll=8, hold={"RIGHT": (-6, 0, 26)})),
+        "run": dict(step=0.92, front=0.44, knee={.125: 34, .45: 88, .6: 90, .75: 74, .88: 34}, hip={.34: -36, .75: 52, .88: 48},
+                    style=dict(hip_spread=0.35, lean=22, lean_wobble=3, face_lean=12, arm_gain=1.1, arm_max=46, elbow=62, lift=6, roll=4, hold={"RIGHT": (-10, 10, 16)})),
+    },
     "npc-bruiser": {  # campaign brute: a wide, heavy trudge. Short legs, shoulders rolling from side to side, arms swinging like weights. RIGHT is his near side
         "walk": dict(step=0.42, front=0.42, knee={0: 10, .125: 24, .25: 16, .375: 12, .5: 22, .6: 48, .85: 28, .95: 10, 1: 10},
                      style=dict(hip_spread=0.3, lean=7, lean_wobble=4, face_lean=5, arm_gain=1.4, arm_max=44, elbow=18, elbow_fwd=26, roll=11)),
@@ -117,7 +123,7 @@ GAME_HEIGHT = 88.0  # as build_frames_pixellab.py: game px of a rigScale 1 fight
 FEET_Y = 248  # canvas y of the soles
 
 
-BODY_H = {"npc-duelist": 149, "solstice": 158}  # canvas px from head to sole where a tall crest or crown makes the image taller than the body
+BODY_H = {"npc-lancer": 143, "npc-duelist": 149, "solstice": 158}  # canvas px from head to sole where a tall crest or crown makes the image taller than the body
 
 
 def body_h(anchor: Image.Image, fighter: str = "") -> int:
