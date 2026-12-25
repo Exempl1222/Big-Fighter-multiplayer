@@ -41,9 +41,13 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
 - **Timing:** the three combo wind-ups are 5 ticks (were 2, 2, 3), the owner's call. Duel Slash, the charge, the jump cut, damage and reach are unchanged.
 - **Known flaws:** rough cape edges in `crouch`, `defend` and `jumpFall`, not seen at game size.
 
-## Marksman: skeletons drawn, waiting for the owner's yes (2026-12-25)
-- **Preview:** `marksman/skeletons.png` and `.gif`; 26 poses, walk and run, 0.1 generations (the skeleton estimate).
+## Marksman: drawn and built, waiting for the owner's go to ship (2026-12-25)
+- **Drawn:** 12.1 generations, four clips, seed 31, no failed clip. The slide wind-up, power draw, sliding kick and jump kick were redone in the spare slots of the walk and run.
+  The drawn crouch smudged, so the second get-up frame stands in for it.
 - **Combo:** snap shot from the hip with the bow tilted; quick shot leaning away, front leg stretched out; power shot drawn tall with the bow raised, then a drop into a wide lunge.
   Shoot goes down on one knee. The run attack is a sliding kick, the jump attack kicks off with the bow held clear.
-- **Arrow line:** the arrow leaves 40 game px up (canvas y 180). The four release poses put the bow hand at 40 to 42, so the arrow does not need to move.
-- **Bow:** far hand, `aim` angle per pose in `tools/pixellab/moves.py`, 34 game px from tip to tip, about half as long as Wren's. `nock` draws the arrow on the string.
+- **Bow:**  sets the same 34 game px bow, string and nocked arrow on every frame, on the far fist, fingers in front. Order: , , .
+- **Arrow line:** the arrow leaves 40 game px up; every release puts the bow hand there. The client draws Wren's arrows up to 36 px higher at launch ( in ),
+  and he shares her projectile names, so he is left out of that lift. Drawing only.
+- **Timing:** all three combo draws are 5 ticks (were 3, 2, 5), the owner's call. In the sim the full combo still lands on a victim who blocks after hit 1. Shoot, the kicks, damage and reach are unchanged.
+- **Known flaws:** speckled far fist in  and , not seen at game size. Shoot still floats the forest element's music notes over him, made for Wren.
