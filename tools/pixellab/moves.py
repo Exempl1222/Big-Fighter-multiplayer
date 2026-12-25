@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from gait import char_def
+from gait import char_def, onto_shaft
 
 ROOT = Path(__file__).resolve().parents[2]
 FEET_Y = 248   # soles on the 256 canvas
@@ -157,7 +157,7 @@ POSES = {
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 40}),
     },
     'npc-lancer': {  # campaign spearman. RIGHT = near = the rear hand (second arm); `shaft`: (where the spear points, 0 forward, 90 up; px from the rear hand to the
-        # front one): the front (first) arm is solved onto the shaft. `blade` alone = one hand on it. The spear is set on in code
+        # front one): the front (first) arm is solved onto the shaft. `blade` alone = one hand on it (knocked down, rolling). The spear is set on in code
         'idle1':       (3, 0, 2, 0, (0, 0), (-46, 84), ('p', 26), ('p', -30), {'shaft': (10, 62)}),
         'idle2':       (5, 0, 5, 0, (0, 0), (-42, 82), ('p', 26), ('p', -30), {'head': 3, 'shaft': (8, 62)}),
         'jabWind':     (-8, -12, 9, 0, (0, 0), (-46, 46), ('p', 36), ('p', -24), {'head': -4, 'shaft': (3, 70)}),
@@ -174,7 +174,7 @@ POSES = {
         'airStab':     (28, 0, 0, 22, (0, 0), (48, 50), (58, 70), (-8, 60), {'head': -14, 'shaft': (-46, 42)}),
         'defend':      (-4, -4, 6, 0, (0, 0), (-10, 58), ('p', 28), ('p', -30), {'head': 2, 'shaft': (66, 62)}),
         'defendHit':   (-16, -12, 10, 0, (0, 0), (0, 66), ('p', 34), ('p', -24), {'head': 8, 'shaft': (76, 64)}),
-        'hurt':        (-22, -8, 6, 0, (62, 40), (-18, 44), ('p', 28), ('p', -26), {'head': -14, 'blade': -24}),
+        'hurt':        (-22, -8, 6, 0, (0, 0), (-4, 70), ('p', 28), ('p', -26), {'head': -14, 'shaft': (-14, 21)}),
         'crouch':      (26, 0, 28, 0, (0, 0), (-38, 80), ('p', 26), ('p', -30), {'head': -14, 'shaft': (14, 60)}),
         'jumpRise':    (8, 0, 0, 20, (0, 0), (-34, 84), (72, 88), (-12, 40), {'shaft': (26, 60)}),
         'jumpApex':    (14, 0, 0, 26, (0, 0), (-30, 84), (80, 104), (50, 100), {'shaft': (20, 60)}),
@@ -310,18 +310,7 @@ def solve(spec, P, claw=0):
             knee, foot = (hp[0] + kx, hp[1] + ky), (hp[0] + ax, hp[1] + ay)
         out[f'{s} HIP'], out[f'{s} KNEE'], out[f'{s} LEG'] = hp, knee, foot
     if 'shaft' in ex:  # both hands on one shaft: the front hand sits `gap` px along it, the elbow follows
-        deg, gap = ex['shaft']
-        sh, h = out['LEFT SHOULDER'], out['RIGHT ARM']
-        to = (h[0] + gap * math.cos(math.radians(deg)), h[1] - gap * math.sin(math.radians(deg)))
-        d = math.dist(sh, to)
-        out['_miss'] = max(0.0, d - (L['upper'] + L['fore'] - .5), abs(L['upper'] - L['fore']) + .5 - d)  # px the hand falls short of the shaft
-        d = min(max(d, abs(L['upper'] - L['fore']) + .5), L['upper'] + L['fore'] - .5)
-        base = math.degrees(math.atan2(to[0] - sh[0], to[1] - sh[1]))
-        off = math.degrees(math.acos((L['upper'] ** 2 + d * d - L['fore'] ** 2) / (2 * L['upper'] * d)))
-        ux, uy = vec(base - off, L['upper'])  # the elbow hangs below the line
-        el = (sh[0] + ux, sh[1] + uy)
-        k = L['fore'] / math.dist(el, to)
-        out['LEFT ELBOW'], out['LEFT ARM'] = el, (el[0] + (to[0] - el[0]) * k, el[1] + (to[1] - el[1]) * k)
+        out['LEFT ELBOW'], out['LEFT ARM'], out['_miss'] = onto_shaft(out['LEFT SHOULDER'], out['RIGHT ARM'], *ex['shaft'], L['upper'], L['fore'])
         out['_LEFT CLAW'] = out['LEFT ARM']
     for lab in P:  # face points ride on the neck, turned with the lean
         if lab not in out:

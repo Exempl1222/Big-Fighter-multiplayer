@@ -19,9 +19,6 @@ for n in S:
 if WHO == 'duelist':  # on the move the sword stays in guard (walk) or level at the hip (run)
     for k, a in (('walk', 32), ('run', 12)):
         for i, f in enumerate(CYC[k][1]): f['_blade'] = a + 5 * math.cos(2 * math.pi * i / 8)
-if WHO == 'lancer':  # marching: the spear slopes up from one hand; running: levelled
-    for k, a in (('walk', 58), ('run', 6)):
-        for i, f in enumerate(CYC[k][1]): f['_blade'] = a + 4 * math.cos(2 * math.pi * i / 8)
 def spear(d, px):
     x, y = px['RIGHT ARM']; a = math.radians(px['_blade']); c, s = math.cos(a), -math.sin(a); at = lambda u, v=0: (x + c * u - s * v, y + s * u + c * v); neck = BL - 26
     d.line([at(-TAIL), at(neck)], fill=INK, width=9); d.line([at(-TAIL + 2), at(neck)], fill=(120, 78, 48), width=5)
@@ -88,7 +85,15 @@ def swing():
         print(f'{k}: arms and torso change {np.mean([(ms[i][b] ^ ms[(i + 1) % 8][b]).sum() / ms[i][b].sum() for i in range(8)]):.0%} a frame (aim for 25%+)')
 def slow(fr, w): return [(p, w if (i == 0 or p.endswith('Wind')) and p not in ('salute', 'lanceWind') else t) for i, (p, t) in enumerate(fr)]
 def main(o):
-    o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]; print('joints:', bad or 'all in human range')
+    o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]
+    for c in CYC.values():  # a two-handed walk or run: the front hand on the shaft, both elbows in range
+        for n, q in zip(*c):
+            if '_miss' not in q: continue
+            for sd in ('LEFT', 'RIGHT'):
+                u, f = [math.degrees(math.atan2(q[f'{sd} {b}'][0] - q[f'{sd} {a}'][0], q[f'{sd} {b}'][1] - q[f'{sd} {a}'][1])) for a, b in (('SHOULDER', 'ELBOW'), ('ELBOW', 'ARM'))]
+                if (f - u) % 360 > 150: bad.append(f'{n}: {sd} elbow {(f - u) % 360:.0f}')
+            if q['_miss'] > 1: bad.append(f"{n}: front hand {q['_miss']:.0f} px off the shaft")
+    print('joints:', bad or 'all in human range')
     OUT = PX | {n: q for c in CYC.values() for n, q in zip(*c)}
     out = [f'{n} {j} {round(q[j][0])},{round(q[j][1])}' for n, q in OUT.items() for j in q if j.endswith((' ARM', ' LEG', ' KNEE', ' ELBOW')) and not j.startswith('_') and not (14 <= q[j][0] <= 242 and 12 <= q[j][1] <= 240)]
     print('canvas:', out or 'every hand and foot fits (14 px to spare)')
