@@ -1,4 +1,4 @@
-"""Skeleton gate (free): every pose, the attacks and walk/run as mannequins on the enemy's own bones. python3 mock.py <scrapper|bruiser> <outdir>"""
+"""Skeleton gate (free): every pose, the attacks and walk/run as mannequins on the enemy's own bones. python3 mock.py <scrapper|bruiser|duelist> <outdir>"""
 import json, sys, math
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -8,13 +8,26 @@ from fighter_data import char_json
 F = f'npc-{WHO}'; kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); body = Image.open(H / 'anchor.png').convert('RGBA'); ch = char_json(F)
 SKIN = ((226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108))
 S = M.POSES[F]; PX = {n: M.solve(s, P) for n, s in S.items()}
-GT.configure(F, kp, GT.body_h(body)); CYC = {k: GT.cycle(k, kp, 256) for k in ('walk', 'run')}
+GT.configure(F, kp, GT.body_h(body, F)); CYC = {k: GT.cycle(k, kp, 256) for k in ('walk', 'run')}
 if 'holdOverhead' in PX: CYC['carry'] = GT.carry_cycle(kp, 256, PX['holdOverhead'])  # walking under a crate
-SC = GT.game_scale(body, ch['rigScale']); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
+SC = GT.game_scale(body, ch['rigScale'], F); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
+PAD = 64  # side room for a blade
+BL = 40 / SC  # blade length in canvas px: the sim's weapon length
+for n in S:
+    if len(S[n]) > 8 and 'blade' in S[n][8]: PX[n]['_blade'] = S[n][8]['blade']
+if WHO == 'duelist':  # on the move the sword stays in guard (walk) or level at the hip (run)
+    for k, a in (('walk', 40), ('run', 12)):
+        for i, f in enumerate(CYC[k][1]): f['_blade'] = a + 5 * math.cos(2 * math.pi * i / 8)
+def sword(d, px):
+    if '_blade' not in px: return
+    x, y = px['RIGHT ARM']; ex, ey = px['RIGHT ELBOW']; q = math.dist((x, y), (ex, ey)) or 1; x += 5 * (x - ex) / q; y += 5 * (y - ey) / q
+    a = math.radians(px['_blade']); c, s = math.cos(a), -math.sin(a); tip = (x + c * BL, y + s * BL)
+    d.line([(x - c * 9, y - s * 9), tip], fill=INK, width=9); d.line([(x, y), tip], fill=(226, 234, 244), width=5)
+    g = (x + c * 9, y + s * 9); d.line([(g[0] - s * 9, g[1] + c * 9), (g[0] + s * 9, g[1] - c * 9)], fill=INK, width=8); d.line([(g[0] - s * 8, g[1] + c * 8), (g[0] + s * 8, g[1] - c * 8)], fill=GOLD, width=4)
 def man(px, black=False):
-    SK, SKD, BONE, BONED = (SKIN if WHO == 'scrapper' else ((226, 156, 120), (168, 106, 86), (186, 84, 38), (120, 58, 34)))
+    SK, SKD, BONE, BONED = (SKIN if WHO == 'scrapper' else ((92, 150, 216), (48, 88, 150), (66, 120, 190), (36, 68, 124)) if WHO == 'duelist' else ((226, 156, 120), (168, 106, 86), (186, 84, 38), (120, 58, 34)))
     """solid figure: far limbs darker, the near (RIGHT) side in front, fists and feet as blobs, half mask on the face"""
-    im = Image.new('RGBA', (256, 256)); d = ImageDraw.Draw(im); g = lambda n: px[n]
+    px = {n: (v if n == '_blade' else (v[0] + PAD, v[1])) for n, v in px.items()}; im = Image.new('RGBA', (256 + 2 * PAD, 256)); d = ImageDraw.Draw(im); g = lambda n: px[n]
     def limb(pts, w, c):
         w = round(w * G)
         for ww, cc in ((w + 4, INK), (w, c)):
@@ -28,11 +41,13 @@ def man(px, black=False):
     arm('LEFT', SKD, BONED); leg('LEFT', SKD, BONED)
     hip = tuple((g('LEFT HIP')[i] + g('RIGHT HIP')[i]) / 2 for i in (0, 1)); limb([g('NECK'), hip], 25, BONE); leg('RIGHT', SK, BONE)
     ears = tuple((g('LEFT EAR')[i] + g('RIGHT EAR')[i]) / 2 for i in (0, 1)); limb([g('NECK'), ears], 9, SK); blob(ears, 14, SK)
-    n = g('NOSE'); e = tuple((g('LEFT EYE')[i] + g('RIGHT EYE')[i]) / 2 for i in (0, 1)); limb([e, n], 9, GOLD); blob(g('RIGHT SHOULDER'), 9, IRON); arm('RIGHT', SK, BONE)
+    n = g('NOSE'); e = tuple((g('LEFT EYE')[i] + g('RIGHT EYE')[i]) / 2 for i in (0, 1)); limb([e, n], 9, GOLD); blob(g('RIGHT SHOULDER'), 9, IRON); sword(d, px); arm('RIGHT', SK, BONE)
     if black: b = Image.new('RGBA', im.size, (12, 12, 16, 255)); b.putalpha(im.getchannel('A')); return b
     return im
 def tile(im, label, sub='', bg=(112, 117, 132)):
-    t = Image.new('RGBA', (256, 256), bg + (255,)); d = ImageDraw.Draw(t); d.line((0, 248, 256, 248), fill=(80, 84, 98)); t.alpha_composite(im); d.text((6, 4), label, fill='white', font_size=17); d.text((6, 25), sub, fill=(214, 218, 230), font_size=13); return t
+    t = Image.new('RGBA', (256, 256), bg + (255,)); d = ImageDraw.Draw(t); d.line((0, 248, 256, 248), fill=(80, 84, 98)); 
+    if im.width > 256: b = im.getbbox(); x = min(PAD, max(0, b[0] - 6)) if b[2] - PAD <= 250 else min(b[0] - 4, b[2] - 250); im = im.crop((x, 0, x + 256, 256))
+    t.alpha_composite(im); d.text((6, 4), label, fill='white', font_size=17); d.text((6, 25), sub, fill=(214, 218, 230), font_size=13); return t
 ROWS = [('Stand, block, get hit', [('idle1', 'Idle', ''), ('idle2', 'Idle breath', ''), ('crouch', 'Crouch', 'landing, get-up'), ('defend', 'Block', ''), ('defendHit', 'Block hit', ''), ('hurt', 'Hurt', ''), ('tuck', 'Roll tuck', 'turned in code x5')]),
  ('Air and ground', [('jumpRise', 'Jump rise', ''), ('jumpApex', 'Jump top', ''), ('jumpFall', 'Jump fall', ''), ('fallBack', 'Knocked back', ''), ('lying', 'Lying', ''), ('getup1', 'Get-up 1', ''), ('getup2', 'Get-up 2', '')]),
  ('Attacks', [('punchWind', 'PUNCH wind-up', 'fist cocked behind the head'), ('punchHit', 'Punch hit', ''), ('kickWind', 'KICK wind-up', 'new: knee up'), ('kickHit', 'Kick hit', ''), ('upperWind', 'UPPERCUT wind-up', 'new: fist on the floor'), ('uppercutHit', 'Uppercut hit', ''), ('flyKick', 'Flying kick', 'new: run + jump attack')])]
@@ -45,29 +60,42 @@ if WHO == 'bruiser':
     ROWS.append(('Charge and items', [('dash', 'CHARGE wind-up', 'head down'), ('lunge', 'Shoulder charge', 'run attack'), ('slashWide', 'Weapon swing', 'sword, spear'), ('throwRelease', 'Throw', '')]))
     ATT = [('Shove', [('shoveWind', 4), ('pushPalms', 3), ('idle1', 5)]), ('Haymaker', [('punchWind', 4), ('punchHit', 3), ('idle1', 6)]), ('Slam', [('slamWind', 5), ('groundPunch', 4), ('idle1', 9)])]
     TELL, LONG, LOOK, G, NOW = ('idle1', 'shoveWind', 'punchWind', 'slamWind', 'dash', 'defend'), 8, 'Approved design', 1.75, 'today: wind-up 4 to 5 ticks'
-def slow(fr, w): return [(p, w if i == 0 else t) for i, (p, t) in enumerate(fr)]
+if WHO == 'duelist':
+    ROWS[2] = ('The sword combo', [('thrustWind', '1 THRUST wind-up', 'blade level, drawn back'), ('thrust', '1 Thrust', 'straight lunge'), ('cutWind', '2 RISING CUT wind-up', 'blade low behind him'), ('cutUp', '2 Rising cut', ''), ('chopWind', '3 CHOP wind-up', 'blade over the shoulder'), ('chop', '3 Chop', 'the big finisher')])
+    ROWS.append(('Special, running and jumping', [('salute', 'DUEL SLASH wind-up', 'stands tall and salutes'), ('grandCut', 'Duel Slash', 'long sweeping cut'), ('dash', 'CHARGE wind-up', 'blade levelled'), ('fleche', 'Charging thrust', ''), ('airWind', 'JUMP CUT wind-up', ''), ('airCut', 'Jump cut', '')]))
+    ATT = [('Combo', [('thrustWind', 2), ('thrust', 3), ('idle1', 5), ('cutWind', 2), ('cutUp', 3), ('idle1', 6), ('chopWind', 3), ('chop', 4), ('idle1', 9)]), ('Duel Slash', [('salute', 8), ('grandCut', 4), ('idle1', 10)])]
+    TELL, LONG, LOOK, G, NOW = ('idle1', 'thrustWind', 'cutWind', 'chopWind', 'salute', 'defend'), 5, 'Approved design', 1.15, 'today: combo wind-ups 2 to 3 ticks'
+    ROWS[1][1][:] = ROWS[1][1]
+def swing():
+    """pack_check's arm measure on the mannequins: real frames come out at about 70% of this and need 12% (25% to pass without a warning)"""
+    import numpy as np
+    for k in ('walk', 'run'):
+        ms = [np.asarray(man(f).getchannel('A')) > 128 for f in CYC[k][1]]; ys = np.nonzero(ms[0].any(1))[0]; h = ys.max() - ys.min(); b = slice(int(ys.min() + .22 * h), int(ys.min() + .6 * h))
+        print(f'{k}: arms and torso change {np.mean([(ms[i][b] ^ ms[(i + 1) % 8][b]).sum() / ms[i][b].sum() for i in range(8)]):.0%} a frame (aim for 25%+)')
+def slow(fr, w): return [(p, w if (i == 0 or p.endswith('Wind')) and p not in ('salute',) else t) for i, (p, t) in enumerate(fr)]
 def main(o):
     o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]; print('joints:', bad or 'all in human range')
     OUT = PX | {n: q for c in CYC.values() for n, q in zip(*c)}
     out = [f'{n} {j} {round(q[j][0])},{round(q[j][1])}' for n, q in OUT.items() for j in q if j.endswith((' ARM', ' LEG', ' KNEE', ' ELBOW')) and not j.startswith('_') and not (14 <= q[j][0] <= 242 and 12 <= q[j][1] <= 240)]
     print('canvas:', out or 'every hand and foot fits (14 px to spare)')
-    w = 7 * 256; s = Image.new('RGBA', (8 * 256, len(ROWS) * 300 + len(CYC) * 300 + 250), (44, 47, 58, 255)); d = ImageDraw.Draw(s); y = 0
+    swing()
+    s = Image.new('RGBA', (8 * 256, len(ROWS) * 300 + len(CYC) * 300 + 250), (44, 47, 58, 255)); d = ImageDraw.Draw(s); y = 0
     for t, row in ROWS:
         d.text((8, y + 10), t, fill='white', font_size=24)
         for i, (n, a, b) in enumerate(row): s.alpha_composite(tile(man(PX[n]), a, b), (i * 256, y + 44))
         y += 300
-    s.alpha_composite(tile(body, LOOK, 'the picked look'), (7 * 256, 44 if WHO == 'scrapper' else 344))
+    s.alpha_composite(tile(body, LOOK, 'the picked look'), (7 * 256, 44 if WHO != 'bruiser' else 344))
     for k in CYC:
         d.text((8, y + 10), {'carry': 'Walk under a heavy item'}.get(k, k.capitalize()) + ' (8 frames)', fill='white', font_size=24)
         for i, (n, f) in enumerate(zip(*CYC[k])): s.alpha_composite(tile(man(f), n), (i * 256, y + 44))
         y += 300
     d.text((8, y + 10), 'The test that matters: wind-up outlines at true crowd size (widest zoom, retina)', fill='white', font_size=24); d.rectangle((0, y + 44, 2048, y + 250), fill=(206, 208, 214)); z = SC * .7 * 2
     for i, n in enumerate(TELL):
-        b = man(PX[n], True).resize((round(256 * z),) * 2, Image.BILINEAR); s.alpha_composite(b, (40 + i * 330, y + 230 - round(248 * z) - 14)); d.text((60 + i * 330, y + 222), n, fill=(40, 40, 50), font_size=17)
+        b = man(PX[n], True).resize((round((256 + 2 * PAD) * z), round(256 * z)), Image.BILINEAR); s.alpha_composite(b, (max(0, 40 + i * 330 - round(PAD * z)), y + 230 - round(248 * z) - 14)); d.text((60 + i * 330, y + 222), n, fill=(40, 40, 50), font_size=17)
     s.convert('RGB').save(o / 'skeletons.png', optimize=True)
     # GIF, 30 fps: walk and run over a scrolling floor at game speed, then the attacks at today's timing and with a longer wind-up
     n, frames = 180, []; z = 2 * SC
-    img = lambda px: man(px).resize((round(256 * z),) * 2, Image.BILINEAR)
+    img = lambda px: man(px).resize((round((256 + 2 * PAD) * z), round(256 * z)), Image.BILINEAR)
     WR = {k: [img(f) for f in CYC[k][1]] for k in CYC}; PI = {p: img(PX[p]) for p in {q for _, a in ATT for q, _ in a}}
     per = {}
     for k in CYC:
@@ -86,7 +114,7 @@ def main(o):
                 for p, q in a:
                     if u < q: pose = p; break
                     u -= q
-                x = (r * 3 + j) * 160; f = PI[pose]; im.paste(f, (x + 70 - f.width // 2, 520 - round(248 * z)), f); d.text((x + 8, 300), nm, fill='white', font_size=17)
+                sp = 480 // len(ATT); x = r * 480 + j * sp; f = PI[pose]; im.paste(f, (x + sp * 7 // 16 - f.width // 2, 520 - round(248 * z)), f); d.text((x + 8, 300), nm, fill='white', font_size=17)
             d.text((r * 480 + 8, 276), cap.upper(), fill=(255, 226, 120), font_size=17); d.line((r * 480, 520, r * 480 + 476, 520), fill=(84, 88, 100), width=2)
         frames.append(im.quantize(64, dither=0))
     frames[0].save(o / 'skeletons.gif', save_all=True, append_images=frames[1:], duration=33, loop=0, optimize=True)

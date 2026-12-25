@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
+import { COPY_TINTS, nextCopy } from './copies';
 import { framesFor, marksHand, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
@@ -135,6 +136,8 @@ export class MatchView {
   /** Parallax art layers (empty when the stage has none). */
   private readonly layers: Phaser.GameObjects.GameObject[];
   private flash: number[] = [];
+  /** per campaign enemy (fighter id): which shade tells it from the other copies of its kind (COPY_TINTS) */
+  private readonly copy = new Map<number, number>();
   /** colour of each fighter's current hit blink: solid white, or a soft tint */
   private readonly flashTint: number[] = [];
   /** per fighter: distance moved in the current state (walk and run sprite cycles play by it), keyed by fighter id */
@@ -210,6 +213,10 @@ export class MatchView {
       this.viewSets[f.id] = set;
       this.hudCam.ignore(v.objects());
       if (old) continue;
+      if (f.def.id.startsWith('npc-')) {
+        const alike = w.fighters.filter((o) => o.def.id === f.def.id && o.state !== 'ko' && this.copy.has(o.id));
+        this.copy.set(f.id, nextCopy(alike.map((o) => this.copy.get(o.id)!)));
+      }
       const st = new StatusView(this.scene);
       this.statusViews.push(st);
       this.hudCam.ignore(st.objects());
@@ -533,7 +540,7 @@ export class MatchView {
       const view = this.views[f.id]!;
       const flashing = (this.flash[f.id] ?? 0) > 0;
       if (flashing) this.flash[f.id]!--;
-      view.setLook(flashing ? this.flashTint[f.id] ?? 0xffffff : look.tint, look.alpha * blink * fade); // flash overrides the status tint for its frames only
+      view.setLook(flashing ? this.flashTint[f.id] ?? 0xffffff : look.tint, look.alpha * blink * fade, COPY_TINTS[this.copy.get(f.id) ?? 0]); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
       const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
       const noHand = !!fset && !marksHand(fset);

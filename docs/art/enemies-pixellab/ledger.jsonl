@@ -21,3 +21,4 @@
 {"stage": 3, "what": "bruiser clip run:31", "job": "ce78bf0e-16d8-461c-89de-0d02b8359290", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "bruiser clip walk:31", "job": "f21fc31b-d459-4119-8ebc-853135e361e2", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "bruiser clip walk2:31", "job": "3b747187-73b3-466a-9724-d03ce08cde6f", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 2, "what": "duelist skeleton estimate", "usage": {"type": "generations", "generations": 0.1}}
