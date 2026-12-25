@@ -247,6 +247,53 @@ export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number
   return true;
 }
 
+/** Ticks Rime Ring's ice is drawn for after the strike: it hurts for the first few, then stands cracked, then breaks. */
+export const RIME_TICKS = 21;
+const RIME_CRACK = 5, RIME_BREAK = 14;
+/** Where a cast of Rime Ring struck: its centre on the floor and the reach of the hit. */
+export interface RimeRing { tick: number; x: number; z: number; facing: 1 | -1; rx: number; zr: number }
+
+/** The spikes of one ring, from her palm outward: place (-1..1 of the reach, x forward), size and the tick each breaks through. */
+export const RIME_SPIKES = [0.55, 0.95].flatMap((reach, ring) => {
+  const n = [4, 9][ring]!;
+  return Array.from({ length: n }, (_, i) => {
+    const t = ((i + 0.35 * (ring % 2)) / n) * Math.PI * 2 + (UNEVEN[(i * 2 + ring) % 5]! - 0.82) * 0.9, x = Math.cos(t) * reach, dz = Math.sin(t) * reach;
+    // thrown forward: tall ahead of her, low behind her and in front of her, where they would hide the fight
+    const size = (0.6 + 0.24 * ring) * (1 + 0.32 * x) * (0.72 + 0.45 * UNEVEN[(i * 3 + ring) % 5]!) * (dz > 0.25 ? 0.5 : 1);
+    return { x, dz, size, at: Math.min(2.5, Math.hypot(x - 0.3, dz) * 1.8), art: (i + ring * 2) % 4 };
+  });
+});
+
+/** Frame of a spike `own` ticks after it broke through, `age` ticks after the strike; null before and after. Cracked once it no longer hurts. */
+export function rimeFrame(phases: { thrust: number; hold: number; shatter: number }, own: number, age: number): number | null {
+  if (own < 0) return null;
+  const broken = phases.thrust + phases.hold;
+  if (own < phases.thrust) return Math.floor(own);
+  if (age < RIME_CRACK) return phases.thrust;
+  const step = age < RIME_BREAK ? 0 : 1 + Math.floor((age - RIME_BREAK) / 2);
+  return step < phases.shatter ? broken + step : null;
+}
+
+/** Frost racing over the floor from her palm: `warn` 0..1 through the wind-up (the reach of the coming strike), 1 = lying still. */
+export function drawFrost(scene: Phaser.Scene, pool: ArtPool, at: Omit<RimeRing, 'tick'>, project: Project, warn: number, alpha: number): void {
+  if (!hasFxAnim(scene, 'frostFloor')) return;
+  const a = FX_ANIMS.frostFloor, [x, y] = project(at.x, 0, at.z), { box, img } = pool.get('frostFloor');
+  placeFxFrame(img, 'frostFloor', warn >= 1 ? a.frames - 1 : Math.min(a.frames - 2, Math.floor(warn * (a.frames - 1))), 0, 0, 100).setOrigin(0.5, 0.5).setScale(at.facing, 1);
+  box.setPosition(x, y).setScale((at.rx * 2) / a.body[2]!, (at.zr * 2) / a.body[3]!).setDepth(-1.5).setAlpha(alpha);
+}
+
+/** Solstice's Rime Ring: spikes burst out of the frost in a wave from her palm, stand cracked, then shatter. `age` in ticks. */
+export function drawRimeRing(scene: Phaser.Scene, pool: ArtPool, at: RimeRing, project: Project, age: number): void {
+  drawFrost(scene, pool, at, project, 1, Math.min(1, (RIME_TICKS - age) / 7));
+  for (const s of RIME_SPIKES) {
+    const name = SPIKES[s.art]!, frame = rimeFrame(FX_ANIMS[name].phases!, age + 2 - s.at, age);
+    if (frame === null) continue;
+    const z = at.z + s.dz * at.zr, [x, y] = project(at.x + s.x * at.facing * at.rx * 0.95, 0, z), { box, img } = pool.get(name);
+    box.setPosition(x, y).setDepth(z + 0.4).setAlpha(age < RIME_CRACK ? 1 : 0.8);
+    placeFxFrame(img, name, frame, 0, 2, 78 * s.size, (s.x - 0.1) * at.facing < 0);
+  }
+}
+
 /** Pyra's Inferno Dive landing: a scorch on the floor, two shockwaves, and fire leaping up round the rim. `age` is 0..1. */
 export function drawDiveArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, project: Project, age: number): boolean {
   if (s.zRange === undefined || !hasFxAnim(scene, 'scorch')) return false;

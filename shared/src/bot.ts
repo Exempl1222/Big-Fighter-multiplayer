@@ -306,6 +306,15 @@ function turnAround(w: World, f: Fighter, dx: number, fwd: number): number {
   return fwd;
 }
 
+/** A training dummy that blocks: turns to its nearest foe (a block only covers the front), then holds Defend. */
+export function blockingDummyInput(w: World, seat: number): number {
+  const f = w.fighters[seat];
+  const foe = f && f.state !== 'ko' ? botTarget(w, f) : null;
+  if (!f || !foe || foe.x === f.x || (f.facing === 1) === (foe.x > f.x)) return Button.Defend;
+  // facing away: let go of the block, then one tap turns it
+  return (f.state === 'idle' || f.state === 'walk') && w.tick % 2 === 0 ? (foe.x < f.x ? Button.Left : Button.Right) : 0;
+}
+
 /** Where (and in what state) an AI with a reaction delay believes its foe is: the foe's history `delay` ticks back. */
 function seenFoe(foe: Fighter, delay: number): { x: number; z: number; state: StateId; facing: 1 | -1; moveId: string | null } {
   if (delay <= 0) return foe;

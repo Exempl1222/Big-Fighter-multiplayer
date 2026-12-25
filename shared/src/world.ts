@@ -12,7 +12,7 @@ import { updateCampaign, type CampaignState } from './campaign';
 import type { CharacterRegistry } from './snapshot';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
-import { CLASSIC_RULES, type ArenaRules } from './rules';
+import { CLASSIC_RULES, PRACTICE_REFILL_TICKS, type ArenaRules } from './rules';
 import { updateArena, type MatchResult } from './arena';
 import { updatePhases } from './bosses';
 
@@ -227,7 +227,9 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   for (const f of w.fighters) {
     f.x = Math.min(Math.max(f.x, 0), w.stage.width);
     f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
-    f.mp = Math.min(MP_MAX, f.mp + (f.def.stats.mpRegen ?? MP_REGEN_PER_TICK));
+    f.mp = w.rules.practice ? MP_MAX : Math.min(MP_MAX, f.mp + (f.def.stats.mpRegen ?? MP_REGEN_PER_TICK));
+    if (w.rules.practice && f.summonedBy === null && f.hp < f.def.stats.hp && f.history.length >= PRACTICE_REFILL_TICKS
+      && f.history.slice(-PRACTICE_REFILL_TICKS).every((h) => h.hp === f.hp)) f.hp = f.def.stats.hp;
     f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks, hp: f.hp });
     if (f.history.length > HISTORY_LEN) f.history.shift();
   }

@@ -75,9 +75,9 @@ client/index.html, client/src/main.ts       Phaser boot
 client/src/scenes/RigViewerScene.ts         Phase 0 rig test page (?scene=rig)
 client/src/scenes/PoseSheetScene.ts         pose contact sheet, fighters x poses (?scene=sheet&poses=a,b)
 client/src/scenes/StageSelectScene.ts       local stage pick after character select (thumbnails, Random)
-client/src/localSetup.ts                    who fights in a local match (players, bots, level, teams, lives): pure setup rules, LOCAL_SETUP is read by every local-match scene
+client/src/localSetup.ts                    who fights in a local match (players, bots or dummies, a fighter / behaviour / team per seat, practice, lives): pure setup rules, LOCAL_SETUP is read by every local-match scene
 client/src/scenes/LocalSetupScene.ts        local match setup, before character select
-client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 8 fighters at most (?test=1&p1=&p2=&stage= skips the menus; &bots=<id,id>&level=&teams=ffa|coop|two|three|four&lives= adds bots, p2 optional then)
+client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 8 fighters at most (?test=1&p1=&p2=&stage= skips the menus; &bots=<id,id>&level=<kind per bot>&teams=ffa|coop|two|three|four|0,0,1&lives=&practice=1 adds bots, p2 optional then)
 client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
@@ -88,7 +88,7 @@ client/src/render/pose.ts                   fighterPose: the pose a fighter is d
 client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
 client/src/render/copies.ts                  shades that tell copies of one campaign enemy apart (npc-* sprites only)
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
-client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash; elementDraw.ts code shapes are the fallback
+client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Solstice's Rime Ring (floor frost, then spikes that outlast the hit), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash; elementDraw.ts code shapes are the fallback
 client/src/render/elementFx.ts             element looks and swooshFor (what an active hitbox draws); CUTS = which way a fighter's blade goes in a move (stab, rising, chop, level), for its trail and hit sparks
 client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
 client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)

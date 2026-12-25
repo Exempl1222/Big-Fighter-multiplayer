@@ -14,7 +14,8 @@ import { fxKey, skinFor, type FxSprite } from './skins';
 import { viewExtras } from './aura';
 import { ProjectileViews } from './ProjectileView';
 import { SpritePool, drawSwooshSprite } from './spriteFx';
-import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, drawCollapse, drawCollapseFloor, strikeElement } from './swooshArt';
+import { hasFxAnim } from './fxAnim';
+import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, RIME_TICKS, drawCollapse, drawCollapseFloor, drawFrost, drawRimeRing, strikeElement, type RimeRing } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
 import type { BodyBox } from './statusIcons';
@@ -151,6 +152,8 @@ export class MatchView {
   private readonly lastElement: string[] = [];
   /** per fighter: where and when a stage-wide strike went off */
   private readonly collapses: ({ tick: number; x: number; z: number } | undefined)[] = [];
+  /** per fighter: where and when Rime Ring last struck; its ice outlasts the hit */
+  private readonly rimes: (RimeRing | undefined)[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
   /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
@@ -388,7 +391,16 @@ export class MatchView {
         drawCollapseFloor(this.scene, this.art, this.shadows, fall.x, w.stage, (x, y, z) => this.project(x, y, z), 1 + (w.tick - fall.tick) / COLLAPSE_TICKS);
         drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
       }
-      if (s && !s.stageWide) {
+      const rime = f.state === 'move' && f.moveId === 'rimeRing' && hasFxAnim(this.scene, 'frostFloor');
+      const next = rime ? cast?.[f.frameIndex + 1]?.hitbox : undefined;
+      if (next) drawFrost(this.scene, this.art, { x: f.x, z: f.z, facing: f.facing, rx: next.w / 2, zr: next.zRange ?? 60 }, (x, y, z) => this.project(x, y, z), f.frameTick / cast![f.frameIndex]!.ticks, 1);
+      if (rime && s && w.tick - (this.rimes[f.id]?.tick ?? -99) > RIME_TICKS) {
+        this.rimes[f.id] = { tick: w.tick, x: f.x, z: f.z, facing: f.facing, rx: (s.x1 - s.x0) / 2, zr: s.zRange ?? 60 };
+        this.applyEffect({ kind: 'shake', px: 6, ms: 220 });
+      }
+      const ice = this.rimes[f.id];
+      if (ice && w.tick >= ice.tick && w.tick - ice.tick < RIME_TICKS) drawRimeRing(this.scene, this.art, ice, (x, y, z) => this.project(x, y, z), w.tick - ice.tick);
+      if (s && !s.stageWide && !rime) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
         const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
         const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
