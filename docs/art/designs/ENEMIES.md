@@ -24,10 +24,8 @@ Weapons in the line-up are drawn in code; the bodies hold empty fists.
 2 to 3, so the hit can be read. In the data since the build (punch, kick, uppercut; the run and jump kicks keep 2). Side effect, measured in the sim: his first
 punch no longer locks the victim into all three hits, a block after hit 1 now works. Changes `dataVersion`, so the Render server must redeploy with it.
 
-## Bruiser status (2026-12-25)
-- **Drawn:** 26 poses, walk and run, 12 generations, no base round. Face stayed on target, so the skipped base cost nothing.
-- **Held back:** the built frames and his data edit are not committed, because `pack_check` fails his walk (arms and torso change 11% a frame, 12% is the floor).
-  The arm swing in `tools/pixellab/gait.py` is doubled; its skeletons need the owner's yes, then one 14-frame clip replaces `walk_1` to `walk_8`.
-- **Data edit to redo with the frames** (`data/npcs/bruiser.json`): `attack1` wind-up pose `pushGather`; wind-ups of `attack1`, `attack2` and `attack3` 6 ticks (owner: "a little slower").
-- **Walking under a heavy item (owner's ask, 2026-12-25):** free, with `tools/build_carry.py` (arms-up frame on the walk's legs), as the other fighters have it.
-  A first try on the Bruiser works; his recipe needs the leftover trouser edges trimmed once the new walk is in. `gait.carry_cycle` skeletons are the paid fallback (3 generations).
+## Bruiser: done (2026-12-25)
+- **Art:** 26 poses, walk, run, 15 generations, no base round. The first walk failed `pack_check` (arms and torso change 11% a frame); doubling the arm swing in `tools/pixellab/gait.py` gave 24%.
+  Lesson: run a walk mockup's frames through the same measure before paying. Real frames came out at about 70% of the mannequin's figure, so aim for 0.25 or more there.
+- **Timing (owner: "a little slower"):** wind-ups of the shove, haymaker and slam are 6 ticks (were 4, 4, 5). The shove has its own wind-up (`pushGather`).
+- **Walking under a heavy item:** free, a recipe in `tools/build_carry.py`.

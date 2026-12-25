@@ -30,6 +30,8 @@ CLIPS['run'] = ('hunched fast scurrying run cycle, then blocks with both forearm
 if WHO == 'bruiser':
     CLIPS['walk'] = ('huge heavy brute trudging walk cycle, then slams both fists on the ground, then stomps down from the air', ['walk' + i for i in WARM] + ['groundPunch', 'groundPunch', 'stomp', 'stomp'])
     CLIPS['run'] = ('huge heavy brute lumbering run cycle, then drops from a jump, then curls into a ball', ['run' + i for i in WARM] + ['jumpFall', 'jumpFall', 'tuck', 'tuck'])
+if WHO == 'bruiser':  # redo: bigger arm swing (the first walk failed the motion gate); saved as walk2_sNN
+    CLIPS['walk2'] = ('huge heavy brute trudging walk cycle, both arms swinging wide like heavy weights, then blocks a hit with both forearms', ['walk' + i for i in WARM] + ['defendHit'] * 4)
 kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); lock = threading.Lock()
 GT.configure(F, kp, GT.body_h(Image.open(H / 'anchor.png').convert('RGBA')))
 CYC = {k: GT.cycle(k, kp, 256)[1] for k in ('walk', 'run')}

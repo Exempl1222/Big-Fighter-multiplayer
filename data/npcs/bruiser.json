@@ -208,8 +208,8 @@
     "attack1": {
       "frames": [
         {
-          "ticks": 4,
-          "pose": "punchWind"
+          "ticks": 6,
+          "pose": "pushGather"
         },
         {
           "ticks": 3,
@@ -238,7 +238,7 @@
     "attack2": {
       "frames": [
         {
-          "ticks": 4,
+          "ticks": 6,
           "pose": "punchWind"
         },
         {
@@ -268,7 +268,7 @@
     "attack3": {
       "frames": [
         {
-          "ticks": 5,
+          "ticks": 6,
           "pose": "slam"
         },
         {
