@@ -1,0 +1,6 @@
+{"name": "crackB", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "crackA", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "crackA", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "crackB", "seed": 3, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "crackA", "seed": 1, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "crackB", "seed": 2, "usage": {"type": "generations", "generations": 1.0}}

@@ -281,17 +281,44 @@ def build_pixen(name):
     return {"cell": [w, h], "frames": len(frames), "fps": 12, "body": [PAD - x0, PAD + up - y0, im.width, im.height]}
 
 
-def build_pool():
-    """A pool of shadow opening in the floor (the warning before Collapse): hard pixels, torn edge, violet rim. Drawn by the script."""
-    y, x = np.mgrid[:32, :120]
-    t = np.arctan2((y - 15.5) * 4, x - 59.5)
-    r = np.hypot((x - 59.5) / 56, (y - 15.5) / 13) + 0.05 * np.sin(t * 7) + 0.04 * np.sin(t * 13 + 1)
-    a = np.zeros((32, 120, 4), np.uint8)
-    a[r < 1] = (96, 52, 140, 255)
-    a[r < 0.88] = (38, 24, 58, 255)
-    a[r < 0.7] = (12, 10, 18, 255)
-    w, h, x0, y0 = pack("shadowPool", [Image.fromarray(a)])
-    return {"shadowPool": {"cell": [w, h], "frames": 1, "fps": 1, "body": [PAD, PAD, w - 2 * PAD, h - 2 * PAD]}}
+def wrap(a, n):
+    """Make a texture repeat sideways: its last `n` columns blend into its first along the least visible cut."""
+    h, w = a.shape[:2]
+    new, old = a[:, :n].astype(int), a[:, w - n:].astype(int)
+    cost = ((new - old) ** 2).sum(-1).astype(float)
+    for y in range(1, h):
+        cost[y] += [cost[y - 1, max(0, x - 1):x + 2].min() for x in range(n)]
+    out = a[:, :w - n].copy()
+    x = int(cost[-1].argmin())
+    for y in range(h - 1, -1, -1):
+        out[y, :x] = old[y, :x]  # right of the last kept column comes this strip, then the picture's own start
+        if y:
+            lo = max(0, x - 1)
+            x = lo + int(cost[y - 1, lo:x + 2].argmin())
+    return out
+
+
+def build_floor():
+    """Collapse's floor, dark and lit, from one picture so the cracks stay put: squashed to the floor's angle, repeats both ways."""
+    a = np.asarray(Image.open(SRC / "pixen/shadowFloor.png").convert("RGB"))
+    a = wrap(wrap(a, 28).swapaxes(0, 1), 28).swapaxes(0, 1)
+    a = a[:a.shape[0] // 2 * 2]
+    glow = a[..., 0].astype(int) - a[..., 1]
+    glow = np.maximum(glow[::2], glow[1::2])  # keep every thin crack when squashing
+    stone = np.minimum(light(a[::2]), 60)[..., None] / 60
+    crack, near = glow > 60, np.zeros(glow.shape, bool)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        near |= np.roll(crack, (dy, dx), (0, 1))
+    out = {}
+    for name, low, high, rim, core in (("shadowFloor", (10, 7, 16), (38, 27, 56), (20, 12, 32), (84, 48, 128)),
+                                       ("shadowFloorLit", (44, 22, 78), (96, 54, 150), (150, 88, 232), (214, 172, 255))):
+        f = np.array(low) + (np.array(high) - low) * (np.round(stone * 4) / 4)
+        f[near] = rim
+        f[crack] = core
+        im = Image.fromarray(f.astype(np.uint8)).convert("RGBA")
+        im.save(OUT / f"{name}.png", optimize=True)
+        out[name] = {"cell": list(im.size), "frames": 1, "fps": 1, "body": [0, 0, *im.size]}
+    return out
 
 
 def build_ring():
@@ -354,7 +381,7 @@ if __name__ == "__main__":
     effects.update(build_freeze())
     effects.update({n: build_pixen(n) for n in PIXEN})
     effects.update(build_ring())
-    effects.update(build_pool())
+    effects.update(build_floor())
     build_particles()
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
     print(len(effects), "effects,", len(PARTICLES) + 2, "particles")
