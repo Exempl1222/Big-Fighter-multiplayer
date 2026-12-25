@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { addFighter, createWorld, type Fighter } from '@bf/shared';
 import { LOCAL_REGISTRY, REGISTRY, loadStage } from '../src/gameData';
+import { CAMPAIGN_BASE } from '../src/campaignData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
 import { DEFAULT_FX, ELEMENT_FX, elementFx, elementOf, isSpecialSource, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
 import { SPECIAL_HIT } from '../src/fx';
@@ -55,6 +56,11 @@ describe('element bending styles', () => {
     expect(cut.alpha).toBeLessThan(1);
     const idle = fighter('kael');
     expect(swooshFor(idle)).toBeNull();
+  });
+
+  it('the Scrapper strikes bare-handed: no shadow claws on any of his attacks', () => {
+    const w = createWorld(loadStage(), 1), f = addFighter(w, CAMPAIGN_BASE['npc-scrapper']!, 0, 0);
+    for (const m of ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']) expect(swooshFor(onHitbox(f, m)), m).toBeNull();
   });
 
   it('Iaido draws a straight cut across its charged width', () => {
