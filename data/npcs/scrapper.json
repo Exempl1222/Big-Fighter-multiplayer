@@ -208,7 +208,7 @@
     "attack1": {
       "frames": [
         {
-          "ticks": 2,
+          "ticks": 7,
           "pose": "punchWind"
         },
         {
@@ -238,8 +238,8 @@
     "attack2": {
       "frames": [
         {
-          "ticks": 2,
-          "pose": "punchWind"
+          "ticks": 7,
+          "pose": "kneeRise"
         },
         {
           "ticks": 3,
@@ -268,8 +268,8 @@
     "attack3": {
       "frames": [
         {
-          "ticks": 3,
-          "pose": "punchWind"
+          "ticks": 7,
+          "pose": "kneel"
         },
         {
           "ticks": 4,
@@ -298,12 +298,12 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind",
+          "pose": "kneeRise",
           "vx": 5
         },
         {
           "ticks": 4,
-          "pose": "kickHit",
+          "pose": "dive",
           "vx": 5,
           "hitbox": {
             "x": 10,
@@ -329,11 +329,11 @@
       "frames": [
         {
           "ticks": 2,
-          "pose": "punchWind"
+          "pose": "kneeRise"
         },
         {
           "ticks": 6,
-          "pose": "kickHit",
+          "pose": "dive",
           "hitbox": {
             "x": 5,
             "y": 0,

@@ -13,3 +13,5 @@
 {"stage": 3, "what": "scrapper clip stand:31", "job": "7d102c8a-965c-440b-ab9c-e0ea1a979ca0", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "scrapper clip ground:31", "job": "d83e5ff1-61a9-442d-a4ba-279406231d05", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "scrapper clip stand:32", "job": "2d8bd22b-1197-4af9-a2b7-5374916cabeb", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip walk:31", "job": "2ae46e8d-87cd-4485-b991-64a6ad46c4b7", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip run:31", "job": "5508405e-d54a-49bb-a688-abe58de91207", "usage": {"type": "generations", "generations": 3.0}}
