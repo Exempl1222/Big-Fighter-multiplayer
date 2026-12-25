@@ -23,3 +23,11 @@ Weapons in the line-up are drawn in code; the bodies hold empty fists.
 **Also decided (owner, 2026-12-24):** the Scrapper's skeletons (`docs/art/enemies-pixellab/scrapper/skeletons.png`), and longer wind-ups for him: 5 ticks (7 was tried and felt too soft) instead of
 2 to 3, so the hit can be read. In the data since the build (punch, kick, uppercut; the run and jump kicks keep 2). Side effect, measured in the sim: his first
 punch no longer locks the victim into all three hits, a block after hit 1 now works. Changes `dataVersion`, so the Render server must redeploy with it.
+
+## Bruiser status (2026-12-25)
+- **Drawn:** 26 poses, walk and run, 12 generations, no base round. Face stayed on target, so the skipped base cost nothing.
+- **Held back:** the built frames and his data edit are not committed, because `pack_check` fails his walk (arms and torso change 11% a frame, 12% is the floor).
+  The arm swing in `tools/pixellab/gait.py` is doubled; its skeletons need the owner's yes, then one 14-frame clip replaces `walk_1` to `walk_8`.
+- **Data edit to redo with the frames** (`data/npcs/bruiser.json`): `attack1` wind-up pose `pushGather`; wind-ups of `attack1`, `attack2` and `attack3` 6 ticks (owner: "a little slower").
+- **Walking under a heavy item (owner's ask, 2026-12-25):** a real leg cycle with the arms up, in place of the still `holdOverhead` frame that hops (`carryBob`).
+  Skeletons: `gait.carry_cycle`, any fighter with a solved `holdOverhead` pose. The Bruiser goes first.

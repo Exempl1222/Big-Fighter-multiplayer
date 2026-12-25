@@ -9,6 +9,7 @@ F = f'npc-{WHO}'; kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); body
 SKIN = ((226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108))
 S = M.POSES[F]; PX = {n: M.solve(s, P) for n, s in S.items()}
 GT.configure(F, kp, GT.body_h(body)); CYC = {k: GT.cycle(k, kp, 256) for k in ('walk', 'run')}
+if 'holdOverhead' in PX: CYC['carry'] = GT.carry_cycle(kp, 256, PX['holdOverhead'])  # walking under a crate
 SC = GT.game_scale(body, ch['rigScale']); INK = (22, 18, 34); SK, SKD, BONE, BONED, GOLD, IRON = (226, 156, 120), (168, 106, 86), (216, 204, 172), (150, 136, 108), (206, 168, 48), (128, 132, 146)
 def man(px, black=False):
     SK, SKD, BONE, BONED = (SKIN if WHO == 'scrapper' else ((226, 156, 120), (168, 106, 86), (186, 84, 38), (120, 58, 34)))
@@ -47,16 +48,17 @@ if WHO == 'bruiser':
 def slow(fr, w): return [(p, w if i == 0 else t) for i, (p, t) in enumerate(fr)]
 def main(o):
     o.mkdir(parents=True, exist_ok=True); bad = [w for n in S for w in M.anatomy(n, S[n], PX[n])]; print('joints:', bad or 'all in human range')
-    out = [f'{n} {j} {round(PX[n][j][0])},{round(PX[n][j][1])}' for n in S for j in PX[n] if j.endswith((' ARM', ' LEG', ' KNEE', ' ELBOW')) and not j.startswith('_') and not (14 <= PX[n][j][0] <= 242 and 12 <= PX[n][j][1] <= 240)]
+    OUT = PX | {n: q for c in CYC.values() for n, q in zip(*c)}
+    out = [f'{n} {j} {round(q[j][0])},{round(q[j][1])}' for n, q in OUT.items() for j in q if j.endswith((' ARM', ' LEG', ' KNEE', ' ELBOW')) and not j.startswith('_') and not (14 <= q[j][0] <= 242 and 12 <= q[j][1] <= 240)]
     print('canvas:', out or 'every hand and foot fits (14 px to spare)')
-    w = 7 * 256; s = Image.new('RGBA', (8 * 256, len(ROWS) * 300 + 2 * 300 + 250), (44, 47, 58, 255)); d = ImageDraw.Draw(s); y = 0
+    w = 7 * 256; s = Image.new('RGBA', (8 * 256, len(ROWS) * 300 + len(CYC) * 300 + 250), (44, 47, 58, 255)); d = ImageDraw.Draw(s); y = 0
     for t, row in ROWS:
         d.text((8, y + 10), t, fill='white', font_size=24)
         for i, (n, a, b) in enumerate(row): s.alpha_composite(tile(man(PX[n]), a, b), (i * 256, y + 44))
         y += 300
     s.alpha_composite(tile(body, LOOK, 'the picked look'), (7 * 256, 44 if WHO == 'scrapper' else 344))
     for k in CYC:
-        d.text((8, y + 10), k.capitalize() + ' (8 frames)', fill='white', font_size=24)
+        d.text((8, y + 10), {'carry': 'Walk under a heavy item'}.get(k, k.capitalize()) + ' (8 frames)', fill='white', font_size=24)
         for i, (n, f) in enumerate(zip(*CYC[k])): s.alpha_composite(tile(man(f), n), (i * 256, y + 44))
         y += 300
     d.text((8, y + 10), 'The test that matters: wind-up outlines at true crowd size (widest zoom, retina)', fill='white', font_size=24); d.rectangle((0, y + 44, 2048, y + 250), fill=(206, 208, 214)); z = SC * .7 * 2
@@ -69,13 +71,13 @@ def main(o):
     WR = {k: [img(f) for f in CYC[k][1]] for k in CYC}; PI = {p: img(PX[p]) for p in {q for _, a in ATT for q, _ in a}}
     per = {}
     for k in CYC:
-        g = GT.WALK if k == 'walk' else GT.RUN; L = [f['LEFT LEG'][0] for f in CYC[k][1]]; ph = [t for t, _ in GT.KEYS[k]]; ph += [.5 + t for t in ph]
-        tr = [L[i] - L[i + 1] for i in range(7) if GT.in_stance(g, ph[i]) and GT.in_stance(g, ph[i + 1])]; per[k] = sum(tr) / len(tr) * SC; v = ch['stats']['walkX' if k == 'walk' else 'runX']
+        g = GT.WALK if k != 'run' else GT.RUN; L = [f['LEFT LEG'][0] for f in CYC[k][1]]; ph = [t for t, _ in GT.KEYS['run' if k == 'run' else 'walk']]; ph += [.5 + t for t in ph]
+        tr = [L[i] - L[i + 1] for i in range(7) if GT.in_stance(g, ph[i]) and GT.in_stance(g, ph[i + 1])]; per[k] = sum(tr) / len(tr) * SC; v = ch['stats']['walkX' if k != 'run' else 'runX']
         print(f'{k}: planted foot moves {[round(t, 1) for t in tr]} canvas px a frame, uneven by {max(tr) - min(tr):.1f}; step {per[k]:.1f} game px a frame, {v * 1800 / (4 * per[k]):.0f} steps/min')
     for t in range(n):
         im = Image.new('RGB', (960, 560), (112, 117, 132)); d = ImageDraw.Draw(im)
         for j, k in enumerate(('walk', 'run')):
-            x0 = j * 480; v = ch['stats']['walkX' if k == 'walk' else 'runX']; X = v * t; d.rectangle((x0, 236, x0 + 478, 262), fill=(84, 88, 100))
+            x0 = j * 480; v = ch['stats']['walkX' if k != 'run' else 'runX']; X = v * t; d.rectangle((x0, 236, x0 + 478, 262), fill=(84, 88, 100))
             for m in range(-1, 14): q = m * 40 - (X * 2) % 40; d.line((x0 + max(0, q), 236, x0 + max(0, min(478, q - 8)), 262), fill=(150, 154, 168), width=2) if 0 < q < 478 else None
             f = WR[k][int(X / per[k]) % 8]; im.paste(f, (x0 + 240 - f.width // 2, 246 - round(248 * z)), f); d.text((x0 + 10, 8), f'{k.upper()} at game speed', fill='white', font_size=18)
         for r, (cap, wind) in enumerate(((NOW, None), (f'option: wind-up {LONG} ticks', LONG))):
