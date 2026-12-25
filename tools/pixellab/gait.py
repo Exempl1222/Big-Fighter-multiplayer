@@ -102,7 +102,7 @@ FIGHTERS = {
     },
     "npc-bruiser": {  # campaign brute: a wide, heavy trudge. Short legs, shoulders rolling from side to side, arms swinging like weights. RIGHT is his near side
         "walk": dict(step=0.42, front=0.42, knee={0: 10, .125: 24, .25: 16, .375: 12, .5: 22, .6: 48, .85: 28, .95: 10, 1: 10},
-                     style=dict(hip_spread=0.3, lean=7, lean_wobble=3, face_lean=5, arm_gain=0.8, arm_max=22, elbow=26, elbow_fwd=14, roll=9)),
+                     style=dict(hip_spread=0.3, lean=7, lean_wobble=4, face_lean=5, arm_gain=1.4, arm_max=44, elbow=18, elbow_fwd=26, roll=11)),
         "run": dict(step=0.78, front=0.46, knee={.125: 38, .45: 86, .6: 86, .75: 72, .88: 36}, hip={.34: -34, .75: 48, .88: 45},
                     style=dict(hip_spread=0.3, lean=20, lean_wobble=3, face_lean=12, arm_gain=0.9, arm_max=34, elbow=58, lift=5, roll=7)),
     },
@@ -287,6 +287,20 @@ def cycle(kind, kp, size):
             frames.append(pose(kind, t + half, kp, size))
     return names, frames
 
+
+
+def carry_cycle(kp, size, up, **style):
+    """The walk with both arms held as in `up` (the solved holdOverhead pose, px): walking under a crate. Same legs and step, so it fits the same speed."""
+    P, keep = bones(kp, size)[0], dict(STYLE["walk"])
+    ang = lambda px, s, i, j: math.degrees(math.atan2(px[f"{s} {j}"][1] - px[f"{s} {i}"][1], px[f"{s} {j}"][0] - px[f"{s} {i}"][0]))  # noqa: E731
+    hold = {s: (ang(up, s, "SHOULDER", "ELBOW") - ang(P, s, "SHOULDER", "ELBOW"), ang(up, s, "ELBOW", "ARM") - ang(P, s, "ELBOW", "ARM"), 2) for s in ("LEFT", "RIGHT")}
+    STYLE["walk"].update({"lean": 1, "lean_wobble": 2, "roll": 5, **style, "hold": hold})
+    try:
+        names, frames = cycle("walk", kp, size)
+    finally:
+        STYLE["walk"].clear()
+        STYLE["walk"].update(keep)
+    return [n.replace("walk", "carry") for n in names], frames
 
 BONES = [("NECK", "NOSE"), ("NECK", "SHOULDER"), ("SHOULDER", "ELBOW"), ("ELBOW", "ARM"), ("NECK", "HIP"), ("HIP", "KNEE"), ("KNEE", "LEG")]
 

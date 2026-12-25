@@ -1,6 +1,6 @@
 """Cheap single pictures, 1 generation each: python3 tools/pixellab/pixen.py <jobs.json> <outdir> [name,...]
 
-jobs.json: {"_style": text added to every description, name: {"d": str, "w": px, "h": px, "seeds"?: [1, 2, 3]}}.
+jobs.json: {"_style": text added to every description, name: {"d": str, "w": px, "h": px, "seeds"?: [1, 2, 3], "opaque"?: true for a full-bleed texture}}.
 /create-image-pixen: sides divisible by 4, at least 16 (square under 32), up to 256x256 with a clear background.
 Writes <outdir>/<name>_<seed>.png and <outdir>/pixen.jsonl; a picture that is already there is not made again.
 """
@@ -18,7 +18,7 @@ def run(job):
     path = os.path.join(out, f"{name}_{seed}.png")
     if os.path.exists(path):
         return name, seed, "kept"
-    body = {"description": spec["d"] + style, "image_size": {"width": spec["w"], "height": spec["h"]}, "no_background": True, "seed": seed}
+    body = {"description": spec["d"] + style, "image_size": {"width": spec["w"], "height": spec["h"]}, "no_background": not spec.get("opaque"), "seed": seed}
     for _ in range(40):  # the plan caps jobs at once (shared with other sessions): a refused call costs nothing, so wait and ask again
         r = call("POST", "/create-image-pixen", body)
         if r.get("_error") != 429:
