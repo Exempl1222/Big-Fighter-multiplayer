@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FX_ANIMS, PROJECTILE_ANIMS, PROJECTILE_BURSTS, PROJECTILE_FISSURES, burstFrame, castIndex, eruptHeight, fissure, FISSURE_STEP, fxAnimFrame, fxAnimOrigin, fxAnimScale, type FxAnim } from '../src/render/fxAnim';
 import { ELEMENT_FX } from '../src/render/elementFx';
-import { SWOOSH_LOOKS, copies, strikeElement, swooshFrame, swooshLook } from '../src/render/swooshArt';
+import { RIME_SPIKES, RIME_TICKS, SWOOSH_LOOKS, copies, rimeFrame, strikeElement, swooshFrame, swooshLook } from '../src/render/swooshArt';
 import type { Projectile } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY } from '../src/gameData';
 
@@ -54,6 +54,18 @@ describe('animated effects', () => {
     expect(swooshLook('spikes', 'ice').names).toContain('iceSpike1');
     expect(swooshLook('claws', strikeElement('shadow', false)).names).toEqual(['claws']); // Vesh's bare claws
     expect(swooshLook('claws', strikeElement('shadow', true)).names).toEqual(['maceArc']); // Malcor's mace
+  });
+  it('Rime Ring: its ice is whole while it hurts, cracked once it is safe, and gone before the effect ends', () => {
+    const hurts = EXTRA_DEFS['solstice']!.moves['rimeRing']!.frames[1]!.ticks, p = FX_ANIMS.iceSpike1.phases!, broken = p.thrust + p.hold;
+    for (const s of RIME_SPIKES) {
+      expect(rimeFrame(p, hurts - 1 + 2 - s.at, hurts - 1)).toBeGreaterThanOrEqual(1); // up before the hit is over
+      expect(rimeFrame(p, hurts - 1 + 2 - s.at, hurts - 1)).toBeLessThan(broken);
+      expect(rimeFrame(p, hurts + 3 + 2 - s.at, hurts + 3)).toBe(broken);
+      expect(rimeFrame(p, RIME_TICKS + 2 - s.at, RIME_TICKS)).toBeNull();
+      expect(Math.hypot(s.x, s.dz)).toBeLessThanOrEqual(1); // never drawn past the reach of the hit
+    }
+    const mean = (f: (x: number) => boolean) => { const a = RIME_SPIKES.filter((s) => f(s.x) && s.dz <= 0.25); return a.reduce((n, s) => n + s.size, 0) / a.length; };
+    expect(mean((x) => x > 0)).toBeGreaterThan(mean((x) => x < 0)); // thrown forward, not an even circle
   });
   it('a strike plays from its first picture to its last as the hit goes on', () => {
     expect([0.1, 0.5, 1].map((t) => swooshFrame('crescent', t))).toEqual([0, 2, 4]);

@@ -339,6 +339,46 @@ def build_ring():
     return {"floorRing": {"cell": [w, h], "frames": 1, "fps": 1, "body": [PAD, PAD, w - 2 * PAD, h - 2 * PAD]}}
 
 
+FROST_STEPS = 7
+
+
+def build_frost():
+    """Frost racing over the floor from under a palm (Rime Ring): drawn here, no source art. Cracked ice plates inside an ellipse;
+    each frame reaches further from the palm behind a ragged white front, and the last one is the whole sheet lying still."""
+    rng = np.random.default_rng(7)
+    w, h = 264, 118
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    px, py = w / 2 + 40, h / 2 + 2  # her palm: ahead of her feet (facing right)
+    seeds = np.stack([rng.uniform(0, w, 95), rng.uniform(0, h, 95)], 1)
+    near = np.sort(np.stack([np.hypot(xx - sx, (yy - sy) * 1.9) for sx, sy in seeds]), axis=0)
+    crack = near[1] - near[0]  # 0 on the line between two plates
+    ang = np.arctan2((yy - py) * 2, xx - px)
+    rag = sum(a * np.sin(ang * f + p) for a, f, p in ((7, 7, 0.4), (6, 13, 2.1), (5, 23, 4.0)))
+    edge = np.hypot((xx - w / 2 + 0.5) / (w / 2 - 6), (yy - h / 2 + 0.5) / (h / 2 - 5)) + rag / 170
+    dist = np.hypot(xx - px, (yy - py) * 2.1) + rag
+    plate = np.argmin(np.stack([np.hypot(xx - sx, (yy - sy) * 1.9) for sx, sy in seeds]), axis=0)
+    tone = rng.random(95)[plate]
+    frames = []
+    for k in range(1, FROST_STEPS + 1):
+        front = (k / (FROST_STEPS - 1)) ** 0.8 * 178 if k < FROST_STEPS else 999
+        on = (edge < 1) & (dist < front)
+        a = np.zeros((h, w, 4), np.uint8)
+        a[on] = (126, 200, 236, 150)
+        a[on & (tone > 0.62)] = (166, 226, 248, 160)
+        a[on & (tone < 0.2)] = (84, 160, 210, 150)
+        a[on & (crack < 1.6)] = (222, 253, 249, 235)
+        a[on & (edge > 0.955)] = (45, 134, 186, 230)
+        a[on & (dist > front - 7)] = (250, 250, 250, 255)
+        frames.append(Image.fromarray(a))
+    cols = 4
+    cw, ch = w + 2 * PAD, h + 2 * PAD
+    sheet = Image.new("RGBA", (cols * cw, -(-len(frames) // cols) * ch))
+    for i, f in enumerate(frames):
+        sheet.paste(f, (i % cols * cw + PAD, i // cols * ch + PAD))
+    sheet.save(OUT / "frostFloor.png", optimize=True)
+    return {"frostFloor": {"cell": [cw, ch], "frames": len(frames), "fps": 1, "body": [PAD, PAD, w, h]}}
+
+
 def build_particles():
     for name, src in PARTICLES.items():
         im = Image.open(SRC / f"pixen/p_{src}.png").convert("RGBA")
@@ -382,6 +422,7 @@ if __name__ == "__main__":
     effects.update({n: build_pixen(n) for n in PIXEN})
     effects.update(build_ring())
     effects.update(build_floor())
+    effects.update(build_frost())
     build_particles()
     DATA.write_text(json.dumps(effects, indent=1) + "\n")
     print(len(effects), "effects,", len(PARTICLES) + 2, "particles")
