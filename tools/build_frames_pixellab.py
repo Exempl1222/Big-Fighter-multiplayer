@@ -96,6 +96,33 @@ PACKS: dict[str, dict] = {
         },
         'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
     },
+    'npc-marksman': {
+        # campaign enemy (data/npcs/marksman.json): skeleton route; bow, string and arrow are set on in code (docs/art/enemies-pixellab/bow.py), on a 384 wide canvas; never picks up items
+        'body': 147,  # sole to hood, without the quiver
+        'frames': {
+            'idle1': 'idle_1', 'idle2': 'idle_2',
+            **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
+            **{n: f'{n}_1' for n in ('snapWind', 'snap', 'quickWind', 'quick', 'powerWind', 'power', 'aimWind', 'aim', 'dash', 'slide', 'airWind', 'airKick', 'jumpRise', 'jumpApex',
+                                     'jumpFall', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+            'getup1': 'getup_1', 'getup2': 'getup_2',
+        },
+        'roll_from': 'tuck_1',
+        'cycle_ground': True,
+        'poses': {
+            'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2'], 'ticks': 15, 'bob': 0}},
+            'walk': ('walk', 8, 3, 0, 18.4), 'run': ('run', 8, 2, 0, 35.2),  # gait.py skeletons (owner-approved)
+            'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
+            'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2'], 'ticks': 4, 'bob': 0, 'once': True}},
+            'crouch': {'frame': 'getup2'}, 'defend:hit': {'frame': 'defendHit'},
+            # one draw and one release per shot: from the hip, leaning away, tall into a lunge, and kneeling for the special
+            'wrenSnapDraw': {'frame': 'snapWind'}, 'wrenSnapRelease': {'frame': 'snap'}, 'wrenRetreatDraw': {'frame': 'quickWind'}, 'wrenRetreatRelease': {'frame': 'quick'},
+            'bowAimHigh': {'frame': 'powerWind'}, 'wrenVolleyRelease': {'frame': 'power'}, 'bowDraw': {'frame': 'aimWind'}, 'bowRelease': {'frame': 'aim'},
+            'dive': {'frame': 'slide'}, 'punchWind': {'frame': 'airWind'}, 'kickHit': {'frame': 'airKick'},
+            **{p: {'frame': p} for p in ('dash', 'defend', 'hurt', 'fallBack', 'lying')},
+            'holdOverhead': {'frame': 'powerWind'}, 'throwRelease': {'frame': 'power'},
+        },
+        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+    },
     'npc-bruiser': {
         # campaign enemy (data/npcs/bruiser.json): skeleton route straight from his approved design; he picks up items, so he has grips
         'frames': {

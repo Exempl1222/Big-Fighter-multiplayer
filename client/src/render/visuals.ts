@@ -103,11 +103,13 @@ const LAUNCH_LIFT: Record<string, number> = {
   arrow: 25, quickShot: 22, powerShot: 22, chargedArrow: 22, retreatArrow: 36, snareArrow: 30, pointBlank: 14, snapShot: 10, airShot: 26,
 };
 const LIFT_TICKS = 8;
+/** Archers drawn with the bow hand at the arrows' real height: their shots need no lift, though they share Wren's projectile keys. */
+const LEVEL_ARCHERS: ReadonlySet<string> = new Set(['npc-marksman']);
 
-/** Extra drawn height of a projectile at its age, and the tilt (radians) of its settling path; 0 once it flies at its real height. */
-export function launchLift(p: Pick<Projectile, 'defKey' | 'age' | 'ownerId' | 'creditId' | 'defFrom' | 'vx'>): { y: number; tilt: number } {
+/** Extra drawn height of a projectile at its age, and the tilt (radians) of its settling path; 0 once it flies at its real height. `owner` = the character id of whoever fired it. */
+export function launchLift(p: Pick<Projectile, 'defKey' | 'age' | 'ownerId' | 'creditId' | 'defFrom' | 'vx'>, owner = ''): { y: number; tilt: number } {
   // a reflected arrow starts its age again at the wall, and a copied one leaves another fighter's hand: neither is lifted
-  const lift = p.creditId === p.ownerId && p.defFrom === p.ownerId ? LAUNCH_LIFT[p.defKey] ?? 0 : 0;
+  const lift = p.creditId === p.ownerId && p.defFrom === p.ownerId && !LEVEL_ARCHERS.has(owner) ? LAUNCH_LIFT[p.defKey] ?? 0 : 0;
   if (lift === 0 || p.age >= LIFT_TICKS) return { y: 0, tilt: 0 };
   return { y: lift * (1 - p.age / LIFT_TICKS), tilt: p.vx === 0 ? 0 : Math.atan(lift / LIFT_TICKS / p.vx) };
 }

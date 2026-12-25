@@ -1,4 +1,4 @@
-"""Draw an enemy's poses from its anchor. python3 clips.py <scrapper|bruiser|duelist> <clip>:<seed> ... --send   (up to 14 frames = 3 generations a clip)
+"""Draw an enemy's poses from its anchor. python3 clips.py <scrapper|bruiser|duelist|marksman> <clip>:<seed> ... --send   (up to 14 frames = 3 generations a clip)
 Similar poses sit together and each risky one is sent twice in a row: the first copy is warm-up (playbook, Gotchas)."""
 import json, sys, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +32,15 @@ if WHO == 'duelist':  # the blade is set on in code: never named here, or PixelL
      'fall': ('soldier facing right, empty fists: crouches, jumps, swings an arm down in the air, curls into a ball, is knocked down, lies flat on his back, pushes himself up',
               ['crouch', 'jumpRise', 'jumpApex', 'jumpFall', 'airWind', 'airWind', 'airCut', 'tuck', 'tuck', 'fallBack', 'lying', 'lying', 'getup1', 'getup2']),
     }
+if WHO == 'marksman':  # his weapon is set on in code: never named here, or PixelLab draws one
+    DESC = ("light hooded scout, moss green hood and short moss green cloak, smooth blank gold mask over the whole face, face in exact profile looking right, "
+            "brown leather jacket with belt, brown leather bracers and knee pads, brown breeches and boots, leather quiver on his back, empty closed fists, strict side view facing right")
+    CLIPS = {
+     'fight': ('light careful scout facing right, empty fists: stands ready, holds one straight arm forward and pulls the other fist back, leans away with the front leg stretched out, wide lunge, kneels on one knee, raises an arm high, lifts a knee, guards his face, gets hit',
+               ['idle1', 'idle2', 'snapWind', 'snap', 'quickWind', 'quick', 'power', 'aim', 'aimWind', 'powerWind', 'dash', 'defend', 'defendHit', 'hurt']),
+     'fall': ('light scout facing right, empty fists: crouches, jumps, kicks forward in the air, slides on the ground with one leg out, curls into a ball, is knocked down, lies flat on his back, pushes himself up',
+              ['crouch', 'jumpRise', 'jumpApex', 'jumpFall', 'airWind', 'airKick', 'slide', 'tuck', 'tuck', 'fallBack', 'lying', 'lying', 'getup1', 'getup2']),
+    }
 FIX = ['kickWind', 'kickWind', 'defendHit', 'defendHit']   # redos in the spare slots of the cycle clips
 WARM = ['7w', '8w', '1', '2', '3', '4', '5', '6', '7', '8']   # frames 7 and 8 first as warm-up, dropped later
 CLIPS['walk'] = ('hunched prowling walk cycle, then lifts a knee, then blocks with both forearms', ['walk' + i for i in WARM] + FIX)
@@ -44,6 +53,9 @@ if WHO == 'bruiser':  # redo: bigger arm swing (the first walk failed the motion
 if WHO == 'duelist':
     CLIPS['walk'] = ('upright soldier marching walk cycle, then stands tall and raises one fist in front of his face', ['walk' + i for i in WARM] + ['salute'] * 4)
     CLIPS['run'] = ('soldier fast run cycle, cape streaming behind, then leaps up, then swings a straight arm down in the air', ['run' + i for i in WARM] + ['jumpRise', 'jumpRise', 'airCut', 'airCut'])
+if WHO == 'marksman':
+    CLIPS['walk'] = ('light wary scout walk cycle, near arm swinging, then lifts the near knee high with one arm raised, then stands tall and raises one straight arm', ['walk' + i for i in WARM] + ['dash', 'dash', 'powerWind', 'powerWind'])
+    CLIPS['run'] = ('light scout fast run cycle, cloak streaming behind, then kicks forward in the air leaning back, then slides on the ground with one leg out', ['run' + i for i in WARM] + ['airKick', 'airKick', 'slide', 'slide'])
 kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); lock = threading.Lock()
 GT.configure(F, kp, GT.body_h(Image.open(H / 'anchor.png').convert('RGBA'), F))
 CYC = {k: GT.cycle(k, kp, 256)[1] for k in ('walk', 'run')}

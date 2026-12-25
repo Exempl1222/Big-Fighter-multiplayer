@@ -444,7 +444,7 @@ export class MatchView {
     for (const p of w.projectiles) {
       if (!p.armed || p.def.stationary || p.age % 2 !== 0) continue;
       const el = elementFx(this.projElement(p, w));
-      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] }, -Math.sign(p.vx) * 0.3);
+      this.applyEffect({ kind: 'particles', style: el.trail, x: p.x, y: p.y + launchLift(p, w.fighters.find((f) => f.id === p.ownerId)?.def.id).y + p.def.h / 2, z: p.z, count: 1, color: el.colors[p.age % 4 === 0 ? 0 : 1] }, -Math.sign(p.vx) * 0.3);
     }
   }
 
@@ -591,7 +591,7 @@ export class MatchView {
     }
     this.entrance.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
-    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w));
+    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w), (p) => w.fighters.find((f) => f.id === p.ownerId)?.def.id);
     this.drawParticles();
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));

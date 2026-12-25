@@ -106,4 +106,9 @@ describe('launchLift', () => {
     expect(at({ creditId: 1 })).toEqual({ y: 0, tilt: 0 });
     expect(at({ defFrom: 1 })).toEqual({ y: 0, tilt: 0 });
   });
+  it('leaves the Marksman alone: his bow hand is already at the arrow height', () => {
+    const p = proj('forest', {}, { defKey: 'quickShot', vx: 16 });
+    expect(launchLift(p, 'npc-marksman')).toEqual({ y: 0, tilt: 0 });
+    expect(launchLift(p, 'wren').y).toBe(22);
+  });
 });

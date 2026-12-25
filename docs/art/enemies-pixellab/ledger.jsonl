@@ -27,3 +27,7 @@
 {"stage": 3, "what": "duelist clip walk:31", "job": "9d477d0b-08a7-4092-bb93-e6666aa56f76", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "duelist clip run:31", "job": "090b57a1-e46f-4e7b-ab61-8a6223f9141e", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 2, "what": "marksman skeleton estimate", "usage": {"type": "generations", "generations": 0.1}}
+{"stage": 3, "what": "marksman clip fight:31", "job": "2b4a7df8-fa7b-452f-81f5-7afb6523aa14", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "marksman clip fall:31", "job": "e98b7de4-9903-477e-be9a-d5124f8c7515", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "marksman clip walk:31", "job": "240f0e64-96cb-497e-8c7e-5d0ae9dca8cb", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "marksman clip run:31", "job": "d2259b39-d4c8-4c80-99f3-be49157f022c", "usage": {"type": "generations", "generations": 3.0}}

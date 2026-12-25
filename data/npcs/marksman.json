@@ -208,12 +208,12 @@
     "attack1": {
       "frames": [
         {
-          "ticks": 3,
-          "pose": "bowDraw"
+          "ticks": 5,
+          "pose": "wrenSnapDraw"
         },
         {
           "ticks": 2,
-          "pose": "bowRelease",
+          "pose": "wrenSnapRelease",
           "spawn": {
             "projectile": "snapShot"
           }
@@ -228,12 +228,12 @@
     "attack2": {
       "frames": [
         {
-          "ticks": 2,
-          "pose": "bowDraw"
+          "ticks": 5,
+          "pose": "wrenRetreatDraw"
         },
         {
           "ticks": 2,
-          "pose": "bowRelease",
+          "pose": "wrenRetreatRelease",
           "spawn": {
             "projectile": "quickShot"
           }
@@ -249,11 +249,11 @@
       "frames": [
         {
           "ticks": 5,
-          "pose": "bowFullDraw"
+          "pose": "bowAimHigh"
         },
         {
           "ticks": 3,
-          "pose": "bowRelease",
+          "pose": "wrenVolleyRelease",
           "spawn": {
             "projectile": "powerShot"
           }

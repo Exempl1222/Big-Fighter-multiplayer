@@ -29,7 +29,7 @@ export class ProjectileViews {
 
   constructor(private readonly scene: Phaser.Scene, private readonly onCreate: (o: Phaser.GameObjects.GameObject) => void) {}
 
-  update(projectiles: readonly Projectile[], project: Project, shadows: Phaser.GameObjects.Graphics, elementOf: (p: Projectile) => string = (p) => p.def.element): void {
+  update(projectiles: readonly Projectile[], project: Project, shadows: Phaser.GameObjects.Graphics, elementOf: (p: Projectile) => string = (p) => p.def.element, ownerOf: (p: Projectile) => string | undefined = () => undefined): void {
     const live = new Set<number>();
     for (const p of projectiles) {
       live.add(p.id);
@@ -40,7 +40,7 @@ export class ProjectileViews {
         this.onCreate(g);
       }
       const vis = projectileVisual(p, elementOf(p));
-      const lift = launchLift(p);
+      const lift = launchLift(p, ownerOf(p));
       const [sx, sy] = project(p.x, p.y + lift.y, p.z);
       const [, gy] = project(p.x, 0, p.z);
       if (vis.shadow) shadows.fillEllipse(sx, gy, Math.max(p.def.w, 16) * 1.2, 8);
