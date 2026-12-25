@@ -46,8 +46,8 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
   The drawn crouch smudged, so the second get-up frame stands in for it.
 - **Combo:** snap shot from the hip with the bow tilted; quick shot leaning away, front leg stretched out; power shot drawn tall with the bow raised, then a drop into a wide lunge.
   Shoot goes down on one knee. The run attack is a sliding kick, the jump attack kicks off with the bow held clear.
-- **Bow:**  sets the same 34 game px bow, string and nocked arrow on every frame, on the far fist, fingers in front. Order: , , .
-- **Arrow line:** the arrow leaves 40 game px up; every release puts the bow hand there. The client draws Wren's arrows up to 36 px higher at launch ( in ),
+- **Bow:** `bow.py` sets the same 34 game px bow, string and nocked arrow on every frame, on the far fist, fingers in front. Order: `picks.py marksman`, `bow.py marksman`, `build_frames_pixellab.py npc-marksman`.
+- **Arrow line:** the arrow leaves 40 game px up; every release puts the bow hand there. The client draws Wren's arrows up to 36 px higher at launch (`launchLift` in `client/src/render/visuals.ts`),
   and he shares her projectile names, so he is left out of that lift. Drawing only.
 - **Timing:** all three combo draws are 5 ticks (were 3, 2, 5), the owner's call. In the sim the full combo still lands on a victim who blocks after hit 1. Shoot, the kicks, damage and reach are unchanged.
-- **Known flaws:** speckled far fist in  and , not seen at game size. Shoot still floats the forest element's music notes over him, made for Wren.
+- **Known flaws:** speckled far fist in `defend` and `defendHit`, not seen at game size. Shoot still floats the forest element's music notes over him, made for Wren.
