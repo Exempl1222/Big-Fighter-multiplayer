@@ -1,5 +1,5 @@
 // The pose a fighter is drawn in this frame. Pure (no Phaser), so it is testable.
-import { heldItem, isHeavy, lerpPose, moveOf, type Fighter, type Pose, type RigDef, type World } from '@bf/shared';
+import { ITEM_SPECS, heldItem, isHeavy, lerpPose, moveOf, type Fighter, type Pose, type RigDef, type World } from '@bf/shared';
 
 const LOCOMOTION = new Set(['idle', 'walk', 'run', 'jump', 'defend', 'hurt', 'fall', 'lying', 'getUp']);
 
@@ -38,8 +38,11 @@ export function fighterPoseRef(f: Fighter): PoseRef {
 
 /** States in which a fighter holding a crate or barrel keeps both arms up under it (nobody runs with one). */
 const CARRY_STATES = new Set(['idle', 'walk', 'jump']);
-export const carriesOverhead = (w: World, f: Fighter): boolean => {
-  return isHeavy(heldItem(w, f)) && CARRY_STATES.has(f.state);
+/** `allThrown`: the fighter's art marks no hand to put a light item in (marksHand), so those go overhead too, running included. */
+export const carriesOverhead = (w: World, f: Fighter, allThrown = false): boolean => {
+  const c = heldItem(w, f);
+  if (allThrown && c && !isHeavy(c) && ITEM_SPECS[c.kind].use === 'throw') return f.state === 'run' || CARRY_STATES.has(f.state);
+  return isHeavy(c) && CARRY_STATES.has(f.state);
 };
 
 /** Bob (game px) of a sprite carrying something: a hop per step, for one whose arms-up frame has no walk (Pyra floats). */

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_KINDS, ITEM_SPECS, addFighter, createWorld, newItem, pickUp, type Fighter, type ItemKind, type World } from '@bf/shared';
 import { REGISTRY, loadStage } from '../src/gameData';
 import { RIG } from '../src/roster';
-import { FRAME_SETS, carryHeight, handOffset } from '../src/render/frames';
+import { FRAME_SETS, carryHeight, handOffset, marksHand } from '../src/render/frames';
 import { isHeldKind } from '../src/render/itemArt';
 import { CARRY_STEP, carriesOverhead, carryBob, fighterPose, spritePose } from '../src/render/pose';
 
@@ -29,14 +29,19 @@ describe('carrying a crate', () => {
     expect(carry.armFrontUpper).toBe(RIG.poses.holdOverhead!.armFrontUpper);
     expect(carry.legFrontUpper).toBe(walk.legFrontUpper);
   });
+  it('holds light items overhead too when the art marks no hand, and every playable fighter marks one', () => {
+    for (const s of ['idle', 'run'] as const) expect(carriesOverhead(...holding('rock', s), true), s).toBe(true);
+    expect(carriesOverhead(...holding('sword', 'idle'), true)).toBe(false);
+    for (const [id, set] of FRAME_SETS) if (!id.startsWith('npc-')) expect(marksHand(set), id).toBe(true);
+  });
   it('bobs once per step', () => {
     expect(carryBob(0)).toBe(0);
     expect(carryBob(CARRY_STEP / 2)).toBeCloseTo(3);
     expect(carryBob(CARRY_STEP)).toBeCloseTo(0);
   });
-  it('every fighter with legs has a walk under the crate, its hands marked in each frame', () => {
+  it('every fighter with legs and marked hands has a walk under the crate, its hands marked in each frame', () => {
     for (const [id, set] of FRAME_SETS) {
-      if (id === 'pyra') continue; // floats
+      if (id === 'pyra' || !marksHand(set)) continue; // she floats; enemies without marked hands keep the still arms-up frame
       const walk = set.poses['holdOverhead:walk']?.cycle, plain = set.poses.walk1!.cycle!;
       expect(walk?.frames.length, id).toBe(plain.frames.length);
       expect(walk!.step, id).toBe(plain.step);
