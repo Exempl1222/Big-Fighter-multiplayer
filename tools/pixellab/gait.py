@@ -107,11 +107,11 @@ FIGHTERS = {
         "run": dict(step=0.95, front=0.44, knee={.125: 34, .45: 90, .6: 92, .75: 74, .88: 34}, hip={.34: -38, .75: 54, .88: 50},
                     style=dict(hip_spread=0.4, lean=20, lean_wobble=3, face_lean=10, arm_gain=1.0, arm_max=44, elbow=66, lift=6, roll=4, hold={"RIGHT": (30, 60, 16)})),
     },
-    "npc-lancer": {  # campaign spearman: a measured march in plate, both hands on the spear (owner), which rocks with each step; lowered to run
+    "npc-lancer": {  # campaign spearman: a measured march in plate, both hands on the spear (owner), held steady while the legs work; lowered to run
         "walk": dict(step=0.46, front=0.44, knee={0: 8, .125: 20, .25: 12, .375: 10, .5: 26, .6: 54, .85: 30, .95: 8, 1: 8},
-                     style=dict(hip_spread=0.35, lean=4, lean_wobble=2, face_lean=3, arm_gain=2.4, arm_max=66, elbow=14, elbow_fwd=30, roll=8, hold={"RIGHT": (10, 8, 27)}, shaft=(22, -11, 62))),
+                     style=dict(hip_spread=0.35, lean=4, lean_wobble=2, face_lean=3, arm_gain=2.4, arm_max=66, elbow=14, elbow_fwd=30, roll=8, hold={"RIGHT": (12, 6, 5)}, shaft=(20, -1.5, 62))),
         "run": dict(step=0.92, front=0.44, knee={.125: 34, .45: 88, .6: 90, .75: 74, .88: 34}, hip={.34: -36, .75: 52, .88: 48},
-                    style=dict(hip_spread=0.35, lean=22, lean_wobble=3, face_lean=12, arm_gain=1.1, arm_max=46, elbow=62, lift=6, roll=4, hold={"RIGHT": (14, 4, 24)}, shaft=(12, -9, 58))),
+                    style=dict(hip_spread=0.35, lean=22, lean_wobble=3, face_lean=12, arm_gain=1.1, arm_max=46, elbow=62, lift=6, roll=4, hold={"RIGHT": (16, 4, 7)}, shaft=(8, -2, 60))),
     },
     "npc-bruiser": {  # campaign brute: a wide, heavy trudge. Short legs, shoulders rolling from side to side, arms swinging like weights. RIGHT is his near side
         "walk": dict(step=0.42, front=0.42, knee={0: 10, .125: 24, .25: 16, .375: 12, .5: 22, .6: 48, .85: 28, .95: 10, 1: 10},
