@@ -1,4 +1,5 @@
 import { moveOf } from './moves';
+import { overlaps } from './math';
 import {
   DEFEND_DAMAGE_MULT, DEFEND_KNOCKBACK_MULT, FALL_KNOCKDOWN, HITSTOP_DEFENDED, HITSTOP_KNOCKDOWN, FREEZE_SHATTER_BONUS, HITSTOP_NORMAL,
   JUGGLE_MAX, JUGGLE_MIN_VY, JUGGLE_VY_DECAY, LAUNCH_MIN_KBY, LAUNCH_VY_BOOST, LAUNCH_VY_CAP, PARRY_STUN_TICKS, PARRY_WINDOW, Z_HIT_RANGE,
@@ -8,7 +9,7 @@ import type { HitSpec, Hitbox, LandingShock, MoveFrame, StatusApply } from './sc
 import { breakHold } from './grab';
 import { absorbWithShield, applyStatus, hasStatus } from './status';
 import { BOOMERANG_MAX_AGE, FLAT_TICKS, ITEM_SPECS, THROW_WEAR, bounceBall, dropItem, heldItem, knockLoose, settleCrate, wearItem } from './items';
-import { type Projectile } from './projectiles';
+import type { Projectile } from './projectiles';
 import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
 import { onKo } from './arena';
 import { PLAYER_TEAM } from './campaign';
@@ -22,7 +23,6 @@ export const ARMOR_DAMAGE_MULT = 0.75;
 /** height of a landing shock's ground box (px above the floor) */
 export const QUAKE_HEIGHT = 40;
 
-/** Super armor: an armored frame of the current move, or the armor status. */
 /** A launcher: the hit throws mostly upward (at least twice as much lift as push, and a real lift). Cosmetic: the client aims its particles up. */
 export const isLaunch = (kbx: number, kby: number): boolean => kby >= LAUNCH_MIN_LIFT && kby >= 2 * Math.abs(kbx);
 const LAUNCH_MIN_LIFT = 8;
@@ -42,6 +42,7 @@ export function juggleLaunch(vy: number, juggle: number): number {
   return Math.max(v, JUGGLE_MIN_VY);
 }
 
+/** Super armor: an armored frame of the current move, or the armor status. */
 const isArmored = (t: Fighter): boolean => (t.state === 'move' && currentFrame(t)?.armor === true) || hasStatus(t, 'armor');
 
 interface Hit {
@@ -88,9 +89,6 @@ function strikeCopy(a: Fighter, hb: Hitbox): Sample | undefined {
 }
 
 const impact = (t: Fighter) => ({ x: t.x, y: t.y + t.def.stats.hurtbox.h / 2, z: t.z });
-
-/** Strict overlap: boxes that merely touch do not hit. */
-const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
 
 function hitboxHits(a: { x: number; y: number; z: number; facing: 1 | -1 }, hb: Hitbox, t: Fighter): boolean {
   const ax0 = a.facing === 1 ? a.x + hb.x : a.x - hb.x - hb.w;

@@ -1,8 +1,9 @@
 import { MP_MAX, MP_REGEN_PER_TICK } from './constants';
 import { Button, InputBuffer, type InputBufferState } from './input';
+import { clampToStage } from './math';
 import { DEFAULT_SPAWN, nearestEnemy, type Projectile } from './projectiles';
 import { queueChain, tryCancel, updateFighter } from './fighter';
-import { HISTORY_LEN, type Fighter, type HistoryEntry, type World } from './world';
+import { recordHistory, type Fighter, type HistoryEntry, type World } from './world';
 
 /** A clone's fighter state as stored (JSON-safe): the def is the owner's, the input buffer is kept as its plain state. */
 export type CloneBody = Omit<Fighter, 'def' | 'input'> & { input: InputBufferState };
@@ -22,21 +23,24 @@ export const CLONE_OFFSET = 70;
 export const cloneBodyId = (helperId: number): number => -(helperId + 1);
 export const isClone = (f: { id: number }): boolean => f.id < 0;
 
+type Clone = Extract<Helper, { kind: 'clone' }>;
+type Turret = Extract<Helper, { kind: 'turret' }>;
+
 /** A live Fighter object for a clone (owner's def, rebuilt input buffer). Write changes back with storeClone. */
-export function cloneView(w: World, h: Extract<Helper, { kind: 'clone' }>): Fighter | null {
+export function cloneView(w: World, h: Clone): Fighter | null {
   const owner = w.fighters[h.ownerId];
   if (!owner) return null;
   const { input, ...rest } = h.body;
   return { ...rest, def: owner.def, input: InputBuffer.fromJSON(input) };
 }
 
-export function storeClone(h: Extract<Helper, { kind: 'clone' }>, v: Fighter): void {
+export function storeClone(h: Clone, v: Fighter): void {
   const { def: _def, input, ...rest } = v;
   h.body = { ...rest, input: input.toJSON() };
 }
 
 /** Remove a clone and say where it vanished. */
-export function removeClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
+export function removeClone(w: World, h: Clone): void {
   w.helpers = w.helpers.filter((x) => x !== h);
   w.events.push({ type: 'cloneGone', id: h.id, owner: h.ownerId, x: h.body.x, z: h.body.z });
 }
@@ -49,7 +53,7 @@ const mirror = (frame: number): number =>
 export function spawnClone(w: World, owner: Fighter): void {
   const def = owner.def.clone;
   if (!def) return;
-  for (const old of w.helpers.filter((h) => h.kind === 'clone' && h.ownerId === owner.id)) removeClone(w, old as Extract<Helper, { kind: 'clone' }>);
+  for (const old of w.helpers.filter((h) => h.kind === 'clone' && h.ownerId === owner.id)) removeClone(w, old as Clone);
   const foe = nearestEnemy(w, owner);
   const side = foe ? Math.sign(foe.x - owner.x) || owner.facing : owner.facing;
   const x = Math.min(Math.max((foe ? foe.x : owner.x) + side * CLONE_OFFSET, 0), w.stage.width);
@@ -73,7 +77,7 @@ export function spawnClone(w: World, owner: Fighter): void {
  *  A pure clone: it casts the owner's specials from its own MP pool (the owner's MP when cast, regenerating), plays back
  *  the owner's sample, and keeps its own history (Rewind). It cannot make clones and never picks up crates. Its projectiles
  *  are credited to the owner at its damageMult. Gone when its owner is KO'd or its time runs out. */
-function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
+function updateClone(w: World, h: Clone): void {
   const owner = w.fighters[h.ownerId];
   if (!owner || owner.state === 'ko' || h.age >= h.ttl || h.body.hp <= 0) { removeClone(w, h); return; }
   h.queue.push(mirror(owner.input.last()));
@@ -89,11 +93,9 @@ function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
     v.activeTicks++;
     updateFighter(w, v);
   }
-  v.x = Math.min(Math.max(v.x, 0), w.stage.width);
-  v.z = Math.min(Math.max(v.z, 0), w.stage.depth);
+  clampToStage(w.stage, v);
   v.mp = Math.min(MP_MAX, v.mp + MP_REGEN_PER_TICK);
-  v.history.push({ x: v.x, y: v.y, z: v.z, facing: v.facing, state: v.state, moveId: v.moveId, frameIndex: v.frameIndex, activeTicks: v.activeTicks, hp: v.hp });
-  if (v.history.length > HISTORY_LEN) v.history.shift();
+  recordHistory(v);
   // projectiles it fired this tick belong to the owner (credit, defs and snapshots key on real fighter ids), scaled down
   for (const p of w.projectiles) {
     if (p.id < before || p.ownerId !== v.id) continue;
@@ -104,8 +106,6 @@ function updateClone(w: World, h: Extract<Helper, { kind: 'clone' }>): void {
   }
   storeClone(h, v);
 }
-
-type Turret = Extract<Helper, { kind: 'turret' }>;
 
 /** The owner's live turrets, oldest first (helpers are kept in id order). */
 const ownerTurrets = (w: World, ownerId: number): Turret[] =>
@@ -155,7 +155,7 @@ export function spawnAfterimage(w: World, owner: Fighter): void {
   });
 }
 
-function fireTurret(w: World, t: Extract<Helper, { kind: 'turret' }>): void {
+function fireTurret(w: World, t: Turret): void {
   const owner = w.fighters[t.ownerId];
   const def = owner?.def.turret && owner.def.projectiles?.[owner.def.turret.projectile];
   if (!owner || !def) return;

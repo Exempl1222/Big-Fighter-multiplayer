@@ -7,12 +7,12 @@ import { CampaignHud, clearLine } from '../campaignHud';
 import { CAMPAIGN, runRegistry, type CampaignRun } from '../campaignData';
 import { loadStage } from '../gameData';
 import { Devices } from '../input/devices';
+import type { MenuEvent } from '../input/padMenu';
 import { LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
 import { MatchView } from '../render/MatchView';
 import { getBindings } from '../input/bindings';
-import { ROSTER } from '../roster';
 import { PauseOverlay } from '../render/PauseOverlay';
-import { RIG } from '../roster';
+import { RIG, ROSTER } from '../roster';
 import { onKeyDown } from '../ui';
 
 declare global {
@@ -62,8 +62,10 @@ export class CampaignScene extends Phaser.Scene {
     this.leaving = false;
     onKeyDown(this, (e) => this.onKey(e));
     this.startStage();
-    const scene = this;
-    window.__bfCampaign = { get world() { return scene.world; }, get run() { return scene.run; } };
+    if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
+      const scene = this;
+      window.__bfCampaign = { get world() { return scene.world; }, get run() { return scene.run; } };
+    }
   }
 
   private startStage(): void {
@@ -86,7 +88,7 @@ export class CampaignScene extends Phaser.Scene {
     this.hud.flash(st.name, 2000);
     this.ended = null;
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
-    this.pause = new PauseMenu(PAUSE_ITEMS, this.run.picks.length);
+    this.pause = new PauseMenu(PAUSE_ITEMS, humans);
     this.pauseView?.destroy();
     this.pauseView = new PauseOverlay(this, this.pause, 'PAUSED', st.name, (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
       (i) => {
@@ -104,8 +106,7 @@ export class CampaignScene extends Phaser.Scene {
   private onKey(e: KeyboardEvent): void {
     if (e.repeat) return;
     if (this.ended && !this.pause.open) {
-      if (this.ended === 'failed' && e.code === 'Enter') { this.run.lives = undefined; this.run.botLives = undefined; this.startStage(); }
-      else if (this.ended === 'complete' && e.code === 'Enter') this.scene.start('title');
+      if (e.code === 'Enter') this.afterEnd();
       else if (e.code === 'Escape') this.scene.start('title');
       return;
     }
@@ -113,6 +114,25 @@ export class CampaignScene extends Phaser.Scene {
     const action = this.pause.key(e.code);
     if (action) this.doPause(action);
     else this.pauseView?.draw();
+  }
+
+  /** Enter (or Start on a pad) under the final banner: retry a failed stage, leave a finished campaign. */
+  private afterEnd(): void {
+    if (this.ended === 'failed') { this.run.lives = undefined; this.run.botLives = undefined; this.startStage(); }
+    else if (this.ended === 'complete') { this.leaving = true; this.scene.start('title'); }
+  }
+
+  /** Gamepad menu events mirror the keyboard, as in VersusScene: Start is Esc (or Enter once the stage has ended). */
+  private onPadMenu(events: MenuEvent[]): void {
+    for (const ev of events) {
+      if (this.ended && !this.pause.open) { if (ev === 'start') { this.afterEnd(); if (this.leaving) return; } continue; }
+      if (ev === 'start' || (ev === 'back' && this.pause.open)) { this.pause.toggle(); this.onPauseChange(); continue; }
+      if (!this.pause.open) continue;
+      if (ev === 'up') this.pause.move(-1);
+      else if (ev === 'down') this.pause.move(1);
+      else if (ev === 'confirm') { const a = this.pause.choose(); if (a) { this.doPause(a); if (this.leaving) return; continue; } }
+      this.pauseView?.draw();
+    }
   }
 
   private onPauseChange(): void {
@@ -152,7 +172,9 @@ export class CampaignScene extends Phaser.Scene {
     });
   }
 
-  update(_t: number, dt: number): void {
+  override update(_t: number, dt: number): void {
+    if (this.leaving) return;
+    this.onPadMenu(this.devices.pollMenu()); // may restart the stage (new view) or leave the scene
     if (this.leaving) return;
     const view = this.view!;
     if (this.pause.open || this.ended) { view.render(this.world, undefined, undefined, this.tags); this.hud!.update(this.world); return; }

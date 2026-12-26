@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
-import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, dataVersion, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
+import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
 import { gameDataVersion, loadGameData, stageById } from '../src/data';
 import { marks } from '../src/tickstats';
@@ -283,6 +283,16 @@ describe('arena lobby', () => {
     expect(lobbyOf(a)).toMatchObject({ rules: DEFAULT_RULES, botDifficulty: 'normal', phase: 'lobby' });
   });
 
+  it('ignores a pick that is not a roster id, including names every object has', async () => {
+    const a = await host();
+    await until(() => lobbyOf(a)?.seats.length === 1, 2000, 'lobby');
+    const before = lobbyOf(a).seats[0]!.defId;
+    for (const defId of ['constructor', 'toString', '__proto__', 'nobody', 7]) a.room.send('pick', { defId });
+    a.room.send('addLocal', { defId: 'constructor' });
+    await until(() => lobbyOf(a).seats.length === 2, 2000, 'second seat');
+    expect(lobbyOf(a).seats.map((s) => s.defId)).toEqual([before, 'kael']);
+  });
+
   it('only the host changes rules, fills bots or sets difficulty; rules are clamped', async () => {
     const a = await host();
     const b = await guest(a.room.roomId);
@@ -478,6 +488,25 @@ describe('arena match end and rematch (1.5 s time limit)', () => {
     a.msgs.start = [];
     a.room.send('begin', {});
     await until(() => (a.msgs.start ?? []).length > 0 && a.last('start').seed !== seed0, 3000, 'second match starts');
+  });
+
+  it('a player who dropped before the rematch shows as away, and gets the lobby on reconnect', async () => {
+    const a = await fhost();
+    const b = await fguest(a.room.roomId);
+    a.room.send('ready', { ready: true }); b.room.send('ready', { ready: true });
+    await until(() => a.last('lobby')?.seats.length === 2 && a.last('lobby').seats.every((s: any) => s.ready), 2000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('results') && !!b.last('results'), 5000, 'results');
+    const token = b.room.reconnectionToken;
+    b.room.reconnection.enabled = false;
+    await b.room.leave(false);
+    await until(() => a.last('lobby').seats[1].connected === false, 2000, 'b away');
+    a.room.send('rematch', {});
+    await until(() => a.last('lobby').phase === 'lobby', 2000, 'back to lobby');
+    expect(a.last('lobby').seats[1].connected).toBe(false);
+    const back = probe(await new Client(fastUrl).reconnect(token)); clients.push(back.room);
+    await until(() => back.last('lobby')?.phase === 'lobby', 2000, 'lobby after reconnect');
+    expect(back.last('lobby').seats[1].connected).toBe(true);
   });
 });
 

@@ -1,7 +1,7 @@
 import { COMMAND_WINDOW_TICKS, FALL_DECAY_PER_TICK, GRAVITY, LYING_TICKS } from './constants';
 import { Button } from './input';
 import type { Hitbox, MoveBranch, MoveDef, MoveFrame } from './schema';
-import { ITEM_SPECS, drink, dropItem, heldItem, isHeavy, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
+import { ITEM_SPECS, drink, heldItem, isHeavy, isWeapon, knockLoose, nearbyPickable, pickUp } from './items';
 import { moveOf, weaponMove } from './moves';
 import { summonHero } from './summon';
 import { applyFrameEffects } from './effects';
@@ -340,7 +340,7 @@ export function chargedHitbox(f: Fighter, hb: Hitbox): Hitbox {
 }
 
 /** Attack queues a chain; a projectile special instead queues a repeat on its command's last button (A or J). */
-export function queueButton(f: Fighter): number {
+function queueButton(f: Fighter): number {
   const move = f.moveId === null ? undefined : f.def.moves[f.moveId];
   return (move && f.moveId !== null && repeatButton(f, f.moveId, move)) || Button.Attack;
 }

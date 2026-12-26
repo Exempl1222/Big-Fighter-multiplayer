@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { addFighter, createWorld, type Fighter } from '@bf/shared';
 import { LOCAL_REGISTRY, REGISTRY, loadStage } from '../src/gameData';
-import { CAMPAIGN_BASE } from '../src/campaignData';
 import { effectsFor, particleVelocity, PARTICLE_LIFE, type FxContext } from '../src/fx';
 import { DEFAULT_FX, ELEMENT_FX, castStyle, elementFx, elementOf, isSpecialSource, sparkAngle, specialMoves, startsSpecial, swooshFor } from '../src/render/elementFx';
 import { SPECIAL_HIT } from '../src/fx';
@@ -65,12 +64,12 @@ describe('element bending styles', () => {
   });
 
   it('the Scrapper strikes bare-handed: no shadow claws on any of his attacks', () => {
-    const w = createWorld(loadStage(), 1), f = addFighter(w, CAMPAIGN_BASE['npc-scrapper']!, 0, 0);
+    const w = createWorld(loadStage(), 1), f = addFighter(w, LOCAL_REGISTRY['npc-scrapper']!, 0, 0);
     for (const m of ['attack1', 'attack2', 'attack3', 'runAttack', 'jumpAttack']) expect(swooshFor(onHitbox(f, m)), m).toBeNull();
   });
 
   it('blade trails follow the blade: stabs run straight, rising cuts sweep up, chops come down', () => {
-    const w = createWorld(loadStage(), 1), d = addFighter(w, CAMPAIGN_BASE['npc-duelist']!, 0, 0);
+    const w = createWorld(loadStage(), 1), d = addFighter(w, LOCAL_REGISTRY['npc-duelist']!, 0, 0);
     const of = (m: string) => swooshFor(onHitbox(d, m))!.strike!;
     expect(of('attack1')).toMatchObject({ kind: 'thrust', tilt: 0 });
     expect(of('attack2')).toMatchObject({ kind: 'swing', up: true });
@@ -84,7 +83,7 @@ describe('element bending styles', () => {
   });
 
   it('the Lancer stabs along his spear and sweeps low', () => {
-    const w = createWorld(loadStage(), 1), l = addFighter(w, CAMPAIGN_BASE['npc-lancer']!, 0, 0);
+    const w = createWorld(loadStage(), 1), l = addFighter(w, LOCAL_REGISTRY['npc-lancer']!, 0, 0);
     const of = (m: string) => swooshFor(onHitbox(l, m))!.strike!;
     for (const m of ['attack1', 'attack3', 'runAttack', 'jumpAttack', 'lanceThrust']) expect(of(m).kind, m).toBe('thrust');
     expect(of('attack2')).toMatchObject({ kind: 'swing', flat: 0.3 });

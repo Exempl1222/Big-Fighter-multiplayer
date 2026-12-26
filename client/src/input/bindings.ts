@@ -77,12 +77,6 @@ export function keyLabel(code: string): string {
   return code;
 }
 
-/** "WASD + J/K/L" style one-line summary, for menu hints. */
-export function bindingHint(m: KeyMap): string {
-  const l = (a: Action) => keyLabel(m[a]);
-  return `${l('up')}${l('left')}${l('down')}${l('right')} move, ${l('attack')} attack, ${l('jump')} jump, ${l('defend')} defend`;
-}
-
 // ---- the live bindings every Devices reads ------------------------------------------------------------------------
 
 const storage = (): KVStore | null => (typeof localStorage === 'undefined' ? null : localStorage);

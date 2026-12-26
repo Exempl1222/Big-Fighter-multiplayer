@@ -276,7 +276,7 @@ export class OnlineVersusScene extends Phaser.Scene {
 
   // ---- frame --------------------------------------------------------------------------------------------------
 
-  update(_t: number, dt: number): void {
+  override update(_t: number, dt: number): void {
     if (this.onPadMenu(this.devices.pollMenu())) return; // left the match
     const now = performance.now();
     if (this.endedAt && this.net.results && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('results', { net: this.net }); return; }

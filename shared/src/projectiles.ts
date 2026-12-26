@@ -1,6 +1,6 @@
 import { moveOf } from './moves';
 import { GRAVITY, Z_HIT_RANGE } from './constants';
-import { dist } from './math';
+import { clampToStage, dist, overlaps } from './math';
 import type { ProjectileDef, SpawnSpec } from './schema';
 import type { Fighter, World } from './world';
 import { isInvulnerable } from './fighter';
@@ -107,8 +107,6 @@ function chargeMax(owner: Fighter): number {
   return frames?.find((fr) => fr.charge)?.charge?.maxTicks ?? 0;
 }
 
-const overlaps = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMin < bMax && bMin < aMax;
-
 /** Box of w x h centred on x, from y up, within the larger of the two zRanges (default Z_HIT_RANGE) in depth. */
 export function projectilesOverlap(a: Projectile, b: Projectile): boolean {
   return overlaps(a.x - a.def.w / 2, a.x + a.def.w / 2, b.x - b.def.w / 2, b.x + b.def.w / 2)
@@ -136,8 +134,7 @@ function pullToward(w: World, p: Projectile): void {
     const v = cloneView(w, h);
     if (!v || !pullable(v)) continue;
     drag(v, p.x, p.z, pull);
-    v.x = Math.min(Math.max(v.x, 0), w.stage.width);
-    v.z = Math.min(Math.max(v.z, 0), w.stage.depth);
+    clampToStage(w.stage, v);
     storeClone(h, v);
   }
 }

@@ -46,8 +46,8 @@ export function beginBlocker(seats: readonly { ready: boolean; bot: boolean; tea
   return null;
 }
 
-/** server -> clients once the match has ended and the server has run its grace ticks. */
-/** `campaign`: set for a co-op run (cleared = every stage beaten; `stage` = the stage it ended on). */
+/** server -> clients once the match has ended and the server has run its grace ticks.
+ *  `campaign`: set for a co-op run (cleared = every stage beaten; `stage` = the stage it ended on). */
 export interface ResultsMsg { result: MatchResult; campaign?: { cleared: boolean; stage: number; of: number } }
 
 /** `coop`: the room plays the co-op campaign at this difficulty instead of an arena match (null = arena). */

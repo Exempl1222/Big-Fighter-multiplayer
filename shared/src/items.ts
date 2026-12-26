@@ -1,4 +1,5 @@
 import { GRAVITY, MP_MAX, Z_HIT_RANGE } from './constants';
+import { clampToStage } from './math';
 import { moveOf } from './moves';
 import type { HitSpec } from './schema';
 import type { Fighter, Item, ItemKind, World } from './world';
@@ -54,14 +55,8 @@ export const ITEM_SPECS: Readonly<Record<ItemKind, ItemSpec>> = {
 };
 export const ITEM_KINDS = Object.keys(ITEM_SPECS) as ItemKind[];
 
-/** Kept for the crate's original constants (tests and older code read these). */
-export const CRATE_SIZE = ITEM_SPECS.crate.size;
-export const CRATE_PICK_RANGE_X = 30;
-export const CRATE_THROW_VX = ITEM_SPECS.crate.throwVx;
-export const CRATE_THROW_VY = ITEM_SPECS.crate.throwVy;
-export const CRATE_DAMAGE = ITEM_SPECS.crate.hit!.damage;
-export const CRATE_KNOCKBACK: readonly [number, number] = ITEM_SPECS.crate.hit!.knockback;
-export const CRATE_FALL = ITEM_SPECS.crate.hit!.fall;
+/** px in x within which an item on the floor can be picked up */
+const PICK_RANGE_X = 30;
 
 /** ticks a flat throw flies level before gravity takes it */
 export const FLAT_TICKS = 24;
@@ -94,7 +89,7 @@ export function nearbyPickable(w: World, f: Fighter): Item | null {
   for (const c of w.items) {
     if (c.gone || c.heldBy !== null || c.thrownBy !== null || c.y !== 0) continue;
     const dx = Math.abs(c.x - f.x);
-    if (dx >= CRATE_PICK_RANGE_X || Math.abs(c.z - f.z) >= Z_HIT_RANGE) continue;
+    if (dx >= PICK_RANGE_X || Math.abs(c.z - f.z) >= Z_HIT_RANGE) continue;
     if (best === null || dx < Math.abs(best.x - f.x)) best = c;
   }
   return best;
@@ -220,23 +215,18 @@ export function updateItems(w: World): void {
         }
       }
       c.x += c.vx; c.z += c.vz;
-      clampItem(w, c);
+      clampToStage(w.stage, c);
       continue;
     }
     const level = c.thrownBy !== null && (s.flight === 'flat' || s.flight === 'return') && c.age <= FLAT_TICKS;
     c.x += c.vx; c.z += c.vz;
     if (!level) { c.y += c.vy; c.vy -= GRAVITY; }
-    clampItem(w, c);
+    clampToStage(w.stage, c);
     if (c.y <= 0) { // a thrown item is settled (or bounced) by resolveHits after its landing-hit check
       c.y = 0;
       if (c.thrownBy === null) { c.vx = 0; c.vy = 0; c.vz = 0; } // a dropped or knocked-loose item stops where it lands
     }
   }
-}
-
-function clampItem(w: World, c: Item): void {
-  c.x = Math.min(Math.max(c.x, 0), w.stage.width);
-  c.z = Math.min(Math.max(c.z, 0), w.stage.depth);
 }
 
 /** Ball landing: bounce while it still falls fast, else roll to a stop. Returns true if it bounced. */

@@ -77,7 +77,7 @@ export class RigViewerScene extends Phaser.Scene {
     this.render();
   }
 
-  update(_t: number, dt: number): void {
+  override update(_t: number, dt: number): void {
     if (!this.view || this.fixedPose) return;
     this.tickAcc += dt;
     while (this.tickAcc >= TICK_MS) {

@@ -113,7 +113,7 @@ class Script {
 export async function runBot(opts: BotOptions): Promise<BotReport> {
   const log = opts.log ?? (() => {});
   const data = loadGameData();
-  const { registry, stages } = data;
+  const { registry } = data;
   const rng = createRng(opts.seed);
   // Same shape as the browser's `?lag=`: everything the server sends goes through one ordered, lossless stream (like a TCP
   // connection); only the inputs sent upstream (redundant, so loss is survivable) can be lost.

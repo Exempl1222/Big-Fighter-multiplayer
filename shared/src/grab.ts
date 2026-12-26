@@ -1,6 +1,7 @@
 import { HOLD_DIST, HOLD_MAX_TICKS } from './constants';
 import { applyFrame, currentFrame, isInvulnerable, setState, startMove } from './fighter';
 import { dropItem } from './items';
+import { overlaps } from './math';
 import type { Fighter, StateId, World } from './world';
 
 /** States a grab can catch: grounded and not already down, held or getting up. */
@@ -10,8 +11,8 @@ const GRABBABLE: ReadonlySet<StateId> = new Set<StateId>(['idle', 'walk', 'run',
 function inBox(a: Fighter, box: { x: number; y: number; w: number; h: number }, t: Fighter, zRange: number): boolean {
   const x0 = a.facing === 1 ? a.x + box.x : a.x - box.x - box.w;
   const hurt = t.def.stats.hurtbox;
-  return x0 < t.x + hurt.w / 2 && t.x - hurt.w / 2 < x0 + box.w
-    && a.y + box.y < t.y + hurt.h && t.y < a.y + box.y + box.h
+  return overlaps(x0, x0 + box.w, t.x - hurt.w / 2, t.x + hurt.w / 2)
+    && overlaps(a.y + box.y, a.y + box.y + box.h, t.y, t.y + hurt.h)
     && Math.abs(a.z - t.z) <= zRange;
 }
 

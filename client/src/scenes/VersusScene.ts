@@ -153,7 +153,7 @@ export class VersusScene extends Phaser.Scene {
     else if (action === 'title') { this.leaving = true; this.scene.start('title'); }
   }
 
-  update(_t: number, dt: number): void {
+  override update(_t: number, dt: number): void {
     this.onPadMenu(this.devices.pollMenu()); // may restart (new view) or leave the scene
     if (this.leaving) return;
     const view = this.view!;

@@ -82,7 +82,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.scene.start('versus', { picks: this.picks, stageId: lastChoice });
   }
 
-  update(): void {
+  override update(): void {
     for (const p of [0, 1] as const) {
       const cur = this.devices.read(p);
       const pressed = pressedBits(this.prev[p], cur);

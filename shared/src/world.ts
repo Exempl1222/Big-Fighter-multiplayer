@@ -2,6 +2,7 @@ import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants
 import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
 import type { CharacterDef, HitSpec, LandingShock, StageDef, StatusKind } from './schema';
+import { clampToStage } from './math';
 import { resolveHits } from './combat';
 import { queueChain, tryCancel, updateFighter } from './fighter';
 import { resolveGrabs } from './grab';
@@ -13,7 +14,7 @@ import type { CharacterRegistry } from './snapshot';
 import { updateProjectiles, type Projectile } from './projectiles';
 import { tickStatuses, type Status } from './status';
 import { CLASSIC_RULES, PRACTICE_REFILL_TICKS, type ArenaRules } from './rules';
-import { updateArena, type MatchResult } from './arena';
+import { isOut, updateArena, type MatchResult } from './arena';
 import { updatePhases } from './bosses';
 
 export type StateId =
@@ -35,7 +36,7 @@ export interface Fighter {
   /** id of the fighter holding this one, or null */ heldBy: number | null;
   /** id of the fighter this one holds, or null */ grabbedId: number | null;
   /** signed px of push still to travel (SHOVE_SPEED per active tick) */ shove: number;
-  /** last 90 end-of-step snapshots, newest last */ history: HistoryEntry[];
+  /** last 90 end-of-step snapshots, newest last; empty once the fighter is out for good */ history: HistoryEntry[];
   /** lives left, including the current one; a KO spends one */ stocks: number;
   /** world.tick at which a KO'd fighter with stocks left respawns; -1 = none pending */ respawnAt: number;
   /** ticks of post-respawn invulnerability left */ respawnInvuln: number;
@@ -76,6 +77,12 @@ export interface HistoryEntry {
   /** hp at this snapshot (rewind heals back toward it) */ hp: number;
 }
 export const HISTORY_LEN = 90;
+
+/** Append this tick's snapshot to the body's history (fighters and clones), keeping the last HISTORY_LEN. */
+export function recordHistory(f: Fighter): void {
+  f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks, hp: f.hp });
+  if (f.history.length > HISTORY_LEN) f.history.shift();
+}
 
 export type ItemKind =
   | 'crate' | 'barrel' | 'rock' | 'ball' | 'shuriken' | 'net'
@@ -185,8 +192,8 @@ export function spawnFighter(w: World, def: CharacterDef, team: number, x: numbe
 /**
  * Advance one tick. Phase order (binding): clear events, push inputs, per fighter in id order
  * (hitstop > 0: decrement and skip; else stun gate + updateFighter, then push), resolveGrabs (+ pin holds), updateHelpers,
- * updateProjectiles, updateItems, resolveHits, tickStatuses, updateArena (respawns, summons leaving, match end), updateCampaign
- * (or item drops), clamp (+ MP regen), record history, tick++.
+ * updateProjectiles, updateItems, resolveHits, tickStatuses, updateArena (respawns, summons leaving, match end), updatePhases,
+ * updateCampaign (or item drops), clamp (+ MP regen), record history, tick++.
  */
 export function step(w: World, inputs: Record<number, InputFrame>): void {
   w.events = [];
@@ -225,13 +232,14 @@ export function step(w: World, inputs: Record<number, InputFrame>): void {
   else if (w.rules.items && !w.over && w.tick > 0 && w.tick % ITEM_DROP_EVERY === 0) dropRandomItem(w);
 
   for (const f of w.fighters) {
-    f.x = Math.min(Math.max(f.x, 0), w.stage.width);
-    f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
+    clampToStage(w.stage, f);
     f.mp = w.rules.practice ? MP_MAX : Math.min(MP_MAX, f.mp + (f.def.stats.mpRegen ?? MP_REGEN_PER_TICK));
     if (w.rules.practice && f.summonedBy === null && f.hp < f.def.stats.hp && f.history.length >= PRACTICE_REFILL_TICKS
       && f.history.slice(-PRACTICE_REFILL_TICKS).every((h) => h.hp === f.hp)) f.hp = f.def.stats.hp;
-    f.history.push({ x: f.x, y: f.y, z: f.z, facing: f.facing, state: f.state, moveId: f.moveId, frameIndex: f.frameIndex, activeTicks: f.activeTicks, hp: f.hp });
-    if (f.history.length > HISTORY_LEN) f.history.shift();
+    // nobody reads the past of a fighter that is out for good, and dead campaign enemies stay in `fighters`: their
+    // histories were 90% of a late stage's snapshot
+    if (isOut(f)) f.history = [];
+    else recordHistory(f);
   }
   w.tick++;
 }

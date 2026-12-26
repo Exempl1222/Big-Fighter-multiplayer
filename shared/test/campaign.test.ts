@@ -61,6 +61,17 @@ describe('campaign director', () => {
     expect(w.fighters.filter((f) => f.team === 1).every((f) => f.ai !== null && f.def.id === 'npc-scrapper')).toBe(true);
   });
 
+  it('drops the history of dead enemies, so snapshots do not grow with every kill', () => {
+    const w = world(0, 'normal', ['kael']);
+    for (let i = 0; i < 80; i++) step(w, {});
+    const foe = w.fighters.find((f) => f.team === 1)!;
+    expect(foe.history.length).toBeGreaterThan(0);
+    foe.hp = 0; foe.state = 'ko';
+    step(w, {});
+    expect(foe.history).toEqual([]);
+    expect(w.fighters[0]!.history.length).toBeGreaterThan(0);
+  });
+
   it('players share lives; the stage fails when every player is out', () => {
     const w = world(0, 'normal', ['kael'], 3, 0);
     w.fighters[0]!.hp = 1;

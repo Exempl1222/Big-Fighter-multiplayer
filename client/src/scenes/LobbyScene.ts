@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Button, MAX_SEATS, RANDOM_STAGE, type LobbyMsg } from '@bf/shared';
+import { Button, MAX_SEATS, RANDOM_STAGE, beginBlocker, type LobbyMsg } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
@@ -7,7 +7,6 @@ import { AUDIO } from '../audio/audio';
 import { ARCHETYPES, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
-import { beginBlocker } from '@bf/shared';
 import { canBegin, coopLabel, formatClock, isHost, modeLabel, nextCoop, nextDifficulty, nextPreset, nextStocks, nextTime, rulesSummary, sortedSeats } from '../net/lobby';
 import { teamColor, teamName } from '../teams';
 import { onKeyDown, textButton } from '../ui';
@@ -272,7 +271,7 @@ export class LobbyScene extends Phaser.Scene {
     this.scene.start('title');
   }
 
-  update(): void {
+  override update(): void {
     for (const local of [0, 1] as const) {
       const cur = this.devices.read(local);
       const pressed = pressedBits(this.prev[local]!, cur);
@@ -365,7 +364,6 @@ export class LobbyScene extends Phaser.Scene {
     this.botHint.setVisible(host && seats.some((s) => s.bot));
     if (!host && this.editBot !== null) this.editBot = null;
     const editing = this.editingBot();
-    if (editing) this.infoText.setText('');
     this.beginBtn.setVisible(host).setAlpha(l && canBegin(l, this.net.seat) ? 1 : 0.35);
     this.teamBtn.setVisible(l?.rules.mode === 'teams');
     for (const b of this.ruleBtns) b.setVisible(host);

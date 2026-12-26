@@ -31,7 +31,6 @@ const frames = (cmd: Cmd): number[] => {
 
 /** Hit-point sponge with idle-only moves: the dummy never acts, so every effect on it comes from the kit. */
 const dummyDef = (): CharacterDef => testChar({ stats: { hp: 5000 } });
-const dummyHp = dummyDef().stats.hp;
 
 interface Spot { dx: number; dz?: number }
 interface Ctx {
@@ -78,12 +77,6 @@ const pin = (i: number, dx: number) => (c: Ctx) => { c.dummies[i]!.x = c.a.x + d
 const deployFirst = (c: Ctx) => {
   for (const f of frames('DvA')) c.tick(f);
   for (let i = 0; i < 30; i++) c.tick(0);
-};
-/** Run (double-tap right, then hold) and pin the first dummy `gap` px ahead: the running-grab rows cast straight after. */
-const runInto = (gap: number) => (c: Ctx) => {
-  for (const f of [Button.Right, 0, Button.Right, Button.Right, Button.Right, Button.Right, Button.Right]) c.tick(f);
-  expect(c.a.state).toBe('run');
-  c.dummies[0]!.x = c.a.x + gap;
 };
 const rows: Row[] = [
   // ---- Kael
@@ -563,7 +556,7 @@ const rows: Row[] = [
       expect(a.grabbedId).toBeNull();
     } },
   { label: 'Vesh D^J Night Mark (marks the target, next hit pays off)', fighter: 'vesh', cmd: 'D^J', moveId: 'nightMark', mp: 90, spots: [{ dx: 30 }], ticks: 6,
-    check: ({ def, move, dummies, a }) => {
+    check: ({ move, dummies, a }) => {
       expect(frameWithHitbox(move)[0]).toMatchObject({ x: 0, w: 70, h: 70, damage: 20, knockback: [2, 1], hitstun: 10, fall: 10, mark: 180 });
       expect(hpLoss(dummies[0]!)).toBe(20);
       expect(dummies[0]!.statuses.find((x) => x.kind === 'mark')).toMatchObject({ amount: a.id });

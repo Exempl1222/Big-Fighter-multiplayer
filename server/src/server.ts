@@ -23,7 +23,7 @@ export const WS_MAX_PAYLOAD = 64 * 1024;
 /** `forceRules` is a test hook (see MatchRoomData). */
 export function buildServer(options: { forceRules?: Partial<ArenaRules> } = {}) {
   const data = { ...loadGameData(), ...(options.forceRules ? { forceRules: options.forceRules } : {}) };
-  class ConfiguredMatchRoom extends MatchRoom { protected data = data; }
+  class ConfiguredMatchRoom extends MatchRoom { protected override data = data; }
   return defineServer({
     transport: new WebSocketTransport({ maxPayload: WS_MAX_PAYLOAD, perMessageDeflate: { ...WS_DEFLATE, zlibDeflateOptions: { ...WS_DEFLATE.zlibDeflateOptions } } }),
     rooms: { match: defineRoom(ConfiguredMatchRoom) },

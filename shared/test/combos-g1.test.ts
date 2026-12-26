@@ -52,7 +52,6 @@ function play(name: string, steps: Step[], dx = 40, after = 70): Run {
 const inMove = (id: string) => (k: Fighter) => k.moveId === id;
 /** the move has connected and its hit-stop is over: the cancel / chain window is open */
 const hitOn = (id: string) => (k: Fighter) => k.moveId === id && k.hitTargets.length > 0 && k.hitstop === 0;
-const idle = (k: Fighter) => k.moveId === null && k.state === 'idle';
 const downed = (t: Fighter) => ['fall', 'lying'].includes(t.state);
 
 /** A, up + A, then jump-cancel the connected launcher and jump-attack the airborne target: every hit Kael-style, in order. */

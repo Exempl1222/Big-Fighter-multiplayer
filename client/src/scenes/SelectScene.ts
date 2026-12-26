@@ -106,7 +106,7 @@ export class SelectScene extends Phaser.Scene {
     this.add.text(480, 520, `${this.seats.map((p) => `P${p + 1}: ${hint(maps[p])}`).join('     ')}     Esc: match setup     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 
-  update(_t: number, dt: number): void {
+  override update(_t: number, dt: number): void {
     if (!this.devices) return;
     for (const p of this.seats) {
       const cur = this.devices.read(p);

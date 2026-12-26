@@ -1,5 +1,5 @@
 import type { StatusApply } from './schema';
-import { dist } from './math';
+import { clampToStage, dist } from './math';
 import { nearestEnemy, spawnProjectiles } from './projectiles';
 import { cloneBodyId, deployTurret, overclockTurret, recallTurret, removeClone, spawnAfterimage, spawnClone } from './helpers';
 import { applyStatus } from './status';
@@ -144,8 +144,7 @@ export function applyFrameEffects(w: World, f: Fighter): void {
       if (entry) { f.x = entry.x; f.z = entry.z; moved = true; }
     }
     if (moved) {
-      f.x = Math.min(Math.max(f.x, 0), w.stage.width);
-      f.z = Math.min(Math.max(f.z, 0), w.stage.depth);
+      clampToStage(w.stage, f);
       w.events.push({ type: 'teleport', id: f.id, fromX, fromZ });
     }
   }

@@ -282,7 +282,6 @@ describe('projectiles', () => {
 
   describe('advanced projectiles', () => {
     const B = Button;
-    const quietFrame = { ticks: 1, pose: 'idle' };
     // Casts command D<dir>A: Defend, then direction, then Attack; `hold` further ticks keep Attack held, then release.
     function cast(w: World, dir: number, hold = 0) {
       tick(w, B.Defend); tick(w, B.Defend | dir); tick(w, dir | B.Attack);

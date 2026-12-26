@@ -19,7 +19,6 @@ const stage = stageR.value;
 
 const D = Button.Defend, A = Button.Attack, J = Button.Jump, R = Button.Right, DN = Button.Down;
 const cmd = (dir: number, end: number) => [D, D | dir, D | dir | end];
-const idle = (n: number) => Array.from({ length: n }, () => 0);
 
 /** Tide (id 0, facing right) and a Brakka dummy (id 1) `dx` px ahead; Tide has full MP. */
 function duel(dx: number): { w: World; t: Fighter; f: Fighter } {
@@ -142,7 +141,7 @@ describe('Ice Pillars', () => {
 
 describe('Tidal Wave', () => {
   it('carries a foe along and re-hits it every 6 ticks without spending pierce', () => {
-    const { w, t, f } = duel(100);
+    const { w, f } = duel(100);
     run(w, cmd(R, J));
     const x0 = f.x;
     let hitTicks: number[] = [];

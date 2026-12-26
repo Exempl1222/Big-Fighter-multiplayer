@@ -1,6 +1,5 @@
 export const TICK_HZ = 30;
 export const TICK_MS = 1000 / 30;
-export const SNAPSHOT_HZ = 20;
 export const MAX_CATCHUP_STEPS = 5;
 export const GRAVITY = 1.2;
 export const Z_HIT_RANGE = 14;

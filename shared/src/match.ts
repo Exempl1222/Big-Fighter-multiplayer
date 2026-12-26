@@ -14,8 +14,6 @@ const MAX_FRAMES = 64;
  *  half-open connection or backgrounded tab must not leave a fighter walking or defending forever. */
 export const SILENT_NEUTRAL_TICKS = 30;
 
-/** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
- *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise). */
 /** The character registry a match runs on: the roster for an arena match; for a co-op campaign match, roster + NPCs + the
  *  run's Hollowed defs. Pass the result to createMatchWorld, ServerMatch and RollbackClient. */
 export function matchRegistry(start: MatchStart, roster: CharacterRegistry, npcs: CharacterRegistry, campaign?: CampaignDef): CharacterRegistry {
@@ -24,7 +22,9 @@ export function matchRegistry(start: MatchStart, roster: CharacterRegistry, npcs
   return campaignRegistry({ ...roster, ...npcs }, campaign, start.campaign.difficulty, start.seats.length);
 }
 
-/** `registry` comes from matchRegistry; `campaign` is required when start.campaign is set. */
+/** The tick-0 world of a match, built identically on server and clients. Seat index = fighter id (seats must be
+ *  contiguous from 0); spawn = seat index (stage has >= MAX_SEATS spawns; wraps otherwise).
+ *  `registry` comes from matchRegistry; `campaign` is required when start.campaign is set. */
 export function createMatchWorld(start: MatchStart, stage: StageDef, registry: CharacterRegistry, campaign?: CampaignDef): World {
   const seats = [...start.seats].sort((a, b) => a.seat - b.seat);
   seats.forEach((s, i) => { if (s.seat !== i) throw new Error(`seats must be contiguous from 0, got ${s.seat} at ${i}`); });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  Button, HOLD_MAX_TICKS, MP_MAX, addFighter, checksumWorld, createWorld, hasStatus, restoreWorld, snapshotWorld, step,
+  Button, HOLD_MAX_TICKS, addFighter, checksumWorld, createWorld, hasStatus, restoreWorld, snapshotWorld, step,
   validateCharacter, validateRig, validateStage, type CharacterDef, type Fighter, type World, type WorldSnapshot,
 } from '../src';
 import { testChar } from './fixtures';
@@ -19,7 +19,7 @@ const stageR = validateStage(load('../../data/stages/training-yard.json'));
 if (!stageR.ok) throw new Error('stage invalid');
 const stage = stageR.value;
 
-const D = Button.Defend, A = Button.Attack, J = Button.Jump, R = Button.Right, U = Button.Up, Dn = Button.Down;
+const D = Button.Defend, A = Button.Attack, J = Button.Jump, R = Button.Right, U = Button.Up;
 const dummy = (): CharacterDef => testChar({ stats: { hp: 5000 } });
 
 /** Fighter 0 at spawn 0 (facing right) plus foes on team 1 at the given x offsets, same depth, facing left. */

@@ -1,28 +1,25 @@
 import { DIFFICULTIES, campaignRegistry, validateCampaign, type CampaignDef, type CharacterRegistry, type Difficulty } from '@bf/shared';
 import campaignJson from '../../data/campaign/campaign.json';
-import { STAGE_IDS } from './gameData';
-import { BOSS_DEFS, NPCS, ROSTER } from './roster';
-
-/** Roster + campaign NPCs + bosses (Hollowed bosses are added per run by campaignRegistry). */
-export const CAMPAIGN_BASE: CharacterRegistry = Object.fromEntries([...ROSTER, ...NPCS, ...BOSS_DEFS].map((c) => [c.id, c]));
+import { LOCAL_REGISTRY, STAGE_IDS } from './gameData';
 
 /** data/campaign/campaign.json, validated once. */
 export const CAMPAIGN: CampaignDef = (() => {
-  const errors = validateCampaign(campaignJson, Object.keys(CAMPAIGN_BASE), STAGE_IDS);
+  const errors = validateCampaign(campaignJson, Object.keys(LOCAL_REGISTRY), STAGE_IDS);
   if (errors.length) throw new Error(`invalid campaign: ${errors.join('; ')}`);
   return campaignJson as unknown as CampaignDef;
 })();
 
+/** Every def plus this run's Hollowed bosses. */
 export const runRegistry = (difficulty: Difficulty, players: number): CharacterRegistry =>
-  campaignRegistry(CAMPAIGN_BASE, CAMPAIGN, difficulty, players);
+  campaignRegistry(LOCAL_REGISTRY, CAMPAIGN, difficulty, players);
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 export { DIFFICULTIES };
 
-/** What a campaign run carries from stage to stage. */
 /** A campaign stage takes 1 to 4 fighters on the players' side (local players plus bot friends). */
 export const CAMPAIGN_MAX_SEATS = 4;
 
+/** What a campaign run carries from stage to stage. */
 export interface CampaignRun {
   difficulty: Difficulty;
   /** character id per seat: the local players (1 or 2) first, then any bot friends */ picks: string[];

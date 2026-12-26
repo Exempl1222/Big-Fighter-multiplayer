@@ -17,7 +17,7 @@ const stageR = validateStage(load('../../data/stages/training-yard.json'));
 if (!stageR.ok) throw new Error('stage invalid');
 const stage = stageR.value;
 
-const D = Button.Defend, J = Button.Jump, R = Button.Right;
+const D = Button.Defend, J = Button.Jump;
 const idle = (n: number) => Array.from({ length: n }, () => ({}));
 const run = (w: World, frames: Record<number, number>[]) => { for (const fr of frames) step(w, fr); };
 const castFrames = [D, D | Button.Down, D | Button.Down | J].map((c) => ({ 0: c })); // DvJ Glyph Trap

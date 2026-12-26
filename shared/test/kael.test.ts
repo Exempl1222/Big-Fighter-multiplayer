@@ -103,7 +103,7 @@ describe('Kael Tornado: a slow pulling vortex', () => {
 });
 
 describe('Kael Tempest Step: one air jump per airtime', () => {
-  const jumpThen = (w: World, k: Fighter, later: number[]) => {
+  const jumpThen = (w: World, later: number[]) => {
     step(w, { 0: J });
     step(w, { 0: 0 });
     for (const f of later) step(w, { 0: f });
@@ -111,7 +111,7 @@ describe('Kael Tempest Step: one air jump per airtime', () => {
 
   it('jumps again in mid-air once, with 0.85 x jumpVy, and pushes an airJump event', () => {
     const { w, k } = setup();
-    jumpThen(w, k, [0, 0, 0]);
+    jumpThen(w, [0, 0, 0]);
     expect(k.state).toBe('jump');
     const y0 = k.y;
     step(w, { 0: J });
@@ -126,7 +126,7 @@ describe('Kael Tempest Step: one air jump per airtime', () => {
 
   it('steers by the held direction and turns to face it', () => {
     const { w, k } = setup();
-    jumpThen(w, k, [0, 0]);
+    jumpThen(w, [0, 0]);
     step(w, { 0: J | L });
     expect(k.facing).toBe(-1);
     expect(k.vx).toBe(-k.def.stats.walkX);
@@ -134,13 +134,13 @@ describe('Kael Tempest Step: one air jump per airtime', () => {
 
   it('refills on landing', () => {
     const { w, k } = setup();
-    jumpThen(w, k, [0, J]);
+    jumpThen(w, [0, J]);
     expect(k.airJumpsLeft).toBe(0);
     for (let i = 0; i < 60 && k.state !== 'idle'; i++) step(w, {});
     expect(k.state).toBe('idle');
     step(w, {});
     expect(k.airJumpsLeft).toBe(1);
-    jumpThen(w, k, [0, J]);
+    jumpThen(w, [0, J]);
     expect(events(w, 'airJump')).toHaveLength(1);
   });
 

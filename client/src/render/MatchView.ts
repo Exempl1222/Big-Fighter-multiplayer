@@ -80,12 +80,12 @@ function goneFade(w: World, f: Fighter, tick: number): number {
   return Math.max(0, Math.min(1, 1 - (tick - f.outAt - 30) / 20));
 }
 
-/** Who the camera keeps in view: everyone still in the match; in a campaign, the players plus enemies close to them. */
 /** Locally played fighters, P1 first: not AI, not a summon, not a campaign bot friend. */
 function humans(w: World): Fighter[] {
   return w.fighters.filter((f) => f.ai === null && f.summonedBy === null && !isBotSeat(w, f));
 }
 
+/** Who the camera keeps in view: everyone still in the match; in a campaign, the players plus enemies close to them. */
 function framed(w: World): Fighter[] {
   const live = w.fighters.filter((f) => f.state !== 'ko' || f.respawnAt >= 0);
   if (!w.campaign) return live.length > 0 ? live : w.fighters;
