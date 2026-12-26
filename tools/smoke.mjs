@@ -235,7 +235,7 @@ async function main() {
       await pc2.screenshot({ path: path.join(root, 'smoke-coop-fail.png') });
       throw e;
     });
-    await pc2.waitForTimeout(300);
+    await pc2.waitForFunction(() => window.__bfLobby?.seat != null, null, { timeout: 10000 }); // as above: no seat, no Ready
     await pc2.keyboard.press('Digit6');
     await pc2.keyboard.press('KeyR');
     await pc2.waitForTimeout(500);

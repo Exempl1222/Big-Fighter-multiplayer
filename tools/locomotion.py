@@ -99,8 +99,8 @@ def run_row(height_px: int, t: dict, he: str, his: str, row: int = 3, extra: str
 
 
 def profile_lock(he: str, his: str) -> str:
-    return (f'**Shoulders and hips stay in strict profile in every figure; never turn the chest toward the viewer.** '
-            f'The arm swing comes from the shoulder joint only: when the near arm swings back it passes along the side of the body, behind the hip, not across the chest.')
+    return ('**Shoulders and hips stay in strict profile in every figure; never turn the chest toward the viewer.** '
+            'The arm swing comes from the shoulder joint only: when the near arm swings back it passes along the side of the body, behind the hip, not across the chest.')
 
 
 # ---- measuring a built pack ----

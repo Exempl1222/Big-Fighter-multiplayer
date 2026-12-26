@@ -1,6 +1,6 @@
 # Big Fighter
 
-Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client` (Phaser 4), later `server` (Colyseus).
+Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client` (Phaser 4), `server` (Colyseus, authoritative with rollback clients).
 
 ## Rules for working in this repo
 
@@ -33,7 +33,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 
 ```
 package.json                 workspaces: shared, client, server; scripts test/build/dev/smoke
-tsconfig.base.json           strict, ES2022, moduleResolution bundler
+tsconfig.base.json           strict, ES2022, moduleResolution bundler; unused code and missing `override` fail the build
 CLAUDE.md                    conventions for any model working in the repo
 assets/LICENSES.md           asset licence log
 data/rigs/humanoid.json      shared cutout rig: parts + named poses
@@ -69,6 +69,17 @@ shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiSt
 shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
 shared/src/bosses.ts         boss phases (def swap at HP thresholds), validateBoss, summons (Royal Decree)
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
+shared/src/arena.ts          KOs, respawns, stocks, time limit, match result; isOut (out for good)
+shared/src/rules.ts          ArenaRules, DEFAULT_RULES, validateRules
+shared/src/projectiles.ts    projectiles: spawn, flight, hits, walls and ground effects
+shared/src/helpers.ts        clones, turrets and afterimages
+shared/src/effects.ts        move effects: teleports, rewind, marks and other on-frame actions
+shared/src/status.ts         statuses on a fighter (shield, slow, mark...): apply, refresh, tick
+shared/src/math.ts           small shared geometry: overlaps, clampToStage, dist
+shared/src/snapshot.ts       snapshotWorld / restoreWorld / checksumWorld (JSON-safe world state)
+shared/src/rollback.ts       RollbackClient: predict, confirm, resimulate
+shared/src/net.ts            online message types and timing constants
+shared/src/lobby.ts          lobby messages, team presets, beginBlocker (used by server and client alike)
 shared/src/index.ts          barrel export
 shared/test/*.test.ts        Vitest suites, fixtures.ts for inline test characters
 client/index.html, client/src/main.ts       Phaser boot
@@ -107,10 +118,27 @@ client/src/scenes/MovesScene.ts             Moves screen (title menu): per-fight
 docs/MOVESETS.md                            generated from moveGuide.ts by client/test/moveGuide.test.ts (UPDATE_MOVESETS=1 npm test rewrites it)
 client/src/input/devices.ts                 Phaser keyboard/gamepad wiring, blur reset
 client/src/hud.ts                           HP/MP bars, KO banner
+client/src/hpbar.ts, fx.ts, teams.ts, ui.ts HP bar fill, hit-feel mapping, team colours, text button and raw keydown
+client/src/roster.ts                        rig, roster, NPCs and bosses, validated once at load
+client/src/select.ts, stageSelect.ts        cursor rules of the character and stage grids (pure)
+client/src/pause.ts, render/PauseOverlay.ts pause menu state (pure) and its overlay
+client/src/results.ts                       results table rows (pure)
+client/src/input/padMenu.ts                 gamepad menu events as press edges (pure); every match scene handles them
+client/src/net/                             online play: NetClient (connection, reconnect), session (MatchSession), clock, smooth, lobby, outcome, lagsim (?lag=)
+client/src/render/MatchView.ts              draws a world: camera (camera.ts), fighters, items, effects; every match scene uses it
+client/src/render/{Helper,Projectile,Status}View.tsclones and turrets, projectiles, statuses; visuals.ts = their pure draw descriptors
+client/src/render/debugBoxes.ts             ?boxes=1 hit and hurt boxes; entrance.ts = Malcor's walk-in; guideView.ts = the drawn moveset guide
+client/src/scenes/TitleScene.ts             first screen; LobbyScene, OnlineVersusScene, ResultsScene are the online flow
+server/src/server.ts, main.ts buildServer (transport, room), process entry
+server/src/MatchRoom.ts      the one room type: lobby, match loop, reconnect, rematch, bots for seats left behind
+server/src/data.ts           loads and validates data/, gameDataVersion
+server/src/bots.ts, tickstats.ts headless network clients and tick timing for tools/netload.mjs
 client/test/mapping.test.ts
 spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by game code)
 tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
+tools/balance.mjs            bot balance round-robin
+tools/netload.mjs            load test: 7 network bots + a browser at simulated lag (npm run netload)
 tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            superseded by build_fx_pixellab.py (would overwrite the pixel particles): Kenney particles -> assets/fx
 tools/build_fx2.py           offline: signature-move sprites from Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow); client/src/render/spriteFx.ts maps moves to them (?fx=code disables)
@@ -127,8 +155,11 @@ tools/locomotion.py          offline: walk/run rules for every fighter (stride f
 tools/head_check.py          offline: per-frame head size ratio vs the reference (flags >5% off); tools/head_sheet.py: head contact sheet to check by eye
 tools/gear.py                signature gear pieces drawn per fighter (used by build_skins.py)
 tools/pixellab/              PixelLab skeleton route: rig poses or existing frames -> skeleton keypoints -> animate one pixel anchor (run_clip.py, from_frames.py, prop_clip.py for a held prop as rig joints; --dry-run is free); how-to docs/art/PIXELLAB-PLAYBOOK.md, evidence docs/art/PIXELLAB-TEST.md
+tools/pixellab/ helpers       pl.py (API), rigmap.py (rig pose -> keypoints), gait.py / cycles.py / gait_motion.py (walk and run skeletons, their check GIF)
 tools/pixellab/bow_clip.py    skeleton clips for an archer (bow tips as rig joints, turned and scaled per pose; preview is free, --send costs); bowstring.py draws the string and arrow on the finished frames
 tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
+tools/sprite_prompts.py      offline: a Gemini brief per grounded fighter -> docs/art/prompts/
+tools/signature_poses.py     offline: signature poses per fighter for combo and special frames
 tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
 tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/build_tide_frames.py   superseded by build_frames_pixellab.py (would overwrite her PixelLab frames): slice the Tide sheets (assets/vendor/gemini-tide), recolour, write assets/characters/tide/frames + data/frames/tide.json (--preview contact sheet)

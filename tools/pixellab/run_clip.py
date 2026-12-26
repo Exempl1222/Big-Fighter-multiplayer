@@ -18,7 +18,6 @@ Frames come back at the anchor's size, named after the pose; a contact sheet is 
 """
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 

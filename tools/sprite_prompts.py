@@ -212,7 +212,6 @@ def build(fid: str) -> str:
     c = char_json(fid)
     name, k = c['name'], c.get('rigScale', 1.0)
     he, him, his = ('she', 'her', 'her') if f['she'] else ('he', 'him', 'his')
-    He = he.capitalize()
     height = round(350 * k)
     steps = loco.fighter_targets(fid)  # stride from walkX/runX, as a fraction of standing height (measured when a pack exists)
     bg = f.get('bg', 'flat magenta (#FF00FF)')
@@ -437,7 +436,7 @@ Fixed for every option: the colour palette (main {" and accent ".join(re.findall
 Draw **three design options side by side**, each as two figures: a front three-quarter view and a strict side view facing right, standing height about {round(350 * k)} px. Label each option with a single small letter A, B, C under it and nothing else.
 {opt_lines}
 Same face shape and age across the three only if it suits the option; the options should be clearly different from each other. {bg[0].upper() + bg[1:]} background, no ground shadow, no other text. Do not use the background colour on the character.'''
-    refine = f'''Take option <A, B or C> from the sheet above and redraw it alone, front three-quarter and strict side view facing right, same style and background. Changes: <your notes, e.g. "hood down", "beard shorter", "swap the boots for wraps">. Keep everything else exactly as drawn.'''
+    refine = '''Take option <A, B or C> from the sheet above and redraw it alone, front three-quarter and strict side view facing right, same style and background. Changes: <your notes, e.g. "hood down", "beard shorter", "swap the boots for wraps">. Keep everything else exactly as drawn.'''
     final = f'''Create the final character model sheet for **{name}** from the approved design above: identical face, outfit, colours and proportions. Neutral fighting-idle pose from three views side by side: **strict side view facing right**, front three-quarter, back. Same height in all three, standing height about {round(350 * k)} px. {"No weapon in the hands. " if weapon else ""}{bg[0].upper() + bg[1:]} background, no ground shadow, no text, no labels.'''
     return f'''# {name}: design brief (agree the look before any sprite sheet)
 

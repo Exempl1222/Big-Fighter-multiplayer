@@ -470,7 +470,6 @@ def build(stage: str) -> None:
         if 'gaps' in o:
             images[name] = wall(images[name], sd['width'], o['gaps'])
         layers.append({**layer, 'x': o.get('x', 0)} if 'gaps' in o or 'strip' in o else {**layer, 'repeat': True})
-    path = ROOT / f'data/backdrops/{stage}.json'
     images['ground'] = floor(load('floor'), cfg['floor'])
     layers.append({'image': 'ground', 'scroll': 1, 'y': top - EDGE + images['ground'].height, 'repeat': True})
     if 'ring' in cfg:

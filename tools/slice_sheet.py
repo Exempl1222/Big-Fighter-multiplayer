@@ -103,7 +103,6 @@ def main() -> None:
     for row in rows:
         for x0, y0, x1, y1, m in sorted(row, key=lambda b: b[0]):
             n += 1
-            keep = np.asarray(Image.fromarray((m * 255).astype('uint8')).resize(rgba.size)) > 0
             a = np.asarray(rgba).copy()
             # other figures' pixels inside this box are removed (alpha 0), the figure's own soft edge stays
             near = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(__import__('PIL.ImageFilter', fromlist=['x']).MaxFilter(15))) > 0
