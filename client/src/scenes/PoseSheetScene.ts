@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import rigJson from '../../../data/rigs/humanoid.json';
+import { FighterView } from '../render/FighterView';
 import { RigView } from '../render/RigView';
-import { preloadArt, skinFor } from '../render/skins';
-import { framesFor } from '../render/frames';
-import { viewExtras } from '../render/aura';
+import { preloadArt } from '../render/art';
+import { artFor } from '../render/frames';
+import { auraFor } from '../render/aura';
 import { NPCS, RIG, ROSTER } from '../roster';
 
 const CELL_W = 110;
@@ -38,7 +39,7 @@ export function sheetSize(): { width: number; height: number } {
   return { width: HEAD_W + sheetPoses().length * CELL_W, height: HEAD_H + sheetRows().length * CELL_H };
 }
 
-/** Pose contact sheet (?scene=sheet): one row per fighter, one column per pose. */
+/** Pose contact sheet (?scene=sheet): one row per fighter, one column per pose: the rig as shapes, or the sprites with ?frames=1 (&held=sword puts an item in their hand). */
 export class PoseSheetScene extends Phaser.Scene {
   constructor() {
     super('sheet');
@@ -54,7 +55,7 @@ export class PoseSheetScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#6a6a70');
     const g = this.add.graphics();
     const ground = new URLSearchParams(location.search).has('ground');
-    const noGear = new URLSearchParams(location.search).has('nogear'); // ?nogear=1: body only (measures ground clearance without the scarf)
+    const q = new URLSearchParams(location.search), sprites = q.get('frames') === '1', held = q.get('held');
     g.lineStyle(1, 0x000000, 0.15);
     const txt = { fontSize: '12px', color: '#ffffff', fontFamily: 'monospace' };
     poses.forEach((name, c) => {
@@ -82,9 +83,10 @@ export class PoseSheetScene extends Phaser.Scene {
         const x = HEAD_W + c * CELL_W + CELL_W / 2;
         g.lineStyle(1, 0xffffff, 0.2);
         g.lineBetween(x - CELL_W / 2 + 6, feetY, x + CELL_W / 2 - 6, feetY);
-        const view = new RigView(this, RIG, def.theme.tint, SCALE, 0, def.weapon, noGear ? (skinFor(def.id) ? { ...skinFor(def.id)!, gear: [] } : undefined) : skinFor(def.id), null, viewExtras(def.theme.element), new URLSearchParams(location.search).get('frames') === '1' ? framesFor(def.id) : null);
-        if (new URLSearchParams(location.search).has('held')) view.setHeld(new URLSearchParams(location.search).get('held') as 'sword');
-        view.draw(RIG.poses[name], 1, x, feetY, r * 100 + c, name, 0);
+        if (!sprites) { new RigView(this, RIG, def.theme.tint, SCALE).draw(RIG.poses[name]!, 1, x, feetY, r * 100 + c); return; }
+        const view = new FighterView(this, RIG, artFor(def.id), SCALE, { aura: auraFor(def.theme.element) });
+        if (held) view.setHeld(held as 'sword');
+        view.draw(RIG.poses[name]!, 1, x, feetY, r * 100 + c, name);
       });
       g.lineStyle(1, 0x000000, 0.15);
     });

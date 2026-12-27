@@ -36,19 +36,19 @@ package.json                 workspaces: shared, client, server; scripts test/bu
 tsconfig.base.json           strict, ES2022, moduleResolution bundler; unused code and missing `override` fail the build
 CLAUDE.md                    conventions for any model working in the repo
 assets/LICENSES.md           asset licence log
-data/rigs/humanoid.json      shared cutout rig: parts + named poses
+data/rigs/humanoid.json      shared rig: parts + named poses (joint angles)
 data/characters/kael.json    Kael frame data
 data/characters/brakka.json  Brakka frame data
 data/stages/<stage>.json     7 arena stages (training-yard + the 6 campaign stages); client menu order in client/src/gameData.ts
 data/backdrops/<stage>.json  parallax art layers per stage (client-only, backdropErrors in client/test/backdrop.test.ts)
-data/skins/<fighter>.json    cutout skin per fighter: part images, joint pivots, rig geometry (validateSkin)
-data/frames/<fighter>.json   sprite frames per rig pose (Gemini art, built by tools/build_frames.py); a fighter or pose without one draws the rig; `<name>_flank` = the twin shown facing left, `phase2` = a boss's second set of colours
+data/skins/<fighter>.json    old cutout skin per fighter (validateSkin); the game no longer loads these
+data/frames/<fighter>.json   sprite frames per rig pose (PixelLab art, built by tools/build_frames_pixellab.py); every fighter needs one, a pose without a drawing borrows a stand-in (posedIn); `<name>_flank` = the twin shown facing left, `phase2` = a boss's second set of colours
 data/fx/effects.json        animated effect sheets: cell, frames, fps, body box (built by tools/build_fx_pixellab.py)
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
 data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
 assets/vendor/               untouched source art: pixellab-<fighter>/ frames, gemini-<fighter>/ sheets, CC0 source parts (Kenney Toon Characters 1, Particle Pack, rgsdev modular characters for NPCs)
-assets/characters/<fighter>/ built skin parts; assets/fx/ built effect sprites
+assets/characters/<fighter>/ frames/ = the sprites; the loose part images are the old cutout, not loaded. assets/fx/ = tinted particles (art.ts lists the ones the game loads)
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
 assets/stages/<stage>/       built backdrop layers and select thumbnail (tools/build_stage_pixellab.py)
 assets/sfx/, assets/music/   built mp3s (tools/build_sfx.py)
@@ -94,20 +94,21 @@ client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campai
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
 client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points (weapons and light thrown items sit in one hand), wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
-client/src/render/RigView.ts                draws a solved rig (shapes, or a fighter's skin images)
+client/src/render/FighterView.ts            draws a fighter: sprite frames, held item, hand fire, element aura, resting tint (Hollowed, same-character seats)
+client/src/render/RigView.ts                a solved rig as plain shapes, for the pose tools only (?scene=rig, ?scene=sheet)
 client/src/render/pose.ts                   fighterPose: the pose a fighter is drawn in (own moves and item:* weapon moves); arms up under a carried crate or barrel (carriesOverhead)
-client/src/render/frames.ts                 sprite frame sets (framesFor), anchors, loader; RigView draws a frame instead of the rig when one exists for the pose
-client/src/render/copies.ts                  shades that tell copies of one campaign enemy apart (npc-* sprites only)
+client/src/render/frames.ts                 sprite frame sets (artFor, framesFor; a Hollowed boss wears its roster fighter's), pose stand-ins (posedIn), anchors, loader
+client/src/render/copies.ts                  shades that tell copies of one campaign enemy apart, and online seats on the same fighter
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
-client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Solstice's Rime Ring (floor frost, then spikes that outlast the hit), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash; elementDraw.ts code shapes are the fallback
+client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Solstice's Rime Ring (floor frost, then spikes that outlast the hit), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash
 client/src/render/elementFx.ts             element looks and swooshFor (what an active hitbox draws); CUTS = which way a fighter's blade goes in a move (stab, rising, chop, level), for its trail and hit sparks
 client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
 client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)
-client/src/render/skins.ts                  loads skins + fx sprites (preloadArt in TitleScene / RigViewerScene)
+client/src/render/art.ts                    preloadArt (TitleScene): queues every image the game draws; fxKey, the particle sprites
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
 client/src/render/resolution.ts             RES (2 on retina): canvas px per game px; every camera zooms by RES, text renders at RES (?res=1|2)
-client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, PROJECTILE_FISSURES for a crack that leaves slabs behind it, `veil` draws an effect solid behind whoever is in it and see-through in front, the ice round a frozen fighter (iceBack/iceFront) in StatusView; code shapes stay as the fallback (?fx=code)
-client/src/render/aura.ts                   element auras (fist glow + particles) and the ?extras=a|b|ab|none switch
+client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, PROJECTILE_FISSURES for a crack that leaves slabs behind it, `veil` draws an effect solid behind whoever is in it and see-through in front, the ice round a frozen fighter (iceBack/iceFront) in StatusView; every projectile must have an entry (fxAnim.test.ts)
+client/src/render/aura.ts                   element auras (fist glow + particles)
 client/src/audio/sounds.ts                  pure sim event / world change -> sound cue mapping (SFX_KEYS, WorldSounds)
 client/src/audio/audio.ts                   Phaser sound: preloadAudio (TitleScene), AUDIO.play/music, M mute, announcer
 client/src/input/mapping.ts                 pure key/gamepad → InputFrame mapping
@@ -126,7 +127,7 @@ client/src/results.ts                       results table rows (pure)
 client/src/input/padMenu.ts                 gamepad menu events as press edges (pure); every match scene handles them
 client/src/net/                             online play: NetClient (connection, reconnect), session (MatchSession), clock, smooth, lobby, outcome, lagsim (?lag=)
 client/src/render/MatchView.ts              draws a world: camera (camera.ts), fighters, items, effects; every match scene uses it
-client/src/render/{Helper,Projectile,Status}View.tsclones and turrets, projectiles, statuses; visuals.ts = their pure draw descriptors
+client/src/render/{Helper,Projectile,Status}View.ts  clones and turrets, projectiles, statuses; visuals.ts = their pure draw descriptors
 client/src/render/debugBoxes.ts             ?boxes=1 hit and hurt boxes; entrance.ts = Malcor's walk-in; guideView.ts = the drawn moveset guide
 client/src/scenes/TitleScene.ts             first screen; LobbyScene, OnlineVersusScene, ResultsScene are the online flow
 server/src/server.ts, main.ts buildServer (transport, room), process entry
@@ -139,10 +140,10 @@ tools/smoke.mjs              Playwright smoke test of the versus scene
 tools/pose_sheet.mjs         Playwright screenshot of the pose sheet: node tools/pose_sheet.mjs <url> <out.png> [poses]
 tools/balance.mjs            bot balance round-robin
 tools/netload.mjs            load test: 7 network bots + a browser at simulated lag (npm run netload)
-tools/build_skins.py         offline: vendor parts -> assets/characters + data/skins (needs Pillow)
+tools/build_skins.py         old cutout art, not used by the game: vendor parts -> assets/characters + data/skins (needs Pillow)
 tools/build_fx.py            superseded by build_fx_pixellab.py (would overwrite the pixel particles): Kenney particles -> assets/fx
-tools/build_fx2.py           offline: signature-move sprites from Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow); client/src/render/spriteFx.ts maps moves to them (?fx=code disables)
-tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&fx=code' for the code-shape baseline)
+tools/build_fx2.py           old effect sprites, not used by the game: Kenney/rubberduck/summoning-circles/slash packs -> assets/fx (needs Pillow)
+tools/fx_capture.mjs         Playwright captures of signature moves (FXQ='&boxes=1' adds the sim's boxes)
 tools/stage_preview.py       offline: renders a backdrop through the match camera (close and wide views) to check art
 tools/build_sfx.py           offline: vendor sounds -> assets/sfx + assets/music (needs ffmpeg + numpy)
 tools/slice_sheet.py         offline: key magenta + split a Gemini pose sheet into one PNG per figure (needs Pillow + numpy)
@@ -182,5 +183,5 @@ docs/art/sable-pixellab/      Sable's cut drawings (side, rising, jump, Iaido): 
 tools/build_carry.py          offline: walking under a crate or barrel (`holdOverhead:walk`): the arms-up frame on the legs of the walk frames, a recipe per fighter; run by build_frames_pixellab.py (--sheet out.png to check by eye)
 tools/build_items.py         offline: PixelLab item art (assets/vendor/pixellab-items) -> assets/items, with baked crack variants (needs Pillow)
 tools/item_playtest.mjs      Playwright: every item on the floor, every fighter holding each weapon (node tools/item_playtest.mjs <outdir>)
-tools/build_npcs.py          offline: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
+tools/build_npcs.py          old cutout art, not used by the game: rgsdev parts -> assets/characters/npc-* + data/skins/npc-* (needs Pillow)
 ```

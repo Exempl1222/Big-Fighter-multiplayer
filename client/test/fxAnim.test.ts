@@ -44,7 +44,7 @@ describe('animated effects', () => {
       if (!look.leads) expect(width - d.w, key).toBeLessThan(Math.max(16, d.w * 0.55));
     }
   });
-  it('no projectile in the game is left to the code shapes', () => {
+  it('every projectile in the game has an effect', () => {
     for (const key of Object.keys(DEFS)) expect(key in PROJECTILE_ANIMS || key in PROJECTILE_BURSTS || key in PROJECTILE_FISSURES, key).toBe(true);
   });
   it('every element strikes with art that exists, and Solstice keeps her two colours', () => {

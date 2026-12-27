@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACTIONS, DEFAULT_BINDINGS, STORAGE_KEY, duplicates, keyLabel, loadBindings, parseBindings, rebind, saveBindings, type KVStore,
+  ACTIONS, DEFAULT_BINDINGS, STORAGE_KEY, duplicates, keyLabel, loadBindings, moveKeys, parseBindings, rebind, saveBindings, type KVStore,
 } from '../src/input/bindings';
 
 const mem = (): KVStore & { data: Map<string, string> } => {
@@ -62,5 +62,6 @@ describe('bindings', () => {
     expect(keyLabel('Digit3')).toBe('3');
     expect(keyLabel('Numpad4')).toBe('Num 4');
     expect(keyLabel('Comma')).toBe(',');
+    expect(DEFAULT_BINDINGS.map(moveKeys)).toEqual(['WASD', '↑←↓→']);
   });
 });

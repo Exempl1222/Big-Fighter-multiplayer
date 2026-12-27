@@ -1,5 +1,5 @@
-// Sprite frames: a fighter drawn from one image per pose name (Gemini-made art) instead of the cutout rig solve.
-// A fighter without a frame set, a pose without an entry, or a held pickup weapon falls back to the rig.
+// Sprite frames: every fighter, enemy and boss is drawn from one image per pose name (PixelLab art, built by
+// tools/build_frames_pixellab.py). A pose a pack has no drawing for borrows the nearest one it has (posedIn).
 import type Phaser from 'phaser';
 import { baseDefId } from '@bf/shared';
 
@@ -58,7 +58,7 @@ export function frameErrors(set: FrameSet, rigPoses: readonly string[], used: re
     if (f.anchor[0] < 0 || f.anchor[0] > f.size[0] || f.anchor[1] < 0 || f.anchor[1] > f.size[1]) errs.push(`frame ${name}: anchor outside the image`);
   }
   for (const [name, f] of Object.entries(set.fx ?? {})) if (!urls[`../../../assets/characters/${set.id}/frames/${f.image}.png`]) errs.push(`fx ${name}: missing ${f.image}.png`);
-  for (const pose of used) if (!set.poses[pose]) errs.push(`pose ${pose}: no frame (the rig would draw it)`);
+  for (const pose of used) if (!set.poses[pose]) errs.push(`pose ${pose}: no frame`);
   return errs;
 }
 
@@ -83,11 +83,26 @@ export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(j
 const PHASE2_SETS: ReadonlyMap<string, FrameSet> = new Map([...FRAME_SETS.values()].filter((s) => s.phase2).map((s) => [s.id, {
   ...s, frames: Object.fromEntries(Object.entries(s.frames).map(([n, f]) => [n, { ...f, image: `${f.image}_phase2` }])),
 }]));
-/** The art for a def id. A boss phase (`solstice@2`) resolves by its base id, so the boss never drops back to the rig when the def swaps. */
+/** The fighter whose drawings a def wears: a boss phase (`solstice@2`) its base's, a Hollowed mini-boss (`hollow-brakka`) the roster fighter's. */
+export const artId = (defId: string): string => baseDefId(defId).replace(/^hollow-/, '');
+/** The art for a def id, null for an id nobody has. */
 export const framesFor = (defId: string): FrameSet | null => {
-  const id = baseDefId(defId);
-  return (id !== defId ? PHASE2_SETS.get(id) : undefined) ?? FRAME_SETS.get(id) ?? null;
+  const id = artId(defId);
+  return (baseDefId(defId) !== defId ? PHASE2_SETS.get(id) : undefined) ?? FRAME_SETS.get(id) ?? null;
 };
+/** The art for a fighter in a match, who always has some (client/test/frames.test.ts). */
+export function artFor(defId: string): FrameSet {
+  const set = framesFor(defId);
+  if (!set) throw new Error(`no sprite frames for ${defId}`);
+  return set;
+}
+/** Poses of the shared item moves (shared/src/moves.ts) that some packs have no drawing for, and what to show instead, best first. */
+const STAND_INS: Readonly<Record<string, readonly string[]>> = {
+  spreadArms: ['armsRaised', 'holdOverhead'], handsToHead: ['holdOverhead'], punchHit: ['throwRelease'], dive: ['slam'],
+  slashWide: ['slam', 'throwRelease'], lunge: ['punchHit', 'throwRelease'],
+};
+/** The pose of `set` that shows `pose`: itself, else its nearest stand-in, else the guard stance. */
+export const posedIn = (set: FrameSet, pose: string): string => [pose, ...(STAND_INS[pose] ?? [])].find((p) => p in set.poses) ?? 'idle';
 /** The frame to draw for `name`: facing left, its `_flank` twin when the art has one (a fighter whose two sides differ), else the frame itself, mirrored. */
 export const sideFrame = (set: FrameSet, name: string, facing: 1 | -1): FrameImage | undefined =>
   (facing === -1 ? set.frames[`${name}_flank`] : undefined) ?? set.frames[name];

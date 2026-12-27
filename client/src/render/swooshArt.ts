@@ -1,8 +1,8 @@
-// Pixel art for each element's swoosh (render/elementFx.ts) over an active hitbox; elementDraw.ts keeps the code shapes as the
-// fallback. The frame shown follows the move's own progress, so it redraws the same after a rollback. Looks only.
+// Pixel art for each element's swoosh (render/elementFx.ts) over an active hitbox.
+// The frame shown follows the move's own progress, so it redraws the same after a rollback. Looks only.
 import Phaser from 'phaser';
 import type { Jet, Strike, Swoosh, SwooshShape } from './elementFx';
-import { FLOOR_SQUASH, FX_ANIMS, fxAnimKey, hasFxAnim, placeFxFrame, type FxAnimName } from './fxAnim';
+import { FLOOR_SQUASH, FX_ANIMS, fxAnimKey, placeFxFrame, type FxAnimName } from './fxAnim';
 
 type Project = (x: number, y: number, z: number) => [number, number];
 
@@ -90,10 +90,9 @@ export function swooshFrame(name: FxAnimName, progress: number, i = 0): number {
 /** How many copies fill a box `w` wide when one is `one` wide. */
 export const copies = (w: number, one: number): number => Math.max(1, Math.min(5, Math.round(w / one)));
 
-/** Draws a swoosh as pixel art; false when the art is not loaded, so the caller draws the code shape. */
-export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, element: string, project: Project): boolean {
+/** Draws a swoosh. */
+export function drawSwooshArt(pool: ArtPool, s: Swoosh, element: string, project: Project): void {
   const look = swooshLook(s.shape, element), names = look.names;
-  if (!hasFxAnim(scene, names[0]!)) return false;
   const [l, top] = project(s.x0, s.y1, s.z), [r, bot] = project(s.x1, s.y0, s.z), gy = project(s.x0, 0, s.z)[1];
   const w = r - l, h = bot - top, dir = s.facing, flip = dir < 0, alpha = s.alpha * (1 - 0.35 * s.progress), depth = s.z + 0.4;
   const put = (name: FxAnimName, x: number, base: number, height: number, d: number, frame: number, a = alpha): Phaser.GameObjects.Image => {
@@ -101,18 +100,15 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
     box.setPosition(x, base).setDepth(d).setAlpha(a);
     return placeFxFrame(img, name, frame, 0, 0, height, flip);
   };
-  if (s.jet && hasFxAnim(scene, 'kindleBlast')) { drawJet(pool, s, s.jet, project, depth); return true; }
+  if (s.jet) { drawJet(pool, s, s.jet, project, depth); return; }
   if (s.zRange !== undefined) floorRing(pool, s, project, Math.min(1, 0.55 + s.progress * 0.6), 0.8 * (1 - 0.5 * s.progress));
   if (s.zRange !== undefined && look.layout !== 'edge') drawArea(pool, s, look, names, project, alpha);
-  else if (s.strike && hasFxAnim(scene, 'swing')) drawStrike(pool, s, s.strike, project, depth);
+  else if (s.strike) drawStrike(pool, s, s.strike, project, depth);
   else if (look.layout === 'ground') {
     const H = Math.max(look.height * 0.8, Math.min(look.height * 1.3, h)), n = Math.max(2, Math.min(4, Math.round(w / 38)));
-    {
-      for (let i = 0; i < n; i++) {
-        const name = names[i % names.length]!, along = (i + 0.5 + (i % 2 ? 0.14 : -0.1)) / n;
-        // it leans and builds along the cast
-        put(name, l + (dir > 0 ? along : 1 - along) * w, gy + 3, H * UNEVEN[(i * 2) % 5]! * (0.8 + 0.35 * along), s.z + (i % 2 ? 0.45 : 0.35), swooshFrame(name, s.progress, i));
-      }
+    for (let i = 0; i < n; i++) { // it leans and builds along the cast
+      const name = names[i % names.length]!, along = (i + 0.5 + (i % 2 ? 0.14 : -0.1)) / n;
+      put(name, l + (dir > 0 ? along : 1 - along) * w, gy + 3, H * UNEVEN[(i * 2) % 5]! * (0.8 + 0.35 * along), s.z + (i % 2 ? 0.45 : 0.35), swooshFrame(name, s.progress, i));
     }
   } else if (look.layout === 'line') {
     const name = names[0]!, a = FX_ANIMS[name], img = put(name, (l + r) / 2, (top + bot) / 2, h, depth, swooshFrame(name, s.progress));
@@ -136,7 +132,6 @@ export function drawSwooshArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, ele
     const n = Math.max(1, Math.min(3, Math.round(w / 60)));
     for (let i = 0; i < n; i++) put('upStreak', l + ((i + 0.5) * w) / n, bot - h * 0.5 * s.progress + 6, Math.max(50, Math.min(80, h)) * UNEVEN[(i * 2 + 1) % 5]!, depth + 0.05, swooshFrame('upStreak', s.progress)).setTint(s.colors[1]);
   }
-  return true;
 }
 
 /** Fire thrown from both palms: it leaves the hands thin and ends in a billow where the hit does, dipping a little toward the body it hits. */
@@ -205,31 +200,22 @@ export const JUMP_CUE = 2 / 3;
 
 /**
  * The whole floor going dark before Collapse, so no spot looks safe: it spreads from the caster to both walls, then glows once
- * (no strobe) when it is time to jump, and fades after the hit. Cracked stone whose cracks light up; flat colour in `g` if that art is missing. `warn` 0..1 through the wind-up, 1 or more = the hit, up to 2 = gone.
+ * (no strobe) when it is time to jump, and fades after the hit. Cracked stone whose cracks light up. `warn` 0..1 through the wind-up, 1 or more = the hit, up to 2 = gone.
  */
-export function drawCollapseFloor(scene: Phaser.Scene, pool: ArtPool, g: Phaser.GameObjects.Graphics, atX: number, stage: { width: number; depth: number }, project: Project, warn: number): void {
+export function drawCollapseFloor(pool: ArtPool, atX: number, stage: { width: number; depth: number }, project: Project, warn: number): void {
   const glow = warn >= 1 ? 0 : Math.max(0, Math.min(1, (warn - JUMP_CUE) * 12)), fade = warn > 1 ? Math.max(0, 2 - warn) : 1;
-  const reach = Math.min(1, warn / 0.55) * (Math.max(atX, stage.width - atX) + 60), art = hasFxAnim(scene, 'shadowFloor') && hasFxAnim(scene, 'shadowFloorLit'), ROW = art ? 6 : 9;
+  const reach = Math.min(1, warn / 0.55) * (Math.max(atX, stage.width - atX) + 60), ROW = 6;
   const clamp = (x: number): number => Math.max(0, Math.min(stage.width, x));
   for (let z = 0, i = 0; z < stage.depth; z += ROW, i++) { // row by row, each reaching a little further or less: a torn front
     const far = reach - 60 * UNEVEN[(i * 2) % 5]!, near = far - 10 - 16 * UNEVEN[(i * 3 + 1) % 5]!;
     if (far <= 0) continue;
-    if (art) { // the lit floor races ahead and the dark one closes over it; at the cue the dark thins and the cracks shine through
-      const strip = (name: FxAnimName, reachX: number, alpha: number, depth: number): void => {
-        const [l, y0] = project(clamp(atX - reachX), 0, z), [r, y1] = project(clamp(atX + reachX), 0, Math.min(stage.depth, z + ROW));
-        if (r - l >= 1 && alpha > 0) pool.floor(name, l, y0, r, y1, z, alpha, depth);
-      };
-      if (warn < 1) strip('shadowFloorLit', far, 1, -1.6);
-      strip('shadowFloor', warn < 1 ? near : far, (1 - glow) * fade, -1.5);
-      continue;
-    }
-    const row = (x0: number, x1: number, color: number, alpha: number): void => {
-      const [l, y0] = project(clamp(x0), 0, z), [r, y1] = project(clamp(x1), 0, Math.min(stage.depth, z + ROW));
-      if (r > l) g.fillStyle(color, alpha).fillRect(l, y0, r - l, y1 - y0);
+    // the lit floor races ahead and the dark one closes over it; at the cue the dark thins and the cracks shine through
+    const strip = (name: FxAnimName, reachX: number, alpha: number, depth: number): void => {
+      const [l, y0] = project(clamp(atX - reachX), 0, z), [r, y1] = project(clamp(atX + reachX), 0, Math.min(stage.depth, z + ROW));
+      if (r - l >= 1 && alpha > 0) pool.floor(name, l, y0, r, y1, z, alpha, depth);
     };
-    row(atX - near, atX + near, 0x140b20, 0.66 * fade);
-    if (warn < 1) { row(atX - far, atX - near, 0x7a45b8, 0.75); row(atX + near, atX + far, 0x7a45b8, 0.75); }
-    if (glow > 0) row(atX - far, atX + far, 0x9a5cf0, 0.4 * glow);
+    if (warn < 1) strip('shadowFloorLit', far, 1, -1.6);
+    strip('shadowFloor', warn < 1 ? near : far, (1 - glow) * fade, -1.5);
   }
 }
 
@@ -237,8 +223,7 @@ export function drawCollapseFloor(scene: Phaser.Scene, pool: ArtPool, g: Phaser.
  * Shadow tearing out of the floor in a wave racing away from the caster to both ends of the stage. `age` in ticks
  * (the damage lands everywhere within 4, so the wave is that fast).
  */
-export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number; z: number }, depth: number, project: Project, age: number): boolean {
-  if (!hasFxAnim(scene, 'shadowRise')) return false;
+export function drawCollapse(pool: ArtPool, at: { x: number; z: number }, depth: number, project: Project, age: number): void {
   const last = FX_ANIMS.shadowRise.frames;
   for (let k = 1; k <= 11; k++) for (const side of [-1, 1]) {
     const own = age + 2 - k * 0.35, i = k * 2 + (side > 0 ? 1 : 0);
@@ -249,7 +234,6 @@ export function drawCollapse(scene: Phaser.Scene, pool: ArtPool, at: { x: number
     box.setPosition(sx, sy).setDepth(z + 0.3).setAlpha(own > 9 ? 0.6 : 1);
     placeFxFrame(img, 'shadowRise', Math.min(last - 1, Math.floor((own / 13) * last)), 0, 5, size, side < 0);
   }
-  return true;
 }
 
 /** Ticks Rime Ring's ice is drawn for after the strike: it hurts for the first few, then stands cracked, then breaks. */
@@ -280,16 +264,15 @@ export function rimeFrame(phases: { thrust: number; hold: number; shatter: numbe
 }
 
 /** Frost racing over the floor from her palm: `warn` 0..1 through the wind-up (the reach of the coming strike), 1 = lying still. */
-export function drawFrost(scene: Phaser.Scene, pool: ArtPool, at: Omit<RimeRing, 'tick'>, project: Project, warn: number, alpha: number): void {
-  if (!hasFxAnim(scene, 'frostFloor')) return;
+export function drawFrost(pool: ArtPool, at: Omit<RimeRing, 'tick'>, project: Project, warn: number, alpha: number): void {
   const a = FX_ANIMS.frostFloor, [x, y] = project(at.x, 0, at.z), { box, img } = pool.get('frostFloor');
   placeFxFrame(img, 'frostFloor', warn >= 1 ? a.frames - 1 : Math.min(a.frames - 2, Math.floor(warn * (a.frames - 1))), 0, 0, 100).setOrigin(0.5, 0.5).setScale(at.facing, 1);
   box.setPosition(x, y).setScale((at.rx * 2) / a.body[2]!, (at.zr * 2) / a.body[3]!).setDepth(-1.5).setAlpha(alpha);
 }
 
 /** Solstice's Rime Ring: spikes burst out of the frost in a wave from her palm, stand cracked, then shatter. `age` in ticks. */
-export function drawRimeRing(scene: Phaser.Scene, pool: ArtPool, at: RimeRing, project: Project, age: number): void {
-  drawFrost(scene, pool, at, project, 1, Math.min(1, (RIME_TICKS - age) / 7));
+export function drawRimeRing(pool: ArtPool, at: RimeRing, project: Project, age: number): void {
+  drawFrost(pool, at, project, 1, Math.min(1, (RIME_TICKS - age) / 7));
   for (const s of RIME_SPIKES) {
     const name = SPIKES[s.art]!, frame = rimeFrame(FX_ANIMS[name].phases!, age + 2 - s.at, age);
     if (frame === null) continue;
@@ -299,9 +282,12 @@ export function drawRimeRing(scene: Phaser.Scene, pool: ArtPool, at: RimeRing, p
   }
 }
 
+/** Ticks the splash of Pyra's Inferno Dive is drawn for. */
+export const DIVE_SPLASH_TICKS = 16;
+
 /** Pyra's Inferno Dive landing: a scorch on the floor, two shockwaves, and fire leaping up round the rim. `age` is 0..1. */
-export function drawDiveArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, project: Project, age: number): boolean {
-  if (s.zRange === undefined || !hasFxAnim(scene, 'scorch')) return false;
+export function drawDiveArt(pool: ArtPool, s: Swoosh, project: Project, age: number): void {
+  if (s.zRange === undefined) return;
   const [cx, cy] = project((s.x0 + s.x1) / 2, 0, s.z), rx = (s.x1 - s.x0) / 2, ry = rx * FLOOR_SQUASH * 0.7;
   const mark = pool.get('scorch'), b = FX_ANIMS.scorch.body;
   placeFxFrame(mark.img, 'scorch', 0, 0, 0, 100).setOrigin(0.5, 0.5).setScale(1);
@@ -318,5 +304,4 @@ export function drawDiveArt(scene: Phaser.Scene, pool: ArtPool, s: Swoosh, proje
     box.setPosition(x, y).setDepth(s.z + (y - cy) + 0.4);
     placeFxFrame(img, 'flameGreen', (Math.floor(age * 8) + i) % FX_ANIMS.flameGreen.frames, 0, 0, size, x < cx);
   }
-  return true;
 }

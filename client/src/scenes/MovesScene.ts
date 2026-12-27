@@ -2,11 +2,11 @@ import Phaser from 'phaser';
 import { AUDIO } from '../audio/audio';
 import { getBindings } from '../input/bindings';
 import { ARCHETYPES, BOSS_GUIDE_DEFS, ROSTER } from '../roster';
+import { buildGuide } from '../render/guideView';
+import { onKeyDown, textButton } from '../ui';
 
 /** The roster, then the bosses (full kit). */
 const PAGES = [...ROSTER, ...BOSS_GUIDE_DEFS];
-import { buildGuide } from '../render/guideView';
-import { onKeyDown, textButton } from '../ui';
 
 /** Moves guide from the title menu: left/right (or A/D) cycles through the fighters, Esc goes back. */
 export class MovesScene extends Phaser.Scene {

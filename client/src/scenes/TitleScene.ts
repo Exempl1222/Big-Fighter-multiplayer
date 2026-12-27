@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { NetClient, serverUrl } from '../net/NetClient';
 import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
-import { preloadArt } from '../render/skins';
+import { preloadArt } from '../render/art';
 import { AUDIO, preloadAudio } from '../audio/audio';
 import { CAMPAIGN_MAX_SEATS } from '../campaignData';
 

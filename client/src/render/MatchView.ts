@@ -2,20 +2,17 @@ import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { COPY_TINTS, nextCopy } from './copies';
-import { framesFor, marksHand, type FrameSet } from './frames';
+import { artFor, marksHand, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
 import { castStyle, elementFx, elementOf, isSpecialSource, sparkAngle, startsSpecial, swooshFor, type Swoosh } from './elementFx';
-import { DIVE_SPLASH_TICKS, drawDiveSplash, drawSwoosh } from './elementDraw';
 import { BOX_COLORS, boxesEnabled, boxesFor } from './debugBoxes';
-import { RigView } from './RigView';
-import { fxKey, skinFor, type FxSprite } from './skins';
-import { viewExtras } from './aura';
+import { FighterView } from './FighterView';
+import { fxKey, type FxSprite } from './art';
+import { auraFor } from './aura';
 import { ProjectileViews } from './ProjectileView';
-import { SpritePool, drawSwooshSprite } from './spriteFx';
-import { hasFxAnim } from './fxAnim';
-import { ArtPool, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, RIME_TICKS, drawCollapse, drawCollapseFloor, drawFrost, drawRimeRing, strikeElement, type RimeRing } from './swooshArt';
+import { ArtPool, DIVE_SPLASH_TICKS, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, RIME_TICKS, drawCollapse, drawCollapseFloor, drawFrost, drawRimeRing, strikeElement, type RimeRing } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
 import type { BodyBox } from './statusIcons';
@@ -70,7 +67,7 @@ const UPRIGHT: ReadonlySet<ParticleStyle> = new Set(['note', 'pixel', 'rune', 'e
 
 export interface Offset { dx: number; dy: number; dz: number }
 
-/** Hollowed mini-bosses: the roster skin, tinted by the crown's curse. */
+/** Hollowed mini-bosses: the roster fighter's sprites, tinted by the crown's curse. */
 const HOLLOW_TINT = 0xb08cff;
 
 /** NPCs and summons fade out a second after they are KO'd or leave, so the field does not fill with bodies. */
@@ -102,25 +99,20 @@ function framed(w: World): Fighter[] {
 export class MatchView {
   readonly hud: Hud;
   private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
-  private readonly views: RigView[] = [];
+  private readonly views: FighterView[] = [];
   /** the frame set each view was built with: a boss phase with its own art rebuilds the view */
-  private readonly viewSets: (FrameSet | null)[] = [];
+  private readonly viewSets: FrameSet[] = [];
   private readonly shadows: Phaser.GameObjects.Graphics;
-  /** one Graphics per item id, created when the item first appears (drops, waves) */
+  /** one image per item id, created when the item first appears (drops, waves) */
   private readonly crates: Phaser.GameObjects.Image[] = [];
-  /** crack level each item's graphics was last drawn with */
+  /** crack level each item was last drawn with */
   private readonly crateCracks: (0 | 1 | 2)[] = [];
   private readonly statusViews: StatusView[] = [];
   private readonly whirl = new Whirl();
   private readonly projViews: ProjectileViews;
   private readonly helperViews: HelperViews;
   private readonly entrance: EntranceView;
-  private readonly fxGfx: Phaser.GameObjects.Graphics;
-  /** element swooshes over active hitboxes (redrawn every frame) */
-  private readonly swooshGfx: Phaser.GameObjects.Graphics;
   /** `?boxes=1`: the sim's hurt/hit/grab/projectile boxes */ private readonly boxGfx: Phaser.GameObjects.Graphics | null;
-  /** fx sprites for swooshes (charged cut, fire areas), drawn under the code shapes */
-  private readonly swooshSprites: SpritePool;
   /** pixel-art swooshes and the dive splash */
   private readonly art: ArtPool;
   /** last moveId seen per fighter, to spot the first frame of a special (cast flare) */
@@ -156,9 +148,8 @@ export class MatchView {
   private readonly rimes: (RimeRing | undefined)[] = [];
   private bursts: Burst[] = [];
   private fxSeq = 0;
-  /** Pooled effect images (particles and bursts); only used when the fx sprites are loaded. */
+  /** Pooled effect images (particles and bursts). */
   private readonly fxPool: Phaser.GameObjects.Image[] = [];
-  private readonly fxSprites: boolean;
   /** Swings, jumps, landings and casts read off the rendered world (they have no sim event). */
   private readonly worldSounds = new WorldSounds();
   /** eased camera zoom and centre x (NaN until the first frame) */
@@ -169,8 +160,8 @@ export class MatchView {
   /** One human, everyone else a bot: the camera follows that player only (a boss's entrance and a player who is out still show everyone). */
   solo = false;
 
-  /** `tints[i]` overrides fighter i's rig tint (used to tell same-character fighters apart). */
-  constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly number[]) {
+  /** `tints[i]` is worn by fighter i's sprites (tells same-character fighters apart); null keeps the art's colours. */
+  constructor(private readonly scene: Phaser.Scene, private readonly rig: RigDef, private readonly stage: StageDef, world: World, private readonly tints?: readonly (number | null)[]) {
     // World is drawn in world coordinates; the main camera pans/zooms over it. A second, fixed camera shows only the HUD.
     this.hudCam = scene.cameras.add(0, 0, SCREEN_W * RES, SCREEN_H * RES).setOrigin(0, 0).setZoom(RES);
     const g = scene.add.graphics().setDepth(-200);
@@ -191,29 +182,22 @@ export class MatchView {
       this.applyEffect({ kind: 'particles', style: 'puff', x, y: 0, z, count: 14, color: 0xb9a6e0 });
       AUDIO.playAll([{ key: 'thud', rate: 0.8 }]);
     });
-    this.fxGfx = scene.add.graphics().setDepth(100000);
-    this.swooshGfx = scene.add.graphics().setDepth(99999);
     this.boxGfx = boxesEnabled() ? scene.add.graphics().setDepth(100001) : null;
-    this.swooshSprites = new SpritePool(scene, 99998, hideFromHud);
     this.art = new ArtPool(scene, hideFromHud);
-    this.fxSprites = scene.textures.exists(fxKey('spark'));
     this.hud = new Hud(scene, world);
     scene.cameras.main.ignore(this.hud.objects());
-    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, this.fxGfx, this.swooshGfx, ...(this.boxGfx ? [this.boxGfx] : [])]);
+    this.hudCam.ignore([this.backdrop, ...this.layers, this.shadows, ...(this.boxGfx ? [this.boxGfx] : [])]);
     this.ensureViews(world);
   }
 
   /** Views for fighters and items that appeared since the last frame (campaign waves, summons, item drops). */
   private ensureViews(w: World): void {
     for (const f of w.fighters) {
-      const old = this.views[f.id], set = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
+      const old = this.views[f.id], set = artFor(f.def.id);
       if (old && set === this.viewSets[f.id]) continue;
       old?.destroy(); // a boss changed phase and its new phase has its own art
-      const hollow = f.def.id.startsWith('hollow-');
-      const tint = this.tints?.[f.id] ?? (hollow ? HOLLOW_TINT : f.def.theme.tint);
-      // skinned fighters keep their art colours unless a seat override (or the Hollowed curse) tints them
-      const skin = skinFor(hollow ? f.def.id.slice('hollow-'.length) : f.def.id);
-      const v = new RigView(this.scene, this.rig, tint, f.def.rigScale, f.id * 0.0001, f.def.weapon, skin, tint === f.def.theme.tint ? null : tint, viewExtras(f.def.theme.element), set);
+      const tint = this.tints?.[f.id] ?? (f.def.id.startsWith('hollow-') ? HOLLOW_TINT : null);
+      const v = new FighterView(this.scene, this.rig, set, f.def.rigScale, { depthBias: f.id * 0.0001, tint, aura: auraFor(f.def.theme.element) });
       this.views[f.id] = v;
       this.viewSets[f.id] = set;
       this.hudCam.ignore(v.objects());
@@ -244,10 +228,7 @@ export class MatchView {
     this.hud.destroy();
     for (const t of this.tagTexts) t.destroy();
     for (const o of this.fxPool) o.destroy();
-    this.fxGfx.destroy();
-    this.swooshGfx.destroy();
     this.boxGfx?.destroy();
-    this.swooshSprites.destroy();
     this.art.destroy();
     this.backdrop.destroy();
     for (const l of this.layers) l.destroy();
@@ -313,21 +294,8 @@ export class MatchView {
     this.bursts = this.bursts.filter((b) => b.age < BURST_LIFE_MS);
   }
 
-  private drawParticles(): void {
-    const g = this.fxGfx.clear();
-    if (this.fxSprites) { this.drawFxSprites(); return; }
-    for (const p of this.particles) {
-      const k = 1 - p.age / PARTICLE_LIFE[p.style];
-      const [sx, sy] = this.project(p.x, p.y, p.z);
-      g.fillStyle(p.color, k);
-      if (p.style === 'puff') g.fillCircle(sx, sy, 5 + (1 - k) * 8);
-      else if (p.style === 'spark') g.fillRect(sx - 2, sy - 2, 4, 4);
-      else g.fillCircle(sx, sy, 2 + k * 2);
-    }
-  }
-
   /** Particles and impact bursts as tinted pixel sprites (drawn in greys, so a tint keeps their shading) from a reused pool. */
-  private drawFxSprites(): void {
+  private drawParticles(): void {
     let n = 0;
     const next = (tex: FxSprite, add: boolean): Phaser.GameObjects.Image => {
       let o = this.fxPool[n];
@@ -374,10 +342,7 @@ export class MatchView {
    * particles inside special hitboxes, a cast flare on a special's first frame, and trails behind projectiles.
    */
   private drawElementFx(w: World): void {
-    const g = this.swooshGfx.clear();
-    this.swooshSprites.begin();
     this.art.begin();
-    const time = this.scene.time.now / 1000;
     const newTick = w.tick !== this.lastFxTick;
     this.lastFxTick = w.tick;
     for (const f of w.fighters) {
@@ -386,35 +351,32 @@ export class MatchView {
       const cast = f.state === 'move' && f.moveId !== null ? moveOf(f, f.moveId)?.frames : undefined;
       if (cast?.[f.frameIndex + 1]?.hitbox?.stageWide) { // the wind-up: the floor gives way from the caster outward
         const warn = f.frameTick / cast[f.frameIndex]!.ticks;
-        drawCollapseFloor(this.scene, this.art, this.shadows, f.x, w.stage, (x, y, z) => this.project(x, y, z), warn);
+        drawCollapseFloor(this.art, f.x, w.stage, (x, y, z) => this.project(x, y, z), warn);
       }
       const fall = this.collapses[f.id];
       if (fall && w.tick >= fall.tick && w.tick - fall.tick < COLLAPSE_TICKS) {
-        drawCollapseFloor(this.scene, this.art, this.shadows, fall.x, w.stage, (x, y, z) => this.project(x, y, z), 1 + (w.tick - fall.tick) / COLLAPSE_TICKS);
-        drawCollapse(this.scene, this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
+        drawCollapseFloor(this.art, fall.x, w.stage, (x, y, z) => this.project(x, y, z), 1 + (w.tick - fall.tick) / COLLAPSE_TICKS);
+        drawCollapse(this.art, fall, w.stage.depth, (x, y, z) => this.project(x, y, z), w.tick - fall.tick);
       }
-      const rime = f.state === 'move' && f.moveId === 'rimeRing' && hasFxAnim(this.scene, 'frostFloor');
+      const rime = f.state === 'move' && f.moveId === 'rimeRing';
       const next = rime ? cast?.[f.frameIndex + 1]?.hitbox : undefined;
-      if (next) drawFrost(this.scene, this.art, { x: f.x, z: f.z, facing: f.facing, rx: next.w / 2, zr: next.zRange ?? 60 }, (x, y, z) => this.project(x, y, z), f.frameTick / cast![f.frameIndex]!.ticks, 1);
+      if (next) drawFrost(this.art, { x: f.x, z: f.z, facing: f.facing, rx: next.w / 2, zr: next.zRange ?? 60 }, (x, y, z) => this.project(x, y, z), f.frameTick / cast![f.frameIndex]!.ticks, 1);
       if (rime && s && w.tick - (this.rimes[f.id]?.tick ?? -99) > RIME_TICKS) {
         this.rimes[f.id] = { tick: w.tick, x: f.x, z: f.z, facing: f.facing, rx: (s.x1 - s.x0) / 2, zr: s.zRange ?? 60 };
         this.applyEffect({ kind: 'shake', px: 6, ms: 220 });
       }
       const ice = this.rimes[f.id];
-      if (ice && w.tick >= ice.tick && w.tick - ice.tick < RIME_TICKS) drawRimeRing(this.scene, this.art, ice, (x, y, z) => this.project(x, y, z), w.tick - ice.tick);
+      if (ice && w.tick >= ice.tick && w.tick - ice.tick < RIME_TICKS) drawRimeRing(this.art, ice, (x, y, z) => this.project(x, y, z), w.tick - ice.tick);
       if (s && !s.stageWide && !rime) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const el = elementOf(f.def, f.moveId), art = drawSwooshArt(this.scene, this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(el, f.def.weapon !== undefined), proj);
-        const sprite = art || drawSwooshSprite(this.scene, this.swooshSprites, s, el, proj);
-        if (!art && (!sprite || s.shape === 'flames')) drawSwoosh(g, s, proj, time); // a cut is its sprite alone; the fire ring keeps the flame tongues
+        drawSwooshArt(this.art, s, s.shape === 'crescent' ? 'steel' : strikeElement(elementOf(f.def, f.moveId), f.def.weapon !== undefined), proj);
       }
       const diving = f.state === 'move' && f.moveId === 'infernoDive';
       if (s && diving) this.diveLast[f.id] = s;
       const land = this.diveLand[f.id];
       if (land && w.tick - land.tick < DIVE_SPLASH_TICKS) {
         const proj = (x: number, y: number, z: number): [number, number] => this.project(x, y, z);
-        const age = (w.tick - land.tick) / DIVE_SPLASH_TICKS;
-        if (!drawDiveArt(this.scene, this.art, land.s, proj, age)) drawDiveSplash(g, land.s, proj, age);
+        drawDiveArt(this.art, land.s, proj, (w.tick - land.tick) / DIVE_SPLASH_TICKS);
       }
       if (!newTick) continue;
       const last = this.diveLast[f.id];
@@ -440,7 +402,6 @@ export class MatchView {
         this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);
       }
     }
-    this.swooshSprites.end();
     this.art.end();
     if (!newTick) return;
     for (const p of w.projectiles) {
@@ -539,7 +500,7 @@ export class MatchView {
       const x = f.x + o.dx + ring.dx, y = f.y + o.dy + ring.dy, z = f.z + o.dz;
       const [sx, sy] = this.project(x, y, z);
       const [, gy] = this.project(x, 0, z);
-      const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]?.frames['idle1_flank']);
+      const look = statusVisual(f.statuses, w.tick, !!this.viewSets[f.id]!.frames['idle1_flank']);
       const fade = goneFade(w, f, w.tick);
       // the shadow fades with the body: a KO'd NPC's shadow stayed behind after its body had gone, and those stacked
       // up into dark patches where enemies fell
@@ -557,13 +518,12 @@ export class MatchView {
       if (flashing) this.flash[f.id]!--;
       view.setLook(flashing ? this.flashTint[f.id] ?? 0xffffff : look.tint, look.alpha * blink * fade, COPY_TINTS[this.copy.get(f.id) ?? 0]); // flash overrides the status tint for its frames only
       const held = f.heldItemId === null ? null : w.items[f.heldItemId];
-      const fset = f.def.id.startsWith('hollow-') ? null : framesFor(f.def.id);
-      const noHand = !!fset && !marksHand(fset);
+      const fset = this.viewSets[f.id]!, noHand = !marksHand(fset);
       this.inHand[f.id] = !!held && isHeldKind(held.kind) && !(noHand && ITEM_SPECS[held.kind].use === 'throw');
       view.setHeld(held && this.inHand[f.id] ? held.kind : null, held ? crackLevel(held) : 0);
       const carrying = carriesOverhead(w, f, noHand), cur = fighterPoseRef(f).cur, travel = this.travelled(f);
-      const poseName = fset ? spritePose(f, cur, (p) => p in fset.poses, carrying) : cur;
-      const bob = carrying && fset && (f.state === 'walk' || f.state === 'run') && poseName === 'holdOverhead' ? carryBob(travel) : 0;
+      const poseName = spritePose(f, cur, (p) => p in fset.poses, carrying);
+      const bob = carrying && (f.state === 'walk' || f.state === 'run') && poseName === 'holdOverhead' ? carryBob(travel) : 0;
       view.draw(fighterPose(this.rig, f, carrying), f.facing, sx, sy - bob, ring.near ? z + 0.4 : z, poseName, f.stateTick, travel);
       this.lifts[f.id] = carrying ? (view.handHeight ?? view.carryHeight) - f.def.stats.hurtbox.h + bob
         : poseName === 'holdOverhead' ? this.overheadLift(f.id, w) : 0;
@@ -593,7 +553,7 @@ export class MatchView {
     }
     this.entrance.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
-    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => this.projElement(p, w), (p) => w.fighters.find((f) => f.id === p.ownerId)?.def.id);
+    this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => w.fighters.find((f) => f.id === p.ownerId)?.def.id);
     this.drawParticles();
     this.drawBoxes(w);
     AUDIO.playAll(this.worldSounds.update(w));

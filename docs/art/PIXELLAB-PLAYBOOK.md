@@ -121,7 +121,7 @@ Same recipe as a grounded redo, with these changes. Scripts, skeletons and picks
 5. **Hair and cloth follow the description, not the skeleton.** A separate description for the fast clip ("hair blown straight back behind her head by strong
    wind, flat on top and streaming backwards") worked first time. Keep the word "fire" out of prompts: it painted orange flames into her hands.
 6. **Hand fire is drawn by the game at the drawn hands:** per-frame `fire` points `[x, y, degrees]` in the entry, one = palm flame, two = jets
-   (`RigView.drawFlames`, sprites from `flame.py`). A pose overlay such as the shield is `fx` plus `over`.
+   (`FighterView.drawFlames`, sprites from `flame.py`). A pose overlay such as the shield is `fx` plus `over`.
 7. **Text-animated idles grow things on the head** (a green leaf) and shrink it. Paste the base's whole head onto each idle frame.
 8. **Checker:** dark green hair next to dark sleeves breaks the head measure, so Pyra's is by hair colour (`HAIR_RGB` in `head_check.py`). Still arms are
    allowed for floating fighters; a fully frozen cycle still fails (`locomotion.py`).

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Button, MAX_SEATS, RANDOM_STAGE, beginBlocker, type LobbyMsg } from '@bf/shared';
 import { Devices } from '../input/devices';
-import { getBindings, keyLabel } from '../input/bindings';
+import { getBindings, keyLabel, moveKeys } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
 import { AUDIO } from '../audio/audio';
 import { ARCHETYPES, ROSTER, rosterIndex } from '../roster';
@@ -98,9 +98,8 @@ export class LobbyScene extends Phaser.Scene {
     this.teamBtn = textButton(this, 610, 430, 'Team (T)', () => this.cycleTeam(0), 16).setOrigin(0, 0.5);
     this.localBtn = textButton(this, 470, 470, '', () => this.toggleLocal(), 16);
     const [b1, b2] = getBindings();
-    const dirs = (m: typeof b1) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)}`;
-    this.add.text(16, 506, `P1: ${dirs(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 campaign, F fill`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0, 1);
-    this.add.text(16, 524, `P2 on this machine: ${keyLabel(b2.attack)} to join / pick, ${dirs(b2)} move, ${keyLabel(b2.jump)} ready, ${keyLabel(b2.defend)} team, P add/remove`, { fontSize: '12px', color: '#8ac4ff' }).setOrigin(0, 1);
+    this.add.text(16, 506, `P1: ${moveKeys(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 campaign, F fill`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0, 1);
+    this.add.text(16, 524, `P2 on this machine: ${keyLabel(b2.attack)} to join / pick, ${moveKeys(b2)} move, ${keyLabel(b2.jump)} ready, ${keyLabel(b2.defend)} team, P add/remove`, { fontSize: '12px', color: '#8ac4ff' }).setOrigin(0, 1);
     this.ruleBtns = [
       textButton(this, 90, 128, '', () => this.cycleMode(), 13),
       textButton(this, 240, 128, '', () => this.cycleStocks(), 13),

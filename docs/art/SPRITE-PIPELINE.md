@@ -18,7 +18,7 @@ The Gemini route below stays for the packs already shipped until they are redone
 | Route | When | Cost |
 |---|---|---|
 | **Frame per pose** (Kael, Pyra, Tide) | a hero worth a hand-made look | about 40 to 60 figures, 5 to 8 Gemini sheets, a builder script |
-| **Parts rig** (the others for now) | many fighters, cheap | one parts sheet; `tools/build_skins.py` style (the old "Tide in rig format" prompt in `nano-banana-brief.md` is for this route; Tide took the frame route instead) |
+| **Parts rig** (retired: the game no longer draws it) | many fighters, cheap | one parts sheet; `tools/build_skins.py` style (the old "Tide in rig format" prompt in `nano-banana-brief.md` is for this route; Tide took the frame route instead) |
 
 Frame-per-pose does not scale to every fighter; pick it for the ones that need it. The rig stays as the fallback for any pose a pack lacks.
 

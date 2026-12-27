@@ -8,6 +8,7 @@ import { CampaignHud, clearLine } from '../campaignHud';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
+import { seatTints } from '../render/copies';
 import { MatchView } from '../render/MatchView';
 import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 import { MatchSession, type NetMsg } from '../net/session';
@@ -30,18 +31,6 @@ declare global {
     readonly stats: { rollbacks: number; maxDepth: number; mismatches: number }; readonly stalls: number; readonly needsSnapshot: boolean; readonly counters: { rebuilds: number; resimTicks: number } };
     /** debug: the confirmed world's result, kept after the scene ends (netload compares it with the server's) */
     __bfConfirmedResult?: MatchResult | null }
-}
-
-/** Same-character fighters get their accent colour as tint so they can be told apart (the local mirror-match rule). */
-export function seatTints(start: MatchStart): number[] {
-  const seen = new Set<string>();
-  return start.seats.map((s) => {
-    const def = REGISTRY[s.defId];
-    if (!def) throw new Error(DATA_MISMATCH_MESSAGE);
-    const dup = seen.has(s.defId);
-    seen.add(s.defId);
-    return dup ? def.theme.accent : def.theme.tint;
-  });
 }
 
 /**
@@ -102,7 +91,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.tags = seatTags(locals, start.seats.length);
     const registry = matchRegistry(start, REGISTRY, EXTRA_DEFS, CAMPAIGN);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, locals, this.stage, registry, { campaign: CAMPAIGN }));
-    this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start));
+    this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start.seats.map((s) => s.defId)));
     this.view.focusIds = locals;
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);

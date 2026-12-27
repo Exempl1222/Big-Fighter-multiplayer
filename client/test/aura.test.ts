@@ -1,14 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { AURAS, auraFor, glowPulse, parseExtras } from '../src/render/aura';
+import { AURAS, auraFor, glowPulse } from '../src/render/aura';
 import { ROSTER } from '../src/roster';
 
-describe('extras', () => {
-  it('parses the ?extras experiment switch', () => {
-    expect(parseExtras('a')).toEqual({ gear: false, aura: true });
-    expect(parseExtras('b')).toEqual({ gear: true, aura: false });
-    expect(parseExtras('none')).toEqual({ gear: false, aura: false });
-    expect(parseExtras(null)).toEqual({ gear: true, aura: true });
-  });
+describe('auras', () => {
   it('every fighter element has its own aura', () => {
     const elements = ROSTER.map((d) => d.theme.element);
     for (const e of elements) expect(AURAS[e], e).toBeDefined();

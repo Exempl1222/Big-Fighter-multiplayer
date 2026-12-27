@@ -1,7 +1,7 @@
 // Element "bending styles": how each element's hits, specials, casts and projectile trails look (docs/CHARACTERS.md).
-// Pure data + helpers (no Phaser), so it is testable; render/elementDraw.ts draws the shapes.
+// Pure data + helpers (no Phaser), so it is testable; render/swooshArt.ts draws the shapes.
 import { Z_HIT_RANGE, chargedHitbox, isLaunch, moveOf, type CharacterDef, type Fighter, type Hitbox } from '@bf/shared';
-import { framesFor } from './frames';
+import { artId, framesFor, posedIn } from './frames';
 import type { ParticleStyle } from '../fx';
 
 /** The shape drawn over an active hitbox: each element's motion language. */
@@ -140,7 +140,7 @@ const ITEM_LENGTH: Readonly<Record<string, number>> = { sword: 48, spear: 50, bo
 
 /** A picked-up weapon, from the hand and the angle it is drawn at in this fighter's frame; null when the frame does not hold it out in front. */
 function heldCut(f: Fighter, moveId: string, pose: string): Cut | null {
-  const set = framesFor(f.def.id), g = set?.frames[set.poses[pose]?.frame ?? ''], len = ITEM_LENGTH[/^item:([a-z]+)/.exec(moveId)?.[1] ?? ''];
+  const set = framesFor(f.def.id), g = set?.frames[set.poses[posedIn(set, pose)]!.frame], len = ITEM_LENGTH[/^item:([a-z]+)/.exec(moveId)?.[1] ?? ''];
   if (!set || !g?.grip || !len) return null;
   const x = (g.grip[0] - g.anchor[0]) * set.scale, y = (g.anchor[1] - g.grip[1]) * set.scale, deg = g.grip[2], a = (deg * Math.PI) / 180;
   if (Math.abs(deg) > 60 || x < 0) return null;
@@ -150,7 +150,7 @@ function heldCut(f: Fighter, moveId: string, pose: string): Cut | null {
 }
 
 function strikeOf(f: Fighter, moveId: string, pose: string, hb: Hitbox, launch: boolean): Strike {
-  const k = f.def.rigScale ?? 1, cut = CUTS[f.def.id]?.[moveId] ?? heldCut(f, moveId, pose) ?? (pose === 'lunge' ? stab(30, 62, (hb.x + hb.w) / k - 30) : {});
+  const k = f.def.rigScale ?? 1, cut = CUTS[artId(f.def.id)]?.[moveId] ?? heldCut(f, moveId, pose) ?? (pose === 'lunge' ? stab(30, 62, (hb.x + hb.w) / k - 30) : {});
   const base = { kind: 'swing' as const, x: 8, y: 62, r: Math.max(50, (hb.x + hb.w) / k - 8), tilt: launch ? 40 : -10, ...(launch ? { up: true } : {}), ...cut };
   return { ...base, tilt: cut.tilt ?? (cut.kind === 'thrust' || cut.flat !== undefined ? 0 : base.tilt), x: base.x * k, y: f.y + base.y * k, r: base.r * k };
 }
@@ -192,7 +192,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const hb = chargedHitbox(f, raw); // a charged cut is drawn at the width it actually hits
   const special = specialMoves(f.def).has(f.moveId);
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
-  const basic = BASIC_MOVES.has(f.moveId) || CUTS[f.def.id]?.[f.moveId] !== undefined; // a blade fighter's combo follow-ups trail too
+  const basic = BASIC_MOVES.has(f.moveId) || CUTS[artId(f.def.id)]?.[f.moveId] !== undefined; // a blade fighter's combo follow-ups trail too
   if (!special && !weapon && (!basic || NO_BASIC_SWOOSH.has(f.def.id))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w, launch = isLaunch(hb.knockback[0], hb.knockback[1]);

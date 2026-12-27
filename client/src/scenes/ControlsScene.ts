@@ -38,7 +38,7 @@ export class ControlsScene extends Phaser.Scene {
   create(): void {
     AUDIO.attach(this);
     this.row = 0; this.col = 0; this.waiting = false;
-    this.add.text(480, 30, 'CONTROLS', { fontSize: '40px', color: '#ffffff', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5, 0);
+    this.add.text(480, 16, 'CONTROLS', { fontSize: '40px', color: '#ffffff', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5, 0);
     this.add.text(COL_X[0], ROW_Y - 36, 'PLAYER 1', { fontSize: '18px', color: '#ff8a8a' }).setOrigin(0.5);
     this.add.text(COL_X[1], ROW_Y - 36, 'PLAYER 2', { fontSize: '18px', color: '#8ac4ff' }).setOrigin(0.5);
     this.cells = ACTIONS.map((a, r) => {

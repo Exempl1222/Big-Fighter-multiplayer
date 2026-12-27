@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Button, RANDOM_STAGE } from '@bf/shared';
 import { Devices } from '../input/devices';
+import { getBindings, keyLabel } from '../input/bindings';
 import { AUDIO } from '../audio/audio';
 import { pressedBits } from '../select';
 import { STAGE_IDS, homeFighters, stageName } from '../gameData';
@@ -64,7 +65,8 @@ export class StageSelectScene extends Phaser.Scene {
     });
     this.gfx = this.add.graphics().setDepth(10);
     this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('select', { fromMatch: true }); });
-    this.add.text(480, 534, 'Either player: move, J or , to fight, K or . or Esc to go back', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    const [p1, p2] = getBindings(), either = (k: 'attack' | 'jump') => `${keyLabel(p1[k])} or ${keyLabel(p2[k])}`;
+    this.add.text(480, 534, `Either player: move to choose    ${either('attack')}: fight    ${either('jump')}, or Esc: back`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
     this.draw();
   }
 

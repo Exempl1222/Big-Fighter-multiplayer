@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import type { Difficulty } from '@bf/shared';
 import { AUDIO } from '../audio/audio';
 import { CAMPAIGN, CAMPAIGN_MAX_SEATS, DIFFICULTIES, DIFFICULTY_LABEL, type CampaignRun } from '../campaignData';
-import { viewExtras } from '../render/aura';
-import { RigView } from '../render/RigView';
-import { framesFor } from '../render/frames';
-import { skinFor } from '../render/skins';
+import { getBindings, keyLabel, moveKeys } from '../input/bindings';
+import { auraFor } from '../render/aura';
+import { FighterView } from '../render/FighterView';
+import { artFor } from '../render/frames';
 import { RIG, ROSTER } from '../roster';
 import { onKeyDown } from '../ui';
 
@@ -25,7 +25,7 @@ export class CampaignSelectScene extends Phaser.Scene {
   private friendPicks = [2, 3, 4];
   private row = 0;
   private texts: Phaser.GameObjects.Text[] = [];
-  private previews: (RigView | null)[] = [null, null];
+  private previews: (FighterView | null)[] = [null, null];
 
   constructor() {
     super('campaignSelect');
@@ -46,7 +46,8 @@ export class CampaignSelectScene extends Phaser.Scene {
     this.add.text(480, 84, `${CAMPAIGN.stages.length} stages: waves of the Hollow, then a Hollowed champion. Bot friends fight on your side.`, { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
     this.texts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => this.add.text(290, 132 + i * 40, '', { fontSize: '24px', color: '#ffffff' }).setOrigin(0, 0.5));
     this.add.text(480, 520, 'Up/Down: choose   Left/Right: change   Enter: start   Esc: back', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 1);
-    this.add.text(480, 470, 'P1: WASD, J attack, K jump, L defend    P2: arrows, comma, period, slash    Defend+Attack throws a weapon', { fontSize: '13px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    const keys = getBindings().map((m, i) => `P${i + 1}: ${moveKeys(m)}  attack ${keyLabel(m.attack)}  jump ${keyLabel(m.jump)}  defend ${keyLabel(m.defend)}`).join('    ');
+    this.add.text(480, 470, `${keys}    Defend+Attack throws a weapon`, { fontSize: '13px', color: '#9a9ab8' }).setOrigin(0.5, 1);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { for (const p of this.previews) p?.destroy(); this.previews = [null, null]; });
     onKeyDown(this, (e) => this.onKey(e));
     this.draw();
@@ -109,7 +110,7 @@ export class CampaignSelectScene extends Phaser.Scene {
       this.previews[i] = null;
       if (i >= this.players) continue;
       const def = ROSTER[this.picks[i]!]!;
-      const v = new RigView(this, RIG, def.theme.tint, 1.4, 0, def.weapon, skinFor(def.id), null, viewExtras(def.theme.element), framesFor(def.id));
+      const v = new FighterView(this, RIG, artFor(def.id), 1.4, { aura: auraFor(def.theme.element) });
       v.draw(RIG.poses.idle!, i === 0 ? 1 : -1, i === 0 ? 150 : 810, 360, 10, 'idle');
       this.previews[i] = v;
     }

@@ -20,3 +20,11 @@ export function sampleLabel(f: Pick<Fighter, 'def' | 'sample'>): string {
   const key = s === null ? '' : s.kind === 'projectile' ? s.key : s.name;
   return key === '' ? 'no sample' : key.replace(/([a-z])([A-Z])/g, '$1 $2').toUpperCase();
 }
+
+/** Darkest a bar's brightest channel gets: Vesh's near-black read as an empty bar on the dark frame. */
+const MIN_BRIGHT = 0x8a;
+/** A fighter's colour for its HP bar: its own tint, lifted in the same hue when it is too dark to read as full. */
+export function barColor(tint: number): number {
+  const rgb = [tint >> 16, (tint >> 8) & 255, tint & 255], k = Math.max(1, MIN_BRIGHT / Math.max(1, ...rgb));
+  return rgb.reduce((n, c) => n * 256 + Math.round(c * k), 0);
+}

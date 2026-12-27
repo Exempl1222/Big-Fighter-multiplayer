@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
-import { getBindings, keyLabel } from '../input/bindings';
+import { getBindings, keyLabel, moveKeys } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
 import { AUDIO } from '../audio/audio';
 import { bootSetup, LOCAL_SETUP, setupSummary } from '../localSetup';
@@ -102,7 +102,7 @@ export class SelectScene extends Phaser.Scene {
     );
     if (LOCAL_SETUP.bots > 0) this.add.text(480, 496, setupSummary(LOCAL_SETUP), { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     const maps = getBindings();
-    const hint = (m: (typeof maps)[number]) => `${keyLabel(m.up)}${keyLabel(m.left)}${keyLabel(m.down)}${keyLabel(m.right)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
+    const hint = (m: (typeof maps)[number]) => `${moveKeys(m)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
     this.add.text(480, 520, `${this.seats.map((p) => `P${p + 1}: ${hint(maps[p])}`).join('     ')}     Esc: match setup     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
   }
 

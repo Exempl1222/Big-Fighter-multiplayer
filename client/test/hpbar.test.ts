@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HP_SLIVER, hpFraction, sampleLabel } from '../src/hpbar';
+import { HP_SLIVER, barColor, hpFraction, sampleLabel } from '../src/hpbar';
 
 describe('hpFraction', () => {
   it('shows the predicted fraction while the fighter is alive in the confirmed world', () => {
@@ -16,6 +16,13 @@ describe('hpFraction', () => {
   it('is empty once the fighter is KO\'d in the confirmed world', () => {
     expect(hpFraction(0, 100, true)).toBe(0);
     expect(hpFraction(-5, 100, true)).toBe(0);
+  });
+});
+
+describe('barColor', () => {
+  it('lifts a colour too dark to read as a full bar and leaves the rest alone', () => {
+    expect(barColor(0x3a3a52)).toBe(0x62628a); // Vesh
+    expect(barColor(0x2ecc71)).toBe(0x2ecc71);
   });
 });
 

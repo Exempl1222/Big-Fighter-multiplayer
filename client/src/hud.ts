@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MP_MAX, TICK_HZ, type Fighter, type World } from '@bf/shared';
-import { hpFraction, sampleLabel } from './hpbar';
+import { barColor, hpFraction, sampleLabel } from './hpbar';
 import { formatClock } from './net/lobby';
 import { teamColor } from './teams';
 
@@ -51,7 +51,7 @@ class Panel {
     g.fillStyle(0x000000, 0.6).fillRect(x - 2, hpY - 2, w + 4, hpH + 4);
     g.fillStyle(0x000000, 0.6).fillRect(x - 2, mpY - 2, w + 4, mpH + 4);
     const fill = (frac: number): number => (left ? x : x + w - w * frac);
-    g.fillStyle(f.def.theme.tint, 1).fillRect(fill(hpFrac), hpY, w * hpFrac, hpH);
+    g.fillStyle(barColor(f.def.theme.tint), 1).fillRect(fill(hpFrac), hpY, w * hpFrac, hpH);
     g.fillStyle(0x3b82f6, 1).fillRect(fill(mpFrac), mpY, w * mpFrac, mpH);
     if (world.rules.mode === 'teams') {
       g.fillStyle(teamColor(f.team), 1).fillRect(left ? x - 9 : x + w + 5, hpY - 2, 4, mpY + mpH - hpY + 4);

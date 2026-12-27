@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import { nearestEnemy, type Fighter, type Helper, type Pose, type RigDef, type World } from '@bf/shared';
-import { RigView } from './RigView';
-import { framesFor } from './frames';
+import { FighterView } from './FighterView';
+import { artFor } from './frames';
 import { fighterPoseRef, spritePose } from './pose';
-import { skinFor } from './skins';
-import { fxAnimKey, hasFxAnim, placeFxAnim } from './fxAnim';
+import { fxAnimKey, placeFxAnim } from './fxAnim';
 import { afterimageEntry } from './visuals';
 
 type Project = (x: number, y: number, z: number) => [number, number];
@@ -15,19 +14,14 @@ const AFTERIMAGE_ALPHA = 0.4;
 /** A clone is solid enough to read as a fighter, but see-through and accent-tinted so it is never mistaken for the real one. */
 const CLONE_ALPHA = 0.7;
 
-/** The sprite pose for a clone or afterimage, so it wears its owner's frames like the real fighter; the rig pose name when there are none. */
-function spriteName(f: Fighter): string {
-  const cur = fighterPoseRef(f).cur, set = framesFor(f.def.id);
-  return set ? spritePose(f, cur, (p) => p in set.poses) : cur;
-}
+/** The sprite pose for a clone or afterimage, so it is drawn like the real fighter. */
+const spriteName = (f: Fighter): string => spritePose(f, fighterPoseRef(f).cur, (p) => p in artFor(f.def.id).poses);
 
-/** Per-helper views keyed by helper id: turrets are drawn shapes, afterimages are a ghost rig built from the tape. */
+/** Per-helper views keyed by helper id: a turret, an afterimage replayed from the tape, or a clone. */
 export class HelperViews {
-  private readonly turrets = new Map<number, Phaser.GameObjects.Graphics>();
-  /** pixel-art turrets by helper id */
-  private readonly turretArt = new Map<number, Phaser.GameObjects.Image>();
-  private readonly ghosts = new Map<number, RigView>();
-  private readonly clones = new Map<number, RigView>();
+  private readonly turrets = new Map<number, Phaser.GameObjects.Image>();
+  private readonly ghosts = new Map<number, FighterView>();
+  private readonly clones = new Map<number, FighterView>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -46,41 +40,13 @@ export class HelperViews {
     }
     for (const [id, v] of this.clones) if (!live.has(id)) { v.destroy(); this.clones.delete(id); }
     for (const [id, g] of this.turrets) if (!live.has(id)) { g.destroy(); this.turrets.delete(id); }
-    for (const [id, o] of this.turretArt) if (!live.has(id)) { o.destroy(); this.turretArt.delete(id); }
     for (const [id, v] of this.ghosts) if (!live.has(id)) { v.destroy(); this.ghosts.delete(id); }
   }
 
-  private drawTurret(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
-    if (hasFxAnim(this.scene, 'turret')) { this.drawTurretArt(w, t, project, shadows); return; }
-    let g = this.turrets.get(t.id);
-    if (!g) { g = this.scene.add.graphics(); this.turrets.set(t.id, g); this.onCreate(g); }
-    const [sx, sy] = project(t.x, 0, t.z);
-    shadows.fillEllipse(sx, sy, 44, 10);
-    const target = nearestEnemy(w, t);
-    const dx = target ? target.x - t.x : 1;
-    const dir = dx < 0 ? -1 : 1;
-    const dz = target ? (target.z - t.z) * 0.25 : 0;
-    const ang = Math.atan2(Math.max(-12, Math.min(12, dz)), 40) * dir;
-    const oc = t.overclockLeft > 0;
-    g.clear().setPosition(sx, sy).setDepth(t.z + 0.2);
-    // legs
-    g.lineStyle(3, 0x4a3d2a, 1);
-    g.lineBetween(-10, -14, -16, 0).lineBetween(10, -14, 16, 0).lineBetween(0, -14, 0, 0);
-    // box body
-    g.fillStyle(0x7a6a55, 1).fillRect(-14, -34, 28, 22);
-    g.lineStyle(2, 0x3d3223, 1).strokeRect(-14, -34, 28, 22);
-    g.fillStyle(oc ? 0xffd23a : 0x5e4a2a, 1).fillCircle(0, -23, 5);
-    // barrel pointing at the target
-    const bx = Math.cos(ang) * dir, by = Math.sin(ang);
-    g.lineStyle(7, 0x4a4a4a, 1).lineBetween(0, -26, bx * 28, -26 + by * 28 * dir);
-    g.lineStyle(3, 0x8a8a8a, 1).lineBetween(0, -26, bx * 26, -26 + by * 26 * dir);
-    if (oc) g.lineStyle(2, 0xffd23a, 0.6 + 0.3 * Math.sin(t.age)).strokeRect(-17, -37, 34, 28);
-  }
-
   /** The turret sprite: turns to its target, unfolds as it lands, kicks back on each shot and glows while overclocked. */
-  private drawTurretArt(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
-    let o = this.turretArt.get(t.id);
-    if (!o) { o = this.scene.add.image(0, 0, fxAnimKey('turret')); this.turretArt.set(t.id, o); this.onCreate(o); }
+  private drawTurret(w: World, t: Extract<Helper, { kind: 'turret' }>, project: Project, shadows: Phaser.GameObjects.Graphics): void {
+    let o = this.turrets.get(t.id);
+    if (!o) { o = this.scene.add.image(0, 0, fxAnimKey('turret')); this.turrets.set(t.id, o); this.onCreate(o); }
     const [sx, sy] = project(t.x, 0, t.z), target = nearestEnemy(w, t), flip = !!target && target.x < t.x;
     shadows.fillEllipse(sx, sy, 44, 10);
     const shot = w.projectiles.some((p) => p.ownerId === t.ownerId && p.defKey === 'bolt' && p.age < 3 && Math.abs(p.x - t.x) < 45);
@@ -98,7 +64,7 @@ export class HelperViews {
       return;
     }
     if (!v) {
-      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent, undefined, framesFor(owner.def.id));
+      v = new FighterView(this.scene, this.rig, artFor(owner.def.id), owner.def.rigScale, { depthBias: 0.00005, tint: owner.def.theme.accent });
       v.setLook(null, AFTERIMAGE_ALPHA);
       this.ghosts.set(h.id, v);
       for (const o of v.objects()) this.onCreate(o);
@@ -116,7 +82,7 @@ export class HelperViews {
     if (!owner) return;
     let v = this.clones.get(h.id);
     if (!v) {
-      v = new RigView(this.scene, this.rig, owner.def.theme.accent, owner.def.rigScale, 0.00005, owner.def.weapon, skinFor(owner.def.id), owner.def.theme.accent, undefined, framesFor(owner.def.id));
+      v = new FighterView(this.scene, this.rig, artFor(owner.def.id), owner.def.rigScale, { depthBias: 0.00005, tint: owner.def.theme.accent });
       this.clones.set(h.id, v);
       for (const o of v.objects()) this.onCreate(o);
     }
@@ -133,8 +99,6 @@ export class HelperViews {
 
   destroy(): void {
     for (const g of this.turrets.values()) g.destroy();
-    for (const o of this.turretArt.values()) o.destroy();
-    this.turretArt.clear();
     for (const v of this.ghosts.values()) v.destroy();
     for (const v of this.clones.values()) v.destroy();
     this.turrets.clear();

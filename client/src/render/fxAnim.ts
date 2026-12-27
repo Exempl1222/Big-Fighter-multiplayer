@@ -4,9 +4,6 @@ import type Phaser from 'phaser';
 import { TICK_HZ, type Projectile } from '@bf/shared';
 import effectsJson from '../../../data/fx/effects.json';
 
-/** `?fx=code` switches every sprite off (the before/after sheet, and a debugging aid). */
-export const spritesDisabled = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'code';
-
 export type FxAnimName = keyof typeof effectsJson;
 export interface FxAnim {
   /** sheet cell, px */ cell: readonly number[];
@@ -25,7 +22,7 @@ const VEIL = 0.35;
 export const BURST_VEILS: Readonly<Record<string, number>> = { icePillar: VEIL, flamePillar: VEIL };
 
 /**
- * Projectiles (by defKey) drawn by one effect instead of the code shape in ProjectileView. The art is fitted to the hit box
+ * Projectiles (by defKey) drawn by one effect. The art is fitted to the hit box
  * height (`height`: a multiple of it) and stands on the floor, or on the box's own bottom edge when it `floats`.
  */
 export interface AnimLook {
@@ -165,9 +162,6 @@ export const fxAnimScale = (a: FxAnim, height: number): number => height / a.bod
 
 /** Origin (0..1 of the cell) at the bottom centre of the body: where the effect stands on the ground. */
 export const fxAnimOrigin = (a: FxAnim): [number, number] => [(a.body[0]! + a.body[2]! / 2) / a.cell[0]!, (a.body[1]! + a.body[3]!) / a.cell[1]!];
-
-/** The sheet is loaded and sprites are on; otherwise the caller keeps its code shape. */
-export const hasFxAnim = (scene: Phaser.Scene, name: FxAnimName): boolean => !spritesDisabled() && scene.textures.exists(fxAnimKey(name));
 
 /** Show `name` at `ticks`, standing on (x, groundY). The art faces right; `flip` mirrors it about the body's middle. */
 export function placeFxAnim(img: Phaser.GameObjects.Image, name: FxAnimName, ticks: number, x: number, groundY: number, height: number, flip = false): Phaser.GameObjects.Image {

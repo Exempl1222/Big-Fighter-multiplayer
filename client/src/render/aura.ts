@@ -1,18 +1,5 @@
 // Element auras: glowing fists plus a trickle of element particles. Pure data + helpers (no Phaser), so it is testable.
-import type { FxSprite } from './skins';
-
-/** Which cosmetic extras fighters wear. 'gear' = signature costume piece, 'aura' = glowing fists + element particles. */
-export interface Extras { gear: boolean; aura: boolean }
-
-/** `?extras=a|b|ab|none` picks the experiment: a = aura, b = gear (default: both). */
-export function parseExtras(q: string | null): Extras {
-  switch (q) {
-    case 'a': return { gear: false, aura: true };
-    case 'b': return { gear: true, aura: false };
-    case 'none': return { gear: false, aura: false };
-    default: return { gear: true, aura: true };
-  }
-}
+import type { FxSprite } from './art';
 
 /** Where particles spawn: fists, torso centre or feet. */
 export type AuraSource = 'fists' | 'body' | 'feet';
@@ -65,12 +52,3 @@ export const auraFor = (element: string): AuraStyle => AURAS[element] ?? DEFAULT
 
 /** Fist glow alpha over time: a slow breathe between 0.45 and 0.75. */
 export const glowPulse = (ms: number): number => 0.6 + 0.15 * Math.sin(ms / 260);
-
-/** This page's extras, from the URL (fixed for the session). */
-export const EXTRAS: Extras = parseExtras(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('extras'));
-
-/** Extras for a fighter of `element` under this page's setting. */
-export const viewExtras = (element: string): { gear: boolean; aura: AuraStyle | null } => ({
-  gear: EXTRAS.gear,
-  aura: EXTRAS.aura ? auraFor(element) : null,
-});

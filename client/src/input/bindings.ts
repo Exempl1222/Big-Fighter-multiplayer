@@ -77,6 +77,9 @@ export function keyLabel(code: string): string {
   return code;
 }
 
+/** The four movement keys in one word ('WASD', '↑←↓→'). */
+export const moveKeys = (m: KeyMap): string => [m.up, m.left, m.down, m.right].map(keyLabel).join(m.up.startsWith('Numpad') ? ' ' : '');
+
 // ---- the live bindings every Devices reads ------------------------------------------------------------------------
 
 const storage = (): KVStore | null => (typeof localStorage === 'undefined' ? null : localStorage);

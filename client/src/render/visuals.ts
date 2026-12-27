@@ -1,53 +1,11 @@
-// Pure draw descriptors (no Phaser): what to draw for projectiles, statuses, weapons and afterimages.
-import type { CharacterDef, HistoryEntry, Projectile, Status } from '@bf/shared';
+// Pure draw descriptors (no Phaser): what to draw for projectiles, statuses and afterimages.
+import type { HistoryEntry, Projectile, Status } from '@bf/shared';
 
-export type ProjectileShape =
-  | 'swirl' | 'rock' | 'orb' | 'droplet' | 'wave' | 'ball' | 'arrow' | 'bolt' | 'square' | 'slab' | 'pool' | 'marker' | 'spike' | 'crack' | 'glyph' | 'bramble'
-  /** a pulling vortex (Kael's Tornado): a spinning funnel standing on the ground */ | 'tornado';
-
-export interface ProjectileVisual {
-  shape: ProjectileShape; color: number; trail: boolean;
-  /** draw a ground shadow under the projectile */ shadow: boolean;
-}
-
-const ELEMENT: Record<string, { shape: ProjectileShape; color: number; trail?: boolean }> = {
-  wind: { shape: 'swirl', color: 0xdff4f0 },
-  earth: { shape: 'rock', color: 0x8a6a3b },
-  arcane: { shape: 'orb', color: 0x9b6cff, trail: true },
-  shadow: { shape: 'orb', color: 0x4a3a6a },
-  water: { shape: 'droplet', color: 0x3f9bff },
-  fire: { shape: 'ball', color: 0x3ddc84 },
-  ember: { shape: 'ball', color: 0xff7a22 },
-  ice: { shape: 'droplet', color: 0x8fdcff },
-  steel: { shape: 'arrow', color: 0xc9d2da },
-  forest: { shape: 'arrow', color: 0x8fbf4a },
-  clockwork: { shape: 'bolt', color: 0xffd23a },
-  glitch: { shape: 'square', color: 0xff3fd0 },
-};
-
-/** `element`: the one it is drawn in, when that differs from its own (elementFx.ts `elementOf`). */
-export function projectileVisual(p: Projectile, element: string = p.def.element): ProjectileVisual {
-  const d = p.def;
-  const el = ELEMENT[element] ?? { shape: 'ball' as const, color: 0xffffff };
-  if (d.pull) return { shape: 'tornado', color: el.color, trail: false, shadow: true };
-  if (d.blocksProjectiles) return { shape: 'slab', color: 0x8fd0ff, trail: false, shadow: true };
-  // ground areas and dropped strikes take their element's colour (cinder field burns orange, lag field glitches pink)
-  // tall narrow ground strikes (ice pillars): a crack in the floor while unarmed, an ice spike once up
-  const pillar = element === 'ember' ? el.color : 0xbfe6ff;
-  if (d.stationary && d.h > d.w * 1.5) return p.armed ? { shape: 'spike', color: pillar, trail: false, shadow: false } : { shape: 'crack', color: pillar, trail: false, shadow: false };
-  // an armed floor trap (speed 0, consumed by its first hit): a turning circle
-  if (d.speed === 0 && !d.target && !d.vy && !d.stationary && d.hit) return { shape: 'glyph', color: el.color, trail: false, shadow: false };
-  // a row of upright brambles (Wren's Thornline), not a floor pool
-  if (d.stationary && d.element === 'forest') return { shape: 'bramble', color: el.color, trail: false, shadow: false };
-  // a moving water projectile that re-hits as it goes (Tide's Tidal Wave): a rolling wall, not a drop
-  if (!d.stationary && d.element === 'water' && d.rehit) return { shape: 'wave', color: el.color, trail: false, shadow: true };
-  if (d.stationary) return { shape: 'pool', color: el.color, trail: false, shadow: false };
-  if (d.target === 'nearestEnemy') {
-    return p.armed
-      ? { shape: 'rock', color: el.color, trail: true, shadow: true }
-      : { shape: 'marker', color: el.color, trail: false, shadow: false };
-  }
-  return { shape: el.shape, color: el.color, trail: el.trail ?? false, shadow: true };
+/** Whether a projectile drops a ground shadow: anything in flight and standing walls do; floor areas, traps and rows of strikes do not. */
+export function castsShadow({ def: d, armed }: Pick<Projectile, 'def' | 'armed'>): boolean {
+  if (d.pull || d.blocksProjectiles) return true;
+  if (d.stationary || (d.speed === 0 && !d.target && !d.vy && d.hit)) return false;
+  return d.target !== 'nearestEnemy' || armed; // a dropped strike is only a ring on the floor until it comes down
 }
 
 export const INVISIBLE_ALPHA = 0.12;
@@ -58,16 +16,13 @@ export const HASTE_TINT = 0xffd23a;
 export const STONE_TINT = 0xb3a58c;
 
 export interface StatusVisual {
-  alpha: number; tint: number | null; bubble: boolean; embers: boolean; stars: boolean; vines: boolean;
+  alpha: number; tint: number | null; embers: boolean; stars: boolean; vines: boolean;
   /** frozen: an ice block over the fighter */ ice: boolean;
   /** hasted: gold gear tint and steam puffs */ steam: boolean;
-  /** silenced: crossed-out ring over the head (no specials) */ muted: boolean;
-  /** carrying a Night Mark: dark sigil over the head */ marked: boolean;
-  /** armor stance: stone-grey body with a rocky outline */ stone: boolean;
-  /** Sample ward armed: glitch blocks flicker around the body, waiting to catch a special */ ward: boolean;
+  /** armor stance: stone-grey body with rocks circling it */ stone: boolean;
 }
 
-/** `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey.
+/** The body's looks; shield, ward, mark and silence are icons over the head (statusIcons.ts). `tick` drives the burn flicker. Slow's blue tint takes priority over the burn flicker, which beats armor's stone grey.
  * `twoTone`: a fighter told by its two colours (Solstice) keeps them under its own buffs (gold haste turned her ice half green); steam and rocks still show them. */
 export function statusVisual(statuses: readonly Status[], tick: number, twoTone = false): StatusVisual {
   const has = (k: Status['kind']) => statuses.some((s) => s.kind === k);
@@ -79,15 +34,8 @@ export function statusVisual(statuses: readonly Status[], tick: number, twoTone 
   if (has('freeze')) tint = FREEZE_TINT; // pale ice over everything else
   return {
     alpha: has('invisible') ? INVISIBLE_ALPHA : 1, tint,
-    bubble: has('shield'), embers: has('burn'), stars: has('stun'), vines: has('snare'), muted: has('silence'), ice: has('freeze'), marked: has('mark'), steam: has('haste'),
-    stone: has('armor'), ward: has('ward'),
+    embers: has('burn'), stars: has('stun'), vines: has('snare'), ice: has('freeze'), steam: has('haste'), stone: has('armor'),
   };
-}
-
-export interface WeaponShape { kind: NonNullable<CharacterDef['weapon']>['kind']; length: number }
-
-export function weaponShape(w: CharacterDef['weapon'], scale: number): WeaponShape | null {
-  return w ? { kind: w.kind, length: w.length * scale } : null;
 }
 
 /** The afterimage replays tape[age - 1] (matches updateHelpers), clamped to the tape. */

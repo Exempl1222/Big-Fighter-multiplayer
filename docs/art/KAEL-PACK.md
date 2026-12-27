@@ -1,5 +1,7 @@
 # Kael: complete art and move pack
 
+> Historical: this was the brief for the old cutout and Gemini art. Kael's current sprites are PixelLab frames (`data/frames/kael.json`).
+
 Source of truth is `data/characters/kael.json`, `data/rigs/humanoid.json` and `data/skins/kael.json`. This pack is the input for the sprite brief in `nano-banana-brief.md`. Current frames: `kael-current-frames.png` (every pose Kael uses, drawn by the cutout rig).
 
 ## 1. Who he is

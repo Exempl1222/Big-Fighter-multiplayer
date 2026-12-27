@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { FRAME_SETS, cycleFrame, cyclePhase, overlayFrame, frameErrors, framesFor, sideFrame, type FrameCycle } from '../src/render/frames';
+import { ITEM_MOVES } from '@bf/shared';
+import { FRAME_SETS, artFor, artId, cycleFrame, cyclePhase, overlayFrame, frameErrors, posedIn, framesFor, sideFrame, type FrameCycle } from '../src/render/frames';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
 const rigPoses = Object.keys(load('../../data/rigs/humanoid.json').poses);
@@ -20,6 +21,18 @@ describe('sprite frames', () => {
       for (const p of set.todo) expect(set.poses[p], p).toBeDefined();
     });
   }
+});
+
+describe('no fighter is ever without a drawing', () => {
+  const itemPoses = new Set(Object.values(ITEM_MOVES).flatMap((m) => m.frames.map((f) => f.pose)));
+  it('every pack shows every pose of the shared item moves, its own drawing or a stand-in made for it', () => {
+    for (const [id, set] of FRAME_SETS) for (const p of itemPoses) if (p !== 'idle') expect(posedIn(set, p), `${id} ${p}`).not.toBe('idle');
+  });
+  it('a Hollowed mini-boss wears the roster fighter\'s sprites', () => {
+    expect(artId('hollow-brakka')).toBe('brakka');
+    expect(artFor('hollow-brakka')).toBe(framesFor('brakka'));
+    expect(() => artFor('nobody')).toThrow();
+  });
 });
 
 import { spritePose } from '../src/render/pose';

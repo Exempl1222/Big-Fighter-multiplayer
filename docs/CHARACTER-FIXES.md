@@ -20,8 +20,8 @@ Bigger design problems (clones, identity) live in `CHARACTER-REVIEW.md`, not her
 | Damage, knockback, MP cost, frame timing | `data/characters/<fighter>.json` |
 | Basic attack reach (all fighters) | `BASIC_HITBOXES` / `SIGNATURE_REACH` in `shared/src/moves.ts` |
 | Poses, animation | `data/rigs/humanoid.json` |
-| Look (parts, pivots, gear) | `data/skins/<fighter>.json`, `tools/build_skins.py`, `tools/gear.py` |
-| Effects | `client/src/render/spriteFx.ts`, `tools/build_fx2.py` |
+| Look (sprite frames) | `data/frames/<fighter>.json`, `tools/build_frames_pixellab.py` |
+| Effects | `client/src/render/fxAnim.ts`, `client/src/render/swooshArt.ts`, `tools/build_fx_pixellab.py` |
 | Move guide text | `client/src/moveGuide.ts` (then `UPDATE_MOVESETS=1 npm test`) |
 
 ## Open

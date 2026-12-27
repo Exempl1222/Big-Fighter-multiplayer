@@ -154,7 +154,7 @@ Not shipped on purpose: a jump out of a projectile special's recovery (fire, the
 |---|---|---|---|
 | Follow-through | snap to `idle` | held hit pose then `recover` | pose data |
 | Anticipation | 2 to 3 ticks on basics | keep fast for jabs, 4 to 6 ticks on specials so the player can read them | data |
-| Smear arcs | element swooshes exist (`elementDraw.ts`) | draw the arc along the **limb path**, 2 to 3 frames, for basics too | client |
+| Smear arcs | element swooshes exist (`swooshArt.ts`) | draw the arc along the **limb path**, 2 to 3 frames, for basics too | client |
 | Hit-stop | exists (`hitstop`) | scale with damage tier; add small camera shake on knockdowns | tuning |
 | Launcher pop | particles fly up (`fx.ts`) | add a ground ring plus a stretch on the victim at launch | client |
 | Dash blur | trails on some moves | afterimage on every `vx` move (cyclone, runAttack, iaido, dive, shade step) | client |

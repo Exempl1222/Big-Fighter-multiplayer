@@ -75,7 +75,7 @@ TODO = {'spreadArms': 'drawn facing the camera (two re-rolls); accepted'}
 SIG = [n for n in FRAMES if n.startswith('brakka')]
 
 # direction a picked-up weapon points from the leading fist (degrees, 0 = forward, 90 = up). A frame without one draws the sprite
-# without the weapon (RigView.drawSprite), never the rig. Two-handed, hands-hidden and tumble frames have none.
+# without the weapon (FighterView.drawSprite), never the rig. Two-handed, hands-hidden and tumble frames have none.
 WEAPON_DIR = {
     'idle': 65, 'punchWind': 70, 'punchHit': 0, 'lunge': 10, 'dash': 10, 'dive': 0, 'crouch': 45, 'recoverHigh': 40, 'recoverLow': 40,
     'recoverRaise': 60, 'stomp': 40, 'stompDown': 30, 'shoulderLean': 20, 'jumpRise': 40, 'jumpApex': 40, 'jumpFall': 40,
