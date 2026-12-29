@@ -9,6 +9,7 @@ import { moveCursor, pressedBits } from '../select';
 import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { canBegin, coopLabel, formatClock, isHost, modeLabel, nextCoop, nextDifficulty, nextPreset, nextStocks, nextTime, rulesSummary, sortedSeats } from '../net/lobby';
 import { teamColor, teamName } from '../teams';
+import { menuBackdrop } from '../render/menuBackdrop';
 import { onKeyDown, textButton } from '../ui';
 import { nextStageChoice, stageName } from '../gameData';
 
@@ -68,11 +69,13 @@ export class LobbyScene extends Phaser.Scene {
     AUDIO.attach(this);
     AUDIO.music('menu');
     this.devices = new Devices();
+    this.devices.pollMenu(); // a Start still held from the title screen does not count
     this.prev = [0, 0];
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; if (this.dropTimer) clearTimeout(this.dropTimer); this.dropTimer = null; });
 
+    menuBackdrop(this, 'harbour-docks', 0.75);
     this.codeText = this.add.text(480, 12, '', { fontSize: '72px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5, 0);
-    this.add.text(480, 100, 'Share this code. Friends choose Join on the title screen.', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 0);
+    this.add.text(480, 100, 'Share this code. Friends choose Join on the title screen.', { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5, 0);
 
     ROSTER.forEach((def, i) => {
       const { x, y } = this.tile(i);
@@ -86,7 +89,7 @@ export class LobbyScene extends Phaser.Scene {
     this.listGfx = this.add.graphics();
     this.rows = Array.from({ length: MAX_SEATS }, (_, i) =>
       this.add.text(LIST_X, GRID_Y + 24 + i * ROW_H, '', { fontSize: '15px', color: '#ffffff' }).setOrigin(0, 0.5));
-    this.add.text(LIST_X, GRID_Y + 8, 'SEATS', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0, 1);
+    this.add.text(LIST_X, GRID_Y + 8, 'SEATS', { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0, 1);
     // clicking a bot's row (host) points P1's cursor at that bot; clicking it again goes back to P1's own pick
     this.rows.forEach((_, i) => this.add.zone(LIST_X - 6 + 170, GRID_Y + 24 + i * ROW_H, 340, ROW_H - 2).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.clickRow(i)));
@@ -98,7 +101,7 @@ export class LobbyScene extends Phaser.Scene {
     this.teamBtn = textButton(this, 610, 430, 'Team (T)', () => this.cycleTeam(0), 16).setOrigin(0, 0.5);
     this.localBtn = textButton(this, 470, 470, '', () => this.toggleLocal(), 16);
     const [b1, b2] = getBindings();
-    this.add.text(16, 506, `P1: ${moveKeys(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 campaign, F fill`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0, 1);
+    this.add.text(16, 506, `P1: ${moveKeys(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 campaign, F fill`, { fontSize: '12px', color: '#c8c8e0' }).setOrigin(0, 1);
     this.add.text(16, 524, `P2 on this machine: ${keyLabel(b2.attack)} to join / pick, ${moveKeys(b2)} move, ${keyLabel(b2.jump)} ready, ${keyLabel(b2.defend)} team, P add/remove`, { fontSize: '12px', color: '#8ac4ff' }).setOrigin(0, 1);
     this.ruleBtns = [
       textButton(this, 90, 128, '', () => this.cycleMode(), 13),
@@ -271,6 +274,8 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   override update(): void {
+    // a gamepad's Start: ready, then begin once the match can
+    if (this.devices.pollMenu().includes('start')) { if (this.net.lobby && canBegin(this.net.lobby, this.net.seat)) this.begin(); else this.toggleReady(0); }
     for (const local of [0, 1] as const) {
       const cur = this.devices.read(local);
       const pressed = pressedBits(this.prev[local]!, cur);

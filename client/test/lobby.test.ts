@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, type LobbySeat } from '@bf/shared';
 import {
   acceptCodeChar, canBegin, formatClock, isHost, modeLabel, nextDifficulty, nextPreset, nextStocks, nextTime, rulesSummary,
-  seatTags, isValidCode, sortedSeats, typeCode,
+  seatTags, isValidCode, padCode, sortedSeats, typeCode,
 } from '../src/net/lobby';
 import { TEAM_COLORS, TEAM_NAMES } from '../src/teams';
 
@@ -90,5 +90,17 @@ describe('lobby view-model', () => {
     expect(isValidCode('ABCD')).toBe(true);
     expect(isValidCode('ABC')).toBe(false);
     expect(isValidCode('ABCI')).toBe(false);
+  });
+});
+
+describe('padCode', () => {
+  it('turns the last letter, adds and removes letters', () => {
+    expect(padCode('', 'ArrowDown')).toBe('A');
+    expect(padCode('A', 'ArrowDown')).toBe('B');
+    expect(padCode('A', 'ArrowUp')).toBe('Z'); // wraps
+    expect(padCode('B', 'ArrowRight')).toBe('BA');
+    expect(padCode('ABCD', 'ArrowRight')).toBe('ABCD');
+    expect(padCode('AB', 'ArrowLeft')).toBe('A');
+    expect(padCode('AB', 'Enter')).toBeNull();
   });
 });

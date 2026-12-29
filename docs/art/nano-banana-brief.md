@@ -1,5 +1,7 @@
 # Nano Banana brief: Kael sprite set (pilot)
 
+> Retired: the Gemini route. The sheets and builder scripts it names were deleted on 2026-12-29 (in git history); sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
+
 > **Start with `docs/art/SPRITE-PIPELINE.md`** (the full flow) and `docs/art/SPRITE-LESSONS.md` (what went wrong the first time). This brief holds the base prompt and per-round prompts.
 
 How to use: run it in **three passes** in one Gemini chat so the character stays consistent. Attach `kael-current-frames.png` (identity and pose reference) to pass 1. Copy the blocks marked PROMPT. Everything else is notes for you.

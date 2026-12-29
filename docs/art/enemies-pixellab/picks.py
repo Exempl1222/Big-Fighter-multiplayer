@@ -7,6 +7,8 @@ PICK = {'idle1': 'anchor.png', 'idle2': 'stand_s31/00', 'crouch': 'stand_s31/01'
  'punchWind': 'stand_s31/08', 'punchHit': 'stand_s31/09', 'kickWind': 'walk_s31/11', 'kickHit': 'stand_s31/12', 'upperWind': 'stand_s32/02', 'uppercutHit': 'stand_s31/13', 'flyKick': 'air_s31/04',
  'jumpRise': 'air_s31/00', 'jumpApex': 'air_s32/01', 'jumpFall': 'air_s31/03', 'fallBack': 'ground_s32/01', 'lying': 'ground_s32/03', 'getup1': 'ground_s32/05', 'getup2': 'ground_s32/07',
  **{f'{c}{i}': f'{c}_s31/{i + 1:02d}' for c in ('walk', 'run') for i in range(1, 9)}}
+items = lambda seed, *names: {n: f'items_s{seed}/{2 * i + 2:02d}' for i, n in enumerate(names)}  # with a picked-up item
+if WHO == 'scrapper': PICK |= items(31, 'handsToHead', 'spreadArms', 'lunge', 'slashWide', 'holdOverhead')
 if WHO == 'bruiser':
     A, B = 'fight_s31', 'fall_s31'
     PICK = {'idle1': 'anchor.png', **{n: f'{A}/{i:02d}' for i, n in enumerate(('idle2', 'crouch', 'shoveWind', 'pushPalms', 'throwRelease', 'punchHit', 'slashWide', 'punchWind', 'slamWind', 'holdOverhead')) },
@@ -31,6 +33,8 @@ if WHO == 'marksman':  # bodies only: bow.py sets bow, string and arrow on after
      'slide': 'run_s31/13', 'airWind': f'{B}/04', 'airKick': 'run_s31/11', 'defend': f'{A}/11', 'defendHit': f'{A}/12', 'hurt': f'{A}/13', 'jumpRise': f'{B}/01', 'jumpApex': f'{B}/02', 'jumpFall': f'{B}/03',
      'tuck': f'{B}/08', 'fallBack': f'{B}/09', 'lying': f'{B}/11', 'getup1': f'{B}/12', 'getup2': f'{B}/13',
      **{f'{c}{i}': f'{c}_s31/{i + 1:02d}' for c in ('walk', 'run') for i in range(1, 9)}}
+PICK |= {'bruiser': items(31, 'handsToHead', 'spreadArms', 'dive'), 'duelist': items(32, 'handsToHead', 'spreadArms'), 'lancer': items(32, 'handsToHead', 'spreadArms'),
+         'marksman': items(31, 'handsToHead', 'spreadArms', 'punchHit', 'slashWide')}.get(WHO, {})
 REDO = set(); V = H.parents[3] / 'assets/vendor' / f'pixellab-npc-{WHO}'
 file_of = lambda n: f'{n[:-1]}_{n[-1]}.png' if n[-1].isdigit() else f'{n}_1.png'
 name_of = lambda f: next(n for n in PICK if file_of(n) == f.name)

@@ -147,22 +147,6 @@ export interface StageDef {
   spawns: { x: number; z: number }[];
   crates: { x: number; z: number }[];
 }
-/** Cutout skin: per-part image (with its joint pivot in image px) plus rig geometry overrides in rig px. Visual only, never read by the sim. */
-export interface SkinPart { image: string; pivot: Vec2; offset: Vec2; length: number }
-/** A costume piece pinned to a rig part. `offset` is in the part's frame (x forward, y up), rig px. */
-export interface GearDef {
-  image: string; part: string; pivot: Vec2; offset: Vec2;
-  /** draw order against the parts (0-5) */ layer: number;
-  /** deg/s */ spin?: number;
-  /** 1 = flame-style scale wobble, 2 = glitch flicker */ flicker?: number;
-}
-export interface SkinDef {
-  id: string; source: string;
-  /** rig px per image px */ scale: number;
-  /** multiplier for poses' rootY (the skin's hip height differs from the base rig) */ rootYScale: number;
-  parts: Record<string, SkinPart>;
-  gear?: GearDef[];
-}
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 export const REQUIRED_MOVES: readonly string[] = [
@@ -638,50 +622,6 @@ export function validateStage(json: unknown): Result<StageDef> {
       if (o) { num(o, 'x', `${key}[${i}]`, errors); num(o, 'z', `${key}[${i}]`, errors); }
     });
     if (key === 'spawns' && arr.length < 2) errors.push(`spawns: expected at least 2, found ${arr.length}`);
-  }
-  return finish(errors, json);
-}
-
-/** Skins must name every part of `rig` and nothing else. */
-export function validateSkin(json: unknown, rig: RigDef): Result<SkinDef> {
-  const errors: string[] = [];
-  const j = obj(json, 'skin', errors);
-  if (!j) return finish(errors, json);
-  str(j, 'id', 'skin', errors);
-  str(j, 'source', 'skin', errors);
-  for (const k of ['scale', 'rootYScale']) {
-    num(j, k, 'skin', errors);
-    if (isNum(j[k]) && j[k] <= 0) errors.push(`skin.${k}: expected > 0`);
-  }
-  const parts = obj(j.parts, 'skin.parts', errors);
-  if (parts) {
-    for (const p of rig.parts) if (!(p.name in parts)) errors.push(`skin.parts.${p.name}: missing`);
-    for (const [name, v] of Object.entries(parts)) {
-      const path = `skin.parts.${name}`;
-      if (!rig.parts.some((p) => p.name === name)) errors.push(`${path}: unknown part`);
-      const o = obj(v, path, errors);
-      if (!o) continue;
-      str(o, 'image', path, errors);
-      vec2(o.pivot, `${path}.pivot`, errors);
-      vec2(o.offset, `${path}.offset`, errors);
-      num(o, 'length', path, errors);
-    }
-  }
-  if (j.gear !== undefined) {
-    if (!Array.isArray(j.gear)) errors.push('skin.gear: expected array');
-    else j.gear.forEach((g: unknown, i: number) => {
-      const path = `skin.gear[${i}]`;
-      const o = obj(g, path, errors);
-      if (!o) return;
-      str(o, 'image', path, errors);
-      str(o, 'part', path, errors);
-      if (typeof o.part === 'string' && !rig.parts.some((p) => p.name === o.part)) errors.push(`${path}.part: unknown part "${o.part}"`);
-      vec2(o.pivot, `${path}.pivot`, errors);
-      vec2(o.offset, `${path}.offset`, errors);
-      num(o, 'layer', path, errors);
-      optNum(o, 'spin', path, errors);
-      optNum(o, 'flicker', path, errors);
-    });
   }
   return finish(errors, json);
 }

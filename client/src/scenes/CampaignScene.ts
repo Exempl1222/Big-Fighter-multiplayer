@@ -130,6 +130,7 @@ export class CampaignScene extends Phaser.Scene {
       if (!this.pause.open) continue;
       if (ev === 'up') this.pause.move(-1);
       else if (ev === 'down') this.pause.move(1);
+      else if (this.pause.guide && (ev === 'left' || ev === 'right')) this.pause.key(ev === 'left' ? 'ArrowLeft' : 'ArrowRight');
       else if (ev === 'confirm') { const a = this.pause.choose(); if (a) { this.doPause(a); if (this.leaving) return; continue; } }
       this.pauseView?.draw();
     }

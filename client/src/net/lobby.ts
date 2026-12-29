@@ -72,6 +72,17 @@ export function typeCode(code: string, key: string): string {
   return c !== null && code.length < CODE_LENGTH ? code + c : code;
 }
 
+/** A gamepad press (as an arrow key code) applied to the code: Up / Down turns the last letter, Right adds one, Left removes one. Null: not a typing press. */
+export function padCode(code: string, press: string): string | null {
+  const abc = ROOM_CODE_ALPHABET;
+  if (press === 'ArrowRight') return code.length < CODE_LENGTH ? code + abc[0] : code;
+  if (press === 'ArrowLeft') return code.slice(0, -1);
+  if (press !== 'ArrowUp' && press !== 'ArrowDown') return null;
+  if (code === '') return abc[0]!;
+  const i = abc.indexOf(code.at(-1)!) + (press === 'ArrowDown' ? 1 : -1);
+  return code.slice(0, -1) + abc[(i + abc.length) % abc.length];
+}
+
 export function isValidCode(code: string): boolean {
   return code.length === CODE_LENGTH && [...code].every((c) => ROOM_CODE_ALPHABET.includes(c));
 }

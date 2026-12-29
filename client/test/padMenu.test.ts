@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PadMenuLatch, type PadMenuSnapshot } from '../src/input/padMenu';
+import { PadMenuLatch, readPad, type PadMenuSnapshot } from '../src/input/padMenu';
 
-const idle: PadMenuSnapshot = { start: false, up: false, down: false, a: false, b: false, stickY: 0 };
+const idle: PadMenuSnapshot = { start: false, up: false, down: false, left: false, right: false, a: false, b: false, stickX: 0, stickY: 0 };
 const s = (o: Partial<PadMenuSnapshot>): PadMenuSnapshot => ({ ...idle, ...o });
 
 describe('PadMenuLatch', () => {
@@ -47,5 +47,18 @@ describe('PadMenuLatch', () => {
     const l = new PadMenuLatch();
     expect(l.poll(s({ up: true, stickY: -0.9 }))).toEqual(['up']);
     expect(l.poll(s({ up: false, stickY: -0.9 }))).toEqual([]);
+  });
+
+  it('left and right fire from the dpad and the stick, once per press', () => {
+    const l = new PadMenuLatch();
+    expect(l.poll(s({ left: true }))).toEqual(['left']);
+    expect(l.poll(s({ left: true, stickX: -0.9 }))).toEqual([]);
+    expect(l.poll(s({ stickX: 0.9 }))).toEqual(['right']);
+    expect(l.poll(s({ stickX: 0.4 }))).toEqual([]);
+  });
+
+  it('readPad reads the standard mapping', () => {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === 9 || i === 14, touched: false, value: 0 }));
+    expect(readPad({ buttons, axes: [0.2, -1] })).toEqual({ ...idle, start: true, left: true, stickX: 0.2, stickY: -1 });
   });
 });

@@ -126,6 +126,19 @@ POSES = {
         'getup1':      (-34, 0, 54, 0, (70, 40), (-24, 4), (122, 108), (100, 30), {'head': 14}),
         'getup2':      (30, 0, 31, 0, (40, 40), (28, 10), ('p', 22), (-4, 84), {'head': -10}),
         'tuck':        (62, 0, 0, 6, (66, 84), (56, 92), (80, 142), (76, 144), {'head': 30}),
+        # with a picked-up item: stab, swing, carry, drink, read a scroll
+        'lunge':       (26, 14, 12, 0, (-44, 36), (84, 4), ('p', 38), ('p', -48), {'head': -16, 'turn': .3}),
+        'slashWide':   (16, 8, 9, 0, (-36, 50), (66, 14), ('p', 32), ('p', -40), {'head': -8, 'turn': .3}),
+        'holdOverhead':(0, 0, 3, 0, (158, 14), (164, 12), ('p', 23), ('p', -30)),
+        'handsToHead': (-8, 0, 2, 0, (-14, 40), (62, 128), ('p', 20), ('p', -26), {'head': -18}),
+        'spreadArms':  (-8, 0, 2, 0, (112, 6), (-74, 6), ('p', 24), ('p', -28), {'head': -16, 'wide': True}),
+    },
+    # Brakka's item drawings (docs/art/brakka-pixellab; the rest of his set was read from his old frames). RIGHT = near = the striking arm
+    'brakka': {
+        'slashWind':   (-10, -4, 5, 0, (60, 40), (150, 50), ('p', 28), ('p', -34), {'head': -4}),
+        'slashWide':   (18, 10, 10, 0, (-40, 50), (72, 10), ('p', 34), ('p', -44), {'head': -10, 'turn': .3}),
+        'handsToHead': (-8, 0, 2, 0, (34, 146), (-14, 36), ('p', 26), ('p', -32), {'head': -14}),
+        'spreadArms':  (-8, 0, 3, 0, (112, 6), (-74, 6), ('p', 30), ('p', -36), {'head': -12, 'wide': True}),
     },
     # campaign brute: wide, slow, top-heavy. As for the Scrapper, his RIGHT (second arm and leg) is the near side
     'npc-duelist': {  # campaign fencer. RIGHT = near = sword arm (second arm); `blade`: where the sword points, 0 forward, 90 up (set on in code, PixelLab draws an empty fist)
@@ -155,6 +168,8 @@ POSES = {
         'getup1':      (-28, 0, 50, 0, (64, 40), (-26, 4), (116, 104), (98, 28), {'head': 12, 'blade': -178}),
         'getup2':      (26, 0, 28, 0, (40, 50), (30, 50), ('p', 24), (-4, 84), {'head': -10, 'blade': 30}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 40}),
+        'handsToHead': (-8, 0, 2, 0, (30, 150), (-14, 26), ('p', 18), ('p', -24), {'head': -16, 'blade': -42}),
+        'spreadArms':  (-8, 0, 2, 0, (112, 6), (-74, 6), ('p', 24), ('p', -28), {'head': -12, 'wide': True, 'blade': 140}),
     },
     'npc-lancer': {  # campaign spearman. RIGHT = near = the rear hand (second arm); `shaft`: (where the spear points, 0 forward, 90 up; px from the rear hand to the
         # front one): the front (first) arm is solved onto the shaft. `blade` alone = one hand on it (knocked down, rolling). The spear is set on in code
@@ -184,6 +199,8 @@ POSES = {
         'getup1':      (-28, 0, 50, 0, (64, 40), (-26, 4), (116, 104), (98, 28), {'head': 12, 'blade': 8}),
         'getup2':      (24, 0, 28, 0, (0, 0), (6, 70), ('p', 24), (-4, 84), {'head': -10, 'shaft': (46, 54)}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'blade': 176}),
+        'handsToHead': (-6, 0, 2, 0, (30, 150), (8, 66), ('p', 22), ('p', -26), {'head': -16, 'blade': 84}),
+        'spreadArms':  (-8, 0, 2, 0, (112, 6), (-74, 6), ('p', 26), ('p', -30), {'head': -12, 'wide': True, 'blade': 128}),
     },
     'npc-marksman': {  # campaign archer. LEFT = far = bow hand (first arm), RIGHT = near = string hand. `aim`: where the bow faces, 0 forward, 90 up (bow, string and arrow are set on in code);
         # `nock`: the arrow is on the string and the near hand holds it. Shots leave at 40 game px, so every release puts the bow hand at canvas y 180, about hip height standing
@@ -213,6 +230,10 @@ POSES = {
         'getup1':      (-28, 0, 50, 0, (64, 40), (-26, 4), (116, 104), (98, 28), {'head': 12, 'aim': 10}),
         'getup2':      (26, 0, 28, 0, (46, 44), (26, 20), ('p', 24), (-4, 84), {'head': -14, 'aim': -14}),
         'tuck':        (58, 0, 0, 4, (64, 84), (54, 96), (84, 140), (78, 142), {'head': 26, 'aim': 0}),
+        'punchHit':    (20, 12, 10, 0, (-30, 60), (84, 4), ('p', 36), ('p', -42), {'head': -10, 'turn': .3, 'aim': -30}),
+        'slashWide':   (18, 8, 12, 0, (-40, 40), (62, 12), ('p', 34), ('p', -40), {'head': -8, 'turn': .3, 'aim': -10}),
+        'handsToHead': (-8, 0, 2, 0, (18, 30), (62, 128), ('p', 20), ('p', -24), {'head': -16, 'aim': -34}),
+        'spreadArms':  (-8, 0, 2, 0, (112, 6), (-74, 6), ('p', 24), ('p', -28), {'head': -12, 'wide': True, 'aim': 24}),
     },
     # Sable's cut drawings (the rest of her set is per-pose art). RIGHT = near = sword arm; `blade` as for the Duelist. Upright fencer:
     # the free hand stays up behind her on the wind-ups, as in her idle, and swings straight back on the hits
@@ -252,6 +273,9 @@ POSES = {
         'holdOverhead':(0, 0, 3, 0, (158, 14), (164, 12), ('p', 26), ('p', -34)),
         'throwRelease':(20, 0, 8, 0, (92, 10), (100, 6), ('p', 30), ('p', -44), {'head': -10, 'turn': .3}),
         'slashWide':   (16, 8, 9, 0, (-36, 50), (68, 14), ('p', 32), ('p', -40), {'head': -8, 'turn': .35}),
+        'handsToHead': (-8, 0, 3, 0, (-12, 40), (62, 124), ('p', 26), ('p', -34), {'head': -14}),
+        'spreadArms':  (-8, 0, 4, 0, (112, 6), (-74, 6), ('p', 30), ('p', -36), {'head': -12, 'wide': True}),
+        'dive':        (26, 0, 0, 22, (-34, 30), (58, 8), (58, 70), (-8, 60), {'head': -12, 'turn': .3}),
     },
 }
 # what PixelLab is told, the airborne clip, and the poses of the first test batch; Vesh's values are the defaults

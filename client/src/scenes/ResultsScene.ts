@@ -5,6 +5,8 @@ import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
 import { resultText } from '../net/outcome';
 import { ordinal, resultRows } from '../results';
 import { cssColor, teamColor, teamName } from '../teams';
+import { menuBackdrop } from '../render/menuBackdrop';
+import { onPadKeys } from '../input/padKeys';
 import { onKeyDown, textButton } from '../ui';
 import { AUDIO } from '../audio/audio';
 
@@ -55,11 +57,12 @@ export class ResultsScene extends Phaser.Scene {
         const f = result.fighters.find((x) => x.team === team);
         return f && defName(f.defId);
       });
+    menuBackdrop(this, 'hollow-throne', 0.7);
     this.add.text(480, 40, title, { fontSize: '48px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     const secs = Math.round(result.endTick / 30);
-    this.add.text(480, 84, `Match time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5);
+    this.add.text(480, 84, `Match time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5);
 
-    const head = { fontSize: '13px', color: '#9a9ab8' };
+    const head = { fontSize: '13px', color: '#c8c8e0' };
     this.add.text(COLS.place, ROW_Y - 28, 'PLACE', head);
     this.add.text(COLS.name, ROW_Y - 28, 'PLAYER', head);
     this.add.text(COLS.fighter, ROW_Y - 28, 'FIGHTER', head);
@@ -89,12 +92,14 @@ export class ResultsScene extends Phaser.Scene {
 
     textButton(this, 380, 500, 'Rematch (Enter)', () => this.rematch(), 20);
     textButton(this, 600, 500, 'Leave (Esc)', () => this.leave(), 20);
-    this.status = this.add.text(480, 462, '', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5);
-    onKeyDown(this, (e) => {
+    this.status = this.add.text(480, 462, '', { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5);
+    const onKey = (e: KeyboardEvent): void => {
       if (e.repeat) return;
       if (e.code === 'Enter') this.rematch();
       else if (e.code === 'Escape') this.leave();
-    });
+    };
+    onKeyDown(this, onKey);
+    onPadKeys(this, onKey);
 
     // anyone's Rematch returns the room to the lobby; everyone follows
     this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));

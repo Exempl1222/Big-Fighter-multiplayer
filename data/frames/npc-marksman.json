@@ -459,6 +459,54 @@
    ],
    "air": false
   },
+  "handsToHead": {
+   "image": "handsToHead",
+   "size": [
+    104,
+    150
+   ],
+   "anchor": [
+    55.5,
+    148
+   ],
+   "air": false
+  },
+  "spreadArms": {
+   "image": "spreadArms",
+   "size": [
+    136,
+    162
+   ],
+   "anchor": [
+    73.5,
+    160
+   ],
+   "air": false
+  },
+  "punchHit": {
+   "image": "punchHit",
+   "size": [
+    118,
+    156
+   ],
+   "anchor": [
+    40.5,
+    152
+   ],
+   "air": false
+  },
+  "slashWide": {
+   "image": "slashWide",
+   "size": [
+    110,
+    155
+   ],
+   "anchor": [
+    42.5,
+    151
+   ],
+   "air": false
+  },
   "getup1": {
    "image": "getup1",
    "size": [
@@ -703,6 +751,21 @@
   "lying": {
    "frame": "lying"
   },
+  "handsToHead": {
+   "frame": "handsToHead"
+  },
+  "spreadArms": {
+   "frame": "spreadArms"
+  },
+  "punchHit": {
+   "frame": "punchHit"
+  },
+  "slashWide": {
+   "frame": "slashWide"
+  },
+  "lunge": {
+   "frame": "punchHit"
+  },
   "holdOverhead": {
    "frame": "powerWind"
   },
@@ -727,6 +790,7 @@
  },
  "todo": [
   "holdOverhead",
-  "throwRelease"
+  "throwRelease",
+  "lunge"
  ]
 }

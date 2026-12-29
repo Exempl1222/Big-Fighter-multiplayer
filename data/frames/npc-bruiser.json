@@ -621,6 +621,47 @@
     -8
    ]
   },
+  "handsToHead": {
+   "image": "handsToHead",
+   "size": [
+    106,
+    161
+   ],
+   "anchor": [
+    52.6,
+    159
+   ],
+   "air": false
+  },
+  "spreadArms": {
+   "image": "spreadArms",
+   "size": [
+    227,
+    166
+   ],
+   "anchor": [
+    120.6,
+    164
+   ],
+   "air": false
+  },
+  "dive": {
+   "image": "dive",
+   "size": [
+    155,
+    151
+   ],
+   "anchor": [
+    57.6,
+    149
+   ],
+   "air": false,
+   "grip": [
+    139.8,
+    59.6,
+    -24
+   ]
+  },
   "getup1": {
    "image": "getup1",
    "size": [
@@ -1003,10 +1044,13 @@
    "frame": "slashWide"
   },
   "handsToHead": {
-   "frame": "shoveWind"
+   "frame": "handsToHead"
   },
   "spreadArms": {
-   "frame": "jumpFall"
+   "frame": "spreadArms"
+  },
+  "dive": {
+   "frame": "dive"
   },
   "rollA": {
    "frame": "tuck1"
@@ -1042,8 +1086,5 @@
    }
   }
  },
- "todo": [
-  "handsToHead",
-  "spreadArms"
- ]
+ "todo": []
 }

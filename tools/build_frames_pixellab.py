@@ -70,13 +70,13 @@ MALCOR_SWINGS = {'malcorSmashWind': ('smashWind', 'smashMid', 2), 'malcorDriveWi
 
 PACKS: dict[str, dict] = {
     'npc-lancer': {
-        # campaign enemy (data/npcs/lancer.json): skeleton route; the spear is set on in code (docs/art/enemies-pixellab/spear.py), on a 384 wide canvas; never picks up items
+        # campaign enemy (data/npcs/lancer.json): skeleton route; the spear is set on in code (docs/art/enemies-pixellab/spear.py), on a 384 wide canvas; picks up an item only by striking beside one
         'body': 143,  # sole to crown, without the helmet's point
         'frames': {
             'idle1': 'idle_1', 'idle2': 'idle_2',
             **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
             **{n: f'{n}_1' for n in ('jabWind', 'jab', 'sweepWind', 'sweep', 'stabWind', 'stab', 'lanceWind', 'lance', 'dash', 'charge', 'airWind', 'airStab', 'jumpRise', 'jumpApex',
-                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms')},
             'getup1': 'getup_1', 'getup2': 'getup_2',
         },
         'roll_from': 'tuck_1',
@@ -91,19 +91,20 @@ PACKS: dict[str, dict] = {
             'punchWind': {'frame': 'jabWind'}, 'lunge': {'frame': 'jab'}, 'recoverLow': {'frame': 'sweepWind'}, 'sweepKick': {'frame': 'sweep'},
             'slam': {'frame': 'stabWind'}, 'waveSweep': {'frame': 'stab'}, 'pushGather': {'frame': 'lanceWind'}, 'flameSweep': {'frame': 'lance'},
             'dive': {'frame': 'charge'}, 'armsRaised': {'frame': 'airWind'}, 'stompDown': {'frame': 'airStab'},
-            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying')},
+            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms')},
+            'punchHit': {'frame': 'jab'}, 'slashWide': {'frame': 'stab'},  # a found weapon: he strikes with the spear already in his hands
             'holdOverhead': {'frame': 'stabWind'}, 'throwRelease': {'frame': 'stab'},
         },
-        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+        'todo': ['holdOverhead', 'throwRelease', 'punchHit', 'slashWide'],  # borrowed
     },
     'npc-duelist': {
-        # campaign enemy (data/npcs/duelist.json): skeleton route; the blade is set on in code (docs/art/enemies-pixellab/sword.py), on a 384 wide canvas; never picks up items
+        # campaign enemy (data/npcs/duelist.json): skeleton route; the blade is set on in code (docs/art/enemies-pixellab/sword.py), on a 384 wide canvas; picks up an item only by striking beside one
         'body': 149,  # sole to helmet, without the crest
         'frames': {
             'idle1': 'idle_1', 'idle2': 'idle_2',
             **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
             **{n: f'{n}_1' for n in ('thrustWind', 'thrust', 'cutWind', 'cutUp', 'chopWind', 'chop', 'dash', 'fleche', 'airWind', 'airCut', 'salute', 'grandCut', 'jumpRise', 'jumpApex',
-                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+                                     'jumpFall', 'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms')},
             'getup1': 'getup_1', 'getup2': 'getup_2',
         },
         'roll_from': 'tuck_1',
@@ -118,19 +119,20 @@ PACKS: dict[str, dict] = {
             'punchWind': {'frame': 'thrustWind'}, 'lunge': {'frame': 'thrust'}, 'recoverLow': {'frame': 'cutWind'}, 'slashWide': {'frame': 'cutUp'},
             'slam': {'frame': 'chopWind'}, 'waveSweep': {'frame': 'chop'}, 'castUp': {'frame': 'salute'}, 'flameSweep': {'frame': 'grandCut'},
             'dive': {'frame': 'fleche'}, 'armsRaised': {'frame': 'airWind'}, 'stompDown': {'frame': 'airCut'},
-            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying')},
+            **{p: {'frame': p} for p in ('dash', 'crouch', 'defend', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms')},
+            'punchHit': {'frame': 'thrust'},  # a found weapon: he strikes with the sword already in his hand
             'holdOverhead': {'frame': 'chopWind'}, 'throwRelease': {'frame': 'chop'},
         },
-        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+        'todo': ['holdOverhead', 'throwRelease', 'punchHit'],  # borrowed
     },
     'npc-marksman': {
-        # campaign enemy (data/npcs/marksman.json): skeleton route; bow, string and arrow are set on in code (docs/art/enemies-pixellab/bow.py), on a 384 wide canvas; never picks up items
+        # campaign enemy (data/npcs/marksman.json): skeleton route; bow, string and arrow are set on in code (docs/art/enemies-pixellab/bow.py), on a 384 wide canvas; picks up an item only by striking beside one
         'body': 147,  # sole to hood, without the quiver
         'frames': {
             'idle1': 'idle_1', 'idle2': 'idle_2',
             **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
             **{n: f'{n}_1' for n in ('snapWind', 'snap', 'quickWind', 'quick', 'powerWind', 'power', 'aimWind', 'aim', 'dash', 'slide', 'airWind', 'airKick', 'jumpRise', 'jumpApex',
-                                     'jumpFall', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+                                     'jumpFall', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms', 'punchHit', 'slashWide')},
             'getup1': 'getup_1', 'getup2': 'getup_2',
         },
         'roll_from': 'tuck_1',
@@ -145,10 +147,11 @@ PACKS: dict[str, dict] = {
             'wrenSnapDraw': {'frame': 'snapWind'}, 'wrenSnapRelease': {'frame': 'snap'}, 'wrenRetreatDraw': {'frame': 'quickWind'}, 'wrenRetreatRelease': {'frame': 'quick'},
             'bowAimHigh': {'frame': 'powerWind'}, 'wrenVolleyRelease': {'frame': 'power'}, 'bowDraw': {'frame': 'aimWind'}, 'bowRelease': {'frame': 'aim'},
             'dive': {'frame': 'slide'}, 'punchWind': {'frame': 'airWind'}, 'kickHit': {'frame': 'airKick'},
-            **{p: {'frame': p} for p in ('dash', 'defend', 'hurt', 'fallBack', 'lying')},
+            **{p: {'frame': p} for p in ('dash', 'defend', 'hurt', 'fallBack', 'lying', 'handsToHead', 'spreadArms', 'punchHit', 'slashWide')},
+            'lunge': {'frame': 'punchHit'},
             'holdOverhead': {'frame': 'powerWind'}, 'throwRelease': {'frame': 'power'},
         },
-        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+        'todo': ['holdOverhead', 'throwRelease', 'lunge'],  # borrowed
     },
     'npc-bruiser': {
         # campaign enemy (data/npcs/bruiser.json): skeleton route straight from his approved design; he picks up items, so he has grips
@@ -156,7 +159,7 @@ PACKS: dict[str, dict] = {
             'idle1': 'idle_1', 'idle2': 'idle_2',
             **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
             **{n: f'{n}_1' for n in ('shoveWind', 'pushPalms', 'punchWind', 'punchHit', 'slamWind', 'groundPunch', 'dash', 'lunge', 'stomp', 'jumpRise', 'jumpApex', 'jumpFall',
-                                     'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'slashWide')},
+                                     'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'holdOverhead', 'throwRelease', 'slashWide', 'handsToHead', 'spreadArms', 'dive')},
             'getup1': 'getup_1', 'getup2': 'getup_2',
         },
         'hands': 'hands.json',
@@ -170,20 +173,21 @@ PACKS: dict[str, dict] = {
             'defend:hit': {'frame': 'defendHit'},
             'pushGather': {'frame': 'shoveWind'}, 'slam': {'frame': 'slamWind'},
             **{p: {'frame': p} for p in ('pushPalms', 'punchWind', 'punchHit', 'groundPunch', 'dash', 'lunge', 'stomp', 'crouch', 'defend', 'hurt', 'fallBack', 'lying',
-                                         'holdOverhead', 'throwRelease', 'slashWide')},
-            'handsToHead': {'frame': 'shoveWind'}, 'spreadArms': {'frame': 'jumpFall'},
+                                         'holdOverhead', 'throwRelease', 'slashWide', 'handsToHead', 'spreadArms', 'dive')},
         },
-        'todo': ['handsToHead', 'spreadArms'],  # drinking and reading a scroll: borrowed
+        'todo': [],
     },
     'npc-scrapper': {
-        # campaign enemy (data/npcs/scrapper.json): skeleton route, poses in tools/pixellab/moves.py; never picks up items, so no grips
+        # campaign enemy (data/npcs/scrapper.json): skeleton route, poses in tools/pixellab/moves.py; picks up an item only by striking beside one
         'frames': {
             'idle1': 'idle_1', 'idle2': 'idle_2',
             **{f'{c}{i}': f'{c}_{i}' for c in ('walk', 'run') for i in range(1, 9)},
             **{n: f'{n}_1' for n in ('punchWind', 'punchHit', 'kickWind', 'kickHit', 'upperWind', 'uppercutHit', 'flyKick', 'jumpRise', 'jumpApex', 'jumpFall',
-                                     'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying')},
+                                     'crouch', 'defend', 'defendHit', 'hurt', 'fallBack', 'lying', 'lunge', 'slashWide', 'holdOverhead', 'handsToHead', 'spreadArms')},
             'getup1': 'getup_1', 'getup2': 'getup_2',
         },
+        'hands': 'hands.json',
+        'unlit': 'all',  # his fists do not glow; the grips are for found weapons
         'roll_from': 'tuck_1',
         'cycle_ground': True,
         'poses': {
@@ -193,10 +197,10 @@ PACKS: dict[str, dict] = {
             'getUp:rise': {'frame': 'getup1', 'cycle': {'frames': ['getup1', 'getup2', 'crouch'], 'ticks': 3, 'bob': 0, 'once': True}},
             'defend:hit': {'frame': 'defendHit'},
             'kneeRise': {'frame': 'kickWind'}, 'kneel': {'frame': 'upperWind'}, 'dive': {'frame': 'flyKick'},  # one wind-up drawing per attack
-            **{p: {'frame': p} for p in ('punchWind', 'punchHit', 'kickHit', 'uppercutHit', 'crouch', 'defend', 'hurt', 'fallBack', 'lying')},
-            'holdOverhead': {'frame': 'uppercutHit'}, 'throwRelease': {'frame': 'punchHit'},
+            **{p: {'frame': p} for p in ('punchWind', 'punchHit', 'kickHit', 'uppercutHit', 'crouch', 'defend', 'hurt', 'fallBack', 'lying', 'lunge', 'slashWide', 'holdOverhead', 'handsToHead', 'spreadArms')},
+            'throwRelease': {'frame': 'punchHit'},
         },
-        'todo': ['holdOverhead', 'throwRelease'],  # never seen: he does not use items
+        'todo': ['throwRelease'],  # borrowed
     },
     'malcor': {
         # boss (data/bosses): PixelLab body, with the sun halo, the mace and the mace hand set on in code (docs/art/malcor-pixellab). `phase2` names the vendor
@@ -488,7 +492,7 @@ PACKS: dict[str, dict] = {
                 'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow', 'slashWide', 'dive', 'handsToHead', 'blockRaise',
                 'blockImpact', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer', 'brakkaEarthSlam',
                 'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
-                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab', 'spreadArms')},
         },
         # grip per frame for picked-up weapons (vendor canvas px, then degrees: 0 forward, 90 up): the forward fist from
         # estimate-skeleton on each frame (wrist + 5 px along the forearm); strikes point along the forearm, carry frames 65
@@ -501,11 +505,11 @@ PACKS: dict[str, dict] = {
             'jumpFall': [179.5, 127.2, 65], 'getup1': [153.9, 172.6, 44], 'getup2': [178.1, 238.6, -30], 'getup3': [171.4, 211.7, -30], 'throwRelease': [187.3, 138.5, 0],
             'punchWind': [182.2, 180.6, -27], 'punchHit': [194.1, 138.4, 3], 'slam': [195.2, 189.9, -30], 'lunge': [200.5, 193.3, -22], 'stomp': [172.9, 155.9, -3],
             'recoverRaise': [173.8, 131.7, 63], 'suplexArch': [111.6, 89.5, 150], 'shoulderLean': [189.8, 186.7, -28], 'recoverHigh': [177.1, 158.8, 22], 'dash': [190.4, 173.1, 11],
-            'headLunge': [168.4, 187.9, -30], 'stompDown': [176.0, 190.9, -30], 'recoverLow': [166.3, 145.3, 37], 'slashWide': [134.8, 169.9, -30], 'dive': [190.1, 148.5, 15],
-            'handsToHead': [139.5, 126.8, 150], 'blockRaise': [151.2, 124.0, 36], 'blockImpact': [151.1, 127.8, 31], 'brakkaShoveWind': [181.5, 181.1, -17], 'brakkaPalmShove': [197.1, 145.3, 3],
+            'headLunge': [168.4, 187.9, -30], 'stompDown': [176.0, 190.9, -30], 'recoverLow': [166.3, 145.3, 37], 'slashWide': [196.6, 148.4, -8], 'dive': [190.1, 148.5, 15],
+            'handsToHead': [147.0, 118.4, 65], 'blockRaise': [151.2, 124.0, 36], 'blockImpact': [151.1, 127.8, 31], 'brakkaShoveWind': [181.5, 181.1, -17], 'brakkaPalmShove': [197.1, 145.3, 3],
             'brakkaHammerHook': [183.5, 181.0, -14], 'brakkaDoubleHammer': [130.8, 85.1, 146], 'brakkaEarthSlam': [173.0, 232.5, -30], 'brakkaRamCharge': [186.6, 212.7, -30], 'brakkaBodyDrop': [223.9, 110.4, 17],
             'brakkaQuakeRaise': [157.5, 90.2, 110], 'brakkaBoulderHeft': [168.5, 196.6, -30], 'brakkaBoulderHurl': [187.4, 134.1, 28], 'brakkaSeismicUpper': [157.8, 84.0, 117], 'brakkaStoneBrace': [149.9, 150.8, 119],
-            'brakkaBearGrab': [187.4, 156.4, -1],
+            'brakkaBearGrab': [187.4, 156.4, -1], 'spreadArms': [186.5, 98.4, 28],
         },
         'roll_from': 'tuck_1',  # an edit of the crouch into a tucked ball
         'poses': {
@@ -520,9 +524,9 @@ PACKS: dict[str, dict] = {
                 'recoverRaise', 'suplexArch', 'shoulderLean', 'recoverHigh', 'dash', 'headLunge', 'stompDown', 'recoverLow',
                 'slashWide', 'dive', 'handsToHead', 'brakkaShoveWind', 'brakkaPalmShove', 'brakkaHammerHook', 'brakkaDoubleHammer',
                 'brakkaEarthSlam', 'brakkaRamCharge', 'brakkaBodyDrop', 'brakkaQuakeRaise', 'brakkaBoulderHeft', 'brakkaBoulderHurl',
-                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab')},
+                'brakkaSeismicUpper', 'brakkaStoneBrace', 'brakkaBearGrab', 'spreadArms')},
         },
-        'todo': [],  # spreadArms (item:read) has no side-view source art yet: the rig draws it
+        'todo': [],
     },
     'echo': {
         # skeleton route: pose skeletons in tools/pixellab/moves.py, reactions read from Kael's and Tide's frames, cycles from gait.py
@@ -795,7 +799,7 @@ def build(who: str, out: Path | None) -> None:
             frames[name]['grip'] = [round(gx - x0, 1), round(gy - y0, 1), deg]
             if name in cfg.get('tucked', ()):
                 frames[name]['tucked'] = True
-            if name in cfg.get('unlit', ()):
+            if cfg.get('unlit') == 'all' or name in cfg.get('unlit', ()):
                 frames[name]['unlit'] = True
         if name in cfg.get('heads', {}):
             hx, hy = cfg['heads'][name]
@@ -859,7 +863,7 @@ def build(who: str, out: Path | None) -> None:
     for i, r in enumerate('ABCDE', 1):
         poses[f'roll{r}'] = {'frame': f'tuck{i}'}
 
-    # stabilise (as cycle_fix.stabilise does for Gemini packs): PixelLab cycles creep a few px; hold the head still across each loop
+    # stabilise the loops: PixelLab cycles creep a few px; hold the head still across each loop
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_check import solid
     for pose in cfg.get('steady', ('idle', 'walk1', 'run1')):

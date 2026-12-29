@@ -192,6 +192,7 @@ export class OnlineVersusScene extends Phaser.Scene {
       if (!this.menu.open) continue;
       if (ev === 'up') this.menu.move(-1);
       else if (ev === 'down') this.menu.move(1);
+      else if (this.menu.guide && (ev === 'left' || ev === 'right')) this.menu.key(ev === 'left' ? 'ArrowLeft' : 'ArrowRight');
       else if (ev === 'confirm') { const a = this.menu.choose(); if (a) { this.onMenu(a); if (a === 'leave') return true; continue; } }
       this.menuView?.draw();
     }

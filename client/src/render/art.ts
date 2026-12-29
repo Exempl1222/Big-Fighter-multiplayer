@@ -7,7 +7,7 @@ import { preloadFxAnims } from './fxAnim';
 
 /** Particles, impacts and the bits of an aura: drawn in greys and tinted per use (tools/build_fx_pixellab.py). */
 export type FxSprite = 'burst' | 'ring' | 'smoke' | 'flame' | 'frost' | 'leaf' | 'spark' | 'glow' | 'wisp' | 'rune' | 'drop' | 'square' | 'rock' | 'note' | 'shade';
-const fxUrls = import.meta.glob<string>('../../../assets/fx/{burst,ring,smoke,flame,frost,leaf,spark,glow,wisp,rune,drop,square,rock,note,shade}.png', { eager: true, query: '?url', import: 'default' });
+const fxUrls = import.meta.glob<string>('../../../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
 export const fxKey = (name: FxSprite): string => `fx:${name}`;
 
 /** Queue every fighter, stage, item and effect image on `scene`'s loader (call from preload). Textures are global, so once is enough. */

@@ -7,7 +7,7 @@ Keys the magenta (JPEG-tolerant soft key + spill removal), finds each figure as 
 px are merged so a floating scarf tip or hand stays with its body), and writes <out>/fig_NN.png (trimmed) plus
 <out>/fig_NN.json with the crop box and the figure's bottom (feet) row in sheet pixels. Figures are numbered
 top-to-bottom, left-to-right (rows are grouped by vertical overlap). Prints a summary; naming the figures is done by hand
-in data/frames/<fighter>.json (see tools/build_frames.py).
+in data/frames/<fighter>.json.
 """
 from __future__ import annotations
 

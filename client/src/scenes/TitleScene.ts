@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { NetClient, serverUrl } from '../net/NetClient';
+import { menuBackdrop } from '../render/menuBackdrop';
+import { onPadKeys } from '../input/padKeys';
 import { onKeyDown } from '../ui';
-import { CODE_LENGTH, isValidCode, typeCode } from '../net/lobby';
+import { CODE_LENGTH, isValidCode, padCode, typeCode } from '../net/lobby';
 import { preloadArt } from '../render/art';
 import { AUDIO, preloadAudio } from '../audio/audio';
 import { CAMPAIGN_MAX_SEATS } from '../campaignData';
@@ -61,6 +63,9 @@ export class TitleScene extends Phaser.Scene {
     }
     this.cursor = 0; this.mode = 'menu'; this.code = ''; this.busy = false; this.timer = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearTimer());
+    menuBackdrop(this, 'hollow-keep', 0.35, [
+      { id: 'kael', x: 165, y: 470, facing: 1, scale: 2.2 }, { id: 'malcor', x: 795, y: 470, facing: -1, scale: 2.2 },
+    ]);
     this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     this.labels = ITEMS.map((label, i) =>
       this.add.text(480, 165 + i * 44, label, { fontSize: '30px', color: '#ffffff' }).setOrigin(0.5).setInteractive({ useHandCursor: true })
@@ -69,8 +74,9 @@ export class TitleScene extends Phaser.Scene {
     );
     this.codeText = this.add.text(480, 425, '', { fontSize: '40px', color: '#ffe08a' }).setOrigin(0.5);
     this.statusText = this.add.text(480, 475, '', { fontSize: '18px', color: '#ff9a9a' }).setOrigin(0.5);
-    this.hintText = this.add.text(480, 515, '', { fontSize: '14px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.hintText = this.add.text(480, 515, '', { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     onKeyDown(this, (e) => this.onKey(e));
+    onPadKeys(this, (e) => (this.mode === 'join' && !this.busy ? this.onJoinPad(e) : this.onKey(e)));
     this.draw();
     // test-only hook for tools/netload.mjs: `?debug=1&join=ABCD` joins that room without typing
     const q = new URLSearchParams(location.search);
@@ -96,6 +102,15 @@ export class TitleScene extends Phaser.Scene {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.cursor = (this.cursor + 1) % ITEMS.length;
     else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') this.activate();
     if (this.cursor !== before) AUDIO.play({ key: 'ui_move' });
+    this.draw();
+  }
+
+  /** Typing the room code on a gamepad: Up / Down changes the last letter, Right adds one, Left removes one. */
+  private onJoinPad(e: KeyboardEvent): void {
+    const next = padCode(this.code, e.code);
+    if (next === null) { this.onKey(e); return; } // join or back
+    this.code = next;
+    AUDIO.play({ key: 'ui_move' });
     this.draw();
   }
 
@@ -154,6 +169,6 @@ export class TitleScene extends Phaser.Scene {
     this.labels.forEach((l, i) => l.setColor(this.mode === 'menu' && i === this.cursor ? '#ffe08a' : '#ffffff').setText((this.mode === 'menu' && i === this.cursor ? '> ' : '') + ITEMS[i]!));
     this.codeText.setText(this.mode === 'join' ? `Code: ${this.code.padEnd(CODE_LENGTH, '_').split('').join(' ')}` : '');
     this.statusText.setText(this.status);
-    this.hintText.setText(this.mode === 'join' ? 'Type the room code, Enter to join, Esc to go back' : 'W/S or arrows to choose, Enter to select');
+    this.hintText.setText(this.mode === 'join' ? 'Type the room code, Enter to join, Esc to go back    Gamepad: Up / Down letter, Right next, A join, B back' : 'W/S or arrows to choose, Enter to select    Gamepad: D-pad and A');
   }
 }

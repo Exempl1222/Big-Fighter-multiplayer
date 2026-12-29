@@ -21,3 +21,9 @@ export function onKeyDown(scene: Phaser.Scene, handler: (e: KeyboardEvent) => vo
   window.addEventListener('keydown', fn);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', fn));
 }
+
+/** Run `fn` every frame until the scene shuts down. */
+export function onUpdate(scene: Phaser.Scene, fn: () => void): void {
+  scene.events.on('update', fn);
+  scene.events.once('shutdown', () => scene.events.off('update', fn));
+}

@@ -36,3 +36,10 @@
 {"stage": 3, "what": "marksman clip fall:31", "job": "e98b7de4-9903-477e-be9a-d5124f8c7515", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "marksman clip walk:31", "job": "240f0e64-96cb-497e-8c7e-5d0ae9dca8cb", "usage": {"type": "generations", "generations": 3.0}}
 {"stage": 3, "what": "marksman clip run:31", "job": "d2259b39-d4c8-4c80-99f3-be49157f022c", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "duelist clip items:31", "job": "31c19dee-779c-4e6a-9dbe-46d3e79f7c04", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "lancer clip items:31", "job": "31246a4a-0205-4070-a7a7-18ae2e7bded7", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "bruiser clip items:31", "job": "68396910-fe73-46da-866c-d0fa03a01abd", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "marksman clip items:31", "job": "0fb152cf-0b87-4b76-b303-ea259a66342e", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "scrapper clip items:31", "job": "922d4232-8e0c-43ea-a652-6ccedbf235ef", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "lancer clip items:32", "job": "74265792-c2b2-4eac-baa5-4ed446a3c185", "usage": {"type": "generations", "generations": 3.0}}
+{"stage": 3, "what": "duelist clip items:32", "job": "a798a70f-6ca6-4a79-a2b4-50236b138b00", "usage": {"type": "generations", "generations": 3.0}}

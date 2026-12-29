@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Button, RANDOM_STAGE } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel } from '../input/bindings';
+import { menuBackdrop } from '../render/menuBackdrop';
 import { AUDIO } from '../audio/audio';
 import { pressedBits } from '../select';
 import { STAGE_IDS, homeFighters, stageName } from '../gameData';
@@ -50,6 +51,7 @@ export class StageSelectScene extends Phaser.Scene {
       window.__bfStage = { get cursor() { return scene.cursor; } };
     }
 
+    menuBackdrop(this, 'training-yard', 0.7);
     this.add.text(480, 14, 'CHOOSE THE STAGE', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
     this.choices.forEach((id, i) => {
@@ -66,7 +68,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.gfx = this.add.graphics().setDepth(10);
     this.input.keyboard?.on('keydown-ESC', () => { AUDIO.play({ key: 'ui_back' }); this.scene.start('select', { fromMatch: true }); });
     const [p1, p2] = getBindings(), either = (k: 'attack' | 'jump') => `${keyLabel(p1[k])} or ${keyLabel(p2[k])}`;
-    this.add.text(480, 534, `Either player: move to choose    ${either('attack')}: fight    ${either('jump')}, or Esc: back`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.add.text(480, 534, `Either player: move to choose    ${either('attack')}: fight    ${either('jump')}, or Esc: back`, { fontSize: '12px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     this.draw();
   }
 
@@ -86,7 +88,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   override update(): void {
     for (const p of [0, 1] as const) {
-      const cur = this.devices.read(p);
+      const cur = this.devices.readMenu(p);
       const pressed = pressedBits(this.prev[p], cur);
       this.prev[p] = cur;
       const before = this.cursor;

@@ -8,6 +8,7 @@ import {
 } from '../localSetup';
 import { pressedBits } from '../select';
 import { cssColor, teamColor, teamName } from '../teams';
+import { menuBackdrop } from '../render/menuBackdrop';
 import { onKeyDown } from '../ui';
 
 const TOP = 116;
@@ -49,6 +50,7 @@ export class LocalSetupScene extends Phaser.Scene {
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); delete window.__bfSetup; });
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') window.__bfSetup = { setup: LOCAL_SETUP };
+    menuBackdrop(this, 'training-yard', 0.65);
     this.add.text(480, 36, 'LOCAL MATCH', { fontSize: '40px', color: '#ffffff', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5);
     this.summary = this.add.text(480, 78, '', { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
     const text = (x: number, i: number, onClick: () => void) =>
@@ -56,7 +58,7 @@ export class LocalSetupScene extends Phaser.Scene {
     this.names = Array.from({ length: MAX_ROWS }, (_, i) => text(NAME_X, i, () => { this.row = i; if (this.rowAt() === 'next') this.next(); else this.draw(); }));
     this.cells = Array.from({ length: MAX_ROWS }, (_, i) =>
       Object.fromEntries(CELLS.map((c) => [c, text(CELL_X[c], i, () => { this.row = i; if (c !== 'value') this.cell = c; this.change(1); })])) as Record<SetupCell, Phaser.GameObjects.Text>);
-    this.add.text(480, 530, 'Up/Down: row   Left/Right: change   Tab or defend: next column   Enter or attack: next   Esc or jump: back   (or click)', { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.add.text(480, 530, 'Up/Down: row   Left/Right: change   Tab or defend: next column   Enter or attack: next   Esc or jump: back   (or click)\nGamepad: D-pad, Y: next column, A: next, B: back', { fontSize: '12px', color: '#c8c8e0', align: 'center' }).setOrigin(0.5, 1);
     onKeyDown(this, (e) => {
       if (e.code === 'Tab') e.preventDefault();
       if (e.repeat) return;
@@ -70,7 +72,7 @@ export class LocalSetupScene extends Phaser.Scene {
   /** Either player steers, by keyboard or gamepad. */
   override update(): void {
     for (const p of [0, 1] as const) {
-      const cur = this.devices.read(p);
+      const cur = this.devices.readMenu(p);
       const pressed = pressedBits(this.prev[p], cur);
       this.prev[p] = cur;
       const n = setupRows(LOCAL_SETUP).length;

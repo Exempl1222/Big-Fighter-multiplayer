@@ -11,16 +11,7 @@ The owner moved the roster to PixelLab. The generation rules (base frame, one 25
 3. Fix single limbs, blades and face angles with `edit-images-v2` on the frame, not with new generations.
 4. Save picks as `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`, add a `PACKS` entry to `tools/build_frames_pixellab.py`, build, then steps 5, 5b and 6 below (gate, playtest, ship).
 Fighters that already have Gemini frames can take the cheaper **skeleton route** instead (their old poses drive one pixel anchor): `docs/art/PIXELLAB-PLAYBOOK.md`.
-The Gemini route below stays for the packs already shipped until they are redone.
-
-## 0. Decide the route (Gemini packs)
-
-| Route | When | Cost |
-|---|---|---|
-| **Frame per pose** (Kael, Pyra, Tide) | a hero worth a hand-made look | about 40 to 60 figures, 5 to 8 Gemini sheets, a builder script |
-| **Parts rig** (retired: the game no longer draws it) | many fighters, cheap | one parts sheet; `tools/build_skins.py` style (the old "Tide in rig format" prompt in `nano-banana-brief.md` is for this route; Tide took the frame route instead) |
-
-Frame-per-pose does not scale to every fighter; pick it for the ones that need it. The rig stays as the fallback for any pose a pack lacks.
+The Gemini route (steps 1 to 4 of older versions of this page) is retired: its sheets and builder scripts were deleted on 2026-12-29 and are in git history. The planning rules in step 1 still hold.
 
 ## 1. Plan the sheets (the lead model)
 
@@ -31,32 +22,11 @@ Frame-per-pose does not scale to every fighter; pick it for the ones that need i
 3. Grounded fighters: `python3 tools/sprite_prompts.py <fighter>` writes `docs/art/prompts/<FIGHTER>.md` (one file, every sheet: model sheet, locomotion, reactions, attacks, items, block, weapon carrying and the signature poses of `tools/signature_poses.py`); agree the look first with `--design`. A floating or unusual body: copy `tools/pyra_prompts.py` (floating) or `tools/tide_prompts.py` (a grounded one-off) to `tools/<fighter>_prompts.py` and rewrite it: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
 4. Say what is special about the body (Pyra floats: no walk, glide cycles; no air jump unless `airJumps` is set).
 
-## 2. Generate (the owner, in Gemini)
+## 2 to 4. Generate, vendor, build
 
-For **every** sheet attach: the character model sheet, and one finished frame of the same fighter (the guard or idle) as a size and face reference.
-Ask for a strict side view facing right on flat magenta, one thin black ground line under each row, nothing touching it. Do **not** ask for a hover height.
-Check the faces before accepting a sheet: each sheet is a fresh generation and the face can drift (Pyra's shield sheet did).
-Also (Tide): start every prompt with an **outfit lock** that says what the outfit is and is not ("pale blue-white trousers, NOT tan, NOT cream; GREY boots, NOT brown"), say "crisp outlines onto flat magenta, no glow or halo", state the standing height the numbers assume, and label each image you send back with its sheet and row. Check the **first model sheet for a lookalike** of a famous character (Tide's fur collar plus water pouch read as one) and strip the tell-tale details before drawing more: `CLAUDE.md` requires CC0 or self-made assets. Tumbles come back drawn already rotated, usually counter-clockwise: use them as drawn and reverse the order (the game's forward roll is clockwise). Fix colour drift and ordering in the builder, re-roll only for wrong poses, faces and outfit shape, and combine all re-rolls in one image.
+See "PixelLab route" above. The build settings (`PACKS`) are documented at the top of `tools/build_frames_pixellab.py`.
 
-## 3. Vendor and slice
-
-1. Save the untouched sheets to `assets/vendor/gemini-<fighter>/` (names like `sheet-a-idle.jpg`).
-2. Copy `tools/pyra_slice.py` logic (it samples the sheet's real background, cuts ground lines, assigns figures to their line, reports each figure's hover gap). `python3 tools/pyra_slice.py <sheet>` prints every figure so you can number them.
-3. Add the licence line to `assets/LICENSES.md` (Gemini output, owner to confirm).
-
-## 4. Build the pack
-
-**A grounded fighter with a `sprite_prompts.py` brief: copy `tools/build_frames_template.py`** to `tools/build_frames_<fighter>.py`. It reads the figure layout from the brief (`--layout`), skips sheets not yet on disk, builds into a scratch folder with `--out`, and fills `POSES` itself (cycles, pseudo poses, rolls). You set the scale per sheet, the patch-sheet overrides, the skipped and rotated frames, and the weapon grips. Wire the Sheet G poses first with `python3 tools/wire_signature.py <fighter>`. `tools/build_frames_brakka.py` is the worked example; a fighter's own notes go in `docs/art/<FIGHTER>-BUILD.md` (Morrow's is ready).
-
-Otherwise copy `tools/build_frames_pyra.py` (floating, hover padded in), `tools/build_tide_frames.py` (grounded, uses `pyra_slice` and `cycle_fix`, has a `--preview` contact sheet and `recolour_trousers`) or `tools/build_frames.py` (Kael, older) to `tools/build_<fighter>_frames.py` and fill in:
-
-- `SCALE` per sheet (first guess from the idle figure; the head match below corrects it),
-- `FRAMES`: frame name to (sheet, figure number, kind: `float`, `floor` or `air`),
-- `WEAPON_DIR`: the direction a held weapon points per frame (frames not listed draw without the weapon, the sprite is never swapped out),
-- `POSES`: rig pose to frame, with `cycle` for locomotion (`once: true` for a play-once rise) and pseudo poses `jump:rise`, `jump:fall`, `getUp:rise`, `defend:hit` where the art exists.
 - Walk and run cycles carry `step`: game px travelled per frame, so the cycle plays by distance and the feet keep pace with the ground. Walk: the drawn step length x 2 / frames. Run: the drawn step length x 2 / frames, but at least 1.5 x `runX` (at most 20 frames a second; Gemini runs come back with short strides, so faster frames keep the feet planted: Kael 13.5, Tide 12.8). Slower frames never help: they slide more and look choppier.
-
-Name the tumble frames `tuck1..5` and the floor frame `lying` (those are exempt from the head match). The builder ends with `match_heads` (head size to the reference frame) and `stabilise` (head held still across each cycle); keep both. Fix cheap colour drift in the builder (`recolour_trousers` maps cream to pale blue and warm grey boots to neutral, brightness kept) instead of re-rolling.
 
 ## 5. Gate: `python3 tools/pack_check.py <fighter> [--ref=<idle frame>] [--thresh=<hair brightness>]`
 

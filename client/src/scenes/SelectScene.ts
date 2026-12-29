@@ -3,6 +3,7 @@ import { Button } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel, moveKeys } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
+import { menuBackdrop } from '../render/menuBackdrop';
 import { AUDIO } from '../audio/audio';
 import { bootSetup, LOCAL_SETUP, setupSummary } from '../localSetup';
 import { ARCHETYPES, BOSSES, ROSTER } from '../roster';
@@ -75,6 +76,7 @@ export class SelectScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete window.__bfSelect; });
     }
 
+    menuBackdrop(this, 'training-yard', 0.65);
     this.add.text(480, 14, 'CHOOSE YOUR FIGHTER', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
     // portraits start below the thickest cursor border (P2's, locked), so it never cuts across a head
@@ -103,13 +105,13 @@ export class SelectScene extends Phaser.Scene {
     if (LOCAL_SETUP.bots > 0) this.add.text(480, 496, setupSummary(LOCAL_SETUP), { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     const maps = getBindings();
     const hint = (m: (typeof maps)[number]) => `${moveKeys(m)} + ${keyLabel(m.attack)} lock / ${keyLabel(m.jump)} back`;
-    this.add.text(480, 520, `${this.seats.map((p) => `P${p + 1}: ${hint(maps[p])}`).join('     ')}     Esc: match setup     M: mute`, { fontSize: '12px', color: '#9a9ab8' }).setOrigin(0.5, 1);
+    this.add.text(480, 520, `${this.seats.map((p) => `P${p + 1}: ${hint(maps[p])}`).join('     ')}     Esc: match setup     M: mute`, { fontSize: '12px', color: '#c8c8e0' }).setOrigin(0.5, 1);
   }
 
   override update(_t: number, dt: number): void {
     if (!this.devices) return;
     for (const p of this.seats) {
-      const cur = this.devices.read(p);
+      const cur = this.devices.readMenu(p);
       let pressed = pressedBits(this.prev[p], cur);
       this.prev[p] = cur;
       // keep only the buttons select cares about (directions, lock, unlock); other bits are ignored

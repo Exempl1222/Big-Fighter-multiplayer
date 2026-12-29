@@ -76,3 +76,9 @@ punch no longer locks the victim into all three hits, a block after hit 1 now wo
   He needs an attack token to start, then sees the step in through (without that he dithered); Shoot rests for 60 ticks after. Bot fights on Stage 3, wave 2 (30 seeds each for Kael and Brakka): full combos a wave
   1.4 to 6.5 on Normal; damage taken per second from all enemies 10.0 to 11.5 on Easy, 22.7 to 26.2 on Normal, 30.5 to 33.4 on Hard.
 - **Known flaws:** speckled far fist in `defend` and `defendHit`, not seen at game size.
+
+## Item drawings (2026-12-29)
+
+A foe picks up, drinks or reads an item when it strikes beside one, so every enemy now has its own drawings for that: clip `items` in `docs/art/enemies-pixellab/clips.py`
+(3 generations a call, seeds in `picks.py`). The Scrapper and the Bruiser show the found weapon in hand (`grips.py`). The Duelist, Lancer and Marksman keep their own weapon in hand and strike with that.
+Borrowed on purpose: carrying and throwing a crate for those three, and the Scrapper's throw.

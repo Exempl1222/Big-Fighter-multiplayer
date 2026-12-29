@@ -471,6 +471,30 @@
    ],
    "air": false
   },
+  "handsToHead": {
+   "image": "handsToHead",
+   "size": [
+    87,
+    162
+   ],
+   "anchor": [
+    49.4,
+    160
+   ],
+   "air": false
+  },
+  "spreadArms": {
+   "image": "spreadArms",
+   "size": [
+    180,
+    162
+   ],
+   "anchor": [
+    122.4,
+    159
+   ],
+   "air": false
+  },
   "getup1": {
    "image": "getup1",
    "size": [
@@ -716,6 +740,15 @@
   "lying": {
    "frame": "lying"
   },
+  "handsToHead": {
+   "frame": "handsToHead"
+  },
+  "spreadArms": {
+   "frame": "spreadArms"
+  },
+  "punchHit": {
+   "frame": "thrust"
+  },
   "holdOverhead": {
    "frame": "chopWind"
   },
@@ -740,6 +773,7 @@
  },
  "todo": [
   "holdOverhead",
-  "throwRelease"
+  "throwRelease",
+  "punchHit"
  ]
 }

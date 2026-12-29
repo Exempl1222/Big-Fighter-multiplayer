@@ -67,6 +67,11 @@ if WHO == 'lancer':  # the spear is set on in code: never named here
 if WHO == 'marksman':
     CLIPS['walk'] = ('light wary scout walk cycle, near arm swinging, then lifts the near knee high with one arm raised, then stands tall and raises one straight arm', ['walk' + i for i in WARM] + ['dash', 'dash', 'powerWind', 'powerWind'])
     CLIPS['run'] = ('light scout fast run cycle, cloak streaming behind, then kicks forward in the air leaning back, then slides on the ground with one leg out', ['run' + i for i in WARM] + ['airKick', 'airKick', 'slide', 'slide'])
+# with a picked-up item: drink, read a scroll, and the swings of a found weapon he had no drawing for
+ITEMS = {'scrapper': ['handsToHead', 'spreadArms', 'lunge', 'slashWide', 'holdOverhead'], 'bruiser': ['handsToHead', 'spreadArms', 'dive'], 'duelist': ['handsToHead', 'spreadArms'],
+         'lancer': ['handsToHead', 'spreadArms'], 'marksman': ['handsToHead', 'spreadArms', 'punchHit', 'slashWide']}[WHO]
+CLIPS['items'] = ('stands and drinks with one fist raised to the mouth, head tilted back; holds both arms out wide with clenched fists; ' + ('jabs a straight arm forward, swings an arm down; ' if 'slashWide' in ITEMS else '')
+                  + ('raises both fists overhead; ' if 'holdOverhead' in ITEMS else 'leaps and drives a fist down; ' if 'dive' in ITEMS else ''), ['idle1'] + [n for n in ITEMS for _ in (0, 1)])
 kp = json.load(open(H / 'kp.json')); P = M.anchor_px(kp); lock = threading.Lock()
 GT.configure(F, kp, GT.body_h(Image.open(H / 'anchor.png').convert('RGBA'), F))
 CYC = {k: GT.cycle(k, kp, 256)[1] for k in ('walk', 'run')}

@@ -3,6 +3,8 @@ import { AUDIO } from '../audio/audio';
 import { getBindings } from '../input/bindings';
 import { ARCHETYPES, BOSS_GUIDE_DEFS, ROSTER } from '../roster';
 import { buildGuide } from '../render/guideView';
+import { menuBackdrop } from '../render/menuBackdrop';
+import { onPadKeys } from '../input/padKeys';
 import { onKeyDown, textButton } from '../ui';
 
 /** The roster, then the bosses (full kit). */
@@ -22,13 +24,16 @@ export class MovesScene extends Phaser.Scene {
     this.objs = [];
     textButton(this, 70, 36, '<', () => this.cycle(-1), 22);
     textButton(this, 890, 36, '>', () => this.cycle(1), 22);
-    this.add.text(480, 515, 'Left / Right or A / D: next fighter    Esc: back', { fontSize: '13px', color: '#9a9ab8' }).setOrigin(0.5, 1);
-    onKeyDown(this, (e) => {
+    menuBackdrop(this, 'watchtower-road', 0.75);
+    this.add.text(480, 515, 'Left / Right or A / D: next fighter    Esc: back', { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
+    const onKey = (e: KeyboardEvent): void => {
       if (e.repeat) return;
       if (e.code === 'Escape') { AUDIO.play({ key: 'ui_back' }); this.scene.start('title'); }
       else if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.cycle(-1);
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') this.cycle(1);
-    });
+    };
+    onKeyDown(this, onKey);
+    onPadKeys(this, onKey);
     this.draw();
   }
 

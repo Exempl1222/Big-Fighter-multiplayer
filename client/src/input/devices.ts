@@ -1,9 +1,7 @@
 import { Button, type InputFrame } from '@bf/shared';
 import { KeyLatch, padToFrame } from './mapping';
 import { ACTIONS, getBindings } from './bindings';
-import { PadMenuLatch, type MenuEvent } from './padMenu';
-
-const PAD_START = 9;
+import { PadMenuLatch, readPad, type MenuEvent } from './padMenu';
 
 /** A key some player has bound: its browser default (scrolling, quick find) must not fire mid-match. */
 const isBound = (code: string): boolean => getBindings().some((m) => ACTIONS.some((a) => m[a] === code));
@@ -49,9 +47,7 @@ export class Devices {
     for (let i = 0; i < pads.length; i++) {
       const pad = pads[i];
       if (!pad) continue;
-      const b = (n: number): boolean => pad.buttons[n]?.pressed === true;
-      const latch = (this.menuLatches[i] ??= new PadMenuLatch());
-      out.push(...latch.poll({ start: b(PAD_START), up: b(12), down: b(13), a: b(0), b: b(1), stickY: pad.axes[1] ?? 0 }));
+      out.push(...(this.menuLatches[i] ??= new PadMenuLatch()).poll(readPad(pad)));
     }
     return out;
   }
@@ -63,6 +59,16 @@ export class Devices {
   /** Current input for player 0 or 1: keyboard (the player's Controls bindings) OR'd with the matching gamepad. */
   read(player: 0 | 1): InputFrame {
     return this.keys.read(getBindings()[player]) | this.pad(player);
+  }
+
+  /** `read` for a menu: the keyboard as in a match (attack = choose, jump = back, defend = other), but the gamepad as every menu has it: A or X = choose, B = back, Y = other. */
+  readMenu(player: 0 | 1): InputFrame {
+    const keys = this.keys.read(getBindings()[player]), pad = navigator.getGamepads?.()[player];
+    if (!pad) return keys;
+    const b = (i: number): boolean => pad.buttons[i]?.pressed === true;
+    return keys | padToFrame({
+      left: b(14), right: b(15), up: b(12), down: b(13), a: b(1), b: b(3), x: b(0) || b(2), stickX: pad.axes[0] ?? 0, stickY: pad.axes[1] ?? 0,
+    });
   }
 
   private pad(index: number): InputFrame {
