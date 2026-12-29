@@ -267,24 +267,25 @@ PACKS: dict[str, dict] = {
         # the other hand. Found by the white-glove blobs (tools: grip pass in the sprite-check skill), cravat and feather picks
         # corrected by eye; walk/run frames where the back hand is hidden use the cycle mean; where no free hand shows
         # (recoverHigh, holdOverhead, slam, counterStance, dive) the weapon sits at the rapier hand
-        'unlit': ('walk1', 'walk2', 'walk3', 'walk7', 'walk8', 'run2', 'run3', 'run7', 'run8'),  # the grip hand is out of sight: no glow; it is his or her near arm, so a held item stays in front
+        'unlit': ('walk2', 'walk3', 'walk4', 'walk5', 'walk6', 'walk7', 'run4', 'run5', 'run6'),  # the grip hand is out of sight: no glow; it is his or her near arm, so a held item stays in front
         'grips': {
-            'idle1': [76.0, 118.0, 65], 'idle2': [76.1, 117.5, 65], 'idle3': [76.4, 116.9, 65], 'idle4': [75.5, 118.1, 65], 'walk4': [91.3, 174.2, 65],
-            'walk5': [83.8, 173.9, 65], 'run4': [108.4, 162.6, 65], 'run5': [101.0, 169.6, 65], 'run6': [110.9, 177.5, 65], 'jumpRise': [77.1, 114.3, 65],
+            'idle1': [76.0, 118.0, 65], 'idle2': [76.1, 117.5, 65], 'idle3': [76.4, 116.9, 65], 'idle4': [75.5, 118.1, 65], 'walk4': [123.1, 168.2, 65],
+            'walk5': [130.6, 163.2, 65], 'run4': [106.5, 168.0, 65], 'run5': [109.7, 170.3, 65], 'run6': [106.5, 163.1, 65], 'jumpRise': [77.1, 114.3, 65],
             'jumpApex': [76.3, 102.2, 65], 'jumpFall': [80.6, 110.7, 65], 'blockRaise': [76.2, 117.3, 65], 'blockHold': [75.9, 117.9, 65], 'hurt': [66.9, 125.2, 65],
             'fallBack': [89.5, 196.6, 65], 'lungeHit': [62.8, 121.3, 120], 'punchWind': [81.8, 129.6, 65], 'slashWide': [67.0, 135.1, 120], 'recoverLow': [79.9, 146.7, 65],
-            'walk1': [87.5, 174.1, 65], 'walk2': [87.5, 174.1, 65], 'walk3': [87.5, 174.1, 65], 'walk6': [87.5, 174.1, 65], 'walk7': [87.5, 174.1, 65],
-            'walk8': [87.5, 174.1, 65], 'run1': [105.8, 163.9, 65], 'run2': [106.8, 169.9, 65], 'run3': [106.8, 169.9, 65], 'run7': [106.8, 169.9, 65],
-            'run8': [106.8, 169.9, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [89.0, 125.0, 120], 'throwRelease': [160.0, 132.0, 0],
+            'walk1': [87.7, 171.9, 65], 'walk2': [94.8, 168.2, 65], 'walk3': [104.3, 169.9, 65], 'walk6': [121.0, 165.1, 65], 'walk7': [100.2, 170.0, 65],
+            'walk8': [90.8, 171.9, 65], 'run1': [92.7, 165.6, 65], 'run2': [94.4, 159.7, 65], 'run3': [99.8, 173.4, 65], 'run7': [99.8, 173.4, 65],
+            'run8': [94.4, 164.7, 65], 'crouch': [87.0, 134.0, 65], 'ankleCut': [87.0, 134.0, 65], 'dash': [89.0, 125.0, 120], 'throwRelease': [160.0, 132.0, 0],
             'punchHit': [175.0, 133.0, 0], 'dive': [59.0, 188.0, -50], 'recoverHigh': [142.0, 140.0, 65], 'holdOverhead': [105.0, 93.0, 100], 'slam': [143.0, 187.0, -60],
             'counterStance': [103.0, 168.0, 65],
             'sableCutWind': [65.0, 124.0, 65], 'sableCrescent': [73.4, 142.4, 120], 'sableIaidoCut': [86.8, 158.0, 120], 'sableRiseWind': [77.6, 136.1, 65],
             'sableRisingEdge': [64.7, 154.4, 120], 'sableAirWind': [65.0, 112.8, 65], 'sableDownArc': [72.6, 123.9, 120],
         },
+        'cycle_ground': True,
         'roll_from': 'tuck_1',  # vendor file of the tucked ball, turned clockwise for rollA..E
         'poses': {
             'idle': {'frame': 'idle1', 'cycle': {'frames': ['idle1', 'idle2', 'idle3', 'idle4'], 'ticks': 8, 'bob': 0}},
-            'walk': ('walk', 8, 4, 1.0), 'run': ('run', 8, 2, 2.0),
+            'walk': ('walk', 8, 3, 0, 21.5), 'run': ('run', 8, 2, 0, 38.9),
             'jump': {'frame': 'jumpApex'}, 'jump:rise': {'frame': 'jumpRise'}, 'jump:fall': {'frame': 'jumpFall'},
             'defend': {'frame': 'blockRaise', 'cycle': {'frames': ['blockRaise', 'blockHold'], 'ticks': 3, 'bob': 0, 'once': True}},
             'defend:hit': {'frame': 'blockHold'},
