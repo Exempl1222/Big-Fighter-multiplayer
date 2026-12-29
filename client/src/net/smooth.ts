@@ -108,6 +108,8 @@ function keyOf(e: SimEvent): string {
     case 'summon': return `summon:${e.id}`;
     case 'vanish': return `vanish:${e.id}`;
     case 'wave': return `wave:${e.wave}`;
+    case 'moment': return `moment:${e.kind}`;
+    case 'hazard': return `hazard:${e.id}`;
     case 'boss': return `boss:${e.ids.join(',')}`;
     case 'stageClear': return 'stageClear';
     case 'campaignFailed': return 'campaignFailed';

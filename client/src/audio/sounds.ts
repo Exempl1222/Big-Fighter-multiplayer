@@ -1,6 +1,6 @@
 // Pure sound mapping: sim events and frame-to-frame world changes -> sound cues. No Phaser, so it is testable.
 // Effects are built by tools/build_sfx.py (names must match its SFX table); levels are mixed there, not here.
-import { ITEM_MOVES, type CharacterDef, type SimEvent, type World } from '@bf/shared';
+import { ITEM_MOVES, type CharacterDef, type HazardKind, type SimEvent, type World } from '@bf/shared';
 
 export const SFX_KEYS = [
   'hit_light1', 'hit_light2', 'hit_light3', 'hit_heavy1', 'hit_heavy2', 'hit_heavy3',
@@ -34,6 +34,14 @@ export const pitchFor = (rigScale: number): number => 1 / Math.sqrt(rigScale);
 const CAST = new Set(['fire', 'wind', 'water', 'earth', 'shadow', 'glitch', 'arcane', 'steel', 'clockwork', 'forest']);
 export const castKey = (element: string): SfxKey => (CAST.has(element) ? `cast_${element}` : 'cast_arcane') as SfxKey;
 
+const HAZARD_SOUNDS: Readonly<Record<HazardKind, Cue[]>> = {
+  barrels: [{ key: 'cast_earth', volume: 0.5, rate: 0.8 }],
+  arrows: [{ key: 'swing3', volume: 0.4, rate: 1.4 }],
+  eruption: [{ key: 'cast_fire', volume: 0.8 }],
+  lightning: [{ key: 'cast_arcane', volume: 0.8, rate: 0.7 }, { key: 'thud', volume: 0.7, delay: 50 }],
+  chandeliers: [{ key: 'thud', rate: 0.7 }, { key: 'blade2', volume: 0.7, rate: 0.6 }],
+};
+
 /** Cues for one sim event. Win/draw announcers are left to the scenes (online plays them only once confirmed). */
 export function soundsFor(e: SimEvent, tick: number): Cue[] {
   switch (e.type) {
@@ -66,6 +74,8 @@ export function soundsFor(e: SimEvent, tick: number): Cue[] {
       return [{ key: 'ui_move', volume: 0.5 }];
     case 'summon': return [{ key: 'teleport', volume: 0.9 }];
     case 'vanish': return [{ key: 'teleport', volume: 0.5, rate: 0.8 }];
+    case 'moment': return [{ key: 'thud', rate: 0.6 }, { key: e.kind === 'market' ? 'ui_select' : 'counter', volume: 0.7, delay: 60 }];
+    case 'hazard': return HAZARD_SOUNDS[e.kind];
     case 'wave': return [{ key: 'ui_select' }];
     case 'phase': return [{ key: 'thud', rate: 0.7 }, { key: 'cast_arcane', volume: 0.9, rate: 0.6, delay: 80 }];
     case 'boss': return [{ key: 'vo_fight', volume: 0.8, delay: 200 }];

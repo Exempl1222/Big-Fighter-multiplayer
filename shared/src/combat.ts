@@ -13,6 +13,7 @@ import type { Projectile } from './projectiles';
 import { cloneView, isClone, removeClone, storeClone, type Helper } from './helpers';
 import { onKo } from './arena';
 import { PLAYER_TEAM } from './campaign';
+import { HAZARDS, HAZARD_ID, hazardHits } from './moments';
 import type { Fighter, Item, Sample, World } from './world';
 
 const COUNTER_HITSTOP = 6;
@@ -58,7 +59,7 @@ interface Hit {
   /** Night Mark: ticks of the mark this hit applies to an undefended target (amount = attacker id) */ mark?: number;
   /** extra damage against a burning, undefended target; consumes the burn */ ignite?: number;
   /** impact point: target centre at collection time */ x: number; y: number; z: number;
-  sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage' | 'quake';
+  sourceKind: 'fighter' | 'crate' | 'projectile' | 'afterimage' | 'quake' | 'hazard';
   /** a throw (release): ignores armor */ isThrow?: boolean;
   /** a throw's landing shock, armed on the target when the throw knocks it down */ shock?: LandingShock;
   /** move id, projectile key or 'crate', passed to the hit event */ sourceName: string;
@@ -320,6 +321,22 @@ function collectAfterimageHits(w: World, hits: Hit[]): void {
   w.helpers = w.helpers.filter((h) => h.kind !== 'afterimage' || h.age < h.tape.length);
 }
 
+/** A signature moment's hazards (moments.ts) strike everyone in them once, friend and foe, with nobody credited. */
+function collectHazardHits(w: World, hits: Hit[]): void {
+  for (const s of w.campaign?.moment?.shots ?? []) {
+    const { hit, element } = HAZARDS[s.kind];
+    for (const t of w.fighters) {
+      if (isInvulnerable(t) || !hazardHits(s, t)) continue;
+      s.hit.push(t.id);
+      const dir = Math.sign(s.vx) || Math.sign(t.x - s.x) || 1;
+      hits.push({
+        attackerId: HAZARD_ID, target: t, damage: hit.damage, kbx: hit.knockback[0] * dir, kby: hit.knockback[1], fall: hit.fall, hitstun: hit.hitstun,
+        defended: isDefending(t, s.x, hit), push: 0, pushDir: dir, source: null, element, ...impact(t), sourceKind: 'hazard', sourceId: s.id, sourceName: s.kind,
+      });
+    }
+  }
+}
+
 /** Detect every hit first (fighter hitboxes and thrown crates alike), then apply them in (attacker id, target id) order. */
 export function resolveHits(w: World): void {
   const hits: Hit[] = [];
@@ -337,6 +354,7 @@ export function resolveHits(w: World): void {
   collectCrateHits(w, hits);
   collectProjectileHits(w, hits, clones);
   collectAfterimageHits(w, hits);
+  collectHazardHits(w, hits);
   hits.sort((p, q) => p.attackerId - q.attackerId || p.target.id - q.target.id || p.sourceId - q.sourceId);
 
   for (const h of hits) {
@@ -402,8 +420,8 @@ export function resolveHits(w: World): void {
     const capped = airHit && t.juggle >= (t.def.stats.juggleMax ?? JUGGLE_MAX);
     const full = baseDamage + (shatter ? FREEZE_SHATTER_BONUS : 0) + (ignited ? h.ignite! : 0);
     const attacker = w.fighters[attackerId];
-    // campaign difficulty: enemies hit the players' side softer on the lower levels
-    const eased = w.campaign && t.team === PLAYER_TEAM && attacker && attacker.team !== PLAYER_TEAM ? w.campaign.enemyDamage ?? 1 : 1;
+    // campaign difficulty: enemies and hazards hit the players' side softer on the lower levels
+    const eased = w.campaign && t.team === PLAYER_TEAM && (h.sourceKind === 'hazard' || attacker && attacker.team !== PLAYER_TEAM) ? w.campaign.enemyDamage ?? 1 : 1;
     const damage = absorbWithShield(t, Math.round(eased * (defended ? Math.round(baseDamage * DEFEND_DAMAGE_MULT)
       : armored ? Math.round(full * ARMOR_DAMAGE_MULT) : capped ? Math.round(full * JUGGLE_CAPPED_DAMAGE) : full)));
     if (damage > 0 && attacker && attacker.team !== t.team && !clone) {

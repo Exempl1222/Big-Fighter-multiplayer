@@ -87,7 +87,7 @@ function canonical(v: unknown): string {
  * Version of the simulation code. Raise it by 1 whenever a change in shared/src makes the same inputs play out differently:
  * a page left open on the old code is then told to reload instead of drifting away from the server. server/test/simVersion.test.ts fails when it is forgotten.
  */
-export const SIM_VERSION = 2;
+export const SIM_VERSION = 3;
 
 /** Hash of the simulation version, every character and every stage (order-independent): client and server must agree on all of them, since any
  *  stage can be picked in a lobby. `extra`: other match data (campaign NPCs and script). */

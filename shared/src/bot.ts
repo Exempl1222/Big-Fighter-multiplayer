@@ -1,6 +1,7 @@
 import { GRAVITY, Z_HIT_RANGE } from './constants';
 import { Button } from './input';
 import { ITEM_SPECS, heldItem, nearbyPickable } from './items';
+import { hazardStep } from './moments';
 import { DEFAULT_SPAWN } from './projectiles';
 import { moveOf } from './moves';
 import { createRng, type Rng } from './rng';
@@ -219,6 +220,9 @@ function pickSpecial(f: Fighter, mind: BotMind, absDx: number, inLane: boolean, 
 export function botInput(world: World, seat: number, mind: BotMind): number {
   const f = world.fighters[seat];
   if (!f || f.hp <= 0 || f.state === 'ko' || world.over) return 0;
+  // a player's bot gets out from under a stage hazard; campaign enemies never look up, so they can be lured into one
+  const clear = f.ai === null && f.y === 0 ? hazardStep(world, f) : null;
+  if (clear !== null) { mind.script = []; return clear > 0 ? Button.Down : Button.Up; }
   const dodge = dodgeInput(world, f, mind);
   if (dodge !== null) return dodge;
   const queued = mind.script.shift();

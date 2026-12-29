@@ -68,6 +68,7 @@ shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); 
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
 shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items, combos: branches, cancels, jump-cancel chase)
 shared/src/campaign.ts       campaign director: waves (plain, elite, `ambush`, `rival`, `survive`), Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
+shared/src/moments.ts        signature moments, one wave per campaign stage (`moment` in campaign.json): market, barrels, arrows, eruption, lightning, chandeliers; HAZARDS = their numbers; marked on the floor first, hit friend and foe; hazardStep = how bot friends dodge
 shared/src/bracket.ts        knockout bracket (draw, next bout, winner), for the local and the online tournament
 shared/src/bosses.ts         boss phases (def swap at HP thresholds), validateBoss, summons (Royal Decree)
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
@@ -107,6 +108,7 @@ client/src/render/copies.ts                  shades that tell copies of one camp
 client/src/render/portrait.ts                menu portraits: waist-up crop of the in-game idle sprite (character select, online lobby)
 client/src/render/swooshArt.ts               pixel art over active hitboxes: SWOOSH_LOOKS per element shape, area strikes (drawArea), Solstice's Rime Ring (floor frost, then spikes that outlast the hit), Malcor's mace arc and Collapse (cracked floor in ArtPool.floor strips), the Inferno Dive splash
 client/src/render/elementFx.ts             element looks and swooshFor (what an active hitbox draws); CUTS = which way a fighter's blade goes in a move (stab, rising, chop, level), for its trail and hit sparks
+client/src/render/HazardView.ts             the hazards of a signature moment: floor mark, what comes down, what is left
 client/src/render/statusIcons.ts            the icon row over a fighter's head (shield, ward, mark, silence); moves under the feet when it would cover another fighter
 client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)
 client/src/render/art.ts                    preloadArt (TitleScene): queues every image the game draws; fxKey, the particle sprites

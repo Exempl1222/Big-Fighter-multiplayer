@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { TICK_HZ, botLivesLeft, type CampaignState, type SimEvent, type World } from '@bf/shared';
+import { TICK_HZ, botLivesLeft, type CampaignState, type MomentKind, type SimEvent, type World } from '@bf/shared';
 import { clockText } from './results';
 
 const DEPTH = 100001;
@@ -7,8 +7,13 @@ const DEPTH = 100001;
 /** The line under STAGE CLEAR: the bonus lives, when there are any, and what is left with them counted in. */
 export const clearLine = (c: CampaignState): string => `${c.clearLives ? `+${c.clearLives} lives    ` : ''}Lives left: ${c.lives}`;
 
-/** The call-out as a wave starts, and how long it stays up (null: not a wave event). */
+const MOMENT_CALLS: Readonly<Record<MomentKind, string>> = {
+  market: 'THE MARKET FIGHTS BACK!', barrels: 'LOOSE BARRELS!', arrows: 'ARROW VOLLEY!', eruption: 'THE VOLCANO WAKES!', lightning: 'THE STORM BREAKS!', chandeliers: 'LOOK UP!',
+};
+
+/** The call-out as a wave or a signature moment starts, and how long it stays up (null: neither). */
 export function waveCall(w: World, e: SimEvent): [string, number] | null {
+  if (e.type === 'moment') return [MOMENT_CALLS[e.kind], 1600];
   const run = e.type === 'wave' ? w.campaign?.waves[e.wave - 1] : undefined;
   if (e.type !== 'wave' || !run) return null;
   const names = [...run.bosses, ...(run.rival ? [run.rival] : [])].map((id) => w.defs[id]!.name.toUpperCase()).join(' & ');

@@ -2,6 +2,7 @@ import { isOut, type MatchResult } from './arena';
 import { BOT_PROFILES, createAiState, type BotProfile } from './bot';
 import { TICK_HZ } from './constants';
 import { ITEM_KINDS, ITEM_SPECS, dropRandomItem, newItem } from './items';
+import { MOMENT_KINDS, newMoment, updateMoment, type MomentKind, type MomentState } from './moments';
 import type { StageDef } from './schema';
 import type { CharacterRegistry } from './snapshot';
 import { addFighter, createWorld, spawnFighter, type Fighter, type ItemKind, type World } from './world';
@@ -43,6 +44,7 @@ export interface WaveDef {
   /** roster ids of a rival who fights in this wave: the first one no player has picked (else the first) */ rival?: string[];
   /** hold out this many seconds: enemies keep coming until then, and whoever is left runs off */ survive?: number;
   /** roster ids fought as Hollowed mini-bosses, or boss ids (data/bosses) fought as themselves, this wave */ bosses?: string[];
+  /** the stage's signature moment joins in during this wave (moments.ts); one wave per stage */ moment?: MomentKind;
   /** items placed when the wave starts (dropped in from above) */ items?: { kind: ItemKind; x: number; z: number }[];
 }
 /** The first wave's boss is waiting in the stage: the intro lasts `ticks` and he starts the fight at `x`, `z` (not at a side). */
@@ -62,7 +64,7 @@ export interface CampaignDef {
 /** One wave, resolved for the player count. */
 export interface WaveRun {
   spawn: string[]; bosses: string[]; items: { kind: ItemKind; x: number; z: number }[];
-  ambush?: boolean; /** rival def id */ rival?: string; /** ticks to hold out */ survive?: number;
+  ambush?: boolean; /** rival def id */ rival?: string; /** ticks to hold out */ survive?: number; moment?: MomentKind;
 }
 
 export interface CampaignState {
@@ -79,6 +81,7 @@ export interface CampaignState {
   /** from the difficulty; optional so snapshots from before it load (1) */ enemyDamage?: number;
   entrance?: Entrance;
   /** ticks left to hold out in a survive wave (0 = not in one, or done); optional so snapshots from before it load */ survive?: number;
+  /** the signature moment of the wave being fought, or of the one just won; optional so snapshots from before it load */ moment?: MomentState | null;
   /** shared lives this stage gives when cleared; optional so snapshots from before it load (0) */ clearLives?: number;
   outcome: 'clear' | 'failed' | null;
   /** AI profile per NPC def id, resolved for the difficulty; bosses use `boss` */ profiles: Record<string, BotProfile>;
@@ -228,12 +231,13 @@ export function createCampaignWorld(o: CampaignStart): World {
     items: wv.items ?? [],
     ...(wv.ambush ? { ambush: true } : {}),
     ...(wv.rival ? { rival: rivalId(wv.rival.find((id) => !o.players.includes(id)) ?? wv.rival[0]!) } : {}),
+    ...(wv.moment ? { moment: wv.moment } : {}),
     ...(wv.survive ? { survive: Math.round(wv.survive * TICK_HZ) } : {}),
   }));
   w.campaign = {
     stage: o.stage, stageId: st.id, name: st.name, difficulty: o.difficulty, players: n,
     waves, wave: -1, phase: 'intro', timer: st.entrance?.ticks ?? INTRO_TICKS, queue: [], spawnIn: 0, dropIn: DROP_EVERY_TICKS, seq: 0,
-    lives: o.lives ?? campaignLives(d, n - bots), enemyDamage: d.enemyDamage, clearLives: o.stage + 1 < o.def.stages.length ? d.clearLives : 0, bossIds: [], outcome: null, profiles,
+    lives: o.lives ?? campaignLives(d, n - bots), enemyDamage: d.enemyDamage, clearLives: o.stage + 1 < o.def.stages.length ? d.clearLives : 0, bossIds: [], outcome: null, profiles, moment: null,
     botSeats: Array.from({ length: bots }, (_, k) => n - bots + k),
     ...(st.entrance ? { entrance: { ...st.entrance } } : {}),
   };
@@ -276,6 +280,7 @@ function startWave(w: World): void {
   c.queue = [...wave.spawn];
   c.spawnIn = 0;
   c.survive = wave.survive ?? 0;
+  c.moment = wave.moment ? newMoment(wave.moment) : null;
   for (const it of wave.items) newItem(w, it.kind, it.x, it.z, 320);
   if (wave.ambush) dropAmbush(w);
   if (wave.rival) c.bossIds = [spawnEnemy(w, wave.rival, true)];
@@ -307,6 +312,7 @@ export function updateCampaign(w: World): void {
     w.events.push({ type: 'campaignFailed' });
     return;
   }
+  if (c.moment) updateMoment(w, c.moment, c.phase === 'fight', w.fighters.filter((f) => f.team === PLAYER_TEAM && f.summonedBy === null && f.state !== 'ko'));
   if (c.phase === 'intro' || c.phase === 'break') {
     if (--c.timer <= 0) startWave(w);
     return;
@@ -377,6 +383,7 @@ export function validateCampaign(v: unknown, characterIds: readonly string[], st
       if (![x, z, ticks].every((v) => Number.isFinite(v)) || ticks < 1) errors.push(`stages[${i}].entrance: expected x, z and ticks`);
       if (!st.waves?.[0]?.bosses?.length) errors.push(`stages[${i}].entrance: the first wave has no boss`);
     }
+    if ((st.waves ?? []).filter((wv) => wv.moment).length > 1) errors.push(`stages[${i}].waves: more than one signature moment`);
     if (!Array.isArray(st.waves) || st.waves.length === 0) errors.push(`stages[${i}].waves: expected a non-empty array`);
     for (const [j, wv] of (st.waves ?? []).entries()) {
       for (const [id, n] of [...(wv.enemies ?? []), ...(wv.elites ?? [])]) {
@@ -387,6 +394,7 @@ export function validateCampaign(v: unknown, characterIds: readonly string[], st
       for (const it of wv.items ?? []) if (!(it.kind in ITEM_SPECS)) errors.push(`stages[${i}].waves[${j}]: unknown item ${it.kind}`);
       if (wv.rival && (wv.rival.length === 0 || wv.bosses?.length)) errors.push(`stages[${i}].waves[${j}].rival: expected roster ids, in a wave without bosses`);
       for (const id of wv.rival ?? []) if (!characterIds.includes(id) || npcIds.includes(id)) errors.push(`stages[${i}].waves[${j}]: unknown rival ${id}`);
+      if (wv.moment !== undefined && !MOMENT_KINDS.includes(wv.moment)) errors.push(`stages[${i}].waves[${j}]: unknown moment ${wv.moment}`);
       if (wv.survive !== undefined && !(wv.survive >= 5 && wv.enemies?.length)) errors.push(`stages[${i}].waves[${j}].survive: expected at least 5 seconds and some enemies`);
       if ((wv.enemies ?? []).length === 0 && (wv.elites ?? []).length === 0 && !wv.rival && (wv.bosses ?? []).length === 0) errors.push(`stages[${i}].waves[${j}]: empty wave`);
     }

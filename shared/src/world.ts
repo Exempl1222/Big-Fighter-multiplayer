@@ -1,3 +1,4 @@
+import type { HazardKind, MomentKind } from './moments';
 import { MP_MAX, MP_REGEN_PER_TICK, SHOVE_SPEED, Z_HIT_RANGE } from './constants';
 import { InputBuffer, type InputFrame } from './input';
 import { createRng, type Rng } from './rng';
@@ -128,6 +129,10 @@ export type SimEvent =
   | { type: 'itemBreak'; item: number; kind: ItemKind; x: number; y: number; z: number }
   | { type: 'summon'; id: number; by: number } | { type: 'vanish'; id: number }
   | { type: 'wave'; wave: number; of: number } | { type: 'boss'; ids: number[] }
+  /** a signature moment starts a burst (moments.ts) */
+  | { type: 'moment'; kind: MomentKind }
+  /** hazard `id` of a moment strikes at x/z */
+  | { type: 'hazard'; kind: HazardKind; id: number; x: number; z: number }
   | { type: 'stageClear' } | { type: 'campaignFailed' }
   /** fighter `id` jumped again in mid-air (at its feet) */
   | { type: 'airJump'; id: number; x: number; y: number; z: number }

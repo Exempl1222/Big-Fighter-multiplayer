@@ -586,6 +586,17 @@ describe('online tournament (1.5 s bouts)', () => {
   };
   const over = (p: Probe) => until(() => p.last('lobby')?.phase === 'results', 20000, 'tournament over');
 
+  it('a tournament starts at one stock, the host can raise it, and the arena gets its own setting back', async () => {
+    const a = await open();
+    const stocks = (n: number) => until(() => a.last('lobby')?.rules.stocks === n, 2000, `${n} stocks`);
+    a.room.send('rules', { rules: { stocks: 4 } }); await stocks(4);
+    a.room.send('tourney', { side: 1 }); await stocks(1);
+    a.room.send('rules', { rules: { stocks: 2 } }); await stocks(2);
+    a.room.send('tourney', { side: 2 }); await until(() => a.last('lobby').tourney === 2, 2000, '2v2');
+    expect(a.last('lobby').rules.stocks).toBe(2);
+    a.room.send('coop', { difficulty: 'easy' }); await stocks(4);
+  });
+
   it('1v1: bots fill the bracket, everyone sees every player bout, and one champion is left; then back to the same lobby', async () => {
     const { a, b } = await begin(1);
     const first: BracketMsg = a.last('bracket');

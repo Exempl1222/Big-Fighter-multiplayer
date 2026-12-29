@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  RollbackClient, ServerMatch, botInput, botLivesLeft, onKo, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, restoreWorld, snapshotWorld, step,
+  HAZARDS, RollbackClient, ServerMatch, botInput, botLivesLeft, onKo, campaignRegistry, matchRegistry, checksumWorld, createBotMind, createCampaignWorld, createRng, hazardHits, restoreWorld, snapshotWorld, step,
   validateBoss, validateCampaign, validateCharacter, validateRig, validateStage,
-  type BotMind, type CampaignDef, type MatchStart, type CharacterDef, type CharacterRegistry, type Difficulty, type StageDef, type World,
+  type BotMind, type CampaignDef, type MatchStart, type CharacterDef, type CharacterRegistry, type Difficulty, type HazardKind, type MomentKind, type StageDef, type World,
 } from '../src';
 
 const load = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
@@ -140,6 +140,81 @@ describe('campaign director', () => {
     for (const f of foes(w)) if (f !== boss) f.state = 'ko';
     step(w, {});
     expect(w.campaign!.phase).toBe('fight');
+  });
+
+  it('every stage has one signature moment', () => {
+    expect(def.stages.map((st) => st.waves.flatMap((x) => x.moment ?? []))).toEqual([['market'], ['barrels'], ['arrows'], ['eruption'], ['lightning'], ['chandeliers']]);
+    const twice = structuredClone(def); twice.stages[1]!.waves[0]!.moment = 'arrows'; twice.stages[2]!.waves[2]!.moment = 'rain' as never;
+    const errs = validateCampaign(twice, Object.keys(base), def.stages.map((x) => x.stage)).filter((e) => e.includes('moment'));
+    expect(errs).toEqual(['stages[1].waves: more than one signature moment', 'stages[2].waves[2]: unknown moment rain']);
+  });
+
+  /** The wave with this moment, nobody but the player on the field, run until a burst has been called. */
+  const atMoment = (kind: MomentKind): World => {
+    const w = atWave((x) => x.moment === kind);
+    w.campaign!.moment!.nextIn = 1;
+    step(w, {});
+    expect(w.events).toContainEqual({ type: 'moment', kind });
+    return w;
+  };
+  const strikes: HazardKind[] = ['barrels', 'arrows', 'eruption', 'lightning', 'chandeliers'];
+
+  it.each(strikes)('%s are announced before they strike, then hit player and enemy alike, once', (kind) => {
+    const w = atMoment(kind), p = w.fighters[0]!, m = w.campaign!.moment!, spec = HAZARDS[kind];
+    while (m.shots.length === 0) step(w, {});
+    const s = m.shots[0]!;
+    m.shots = [s]; m.left = 0;
+    expect(s.warn).toBeGreaterThanOrEqual(20);
+    const foe = foes(w).find((f) => f.def.id !== 'malcor') ?? foes(w)[0]!;
+    const hits: number[] = [];
+    // pinned under it from the first moment of the warning
+    for (let i = 0; i < spec.warn + 6; i++) {
+      for (const f of [p, foe]) if (!hits.includes(f.id)) Object.assign(f, { x: s.x, z: s.z, y: 0, vy: 0, state: 'idle', moveId: null, respawnInvuln: 0 });
+      const warned = s.warn > 1;
+      step(w, {});
+      for (const e of w.events) if (e.type === 'hit' && e.source === kind) { expect(warned).toBe(false); hits.push(e.target); }
+    }
+    expect(hits.sort()).toEqual([p.id, foe.id].sort());
+  });
+
+  it('barrels leave a lane free, and a hazard misses whoever stepped off its mark', () => {
+    const w = atMoment('barrels'), m = w.campaign!.moment!, lanes = new Set<number>();
+    while (m.left > 0) { step(w, {}); for (const s of m.shots) lanes.add(s.z); }
+    expect(lanes.size).toBe(4);
+    const s = m.shots.at(-1)!, p = w.fighters[0]!;
+    s.warn = 0;
+    const on = { ...p, x: s.x, z: s.z, y: 0 };
+    expect(hazardHits(s, on)).toBe(true);
+    expect(hazardHits(s, { ...on, z: s.z + HAZARDS.barrels.z + 1 })).toBe(false);
+    expect(hazardHits(s, { ...on, y: HAZARDS.barrels.h + 1 })).toBe(false); // jumped
+  });
+
+  it('the market throws things to pick up, once', () => {
+    const w = atMoment('market'), before = w.items.length;
+    for (let i = 0; i < 160; i++) step(w, {});
+    expect(w.items.length - before).toBeGreaterThanOrEqual(7);
+    expect(w.items.every((c) => c.z >= 0 && c.z <= w.stage.depth)).toBe(true);
+    expect(w.campaign!.moment!.nextIn).toBe(-1);
+  });
+
+  it('a hazard on the way plays out the same after a snapshot', () => {
+    const w = atMoment('eruption');
+    for (let i = 0; i < 50; i++) step(w, {});
+    expect(w.campaign!.moment!.shots.length).toBeGreaterThan(0);
+    const copy = restoreWorld(JSON.parse(JSON.stringify(snapshotWorld(w))), w.stage, w.defs);
+    for (let i = 0; i < 200; i++) { step(w, {}); step(copy, {}); }
+    expect(checksumWorld(copy)).toBe(checksumWorld(w));
+  });
+
+  it('a bot friend steps out from under a mark', () => {
+    const w = atMoment('chandeliers'), p = w.fighters[0]!, m = w.campaign!.moment!;
+    while (m.shots.length === 0) step(w, {});
+    const s = m.shots[0]!, mind = createBotMind(createRng(1), 'normal');
+    m.shots = [s]; m.left = 0;
+    for (const f of foes(w)) Object.assign(f, { state: 'lying', stateTick: -9999 });
+    Object.assign(p, { x: s.x, z: s.z, state: 'idle' });
+    while (s.warn > 0) step(w, { 0: botInput(w, 0, mind) });
+    expect(hazardHits(s, p)).toBe(false);
   });
 
   it('elites have twice the health', () => {

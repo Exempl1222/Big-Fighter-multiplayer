@@ -51,7 +51,7 @@ export const BACKDROPS: ReadonlyMap<string, BackdropDef> = new Map(
   }),
 );
 
-const texKey = (stageId: string, image: string) => `stage:${stageId}:${image}`;
+export const stageTexKey = (stageId: string, image: string) => `stage:${stageId}:${image}`;
 
 /** Queue every backdrop image (call from preload). */
 export function preloadBackdrops(scene: Phaser.Scene): void {
@@ -59,7 +59,7 @@ export function preloadBackdrops(scene: Phaser.Scene): void {
     for (const l of b.layers) {
       const url = imageUrls[`../../../assets/stages/${b.id}/${l.image}.png`];
       if (!url) throw new Error(`backdrop ${b.id}: missing image ${l.image}.png (run tools/build_stage_pixellab.py)`);
-      if (!scene.textures.exists(texKey(b.id, l.image))) scene.load.image(texKey(b.id, l.image), url);
+      if (!scene.textures.exists(stageTexKey(b.id, l.image))) scene.load.image(stageTexKey(b.id, l.image), url);
     }
     const thumb = thumbUrls[`../../../assets/stages/${b.id}/thumb.jpg`];
     if (thumb && !scene.textures.exists(thumbKey(b.id))) scene.load.image(thumbKey(b.id), thumb);
@@ -81,9 +81,9 @@ function flashNowAndThen(scene: Phaser.Scene, img: Phaser.GameObjects.Image, sec
 /** Create the layers for `stageId` (depths below every fight object). Returns [] when it has no backdrop or its art is not loaded. */
 export function createBackdrop(scene: Phaser.Scene, stageId: string, stageWidth: number): Phaser.GameObjects.GameObject[] {
   const b = BACKDROPS.get(stageId);
-  if (!b || !b.layers.every((l) => scene.textures.exists(texKey(b.id, l.image)))) return [];
+  if (!b || !b.layers.every((l) => scene.textures.exists(stageTexKey(b.id, l.image)))) return [];
   return b.layers.map((l, i) => {
-    const key = texKey(b.id, l.image);
+    const key = stageTexKey(b.id, l.image);
     // a parallax layer sits relative to the camera's centre, which is RES times further from the left edge on a RES canvas:
     // shift it so it lands where it does at RES 1 (layers that scroll with the stage, scroll 1, need nothing)
     const px = (SCREEN_W / 2) * (1 - l.scroll) * (RES - 1);

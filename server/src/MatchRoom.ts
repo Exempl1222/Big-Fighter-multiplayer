@@ -73,6 +73,8 @@ export class MatchRoom extends Room {
   private coop: Difficulty | null = null;
   /** Tournament instead of a match: 1v1 or 2v2, or null. */
   private tourney: TourneySide | null = null;
+  /** stocks as they were before the tournament was switched on */
+  private roomStocks = DEFAULT_RULES.stocks;
   /** The tournament being played: its bracket, the stage of each round, when the next player's bout may start, the bots' bout being fought unseen. */
   private run: (Bracket & { stages: string[]; startAt: number; unseen: { id: BoutId; world: World; minds: BotMind[] } | null }) | null = null;
 
@@ -315,6 +317,9 @@ export class MatchRoom extends Room {
   /** Turn the tournament on (2v2 pairs the seats up in order) or off (back to free-for-all if it had made pairs). */
   private setTourney(side: TourneySide | null): void {
     if (side) this.coop = null;
+    // one life a bout, as everyone else is waiting; the host can still raise it, and the room's own setting comes back afterwards
+    if (side && !this.tourney) { this.roomStocks = this.rules.stocks; this.rules = { ...this.rules, stocks: 1 }; }
+    else if (!side && this.tourney) this.rules = { ...this.rules, stocks: this.roomStocks };
     if (side || this.tourney === 2) this.applyPreset('ffa');
     this.tourney = side;
     if (side !== 2) return;

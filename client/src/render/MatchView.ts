@@ -12,6 +12,7 @@ import { FighterView } from './FighterView';
 import { fxKey, type FxSprite } from './art';
 import { auraFor } from './aura';
 import { ProjectileViews } from './ProjectileView';
+import { HazardViews } from './HazardView';
 import { ArtPool, DIVE_SPLASH_TICKS, drawDiveArt, drawSwooshArt, COLLAPSE_TICKS, RIME_TICKS, drawCollapse, drawCollapseFloor, drawFrost, drawRimeRing, strikeElement, type RimeRing } from './swooshArt';
 import { HelperViews } from './HelperView';
 import { BODY_H, StatusView } from './StatusView';
@@ -114,6 +115,7 @@ export class MatchView {
   private readonly statusViews: StatusView[] = [];
   private readonly whirl = new Whirl();
   private readonly projViews: ProjectileViews;
+  private readonly hazards: HazardViews;
   private readonly helperViews: HelperViews;
   private readonly entrance: EntranceView;
   /** `?boxes=1`: the sim's hurt/hit/grab/projectile boxes */ private readonly boxGfx: Phaser.GameObjects.Graphics | null;
@@ -178,6 +180,7 @@ export class MatchView {
     // objects created later (projectiles, helpers) are hidden from the HUD camera as they appear
     const hideFromHud = (o: Phaser.GameObjects.GameObject) => this.hudCam.ignore(o);
     this.projViews = new ProjectileViews(scene, hideFromHud);
+    this.hazards = new HazardViews(scene, hideFromHud);
     this.helperViews = new HelperViews(scene, rig, fighterPose, hideFromHud);
     this.entrance = new EntranceView(scene, hideFromHud, (beat, x, z) => {
       if (beat === 1) AUDIO.playAll([{ key: 'cast_shadow', volume: 0.9, rate: 0.8 }]);
@@ -227,6 +230,7 @@ export class MatchView {
     for (const c of this.crates) c.destroy();
     for (const v of this.statusViews) v.destroy();
     this.projViews.destroy();
+    this.hazards.destroy();
     this.helperViews.destroy();
     this.entrance.destroy();
     this.hud.destroy();
@@ -557,6 +561,7 @@ export class MatchView {
     }
     this.entrance.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
     this.helperViews.update(w, (x, y, z) => this.project(x, y, z), this.shadows);
+    this.hazards.update(w.campaign?.moment?.shots ?? [], (x, y, z) => this.project(x, y, z), this.shadows);
     this.projViews.update(w.projectiles, (x, y, z) => this.project(x, y, z), this.shadows, (p) => w.fighters.find((f) => f.id === p.ownerId)?.def.id);
     this.drawParticles();
     this.drawBoxes(w);

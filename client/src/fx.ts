@@ -144,6 +144,12 @@ export function effectsFor(e: SimEvent, ctx: FxContext): Effect[] {
       const color = e.action === 'read' ? 0xd9b8ff : e.kind === 'beer' ? 0x6fb0ff : e.kind === 'milk' ? 0xffffff : 0xff6b7a;
       return [{ kind: 'particles', style: 'spark', x: p.x, y: p.y + ctx.bodyHeight(e.id) / 2, z: p.z, count: 12, color }];
     }
+    case 'hazard': {
+      if (e.kind === 'barrels') return [];
+      const dust: Effect = { kind: 'particles', style: e.kind === 'eruption' ? 'ember' : 'puff', x: e.x, y: 0, z: e.z, count: e.kind === 'arrows' ? 2 : 8, color: e.kind === 'eruption' ? 0xff8a2b : DUST_COLOR };
+      if (e.kind !== 'chandeliers') return [dust];
+      return [dust, { kind: 'shake', px: SHAKE_PX, ms: SHAKE_MS }, { kind: 'particles', style: 'spark', x: e.x, y: 20, z: e.z, count: 14, color: 0xffd76a }];
+    }
     case 'itemBreak': {
       // splinters (wood) or shards (metal) fall out where it broke; deliberately silent
       const color = e.kind === 'sword' ? 0xdfe6ec : e.kind === 'barrel' ? 0x7a4a22 : e.kind === 'boomerang' ? 0xc98a3a : 0x8b5a2b;
