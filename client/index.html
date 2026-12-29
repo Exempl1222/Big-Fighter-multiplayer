@@ -4,10 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Big Fighter</title>
-    <style>html,body{margin:0;background:#111;height:100%}</style>
+    <style>
+      html, body { margin: 0; background: #111; height: 100%; }
+      /* auto margins centre the game, and in a window smaller than it keep its top left corner reachable */
+      body { display: flex; }
+      #game { margin: auto; }
+      #game canvas { display: block; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #111; color: #fff; font: 700 48px "Courier New", Courier, monospace; }
+      #loading div { width: 320px; height: 12px; border: 2px solid #c8c8e0; }
+      #loading i { display: block; width: 0; height: 100%; background: #ffe08a; }
+      #loading p { margin: 0; font-size: 16px; font-weight: 400; color: #c8c8e0; }
+    </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="loading">BIG FIGHTER<div><i></i></div><p>Loading...</p></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

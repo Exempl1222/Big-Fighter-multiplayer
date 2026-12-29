@@ -1,5 +1,7 @@
 # Sprite review: best-in-class sprite logic vs our pipeline
 
+> `tools/sprite_prompts.py`, named below, belonged to the retired Gemini route and is in git history only.
+
 Written after the Brakka walk/run fix (December 2026). Companion to `SPRITE-PIPELINE.md` (the flow) and `SPRITE-LESSONS.md` (what went wrong).
 This doc says what good looks like, where we stand, and what to change, in priority order.
 

@@ -22,8 +22,12 @@ export function onKeyDown(scene: Phaser.Scene, handler: (e: KeyboardEvent) => vo
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', fn));
 }
 
-/** Run `fn` every frame until the scene shuts down. */
-export function onUpdate(scene: Phaser.Scene, fn: () => void): void {
-  scene.events.on('update', fn);
-  scene.events.once('shutdown', () => scene.events.off('update', fn));
+/** Run `fn` every frame until the scene shuts down, or until the returned function is called. */
+export function onUpdate(scene: Phaser.Scene, fn: () => void): () => void {
+  let on = true;
+  const tick = () => { if (on) fn(); }; // a listener taken off during an update event still gets that one
+  const stop = () => { on = false; scene.events.off('update', tick); };
+  scene.events.on('update', tick);
+  scene.events.once('shutdown', stop);
+  return stop;
 }

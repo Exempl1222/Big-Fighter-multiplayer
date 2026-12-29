@@ -33,7 +33,7 @@ export function buildGuide(scene: Phaser.Scene, def: CharacterDef, keys: KeyMap,
     text(X.input, y, r.input, 16, '#ffe08a');
     text(X.name, y, r.name, 16, '#ffffff');
     text(X.mp, y, r.mp === 0 ? 'free' : String(r.mp), 16, '#8ac4ff');
-    text(X.desc, y + 1, r.desc, 14, '#d4d4e8', 0, 470);
+    text(X.desc, y + 1, r.desc, 14, '#d4d4e8', 0, r.signature ? 470 : 560); // room for the SIGNATURE tag
     if (r.signature) text(932, y + 2, 'SIGNATURE', 12, '#ffb347', 1);
     y += 28;
   }

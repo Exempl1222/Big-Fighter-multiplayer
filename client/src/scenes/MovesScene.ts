@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { AUDIO } from '../audio/audio';
+import { HOME_STAGE } from '../gameData';
 import { getBindings } from '../input/bindings';
 import { ARCHETYPES, BOSS_GUIDE_DEFS, ROSTER } from '../roster';
 import { buildGuide } from '../render/guideView';
@@ -13,6 +14,7 @@ const PAGES = [...ROSTER, ...BOSS_GUIDE_DEFS];
 /** Moves guide from the title menu: left/right (or A/D) cycles through the fighters, Esc goes back. */
 export class MovesScene extends Phaser.Scene {
   private index = 0;
+  private clearArt = (): void => {};
   private objs: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
@@ -24,7 +26,7 @@ export class MovesScene extends Phaser.Scene {
     this.objs = [];
     textButton(this, 70, 36, '<', () => this.cycle(-1), 22);
     textButton(this, 890, 36, '>', () => this.cycle(1), 22);
-    menuBackdrop(this, 'watchtower-road', 0.75);
+    this.clearArt = () => {}; // the last visit's art went with the scene
     this.add.text(480, 515, 'Left / Right or A / D: next fighter    Esc: back', { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     const onKey = (e: KeyboardEvent): void => {
       if (e.repeat) return;
@@ -46,6 +48,8 @@ export class MovesScene extends Phaser.Scene {
   private draw(): void {
     for (const o of this.objs) o.destroy();
     const def = PAGES[this.index]!;
+    this.clearArt();
+    this.clearArt = menuBackdrop(this, HOME_STAGE[def.id] ?? 'training-yard', 0.75, [{ id: def.id, x: 790, y: 500, facing: -1, scale: 3.6, alpha: 0.35 }]);
     this.objs = buildGuide(this, def, getBindings()[0], `${def.boss ? 'Boss' : ARCHETYPES[this.index] ?? ''}   ${this.index + 1} / ${PAGES.length}`);
   }
 }

@@ -57,7 +57,8 @@ export class ResultsScene extends Phaser.Scene {
         const f = result.fighters.find((x) => x.team === team);
         return f && defName(f.defId);
       });
-    menuBackdrop(this, 'hollow-throne', 0.7);
+    const best = resultRows(result, [], (id) => id).slice(0, 2); // `fighter` is the id here
+    menuBackdrop(this, 'old-market', 0.7, best.map((r, i) => ({ id: r.fighter, x: i === 0 ? 95 : 865, y: 120, facing: i === 0 ? 1 : -1, scale: 1.05 })));
     this.add.text(480, 40, title, { fontSize: '48px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     const secs = Math.round(result.endTick / 30);
     this.add.text(480, 84, `Match time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5);

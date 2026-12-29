@@ -11,7 +11,7 @@ The owner moved the roster to PixelLab. The generation rules (base frame, one 25
 3. Fix single limbs, blades and face angles with `edit-images-v2` on the frame, not with new generations.
 4. Save picks as `assets/vendor/pixellab-<fighter>/<anim>_<n>.png`, add a `PACKS` entry to `tools/build_frames_pixellab.py`, build, then steps 5, 5b and 6 below (gate, playtest, ship).
 Fighters that already have Gemini frames can take the cheaper **skeleton route** instead (their old poses drive one pixel anchor): `docs/art/PIXELLAB-PLAYBOOK.md`.
-The Gemini route (steps 1 to 4 of older versions of this page) is retired: its sheets and builder scripts were deleted on 2026-12-29 and are in git history. The planning rules in step 1 still hold.
+The Gemini route (steps 1 to 4 of older versions of this page) is retired: its scripts were deleted on 2026-12-29 and are in git history; the painted sheets stay in `assets/vendor/gemini-*/` as concept art. The planning rules in step 1 still hold.
 
 ## 1. Plan the sheets (the lead model)
 
@@ -19,7 +19,7 @@ The Gemini route (steps 1 to 4 of older versions of this page) is retired: its s
 1. List the rig poses the fighter's own moves use (`python3 tools/pose_spec.py`, plus the item poses in `shared/src/moves.ts`).
    Walk and run rows come from `tools/locomotion.py` (profile lock, both arms per frame, contact/down/passing, stride from `walkX`/`runX` as a fraction of height, flight frames): never hand-write them. Why: `docs/art/SPRITE-REVIEW.md`.
 2. Group them into sheets of 6 to 8 figures, one row per ground line: **locomotion** (idle, walk or glide, run), **reactions** (hurt, fall, lying, crouch, jump rise/apex/fall, get-up, tuck roll), **attacks and specials**, **block** (with any signature effect drawn in), **items** (hands to head, spread arms).
-3. Grounded fighters: `python3 tools/sprite_prompts.py <fighter>` writes `docs/art/prompts/<FIGHTER>.md` (one file, every sheet: model sheet, locomotion, reactions, attacks, items, block, weapon carrying and the signature poses of `tools/signature_poses.py`); agree the look first with `--design`. A floating or unusual body: copy `tools/pyra_prompts.py` (floating) or `tools/tide_prompts.py` (a grounded one-off) to `tools/<fighter>_prompts.py` and rewrite it: numbered figures with exact limb positions from POSE-SPEC, no effects in the art (the game adds them) except a block shield.
+3. Grounded fighters: the walk and run rows come from `tools/locomotion.py`, the poses of the fighter's own moves from `tools/signature_poses.py`; agree the look first (`docs/art/designs/`).
 4. Say what is special about the body (Pyra floats: no walk, glide cycles; no air jump unless `airJumps` is set).
 
 ## 2 to 4. Generate, vendor, build

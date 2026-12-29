@@ -6,6 +6,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 
 - Run `npm test` before every commit (and `npm run build` when touching config or client).
 - New or changed sprite frames (`data/frames/`, `assets/characters/*/frames/`): follow `docs/art/SPRITE-PIPELINE.md` and run `python3 tools/pack_check.py <fighter>` before committing; it must report 0 failures.
+- A change in `shared/src` that makes the same inputs play out differently: raise `SIM_VERSION` in `shared/src/snapshot.ts` and refresh the numbers in `server/test/simVersion.test.ts` (the test fails and prints them).
 - Do not add dependencies to `shared/`. It has zero runtime dependencies.
 - End every commit with the attribution lines given by your own session (model name and session link); never copy another session's.
 - Model routing: the lead model writes designs and specs (`docs/specs/`); builds go to the model that fits: Sonnet for data and small engine hooks, Opus for new sim rules (movement, hit resolution, rollback state).
@@ -34,6 +35,7 @@ Browser 2.5D brawler. TypeScript monorepo: `shared` (deterministic sim), `client
 ```
 package.json                 workspaces: shared, client, server; scripts test/build/dev/smoke
 tsconfig.base.json           strict, ES2022, moduleResolution bundler; unused code and missing `override` fail the build
+.github/workflows/          check.yml = tests + build on every branch; pages.yml = the same on main, then deploys the client
 CLAUDE.md                    conventions for any model working in the repo
 assets/LICENSES.md           asset licence log
 data/rigs/humanoid.json      shared rig: parts + named poses (joint angles)
@@ -46,7 +48,7 @@ data/fx/effects.json        animated effect sheets: cell, frames, fps, body box 
 data/npcs/npc-*.json         campaign enemy frame data (never pickable)
 data/bosses/<boss>.json      campaign bosses (Malcor, Solstice): base kit + phaseKits overlays (validateBoss); local select only
 data/campaign/campaign.json  difficulty rows, NPC AI knobs, Hollowed boss tuning, stages and waves (validateCampaign)
-assets/vendor/               untouched source art: pixellab-<fighter>/ frames, gemini-roster/ (the approved lineup, identity reference for new art)
+assets/vendor/               untouched source art: pixellab-<fighter>/ frames, gemini-roster/ (the approved lineup, identity reference for new art), gemini-<fighter>/ (the first painted concept sheets: reference only, owner wants them kept)
 assets/characters/<fighter>/frames/   the sprites. assets/fx/ = greyscale particles, tinted per use (art.ts loads them all)
 assets/vendor/sound/         untouched CC0 sound and music sources (one folder per pack)
 assets/stages/<stage>/       built backdrop layers and select thumbnail (tools/build_stage_pixellab.py)
@@ -105,7 +107,8 @@ client/src/render/statusIcons.ts            the icon row over a fighter's head (
 client/src/render/whirl.ts                   fighters caught in a Tornado are drawn circling it instead of stacked on its centre (looks only)
 client/src/render/art.ts                    preloadArt (TitleScene): queues every image the game draws; fxKey, the particle sprites
 client/src/render/backdrop.ts               stage backdrop layers (preloaded by preloadArt, drawn by MatchView)
-client/src/render/menuBackdrop.ts           stage art and idling fighters behind every menu; all of it below depth 0, where the menu text sits
+client/src/loading.ts                       the loading screen (markup and centring in client/index.html): bar while TitleScene preloads, removed when it is ready
+client/src/render/menuBackdrop.ts           stage art and idling fighters behind every menu; all of it below depth 0, where the menu text sits; only the earlier stages (owner's rule: the last two campaign stages fall back to the training yard)
 client/src/render/resolution.ts             RES (2 on retina): canvas px per game px; every camera zooms by RES, text renders at RES (?res=1|2)
 client/src/render/fxAnim.ts                  animated pixel effects (assets/fxanim), framed by sim ticks: PROJECTILE_ANIMS by defKey, PROJECTILE_BURSTS for a row of ground strikes drawn as one uneven surge, PROJECTILE_FISSURES for a crack that leaves slabs behind it, `veil` draws an effect solid behind whoever is in it and see-through in front, the ice round a frozen fighter (iceBack/iceFront) in StatusView; every projectile must have an entry (fxAnim.test.ts)
 client/src/render/aura.ts                   element auras (fist glow + particles)
@@ -135,6 +138,7 @@ server/src/server.ts, main.ts buildServer (transport, room), process entry
 server/src/MatchRoom.ts      the one room type: lobby, match loop, reconnect, rematch, bots for seats left behind
 server/src/data.ts           loads and validates data/, gameDataVersion
 server/src/bots.ts, tickstats.ts headless network clients and tick timing for tools/netload.mjs
+server/test/simVersion.test.ts   fixed bot matches with known checksums: fails when the sim changes and SIM_VERSION was not raised
 client/test/mapping.test.ts
 spikes/netcode/server.ts, bots.ts, index.html   Phase 0 spike (not imported by game code)
 tools/smoke.mjs              Playwright smoke test of the versus scene
@@ -151,11 +155,8 @@ tools/head_check.py          offline: per-frame head size ratio vs the reference
 tools/pixellab/              PixelLab skeleton route: rig poses or existing frames -> skeleton keypoints -> animate one pixel anchor (run_clip.py, from_frames.py, prop_clip.py for a held prop as rig joints; --dry-run is free); how-to docs/art/PIXELLAB-PLAYBOOK.md, evidence docs/art/PIXELLAB-TEST.md
 tools/pixellab/ helpers       pl.py (API), rigmap.py (rig pose -> keypoints), gait.py / cycles.py / gait_motion.py (walk and run skeletons, their check GIF)
 tools/pixellab/bow_clip.py    skeleton clips for an archer (bow tips as rig joints, turned and scaled per pose; preview is free, --send costs); bowstring.py draws the string and arrow on the finished frames
-tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md (feeds the Gemini prompts)
-tools/sprite_prompts.py      offline: a Gemini brief per grounded fighter -> docs/art/prompts/
+tools/pose_spec.py           offline: every rig pose as exact limb positions -> docs/art/POSE-SPEC.md
 tools/signature_poses.py     offline: signature poses per fighter for combo and special frames
-tools/pyra_prompts.py        offline: Pyra's Gemini prompts (floating mage) -> docs/art/PYRA-PROMPTS.md
-tools/tide_prompts.py        offline: Tide's Gemini prompts (grounded, unique poses, re-roll prompt) -> docs/art/TIDE-PROMPTS.md
 tools/sprite_steps.mjs       step-exact captures of a fighter in game, clock frozen, one sim tick per shot: node tools/sprite_steps.mjs <fighter> <outdir> [scenario,...]
 tools/hand_sheet.py          offline: every frame with its lit hands and item grip marked, to check by eye that they sit on the drawn hands (python3 tools/hand_sheet.py <fighter> <out.png> [prefix,...])
 tools/fighter_data.py        where a fighter's json lives (data/characters, data/bosses, or data/npcs for an npc-<name> id) and all its moves, boss phase kits included; used by the sprite tools

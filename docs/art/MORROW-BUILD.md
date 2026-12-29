@@ -1,6 +1,6 @@
 # Morrow: build notes (for the run that turns his Gemini sheets into a frame pack)
 
-> Retired: the Gemini route. The sheets and builder scripts it names were deleted on 2026-12-29 (in git history); sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
+> Retired: the Gemini route. The scripts it names were deleted on 2026-12-29 (in git history), the sheets stay as concept art; sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
 
 Brief: `docs/art/prompts/MORROW.md` (sheets 0, A to G). Builder: copy `tools/build_frames_template.py` to `tools/build_frames_morrow.py`
 (its CONFIG already says `FIGHTER = 'morrow'`). Worked example: `tools/build_frames_brakka.py`. Gate: `python3 tools/pack_check.py morrow`,

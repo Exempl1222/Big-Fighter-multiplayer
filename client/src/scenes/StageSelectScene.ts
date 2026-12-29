@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { Button, RANDOM_STAGE } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel } from '../input/bindings';
-import { menuBackdrop } from '../render/menuBackdrop';
+import { menuBackdrop, type MenuFighter } from '../render/menuBackdrop';
 import { AUDIO } from '../audio/audio';
-import { pressedBits } from '../select';
+import { pressedBits, tileDef } from '../select';
 import { STAGE_IDS, homeFighters, stageName } from '../gameData';
 import { thumbKey } from '../render/backdrop';
 import { moveStageCursor, STAGE_COLS } from '../stageSelect';
@@ -30,6 +30,9 @@ export class StageSelectScene extends Phaser.Scene {
   private prev: [number, number] = [0, 0];
   private gfx!: Phaser.GameObjects.Graphics;
   private choices: string[] = [];
+  /** stage drawn behind the grid */
+  private shown = '';
+  private clearArt = (): void => {};
 
   constructor() {
     super('stage');
@@ -51,7 +54,8 @@ export class StageSelectScene extends Phaser.Scene {
       window.__bfStage = { get cursor() { return scene.cursor; } };
     }
 
-    menuBackdrop(this, 'training-yard', 0.7);
+    this.shown = '';
+    this.clearArt = () => {};
     this.add.text(480, 14, 'CHOOSE THE STAGE', { fontSize: '26px', color: '#ffffff' }).setOrigin(0.5, 0);
     const g = this.add.graphics();
     this.choices.forEach((id, i) => {
@@ -103,6 +107,13 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   private draw(): void {
+    const id = this.choices[this.cursor]!;
+    if (id !== this.shown) {
+      this.shown = id;
+      this.clearArt();
+      const sides = this.picks.slice(0, 2).flatMap((p, i): MenuFighter[] => { const def = tileDef(p); return def ? [{ id: def.id, x: i === 0 ? 75 : 885, y: 440, facing: i === 0 ? 1 : -1, scale: 1.5 }] : []; });
+      this.clearArt = menuBackdrop(this, id === RANDOM_STAGE ? STAGE_IDS[0]! : id, 0.6, sides);
+    }
     const { x, y } = this.cell(this.cursor);
     this.gfx.clear().lineStyle(4, 0xffe08a, 1).strokeRect(x - 3, y - 3, THUMB_W + 6, THUMB_H + 6);
   }

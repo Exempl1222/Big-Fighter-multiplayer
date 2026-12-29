@@ -13,9 +13,11 @@ import { MovesScene } from './scenes/MovesScene';
 import { PoseSheetScene, sheetSize } from './scenes/PoseSheetScene';
 import { CampaignSelectScene } from './scenes/CampaignSelectScene';
 import { CampaignScene } from './scenes/CampaignScene';
+import { hideLoading } from './loading';
 import { RES, fitAllScenes, installResolution } from './render/resolution';
 
 const sceneParam = new URLSearchParams(location.search).get('scene');
+if (sceneParam === 'sheet' || sceneParam === 'rig') hideLoading(); // tool pages load on their own
 const size = sceneParam === 'sheet' ? sheetSize() : { width: 960, height: 540 };
 
 installResolution(Phaser);

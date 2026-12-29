@@ -5,6 +5,7 @@ import { onPadKeys } from '../input/padKeys';
 import { onKeyDown } from '../ui';
 import { CODE_LENGTH, isValidCode, padCode, typeCode } from '../net/lobby';
 import { preloadArt } from '../render/art';
+import { trackLoading } from '../loading';
 import { AUDIO, preloadAudio } from '../audio/audio';
 import { CAMPAIGN_MAX_SEATS } from '../campaignData';
 
@@ -41,6 +42,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   preload(): void {
+    trackLoading(this);
     preloadArt(this);
     preloadAudio(this);
   }
@@ -63,8 +65,9 @@ export class TitleScene extends Phaser.Scene {
     }
     this.cursor = 0; this.mode = 'menu'; this.code = ''; this.busy = false; this.timer = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearTimer());
-    menuBackdrop(this, 'hollow-keep', 0.35, [
-      { id: 'kael', x: 165, y: 470, facing: 1, scale: 2.2 }, { id: 'malcor', x: 795, y: 470, facing: -1, scale: 2.2 },
+    menuBackdrop(this, 'old-market', 0.55, [
+      { id: 'sable', x: 255, y: 408, facing: 1, scale: 1.5 }, { id: 'brakka', x: 60, y: 418, facing: 1, scale: 1.5 }, { id: 'kael', x: 160, y: 470, facing: 1, scale: 2.2 },
+      { id: 'npc-duelist', x: 705, y: 408, facing: -1, scale: 1.5 }, { id: 'npc-bruiser', x: 895, y: 418, facing: -1, scale: 1.5 }, { id: 'malcor', x: 800, y: 470, facing: -1, scale: 2.2 },
     ]);
     this.add.text(480, 70, 'BIG FIGHTER', { fontSize: '64px', color: '#ffffff', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5);
     this.labels = ITEMS.map((label, i) =>

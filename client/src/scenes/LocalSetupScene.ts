@@ -50,7 +50,7 @@ export class LocalSetupScene extends Phaser.Scene {
     this.devices = new Devices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); delete window.__bfSetup; });
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') window.__bfSetup = { setup: LOCAL_SETUP };
-    menuBackdrop(this, 'training-yard', 0.65);
+    menuBackdrop(this, 'training-yard', 0.65, [{ id: 'kael', x: 115, y: 470, facing: 1, scale: 1.9 }, { id: 'echo', x: 865, y: 470, facing: -1, scale: 1.9 }]);
     this.add.text(480, 36, 'LOCAL MATCH', { fontSize: '40px', color: '#ffffff', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5);
     this.summary = this.add.text(480, 78, '', { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
     const text = (x: number, i: number, onClick: () => void) =>

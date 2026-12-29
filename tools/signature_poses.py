@@ -1,6 +1,6 @@
 """Signature poses: each fighter's own look for the combo and special frames that today borrow shared poses.
 
-Design data (lead model), read by tools/sprite_prompts.py (Sheet G) and by the wiring step (docs/specs/signature-poses.md).
+Design data (lead model), read by the wiring step, tools/wire_signature.py (docs/specs/signature-poses.md).
 Each entry: (new pose name, [(move id, frame index), ...], description). The new pose replaces the shared pose on those frames;
 ticks, hitboxes, cancels and branches do not change. The base pose (the one replaced) supplies the reach numbers on hit frames.
 Weapon fighters hold their weapon unless the description says otherwise.

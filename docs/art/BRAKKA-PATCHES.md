@@ -1,6 +1,6 @@
 # Brakka: patch sheets (fixes after the first pack)
 
-> Retired: the Gemini route. The sheets and builder scripts it names were deleted on 2026-12-29 (in git history); sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
+> Retired: the Gemini route. The scripts it names were deleted on 2026-12-29 (in git history), the sheets stay as concept art; sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
 
 Addendum to `docs/art/prompts/BRAKKA.md` (generated; do not edit that one by hand). Each patch here is one Gemini image, made in the
 same chat as the original sheets (attach Sheet 0 again so the face holds), saved under `assets/vendor/gemini-brakka/` as named.

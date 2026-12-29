@@ -83,11 +83,17 @@ function canonical(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
-/** Hash of every character and every stage (order-independent): client and server must agree on all of them, since any
+/**
+ * Version of the simulation code. Raise it by 1 whenever a change in shared/src makes the same inputs play out differently:
+ * a page left open on the old code is then told to reload instead of drifting away from the server. server/test/simVersion.test.ts fails when it is forgotten.
+ */
+export const SIM_VERSION = 1;
+
+/** Hash of the simulation version, every character and every stage (order-independent): client and server must agree on all of them, since any
  *  stage can be picked in a lobby. `extra`: other match data (campaign NPCs and script). */
 export function dataVersion(registry: CharacterRegistry, stages: readonly StageDef[], extra?: unknown): number {
-  return fnv1a(canonical({ registry, stages: [...stages].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), extra }));
+  return fnv1a(canonical({ sim: SIM_VERSION, registry, stages: [...stages].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), extra }));
 }
 
 /** Shown to the player when client and server data differ (join/create is refused). */
-export const DATA_MISMATCH_MESSAGE = 'Client and server game data differ - reload the page / restart the server';
+export const DATA_MISMATCH_MESSAGE = 'This page and the game server run different versions - reload the page, or try again in a minute';

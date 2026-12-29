@@ -42,7 +42,7 @@ export class CampaignSelectScene extends Phaser.Scene {
   create(): void {
     AUDIO.attach(this);
     this.row = 0;
-    menuBackdrop(this, 'hollow-throne', 0.5);
+    menuBackdrop(this, 'watchtower-road', 0.65);
     this.add.text(480, 40, 'CAMPAIGN', { fontSize: '48px', color: '#ffffff', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5);
     this.add.text(480, 84, `${CAMPAIGN.stages.length} stages: waves of the Hollow, then a Hollowed champion. Bot friends fight on your side.`, { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
     this.texts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => this.add.text(290, 132 + i * 40, '', { fontSize: '24px', color: '#ffffff' }).setOrigin(0, 0.5));

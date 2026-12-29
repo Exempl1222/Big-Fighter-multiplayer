@@ -1,6 +1,6 @@
 # Kael: complete art and move pack
 
-> Retired: the Gemini route. The sheets and builder scripts it names were deleted on 2026-12-29 (in git history); sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
+> Retired: the Gemini route. The scripts it names were deleted on 2026-12-29 (in git history), the sheets stay as concept art; sprites now follow `SPRITE-PIPELINE.md`, "PixelLab route".
 
 > Historical: this was the brief for the old cutout and Gemini art. Kael's current sprites are PixelLab frames (`data/frames/kael.json`).
 
