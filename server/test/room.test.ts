@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import net from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
-import { Button, DEFAULT_RULES, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
+import { Button, DEFAULT_RULES, boutSides, champion, isBeaten, type BracketMsg, ServerMatch, botInput, createBotMind, createRng, createWorld, addFighter, step, validateStage, DATA_MISMATCH_MESSAGE, type LobbyMsg, type MatchStart, type ResultsMsg } from '@bf/shared';
 import { buildServer, type GameServer } from '../src/server';
 import { gameDataVersion, loadGameData, stageById } from '../src/data';
 import { marks } from '../src/tickstats';
@@ -555,4 +555,95 @@ describe('data', () => {
     expect(stageById({ stages }, 'training-yard').spawns.slice(0, 2)).toEqual([{ x: 400, z: 110 }, { x: 1200, z: 110 }]);
     expect(Object.keys(registry).sort()).toContain('kael');
   });
+});
+
+describe('online tournament (1.5 s bouts)', () => {
+  let fast: GameServer, fastUrl: string;
+  beforeAll(async () => {
+    const port = await freePort();
+    fast = buildServer({ forceRules: { timeLimitTicks: 45 }, boutPauseMs: 60 });
+    await fast.listen(port);
+    fastUrl = `http://127.0.0.1:${port}`;
+  });
+  afterAll(async () => { await fast.gracefullyShutdown(false); });
+  const open = async (code?: string) => {
+    const c = new Client(fastUrl), opts = { dataVersion: DATA_VERSION };
+    const p = probe(await (code ? c.joinById(code, opts) : c.create('match', opts)));
+    clients.push(p.room);
+    return p;
+  };
+  /** Two players in a room set to `side` a side, both ready; `setup` runs before the host begins. */
+  const begin = async (side: 1 | 2, setup: (a: Probe, b: Probe) => Promise<void> = async () => {}) => {
+    const a = await open(), b = await open(a.room.roomId);
+    a.room.send('tourney', { side });
+    await until(() => a.last('lobby')?.tourney === side && a.last('lobby').seats.length === 2, 2000, 'tournament on');
+    await setup(a, b);
+    for (const p of [a, b]) p.room.send('ready', { ready: true });
+    await until(() => a.last('lobby').seats.every((s: any) => s.ready), 2000, 'ready');
+    a.room.send('begin', {});
+    await until(() => !!a.last('bracket'), 2000, 'bracket');
+    return { a, b };
+  };
+  const over = (p: Probe) => until(() => p.last('lobby')?.phase === 'results', 20000, 'tournament over');
+
+  it('1v1: bots fill the bracket, everyone sees every player bout, and one champion is left; then back to the same lobby', async () => {
+    const { a, b } = await begin(1);
+    const first: BracketMsg = a.last('bracket');
+    expect(first.rounds.map((r) => r.length)).toEqual([4, 2, 1]);
+    expect(first.rounds[0]!.indexOf(0) >> 1).not.toBe(first.rounds[0]!.indexOf(1) >> 1); // the two players start in different bouts
+    await over(a); await over(b);
+    const last: BracketMsg = a.last('bracket');
+    expect(last.next).toBeNull();
+    expect([0, 1, 2, 3].filter((e) => !isBeaten(last, e))).toEqual([champion(last)]);
+    const starts: MatchStart[] = a.msgs.start!;
+    expect(b.msgs.start).toEqual(starts); // whoever is not in a bout watches it
+    expect(starts.length).toBeGreaterThanOrEqual(2);
+    for (const s of starts) {
+      expect(s.seats.map((x) => x.team)).toEqual(boutSides(last, s.bout!));
+      expect(s.bout!.from.some((seat) => seat < 2)).toBe(true); // bots-only bouts are not shown
+    }
+    b.room.send('rematch');
+    await until(() => a.last('lobby').phase === 'lobby', 2000, 'lobby');
+    expect(a.last('lobby')).toMatchObject({ tourney: 1 });
+    expect(a.last('lobby').seats).toHaveLength(2); // the bots that filled up are gone
+  }, 30000);
+
+  it('2v2: seats pair up, a pair of three cannot begin, and pairs fight side by side', async () => {
+    const { a } = await begin(2, async (a, b) => {
+      expect(a.last('lobby').seats.map((s: any) => s.team)).toEqual([0, 0]);
+      b.room.send('team', { team: 3 });
+      await until(() => a.last('lobby').seats[1].team === 3, 2000, 'own pair');
+      b.room.send('team', { team: 4 }); // there are only four pairs
+      await sleep(50);
+      expect(a.last('lobby').seats[1].team).toBe(3);
+    });
+    await over(a);
+    const seats = a.last('lobby').seats;
+    expect([0, 1, 2, 3].map((t) => seats.filter((s: any) => s.team === t).length)).toEqual([2, 2, 2, 2]);
+    for (const s of a.msgs.start as MatchStart[]) {
+      const [x, y] = boutSides(a.last('bracket'), s.bout!);
+      expect(s.seats.map((q) => q.team)).toEqual([x, y, x, y]);
+      expect(s.rules!.mode).toBe('teams');
+    }
+  }, 30000);
+
+  it('inputs move only the sender\'s own fighter, and a spectator moves nobody', async () => {
+    const { a, b } = await begin(1);
+    await until(() => (a.msgs.tick?.length ?? 0) > 10, 8000, 'first bout');
+    const start: MatchStart = a.last('start'), mine = start.bout!.from.indexOf(0), player = mine >= 0 ? a : b, other = mine >= 0 ? b : a;
+    const at = start.bout!.from.findIndex((s) => s < 2), t = a.last('tick').tick;
+    player.room.send('input', { fromTick: t + 1, frames: Array(30).fill(Button.Defend) });
+    other.room.send('input', { fromTick: t + 1, frames: Array(30).fill(Button.Jump) });
+    await until(() => a.msgs.tick!.some((m) => m.inputs[at] === Button.Defend), 3000, 'input arrives');
+    expect(a.msgs.tick!.some((m) => m.inputs.includes(Button.Jump) && m.inputs[at] === Button.Jump)).toBe(false);
+  }, 20000);
+
+  it('a player who leaves is played by a bot and the tournament still finishes; nobody can join it halfway', async () => {
+    const { a, b } = await begin(1);
+    await expect(open(a.room.roomId)).rejects.toThrow();
+    await b.room.leave();
+    await over(a);
+    expect(a.last('lobby').seats[1]).toMatchObject({ bot: true });
+    expect(champion(a.last('bracket'))).not.toBeNull();
+  }, 30000);
 });

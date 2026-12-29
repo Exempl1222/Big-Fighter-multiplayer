@@ -1,5 +1,6 @@
 import {
-  CLASSIC_RULES, TICK_HZ, addFighter, botInput, createBotMind, createRng, createWorld, step, type BotDifficulty,
+  CLASSIC_RULES, TICK_HZ, addFighter, botInput, boutSides, boutWinner, createBotMind, createRng, createWorld, drawBracket, nextBout as nextOf, roundName, shuffled, step,
+  type BotDifficulty, type BoutId, type Bracket,
 } from '@bf/shared';
 import { LOCAL_REGISTRY, STAGE_IDS, loadStage } from './gameData';
 import { newLocalSetup, tileName, type LocalSetup } from './localSetup';
@@ -21,22 +22,14 @@ export interface TourneySetup {
 export const newTourneySetup = (): TourneySetup => ({ side: 1, sides: 8, players: 1, together: true, picks: [0, 1], mates: [2, 3], level: 'normal', lives: 1 });
 
 export interface Entrant { fighters: { tile: number; player: 0 | 1 | null }[] }
-export interface Tourney {
+export interface Tourney extends Bracket {
   setup: TourneySetup;
   entrants: Entrant[];
-  /** rounds[0] = every entrant (bouts are neighbours: 0-1, 2-3...), rounds[r + 1] = the winners of round r, the last one = the champion; null = not decided */
-  rounds: (number | null)[][];
   /** stage per round */ stages: string[];
 }
 
 /** The tournament being played: the setup screen, the bracket and the bouts all read it. */
 export const TOURNEY: { setup: TourneySetup; run: Tourney | null } = { setup: newTourneySetup(), run: null };
-
-const shuffled = <T>(list: readonly T[], rng: () => number): T[] => {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
-  return a;
-};
 
 /** Draw the bracket. Two players on different sides sit in opposite halves, so they can only meet in the final. */
 export function newTourney(s: TourneySetup, rng: () => number): Tourney {
@@ -57,38 +50,14 @@ export function newTourney(s: TourneySetup, rng: () => number): Tourney {
     const a = draw(undefined);
     return { fighters: [{ tile: a, player: null }, ...(s.side === 2 ? [{ tile: draw(a), player: null }] : [])] };
   });
-  const half = s.sides / 2;
-  const halves = [[...humans.slice(0, 1), ...bots.slice(0, half - 1)], [...humans.slice(1), ...bots.slice(half - 1)]];
-  const entrants = shuffled(halves.map((h) => shuffled(h, rng)), rng).flat();
-  const rounds: (number | null)[][] = [entrants.map((_, i) => i)];
-  while (rounds[rounds.length - 1]!.length > 1) rounds.push(Array<null>(rounds[rounds.length - 1]!.length / 2).fill(null));
+  const entrants = [...humans, ...bots];
+  const { rounds } = drawBracket(humans.map((_, i) => i), bots.map((_, i) => humans.length + i), rng);
   return { setup, entrants, rounds, stages: shuffled(STAGE_IDS, rng).slice(0, rounds.length - 1) };
 }
 
-export interface BoutId { round: number; bout: number }
 export const hasPlayer = (e: Entrant): boolean => e.fighters.some((f) => f.player !== null);
-export const boutSides = (t: Tourney, b: BoutId): [number, number] => [t.rounds[b.round]![b.bout * 2]!, t.rounds[b.round]![b.bout * 2 + 1]!];
-
-/** The next bout to fight, round by round, the bots' own first; null once there is a champion. */
-export function nextBout(t: Tourney): (BoutId & { players: boolean }) | null {
-  const round = t.rounds.findIndex((r) => r.includes(null)) - 1;
-  if (round < 0) return null;
-  const open = t.rounds[round + 1]!.flatMap((w, bout) => (w === null ? [{ round, bout, players: boutSides(t, { round, bout }).some((e) => hasPlayer(t.entrants[e]!)) }] : []));
-  return open.find((b) => !b.players) ?? open[0]!;
-}
-
-/** `side`: 0 or 1, the winner of the pair. */
-export function recordBout(t: Tourney, b: BoutId, side: number): void {
-  t.rounds[b.round + 1]![b.bout] = boutSides(t, b)[side]!;
-}
-
-export const champion = (t: Tourney): number | null => t.rounds[t.rounds.length - 1]![0]!;
-/** Whether entrant `i` has lost a bout. */
-export const isBeaten = (t: Tourney, i: number): boolean => t.rounds.some((r, k) => {
-  const at = r.indexOf(i), won = at < 0 ? undefined : t.rounds[k + 1]?.[Math.floor(at / 2)];
-  return won !== undefined && won !== null && won !== i;
-});
-export const roundName = (t: Tourney, round: number): string => ({ 2: 'Final', 4: 'Semi-final', 8: 'Quarter-final' })[t.rounds[round]!.length] ?? 'Champion';
+/** The next bout of the tournament, the bots' own first; null once there is a champion. */
+export const nextBout = (t: Tourney): (BoutId & { players: boolean }) | null => nextOf(t, (e) => hasPlayer(t.entrants[e]!));
 export const entrantName = (e: Entrant): string => e.fighters.map((f) => (f.player === null ? '' : `P${f.player + 1} `) + tileName(f.tile)).join(' + ');
 
 /** What VersusScene needs to fight one bout. Seats: the players in it first, then the bots. */
@@ -133,8 +102,5 @@ export function fightBout(t: Tourney, id: BoutId, seed: number): 0 | 1 {
   resolveDefs(seats.map((s) => s.tile)).forEach((def, i) => addFighter(world, def, seats[i]!.side, i));
   const minds = seats.map((_, i) => createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), t.setup.level));
   while (!world.over && world.tick <= SIM_TICKS) step(world, Object.fromEntries(minds.map((m, i) => [i, botInput(world, i, m)])));
-  const won = world.result?.winnerTeam;
-  if (won === 0 || won === 1) return won;
-  const dealt = [0, 1].map((side) => world.fighters.filter((f) => f.team === side).reduce((n, f) => n + f.stats.damageDealt, 0));
-  return dealt[1]! > dealt[0]! ? 1 : 0;
+  return boutWinner(world, [0, 1]);
 }

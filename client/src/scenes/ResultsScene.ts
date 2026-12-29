@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { CLASSIC_RULES, type MatchResult } from '@bf/shared';
 import { LOCAL_REGISTRY } from '../gameData';
-import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
+import { watchDrop } from '../net/dropWatch';
+import type { NetClient } from '../net/NetClient';
 import { resultText } from '../net/outcome';
 import { clockText, ordinal, resultRows } from '../results';
 import { cssColor, teamColor, teamName } from '../teams';
@@ -24,7 +25,6 @@ export class ResultsScene extends Phaser.Scene {
   private net!: NetClient;
   private off: (() => void)[] = [];
   private status!: Phaser.GameObjects.Text;
-  private dropTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     super('results');
@@ -44,8 +44,6 @@ export class ResultsScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const f of this.off) f();
       this.off = [];
-      if (this.dropTimer) clearTimeout(this.dropTimer);
-      this.dropTimer = null;
     });
 
     const mode = net.started?.rules?.mode ?? net.lobby?.rules.mode ?? CLASSIC_RULES.mode;
@@ -103,7 +101,7 @@ export class ResultsScene extends Phaser.Scene {
 
     // anyone's Rematch returns the room to the lobby; everyone follows
     this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));
-    this.off.push(net.onConnection(() => this.onConnection()));
+    watchDrop(this, net, (text) => this.status.setText(text));
   }
 
   private rematch(): void {
@@ -114,19 +112,5 @@ export class ResultsScene extends Phaser.Scene {
   private leave(): void {
     this.net.leave();
     this.scene.start('title');
-  }
-
-  private onConnection(): void {
-    const net = this.net;
-    if (!this.scene.isActive()) return;
-    if (net.closed) { this.scene.start('title', { message: 'Connection lost' }); return; }
-    if (!net.connected) {
-      this.status.setText('Reconnecting...');
-      if (!this.dropTimer) this.dropTimer = setTimeout(() => { net.leave(); if (this.scene.isActive()) this.scene.start('title', { message: 'Connection lost' }); }, RECONNECT_GIVE_UP_MS);
-    } else {
-      this.status.setText('');
-      if (this.dropTimer) clearTimeout(this.dropTimer);
-      this.dropTimer = null;
-    }
   }
 }

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, matchRegistry, type MatchResult, type SimEvent, type MatchStart, type StageDef, type World,
+  DATA_MISMATCH_MESSAGE, FixedStepper, MAX_CATCHUP_STEPS, RollbackClient, TICK_MS, matchRegistry, type BoutId, type MatchResult, type SimEvent, type MatchStart, type StageDef, type World,
 } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { CAMPAIGN } from '../campaignData';
@@ -32,6 +32,8 @@ declare global {
     /** debug: the confirmed world's result, kept after the scene ends (netload compares it with the server's) */
     __bfConfirmedResult?: MatchResult | null }
 }
+
+const sameBout = (a: BoutId, b: BoutId | undefined): boolean => a.round === b?.round && a.bout === b.bout;
 
 /**
  * One or two local players per browser (couch co-op online), server-authoritative with rollback prediction. Every fighter is predicted by a
@@ -86,13 +88,14 @@ export class OnlineVersusScene extends Phaser.Scene {
     if (!start || net.seat === null) { this.scene.start('title', { message: 'Match data missing' }); return; }
     if (start.seats.some((s) => !REGISTRY[s.defId]) || !STAGE_IDS.includes(start.stageId)) { this.net.leave(); this.scene.start('title', { message: DATA_MISMATCH_MESSAGE }); return; }
     this.stage = loadStage(start.stageId);
-    // seats this machine plays, in local order (P1 keys / pad 1 drive the first, P2 keys / pad 2 the second)
-    const locals = (net.seats.length > 0 ? net.seats : [net.seat]).filter((s) => s < start.seats.length).slice(0, 2);
+    // seats this machine plays, in local order (P1 keys / pad 1 drive the first, P2 keys / pad 2 the second); none = watching someone else's tournament bout
+    const locals = (net.seats.length > 0 ? net.seats : [net.seat]).map((s) => (start.bout ? start.bout.from.indexOf(s) : s)).filter((s) => s >= 0 && s < start.seats.length).slice(0, 2);
     this.tags = seatTags(locals, start.seats.length);
+    if (start.bout) this.tags = this.tags.map((t, i) => (locals.includes(i) ? t : net.lobby?.seats.find((s) => s.seat === start.bout!.from[i])?.name ?? t));
     const registry = matchRegistry(start, REGISTRY, EXTRA_DEFS, CAMPAIGN);
     this.session = new MatchSession(() => new RollbackClient(this.resyncStart ?? start, locals, this.stage, registry, { campaign: CAMPAIGN }));
     this.view = new MatchView(this, RIG, this.stage, this.rb.world, seatTints(start.seats.map((s) => s.defId)));
-    this.view.focusIds = locals;
+    this.view.focusIds = locals.length > 0 ? locals : start.seats.map((s) => s.seat);
     this.devices = new Devices();
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     this.clock = new ServerClock();
@@ -110,6 +113,7 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
     AUDIO.attach(this);
     matchIntro();
+    if (locals.length === 0) { this.toast.setText('WATCHING'); this.toastUntil = performance.now() + TOAST_MS; }
     this.menu = new PauseMenu(ONLINE_PAUSE_ITEMS, locals.length);
     this.menuView = new PauseOverlay(this, this.menu, 'MENU', 'The match keeps running for everyone else', (i) => { const a = this.menu.choose(i); if (a) this.onMenu(a); },
       (i) => {
@@ -133,8 +137,8 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.off.push(net.on('snapshot', (m) => this.handle([{ type: 'snapshot', payload: m }])));
     // the server resends start, then snapshot, after a reconnect: rebuild the client from them
     this.off.push(net.on('start', (m) => {
-      // co-op: the next campaign stage is a new match; stop listening (later messages wait in the backlog) and rebuild
-      if (m.campaign && start.campaign && m.campaign.stage !== start.campaign.stage) {
+      // the next campaign stage or tournament bout is a new match; stop listening (later messages wait in the backlog) and rebuild
+      if ((m.campaign && start.campaign && m.campaign.stage !== start.campaign.stage) || (m.bout && !sameBout(m.bout, start.bout))) {
         for (const f of this.off) f();
         this.off = [];
         this.scene.restart({ net });
@@ -142,6 +146,8 @@ export class OnlineVersusScene extends Phaser.Scene {
       }
       this.resyncStart = m; this.session.beginResync();
     }));
+    // back from a dropped connection to find this bout over: straight to the bracket (after an ordinary end, update() goes there)
+    this.off.push(net.on('bracket', (b) => { if (!b.live && !this.session.isEnded && this.scene.isActive()) this.scene.start('online-bracket', { net }); }));
     this.off.push(net.onConnection(() => this.onConnection()));
     // someone already chose Rematch from their results screen: follow the room back to the lobby
     this.off.push(net.on('lobby', (l) => { if (l.phase === 'lobby' && this.scene.isActive()) this.scene.start('lobby', { net }); }));
@@ -233,7 +239,7 @@ export class OnlineVersusScene extends Phaser.Scene {
         else this.view.hud.showBanner(c.outcome === 'clear' ? 'CAMPAIGN CLEAR!' : 'GAME OVER', 'Results next    Esc: back to title');
         if (c.outcome === 'clear') announceOutcome('win');
       } else {
-        this.view.hud.showBanner(out.outcome.text, 'Esc: back to title');
+        this.view.hud.showBanner(out.outcome.text, this.net.started?.bout ? 'Back to the bracket...' : 'Esc: back to title');
         announceOutcome(out.outcome.kind);
       }
       this.endedAt = now;
@@ -269,6 +275,7 @@ export class OnlineVersusScene extends Phaser.Scene {
   override update(_t: number, dt: number): void {
     if (this.onPadMenu(this.devices.pollMenu())) return; // left the match
     const now = performance.now();
+    if (this.endedAt && this.net.started?.bout && this.net.bracketAt > this.endedAt && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('online-bracket', { net: this.net }); return; }
     if (this.endedAt && this.net.results && now - this.endedAt >= RESULTS_DELAY_MS) { this.scene.start('results', { net: this.net }); return; }
     if (!this.lost && !this.session.isEnded && this.net.connected && !this.session.isResyncing) {
       this.stepper.advance(dt, () => this.fixedStep(now));

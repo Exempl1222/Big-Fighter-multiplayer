@@ -1,4 +1,5 @@
 import type { BotDifficulty } from './bot';
+import type { BoutId, Bracket } from './bracket';
 import type { Difficulty } from './campaign';
 import type { MatchResult } from './arena';
 import type { ArenaRules, TeamMode } from './rules';
@@ -32,13 +33,30 @@ export function nextBotTeam(seats: readonly { team: number }[], mode: TeamMode, 
 /** Most players in an online co-op campaign. */
 export const MAX_COOP_SEATS = 4;
 
+/** Online tournament: fighters per side. */
+export type TourneySide = 1 | 2;
+/** 2v2: four pairs, every fighter with a seat of its own. A pair is a team number, 0..3. */
+export const TOURNEY_PAIRS = 4;
+/** Sides in the bracket: 1v1 has room for everyone seated (bots fill the rest), 2v2 is always the four pairs. */
+export const tourneySides = (side: TourneySide, seats: number): 4 | 8 => (side === 1 && seats > 4 ? 8 : 4);
+/** 2v2: the first pair with room. */
+export function nextPair(seats: readonly { team: number }[]): number {
+  for (let t = 0; t < TOURNEY_PAIRS; t++) if (seats.filter((s) => s.team === t).length < 2) return t;
+  return 0;
+}
+
 /** Why the host cannot begin yet, or null if they can. ffa counts every seat as its own team. A co-op campaign (`coop` set)
- *  needs 1 to MAX_COOP_SEATS seats and ignores teams. */
-export function beginBlocker(seats: readonly { ready: boolean; bot: boolean; team: number }[], mode: TeamMode, coop: Difficulty | null = null): string | null {
+ *  needs 1 to MAX_COOP_SEATS seats and ignores teams.
+ *  A tournament (`tourney` set) fills up with bots, so one seat is enough; in 2v2 no pair may hold three. */
+export function beginBlocker(seats: readonly { ready: boolean; bot: boolean; team: number }[], mode: TeamMode, coop: Difficulty | null = null, tourney: TourneySide | null = null): string | null {
   if (coop !== null) {
     if (seats.length > MAX_COOP_SEATS) return `Campaign: ${MAX_COOP_SEATS} players max`;
     if (!seats.every((s) => s.bot || s.ready)) return 'Waiting for everyone to be ready';
     return null;
+  }
+  if (tourney !== null) {
+    if (tourney === 2 && seats.some((s) => seats.filter((o) => o.team === s.team).length > 2)) return 'Two fighters per team: change teams (T)';
+    return seats.every((s) => s.bot || s.ready) ? null : 'Waiting for everyone to be ready';
   }
   if (seats.length < 2) return 'Needs 2+ seats';
   if (!seats.every((s) => s.bot || s.ready)) return 'Waiting for everyone to be ready';
@@ -50,5 +68,11 @@ export function beginBlocker(seats: readonly { ready: boolean; bot: boolean; tea
  *  `campaign`: set for a co-op run (cleared = every stage beaten; `stage` = the stage it ended on). */
 export interface ResultsMsg { result: MatchResult; campaign?: { cleared: boolean; stage: number; of: number } }
 
-/** `coop`: the room plays the co-op campaign at this difficulty instead of an arena match (null = arena). */
-export interface LobbyRulesState { rules: ArenaRules; botDifficulty: BotDifficulty; phase: LobbyPhase; coop: Difficulty | null }
+/** server -> clients during a tournament, whenever the bracket changes. Entrants are team numbers of the lobby's seats.
+ *  `next`: the bout coming up (null = there is a champion); `startsIn`: seconds until it starts (null = bots only, fought unseen, or
+ *  already running); `live`: the bout is being fought right now (sent to someone who reconnects). */
+export interface BracketMsg extends Bracket { side: TourneySide; next: (BoutId & { players: boolean }) | null; startsIn: number | null; live: boolean }
+
+/** `coop`: the room plays the co-op campaign at this difficulty instead of an arena match (null = arena).
+ *  `tourney`: it plays a knockout tournament instead, 1v1 or 2v2 (null = none; never set together with `coop`). */
+export interface LobbyRulesState { rules: ArenaRules; botDifficulty: BotDifficulty; phase: LobbyPhase; coop: Difficulty | null; tourney: TourneySide | null }

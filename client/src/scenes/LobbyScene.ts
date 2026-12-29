@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
-import { Button, MAX_SEATS, RANDOM_STAGE, beginBlocker, type LobbyMsg } from '@bf/shared';
+import { Button, MAX_SEATS, RANDOM_STAGE, TOURNEY_PAIRS, beginBlocker, type LobbyMsg } from '@bf/shared';
 import { Devices } from '../input/devices';
 import { getBindings, keyLabel, moveKeys } from '../input/bindings';
 import { addPortrait } from '../render/portrait';
 import { AUDIO } from '../audio/audio';
 import { ARCHETYPES, ROSTER, rosterIndex } from '../roster';
 import { moveCursor, pressedBits } from '../select';
-import { RECONNECT_GIVE_UP_MS, type NetClient } from '../net/NetClient';
-import { canBegin, coopLabel, formatClock, isHost, modeLabel, nextCoop, nextDifficulty, nextPreset, nextStocks, nextTime, rulesSummary, sortedSeats } from '../net/lobby';
+import { watchDrop } from '../net/dropWatch';
+import type { NetClient } from '../net/NetClient';
+import { canBegin, formatClock, isHost, modeLabel, nextDifficulty, nextPlay, nextPreset, playLabel, roomPlay, nextStocks, nextTime, rulesSummary, sortedSeats } from '../net/lobby';
 import { teamColor, teamName } from '../teams';
 import { menuBackdrop } from '../render/menuBackdrop';
 import { onKeyDown, textButton } from '../ui';
@@ -47,7 +48,6 @@ export class LobbyScene extends Phaser.Scene {
   private ruleBtns: Phaser.GameObjects.Text[] = [];
   private rulesText!: Phaser.GameObjects.Text;
   private off: (() => void)[] = [];
-  private dropTimer: ReturnType<typeof setTimeout> | null = null;
   private notice!: Phaser.GameObjects.Text;
   private randomBotsBtn!: Phaser.GameObjects.Text;
   private botHint!: Phaser.GameObjects.Text;
@@ -65,13 +65,14 @@ export class LobbyScene extends Phaser.Scene {
   create(): void {
     const net = this.net;
     if (net.started) { this.scene.start('online', { net }); return; }
+    if (net.bracket) { this.scene.start('online-bracket', { net }); return; }
     if (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1') window.__bfLobby = { get code() { return net.code; }, get seat() { return net.seat; } };
     AUDIO.attach(this);
     AUDIO.music('menu');
     this.devices = new Devices();
     this.devices.pollMenu(); // a Start still held from the title screen does not count
     this.prev = [0, 0];
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; if (this.dropTimer) clearTimeout(this.dropTimer); this.dropTimer = null; });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.devices.destroy(); for (const f of this.off) f(); this.off = []; });
 
     menuBackdrop(this, 'harbour-docks', 0.75);
     this.codeText = this.add.text(480, 12, '', { fontSize: '72px', color: '#ffe08a', stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5, 0);
@@ -101,7 +102,7 @@ export class LobbyScene extends Phaser.Scene {
     this.teamBtn = textButton(this, 610, 430, 'Team (T)', () => this.cycleTeam(0), 16).setOrigin(0, 0.5);
     this.localBtn = textButton(this, 470, 470, '', () => this.toggleLocal(), 16);
     const [b1, b2] = getBindings();
-    this.add.text(16, 506, `P1: ${moveKeys(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 campaign, F fill`, { fontSize: '12px', color: '#c8c8e0' }).setOrigin(0, 1);
+    this.add.text(16, 506, `P1: ${moveKeys(b1)} move, ${keyLabel(b1.attack)} pick, R ready, T team, Esc leave. Host: 1 mode, 2 stocks, 3 time, 4 bot level, 5 stage, 6 game type, F fill`, { fontSize: '12px', color: '#c8c8e0' }).setOrigin(0, 1);
     this.add.text(16, 524, `P2 on this machine: ${keyLabel(b2.attack)} to join / pick, ${moveKeys(b2)} move, ${keyLabel(b2.jump)} ready, ${keyLabel(b2.defend)} team, P add/remove`, { fontSize: '12px', color: '#8ac4ff' }).setOrigin(0, 1);
     this.ruleBtns = [
       textButton(this, 90, 128, '', () => this.cycleMode(), 13),
@@ -110,7 +111,7 @@ export class LobbyScene extends Phaser.Scene {
       textButton(this, 530, 128, '', () => this.cycleStage(), 13),
       textButton(this, 705, 128, '', () => this.cycleDifficulty(), 13),
       textButton(this, 865, 128, 'Fill bots (F)', () => this.hostSend((n) => n.send('fill', {})), 13),
-      textButton(this, 865, 100, '', () => this.cycleCoop(), 13),
+      textButton(this, 865, 100, '', () => this.cyclePlay(), 13),
     ];
     this.rulesText = this.add.text(480, 128, '', { fontSize: '14px', color: '#ffe08a' }).setOrigin(0.5);
     this.infoText = this.add.text(16, 422, '', { fontSize: '14px', color: '#ff9a9a' });
@@ -127,7 +128,7 @@ export class LobbyScene extends Phaser.Scene {
       else if (e.code === 'Digit3') this.cycleTime();
       else if (e.code === 'Digit4') this.cycleDifficulty();
       else if (e.code === 'Digit5') this.cycleStage();
-      else if (e.code === 'Digit6') this.cycleCoop();
+      else if (e.code === 'Digit6') this.cyclePlay();
       else if (e.code === 'KeyF') this.hostSend((n) => n.send('fill', {}));
       else if (e.code === 'KeyX') this.hostSend((n) => n.send('randomBots', {}));
       else if (e.code === 'Tab') { e.preventDefault(); this.cycleEditBot(); }
@@ -138,27 +139,14 @@ export class LobbyScene extends Phaser.Scene {
 
     this.off.push(net.on('lobby', () => this.refresh()));
     this.off.push(net.on('seat', () => this.refresh()));
+    this.off.push(net.on('bracket', () => { if (this.scene.isActive()) this.scene.start('online-bracket', { net }); }));
     this.off.push(net.on('start', () => { if (this.scene.isActive()) this.scene.start('online', { net }); }));
     this.notice = this.add.text(480, 270, '', { fontSize: '48px', color: '#ffffff', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
-    this.off.push(net.onConnection(() => this.onConnection()));
+    // the server removes a lobby client that drops, so a reconnect here usually fails
+    watchDrop(this, net, (text) => this.notice.setText(text));
 
     this.cursor = [0, 1].map((k) => Math.max(0, rosterIndex(this.me(k)?.defId ?? null)));
     this.refresh();
-  }
-
-  /** A lobby client is removed by the server on drop, so a reconnect usually fails: show it, give up after 30 s. */
-  private onConnection(): void {
-    const net = this.net;
-    if (!this.scene.isActive()) return;
-    if (net.closed) { this.scene.start('title', { message: 'Connection lost' }); return; }
-    if (!net.connected) {
-      this.notice.setText('Reconnecting...');
-      if (!this.dropTimer) this.dropTimer = setTimeout(() => { net.leave(); if (this.scene.isActive()) this.scene.start('title', { message: 'Connection lost' }); }, RECONNECT_GIVE_UP_MS);
-    } else {
-      this.notice.setText('');
-      if (this.dropTimer) clearTimeout(this.dropTimer);
-      this.dropTimer = null;
-    }
   }
 
   private tile(i: number): { x: number; y: number } {
@@ -217,7 +205,7 @@ export class LobbyScene extends Phaser.Scene {
 
   private cycleTeam(local: number): void {
     const me = this.me(local);
-    if (me && this.net.lobby?.rules.mode === 'teams') this.net.send('team', { team: (me.team + 1) % MAX_SEATS, local });
+    if (me && this.net.lobby?.rules.mode === 'teams') this.net.send('team', { team: (me.team + 1) % (this.net.lobby.tourney ? TOURNEY_PAIRS : MAX_SEATS), local });
   }
 
   /** Add or remove a second player on this machine (their own seat, P2 keys / pad 2). */
@@ -258,9 +246,13 @@ export class LobbyScene extends Phaser.Scene {
     if (l) this.hostSend((n) => n.send('botDifficulty', { difficulty: nextDifficulty(l.botDifficulty) }));
   }
 
-  private cycleCoop(): void {
+  /** Arena, campaign or tournament. */
+  private cyclePlay(): void {
     const l = this.net.lobby;
-    if (l) this.hostSend((n) => n.send('coop', { difficulty: nextCoop(l.coop) }));
+    if (!l) return;
+    const next = nextPlay(roomPlay(l));
+    // the server turns the campaign off when a tournament goes on, and the other way round
+    this.hostSend((n) => (typeof next === 'string' ? n.send('coop', { difficulty: next }) : n.send('tourney', { side: next })));
   }
 
   private begin(): void {
@@ -379,11 +371,11 @@ export class LobbyScene extends Phaser.Scene {
       this.ruleBtns[2]!.setText(`Time: ${r.timeLimitTicks === 0 ? 'off' : formatClock(r.timeLimitTicks)} (3)`);
       this.ruleBtns[3]!.setText(`${r.stageId === RANDOM_STAGE ? 'Random stage' : stageName(r.stageId)} (5)`);
       this.ruleBtns[4]!.setText(`Bots: ${l.botDifficulty} (4)`);
-      this.ruleBtns[6]!.setText(`${coopLabel(l.coop)} (6)`);
-      // the arena rules do not apply to a co-op campaign
-      for (const i of [0, 1, 2, 3]) this.ruleBtns[i]!.setAlpha(l.coop === null ? 1 : 0.35);
+      this.ruleBtns[6]!.setText(`${playLabel(roomPlay(l))} (6)`);
+      // the arena rules do not apply to a co-op campaign; a tournament makes its own teams
+      for (const i of [0, 1, 2, 3]) this.ruleBtns[i]!.setAlpha(l.coop === null && !(l.tourney && i === 0) ? 1 : 0.35);
     }
-    const blocker = l ? beginBlocker(l.seats, l.rules.mode, l.coop) : null;
-    this.infoText.setText(editing ? `Choosing for ${editing.name}: Tab next bot, Del remove` : host ? (blocker ?? 'Ready to begin.') : 'Waiting for the host to begin.');
+    const blocker = l ? beginBlocker(l.seats, l.rules.mode, l.coop, l.tourney) : null;
+    this.infoText.setText(editing ? `Choosing for ${editing.name}: Tab next bot, Del remove` : host ? (blocker ?? (l?.tourney ? 'Ready to begin. Bots fill the empty places.' : 'Ready to begin.')) : 'Waiting for the host to begin.');
   }
 }

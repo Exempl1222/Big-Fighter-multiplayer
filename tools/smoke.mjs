@@ -246,8 +246,19 @@ async function main() {
       return { stage: w.campaign?.stageId, wave: w.campaign?.wave, n: w.fighters.length, npc: w.fighters[1]?.def.id };
     });
     const coopOk = vc.stage === 'c1' && vc.n > 1 && String(vc.npc).startsWith('npc-');
-    onlineOk = onlineOk && coopOk;
-    onlineNote += ` coop=${coopOk ? 'ok' : 'bad'} ${JSON.stringify(vc)}`;
+    // tournament: the same host in a new room (key 6 four times: past the three campaign levels to 1v1) must get from the bracket into a bout
+    await pc2.goto(ou.toString());
+    await pc2.waitForFunction(() => window.__bfTitle, null, { timeout: 30000 });
+    for (let i = 0; i < 3; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
+    await pc2.keyboard.press('Enter');
+    await pc2.waitForFunction(() => window.__bfLobby?.seat != null, null, { timeout: 10000 });
+    for (let i = 0; i < 4; i++) { await pc2.keyboard.press('Digit6'); await pc2.waitForTimeout(250); }
+    await pc2.keyboard.press('KeyR');
+    await pc2.waitForTimeout(500);
+    await pc2.keyboard.press('Enter');
+    const tourneyOk = await pc2.waitForFunction(() => window.__bfOnline?.world.fighters.length === 2 && !window.__bfOnline.world.campaign && window.__bfOnline.confirmedTick > 10, null, { timeout: 25000 }).then(() => true, () => false);
+    onlineOk = onlineOk && coopOk && tourneyOk;
+    onlineNote += ` coop=${coopOk ? 'ok' : 'bad'} ${JSON.stringify(vc)} tourney=${tourneyOk ? 'ok' : 'bad'}`;
   }
 
   const ok = campaignOk && botsOk && onlineOk && blurOk && pauseOk && padOk && escOk && idsOk && selectOk && hp < 600 && errors.length === 0;

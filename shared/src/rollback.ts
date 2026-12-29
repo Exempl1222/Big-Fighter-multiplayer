@@ -24,7 +24,7 @@ const sameInputs = (a: number[], b: number[]) => a.length === b.length && a.ever
  * snapshot); `world` is the predicted present. A remote seat is predicted to repeat its last confirmed input;
  * my own seat(s) use what I recorded with tickLocal / tickLocals. When a confirmed tick differs from what the present used,
  * reconcile() rebuilds the present from the confirmed state and re-predicts up to the present tick.
- * Pure: no clocks or I/O; the owner calls tickLocal per fixed step (stepsFor times), the on* handlers as
+ * With no local seats it only watches. Pure: no clocks or I/O; the owner calls tickLocal per fixed step (stepsFor times), the on* handlers as
  * messages arrive, then reconcile().
  */
 export class RollbackClient {
@@ -57,7 +57,7 @@ export class RollbackClient {
     this.present = this.restore(this.confirmed);
     this.seats = this.confirmed.fighters.length;
     this.mySeats = typeof mySeat === 'number' ? [mySeat] : [...mySeat];
-    if (this.mySeats.length === 0 || new Set(this.mySeats).size !== this.mySeats.length) throw new Error(`bad local seats ${this.mySeats.join(',')}`);
+    if (new Set(this.mySeats).size !== this.mySeats.length) throw new Error(`bad local seats ${this.mySeats.join(',')}`);
     for (const s of this.mySeats) {
       if (!Number.isInteger(s) || s < 0 || s >= this.seats) throw new Error(`no seat ${s}`);
       this.mine.set(s, new Map());

@@ -1,3 +1,4 @@
+import type { BoutId } from './bracket';
 import type { Difficulty } from './campaign';
 import type { LobbyRulesState } from './lobby';
 import type { ArenaRules } from './rules';
@@ -49,6 +50,8 @@ export interface MatchStart {
   rules?: ArenaRules;
   /** Online co-op: this match is campaign stage `stage` (stageId is that stage's arena); every seat is a player (team 0). */
   campaign?: CampaignMatch;
+  /** Online tournament: this match is one bout. `from[i]` = the lobby seat that plays match seat i; everyone else watches. */
+  bout?: BoutId & { from: number[] };
 }
 
 /** A co-op campaign stage played online. `lives` = shared lives carried in (omitted = the difficulty's starting lives). */

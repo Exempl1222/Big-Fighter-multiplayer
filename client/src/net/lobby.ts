@@ -1,5 +1,5 @@
 import {
-  BOT_DIFFICULTIES, DIFFICULTIES, TICK_HZ, beginBlocker, type ArenaRules, type BotDifficulty, type Difficulty, type LobbyMsg, type LobbySeat, type TeamPreset,
+  BOT_DIFFICULTIES, DIFFICULTIES, TICK_HZ, beginBlocker, type ArenaRules, type BotDifficulty, type Difficulty, type LobbyMsg, type LobbySeat, type TeamPreset, type TourneySide,
 } from '@bf/shared';
 import { ROOM_CODE_ALPHABET } from '@bf/shared';
 import { stageName } from '../gameData';
@@ -15,10 +15,10 @@ export function isHost(mySeat: number | null, hostSeat: number): boolean {
   return mySeat !== null && mySeat === hostSeat;
 }
 
-/** Mirrors the server's `begin` rule exactly (shared beginBlocker): host only, at least 2 seats, every seat ready (bots always
+/** Mirrors the server's `begin` rule exactly (shared beginBlocker): host only, at least 2 seats (1 in a campaign or tournament), every seat ready (bots always
  *  count as ready), and in team mode at least 2 teams. */
-export function canBegin(lobby: Pick<LobbyMsg, 'seats' | 'host' | 'rules'> & Partial<Pick<LobbyMsg, 'coop'>>, mySeat: number | null): boolean {
-  return isHost(mySeat, lobby.host) && beginBlocker(lobby.seats, lobby.rules.mode, lobby.coop ?? null) === null;
+export function canBegin(lobby: Pick<LobbyMsg, 'seats' | 'host' | 'rules'> & Partial<Pick<LobbyMsg, 'coop' | 'tourney'>>, mySeat: number | null): boolean {
+  return isHost(mySeat, lobby.host) && beginBlocker(lobby.seats, lobby.rules.mode, lobby.coop ?? null, lobby.tourney ?? null) === null;
 }
 
 /** The preset the Mode button switches to next: FFA -> 2 teams -> 4 teams -> FFA. */
@@ -35,9 +35,12 @@ const cycle = <T>(list: readonly T[], cur: T): T => list[(list.indexOf(cur) + 1)
 export const nextStocks = (n: number): number => cycle<number>(STOCK_CHOICES, n);
 export const nextTime = (t: number): number => cycle<number>(TIME_CHOICES, t);
 export const nextDifficulty = (d: BotDifficulty): BotDifficulty => cycle(BOT_DIFFICULTIES, d);
-/** Arena (null) -> co-op campaign on easy -> normal -> hard -> arena. */
-export const nextCoop = (d: Difficulty | null): Difficulty | null => cycle<Difficulty | null>([null, ...DIFFICULTIES], d);
-export const coopLabel = (d: Difficulty | null): string => (d === null ? 'Arena' : `Campaign ${d}`);
+/** What the room plays: a co-op campaign difficulty, a tournament with so many a side, or an arena match (null). */
+export type RoomPlay = Difficulty | TourneySide | null;
+export const roomPlay = (l: Pick<LobbyMsg, 'coop' | 'tourney'>): RoomPlay => l.coop ?? l.tourney;
+/** Arena -> campaign on easy -> normal -> hard -> tournament 1v1 -> 2v2 -> arena. */
+export const nextPlay = (p: RoomPlay): RoomPlay => cycle<RoomPlay>([null, ...DIFFICULTIES, 1, 2], p);
+export const playLabel = (p: RoomPlay): string => (p === null ? 'Arena' : typeof p === 'number' ? `Tournament ${p}v${p}` : `Campaign ${p}`);
 
 /** m:ss from ticks, rounding partial seconds up (a timer never shows 0:00 while time is left). */
 export function formatClock(ticks: number): string {
@@ -50,12 +53,12 @@ export function modeLabel(lobby: Pick<LobbyMsg, 'seats' | 'rules'>): string {
 }
 
 /** One-line rules summary for guests (the host sees the buttons). */
-export function rulesSummary(lobby: Pick<LobbyMsg, 'seats' | 'rules' | 'botDifficulty'> & Partial<Pick<LobbyMsg, 'coop'>>): string {
+export function rulesSummary(lobby: Pick<LobbyMsg, 'seats' | 'rules' | 'botDifficulty'> & Partial<Pick<LobbyMsg, 'coop' | 'tourney'>>): string {
   if (lobby.coop) return `Co-op campaign (${lobby.coop}) | up to 4 players | bots ${lobby.botDifficulty}`;
   const r: ArenaRules = lobby.rules;
   const stocks = r.stocks === 1 ? '1 life' : `${r.stocks} stocks`;
   const time = r.timeLimitTicks === 0 ? 'no time limit' : formatClock(r.timeLimitTicks);
-  return `${modeLabel(lobby)} | ${stocks} | ${time} | ${stageName(r.stageId)} | bots ${lobby.botDifficulty}`;
+  return `${lobby.tourney ? playLabel(lobby.tourney) : modeLabel(lobby)} | ${stocks} | ${time} | ${stageName(r.stageId)} | bots ${lobby.botDifficulty}`;
 }
 
 /** One typed character -> an uppercase room-code letter, or null if it is not one. */

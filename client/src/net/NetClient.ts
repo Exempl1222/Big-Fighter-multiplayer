@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import type { ArenaRules, BotDifficulty, ChecksumMsg, Difficulty, ClientInput, LobbyMsg, MatchStart, ResultsMsg, SeatMsg, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
+import type { ArenaRules, BotDifficulty, BracketMsg, TourneySide, ChecksumMsg, Difficulty, ClientInput, LobbyMsg, MatchStart, ResultsMsg, SeatMsg, SnapshotMsg, TeamPreset, TickInputs } from '@bf/shared';
 import { clientDataVersion } from '../gameData';
 import { OrderedLag, parseLagParams } from './lagsim';
 
@@ -18,7 +18,7 @@ const joinOptions = (name?: string) => ({ dataVersion: clientDataVersion(), ...(
 
 export interface NetEvents {
   lobby: LobbyMsg; seat: SeatMsg; start: MatchStart;
-  tick: TickInputs; checksum: ChecksumMsg; snapshot: SnapshotMsg; results: ResultsMsg;
+  tick: TickInputs; checksum: ChecksumMsg; snapshot: SnapshotMsg; results: ResultsMsg; bracket: BracketMsg;
 }
 type MatchType = 'tick' | 'checksum' | 'snapshot';
 const MATCH_TYPES: readonly MatchType[] = ['tick', 'checksum', 'snapshot'];
@@ -39,6 +39,9 @@ export class NetClient {
   started: MatchStart | null = null;
   /** The server's result of the current match, once it has ended. Cleared when the room returns to the lobby. */
   results: ResultsMsg | null = null;
+  /** The bracket while the room plays a tournament, and when it arrived (performance.now). Cleared when the room returns to the lobby. */
+  bracket: BracketMsg | null = null;
+  bracketAt = 0;
   /** Round-trip time in ms (SDK ping, plus the simulated lag in both directions when `?lag=` is on). */
   rtt = 0;
   connected = true;
@@ -64,7 +67,7 @@ export class NetClient {
     room.reconnection.maxDelay = 2000;
     room.reconnection.minUptime = 0;
 
-    for (const type of ['lobby', 'seat', 'start', 'tick', 'checksum', 'snapshot', 'results'] as const) {
+    for (const type of ['lobby', 'seat', 'start', 'tick', 'checksum', 'snapshot', 'results', 'bracket'] as const) {
       const deliver = (payload: unknown) => this.dispatch(type, payload);
       room.onMessage(type, this.down ? this.down.wrap(deliver) : deliver);
     }
@@ -121,6 +124,7 @@ export class NetClient {
   send(type: 'randomBots', payload: Record<string, never>): void;
   send(type: 'rematch'): void;
   send(type: 'coop', payload: { difficulty: Difficulty | null }): void;
+  send(type: 'tourney', payload: { side: TourneySide | null }): void;
   send(type: string, payload?: unknown): void {
     if (!this.closed) this.room.send(type, payload ?? {});
   }
@@ -140,14 +144,15 @@ export class NetClient {
     if (type === 'lobby') {
       this.lobby = payload as LobbyMsg;
       // rematch: the room is a lobby again, so the last match is over for this client too
-      if (this.lobby.phase === 'lobby' && (this.started || this.results)) { this.started = null; this.results = null; this.backlog.length = 0; }
+      if (this.lobby.phase === 'lobby' && (this.started || this.results || this.bracket)) { this.started = null; this.bracket = null; this.results = null; this.backlog.length = 0; }
     } else if (type === 'results') this.results = payload as ResultsMsg;
     else if (type === 'seat') {
       const m = payload as SeatMsg;
       this.seat = m.seat;
       this.seats = Array.isArray(m.seats) && m.seats.length > 0 ? m.seats : [m.seat];
     }
-    else if (type === 'start') this.started = payload as MatchStart;
+    else if (type === 'bracket') { this.bracket = payload as BracketMsg; this.bracketAt = performance.now(); }
+    else if (type === 'start') { this.started = payload as MatchStart; this.backlog.length = 0; } // what is left is an older match's
     const set = this.listeners.get(type);
     if (set && set.size > 0) { for (const fn of [...set]) fn(payload); return; }
     if ((MATCH_TYPES as readonly string[]).includes(type) && this.backlog.length < BACKLOG_MAX) this.backlog.push({ type: type as MatchType, payload });

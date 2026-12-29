@@ -68,6 +68,7 @@ shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); 
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
 shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items, combos: branches, cancels, jump-cancel chase)
 shared/src/campaign.ts       campaign director: waves (plain, elite, `ambush`, `rival`, `survive`), Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
+shared/src/bracket.ts        knockout bracket (draw, next bout, winner), for the local and the online tournament
 shared/src/bosses.ts         boss phases (def swap at HP thresholds), validateBoss, summons (Royal Decree)
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
 shared/src/arena.ts          KOs, respawns, stocks, time limit, match result; isOut (out for good)
@@ -93,8 +94,9 @@ client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 
 client/src/scenes/CampaignSelectScene.ts    local campaign setup (Story or Boss Rush, difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
 client/src/campaignData.ts, campaignHud.ts  campaign data/registry, BOSS_RUSH (the campaign's boss waves only, derived, one set of lives, best time in localStorage), stage/wave/lives text and boss bars (local and online)
-client/src/tourney.ts                       local knockout tournament (1v1 / 2v2, 4 or 8 sides): the draw, the bracket, bot bouts fought unseen in the sim, boutOf = what VersusScene needs for one bout (pure)
+client/src/tourney.ts                       local knockout tournament (1v1 / 2v2, 4 or 8 sides): the setup, bot bouts fought unseen in the sim (bracket logic: shared/src/bracket.ts), boutOf = what VersusScene needs for one bout (pure)
 client/src/scenes/TourneyScene.ts, BracketScene.ts  tournament setup and the bracket between bouts
+client/src/scenes/OnlineBracketScene.ts     the bracket of an online tournament (server decides, net.bracket); render/bracketView.ts draws the boxes of both
 client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points (weapons and light thrown items sit in one hand), wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/FighterView.ts            draws a fighter: sprite frames, held item, hand fire, element aura, resting tint (Hollowed, same-character seats)
@@ -131,13 +133,13 @@ client/src/pause.ts, render/PauseOverlay.ts pause menu state (pure) and its over
 client/src/results.ts                       results table rows (pure)
 client/src/input/padMenu.ts                 gamepad menu events as press edges (pure); every match scene handles them
 client/src/input/padKeys.ts                 a gamepad as arrow / Enter / Esc presses, for the menus driven by keys (title, campaign, controls, moves, results); the others use Devices.readMenu
-client/src/net/                             online play: NetClient (connection, reconnect), session (MatchSession), clock, smooth, lobby, outcome, lagsim (?lag=)
+client/src/net/                             online play: NetClient (connection, reconnect), session (MatchSession), clock, smooth, lobby, bracket (entrant names), dropWatch (reconnecting notice of the menus), outcome, lagsim (?lag=)
 client/src/render/MatchView.ts              draws a world: camera (camera.ts), fighters, items, effects; every match scene uses it
 client/src/render/{Helper,Projectile,Status}View.ts  clones and turrets, projectiles, statuses; visuals.ts = their pure draw descriptors
 client/src/render/debugBoxes.ts             ?boxes=1 hit and hurt boxes; entrance.ts = Malcor's walk-in; guideView.ts = the drawn moveset guide
 client/src/scenes/TitleScene.ts             first screen; LobbyScene, OnlineVersusScene, ResultsScene are the online flow
 server/src/server.ts, main.ts buildServer (transport, room), process entry
-server/src/MatchRoom.ts      the one room type: lobby, match loop, reconnect, rematch, bots for seats left behind
+server/src/MatchRoom.ts      the one room type: lobby, match loop, reconnect, rematch, bots for seats left behind; online tournament (`run`): players' bouts one at a time with everyone else watching, bots' bouts fought unseen in slices
 server/src/data.ts           loads and validates data/, gameDataVersion
 server/src/bots.ts, tickstats.ts headless network clients and tick timing for tools/netload.mjs
 server/test/simVersion.test.ts   fixed bot matches with known checksums: fails when the sim changes and SIM_VERSION was not raised

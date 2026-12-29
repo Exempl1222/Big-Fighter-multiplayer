@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createRng } from '@bf/shared';
-import { boutOf, boutSides, champion, fightBout, hasPlayer, isBeaten, newTourney, newTourneySetup, nextBout, recordBout, type TourneySetup } from '../src/tourney';
+import { boutSides, champion, createRng, isBeaten, recordBout } from '@bf/shared';
+import { boutOf, fightBout, hasPlayer, newTourney, newTourneySetup, nextBout, type TourneySetup } from '../src/tourney';
 import { setupTeams } from '../src/localSetup';
 
 const make = (over: Partial<TourneySetup>, seed = 1) => { const r = createRng(seed); return newTourney({ ...newTourneySetup(), ...over }, () => r.next()); };
@@ -37,7 +37,7 @@ describe('tournament bracket', () => {
 
   it('seats player 2 on player 2\'s controls when fighting without player 1', () => {
     const t = make({ players: 2, sides: 8 });
-    const at = t.entrants.findIndex((e) => e.fighters[0]!.player === 1);
+    const at = t.rounds[0]!.indexOf(t.entrants.findIndex((e) => e.fighters[0]!.player === 1));
     const b = boutOf(t, { round: 0, bout: Math.floor(at / 2) });
     expect(b.devices).toEqual([1]);
     expect(b.setup).toMatchObject({ players: 1, bots: 1 });
@@ -48,7 +48,7 @@ describe('tournament bracket', () => {
   it('puts partners on one team in a 2v2', () => {
     for (const [players, together] of [[1, true], [2, true], [2, false]] as const) {
       const t = make({ side: 2, sides: 4, players, together });
-      const at = t.entrants.findIndex(hasPlayer);
+      const at = t.rounds[0]!.indexOf(t.entrants.findIndex(hasPlayer));
       const b = boutOf(t, { round: 0, bout: Math.floor(at / 2) });
       expect(setupTeams(b.setup)).toEqual(b.sides);
       expect(b.sides.filter((s) => s === 0)).toHaveLength(2);
