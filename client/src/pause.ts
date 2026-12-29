@@ -12,6 +12,14 @@ export const LOCAL_PAUSE_ITEMS: readonly PauseItem[] = [
   { action: 'title', label: 'Quit to title' },
 ];
 
+/** A tournament bout: no second try. */
+export const BOUT_PAUSE_ITEMS: readonly PauseItem[] = [
+  { action: 'resume', label: 'Resume' },
+  { action: 'moves', label: 'Moves' },
+  { action: 'select', label: 'New tournament' },
+  { action: 'title', label: 'Quit to title' },
+];
+
 /** Online match: the match keeps running for everyone else; leaving hands the seat to a bot. */
 export const ONLINE_PAUSE_ITEMS: readonly PauseItem[] = [
   { action: 'resume', label: 'Resume' },

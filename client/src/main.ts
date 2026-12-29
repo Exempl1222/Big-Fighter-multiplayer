@@ -12,6 +12,8 @@ import { ControlsScene } from './scenes/ControlsScene';
 import { MovesScene } from './scenes/MovesScene';
 import { PoseSheetScene, sheetSize } from './scenes/PoseSheetScene';
 import { CampaignSelectScene } from './scenes/CampaignSelectScene';
+import { BracketScene } from './scenes/BracketScene';
+import { TourneyScene } from './scenes/TourneyScene';
 import { CampaignScene } from './scenes/CampaignScene';
 import { hideLoading } from './loading';
 import { RES, fitAllScenes, installResolution } from './render/resolution';
@@ -31,6 +33,6 @@ const game = new Phaser.Game({
   backgroundColor: '#222233',
   // sprite frames are drawn at about a quarter of their size: without mipmaps the outlines sparkle and crawl as a fighter moves
   render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
-  scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new LocalSetupScene(), new SelectScene(), new StageSelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene(), new ControlsScene(), new MovesScene(), new CampaignSelectScene(), new CampaignScene()],
+  scene: sceneParam === 'sheet' ? [new PoseSheetScene()] : sceneParam === 'rig' ? [new RigViewerScene()] : [new TitleScene(), new LocalSetupScene(), new SelectScene(), new StageSelectScene(), new VersusScene(), new LobbyScene(), new OnlineVersusScene(), new ResultsScene(), new ControlsScene(), new MovesScene(), new CampaignSelectScene(), new CampaignScene(), new TourneyScene(), new BracketScene()],
 });
 fitAllScenes(Phaser, game);

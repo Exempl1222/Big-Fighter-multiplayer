@@ -193,12 +193,12 @@ async function main() {
       await p.goto(ou.toString());
       await p.waitForFunction(() => window.__bfTitle, null, { timeout: 30000 }); // the menu takes keys only once the art has loaded
     }
-    // title menu: Campaign, Local match, Host online, Join, Controls
-    for (let i = 0; i < 2; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
+    // title menu: Campaign, Local match, Tournament, Host online, Join, Moves, Controls
+    for (let i = 0; i < 3; i++) { await pa.keyboard.press('ArrowDown'); await pa.waitForTimeout(200); }
     await pa.keyboard.press('Enter');
     await pa.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 });
     const code = await pa.evaluate(() => window.__bfLobby.code);
-    for (let i = 0; i < 3; i++) { await pb.keyboard.press('ArrowDown'); await pb.waitForTimeout(200); }
+    for (let i = 0; i < 4; i++) { await pb.keyboard.press('ArrowDown'); await pb.waitForTimeout(200); }
     await pb.keyboard.press('Enter');
     await pb.waitForTimeout(200);
     await pb.keyboard.type(code);
@@ -229,7 +229,7 @@ async function main() {
     pc2.on('pageerror', (e) => errors.push(String(e)));
     await pc2.goto(ou.toString());
     await pc2.waitForFunction(() => window.__bfTitle, null, { timeout: 30000 });
-    for (let i = 0; i < 2; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
+    for (let i = 0; i < 3; i++) { await pc2.keyboard.press('ArrowDown'); await pc2.waitForTimeout(200); }
     await pc2.keyboard.press('Enter');
     await pc2.waitForFunction(() => window.__bfLobby, null, { timeout: 10000 }).catch(async (e) => {
       await pc2.screenshot({ path: path.join(root, 'smoke-coop-fail.png') });

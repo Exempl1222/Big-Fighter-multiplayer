@@ -90,9 +90,11 @@ client/src/scenes/StageSelectScene.ts       local stage pick after character sel
 client/src/localSetup.ts                    who fights in a local match (players, bots or dummies, a fighter / behaviour / team per seat, practice, lives): pure setup rules, LOCAL_SETUP is read by every local-match scene
 client/src/scenes/LocalSetupScene.ts        local match setup, before character select
 client/src/scenes/VersusScene.ts            local match, 1-2 players plus bots, 8 fighters at most (?test=1&p1=&p2=&stage= skips the menus; &bots=<id,id>&level=<kind per bot>&teams=ffa|coop|two|three|four|0,0,1&lives=&practice=1 adds bots, p2 optional then)
-client/src/scenes/CampaignSelectScene.ts    local campaign setup (difficulty, 1-2 players, 0-3 bot friends)
+client/src/scenes/CampaignSelectScene.ts    local campaign setup (Story or Boss Rush, difficulty, 1-2 players, 0-3 bot friends)
 client/src/scenes/CampaignScene.ts          local campaign stage (?test=1&campaign=<diff>&p1=&p2=&cstage=&friends=<id,id>)
-client/src/campaignData.ts, campaignHud.ts  campaign data/registry, stage/wave/lives text and boss bars (local and online)
+client/src/campaignData.ts, campaignHud.ts  campaign data/registry, BOSS_RUSH (the campaign's boss waves only, derived, one set of lives, best time in localStorage), stage/wave/lives text and boss bars (local and online)
+client/src/tourney.ts                       local knockout tournament (1v1 / 2v2, 4 or 8 sides): the draw, the bracket, bot bouts fought unseen in the sim, boutOf = what VersusScene needs for one bout (pure)
+client/src/scenes/TourneyScene.ts, BracketScene.ts  tournament setup and the bracket between bouts
 client/src/render/itemArt.ts                item sprites (assets/items): drawn size, grip points (weapons and light thrown items sit in one hand), wear images, loader
 client/src/gameData.ts                      STAGES, home stages, client dataVersion (hashes every character and stage)
 client/src/render/FighterView.ts            draws a fighter: sprite frames, held item, hand fire, element aura, resting tint (Hollowed, same-character seats)

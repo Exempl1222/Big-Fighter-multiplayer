@@ -1,4 +1,4 @@
-import type { MatchResult } from '@bf/shared';
+import { TICK_HZ, type MatchResult } from '@bf/shared';
 
 export interface ResultRow {
   place: number; seat: number; name: string; fighter: string; team: number;
@@ -18,6 +18,12 @@ export function resultRows(r: MatchResult, names: readonly (string | undefined)[
     }))
     .sort((a, b) => a.place - b.place || a.team - b.team || a.seat - b.seat);
 }
+
+/** Ticks as m:ss. */
+export const clockText = (ticks: number): string => {
+  const secs = Math.round(ticks / TICK_HZ);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+};
 
 export const ordinal = (n: number): string => {
   const t = n % 100;

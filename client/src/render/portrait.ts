@@ -12,12 +12,12 @@ export function portraitCrop(f: FrameImage, w: number, h: number, top = 0): { x:
   return { x, y: top, w: Math.min(fw, w), h: Math.min(fh - top, h) };
 }
 
-/** Draws a fighter's portrait at the art's own size, filling the window with its top left at (x, y). */
-export function addPortrait(scene: Phaser.Scene, defId: string, x: number, y: number, w: number, h: number, top = 0): void {
+/** Draws a fighter's portrait at the art's own size, filling the window with its top left at (x, y); returns the image. */
+export function addPortrait(scene: Phaser.Scene, defId: string, x: number, y: number, w: number, h: number, top = 0): Phaser.GameObjects.Image {
   const set = framesFor(defId)!, pose = set.poses['idle']!; // every pickable fighter has one (client/test/portrait.test.ts)
   const f = set.frames[pose.cycle?.frames[0] ?? pose.frame]!;
   const c = portraitCrop(f, w, h, top), art = frameTextureKey(set, f.image), key = `portrait:${art}`;
   // its own texture, so the sharp pixel filter does not change how the sprite is drawn in a match
   if (!scene.textures.exists(key)) scene.textures.addImage(key, scene.textures.get(art).getSourceImage() as HTMLImageElement)!.setFilter(NEAREST);
-  scene.add.image(x + Math.round((w - c.w) / 2) - c.x, y - c.y, key).setOrigin(0, 0).setCrop(c.x, c.y, c.w, c.h);
+  return scene.add.image(x + Math.round((w - c.w) / 2) - c.x, y - c.y, key).setOrigin(0, 0).setCrop(c.x, c.y, c.w, c.h);
 }

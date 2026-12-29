@@ -6,7 +6,8 @@ import {
 } from '@bf/shared';
 import { LOCAL_REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { RIG } from '../roster';
-import { LOCAL_SETUP, matchPicks, seatNames, setupMode, setupTeams } from '../localSetup';
+import { LOCAL_SETUP, matchPicks, seatNames, setupMode, setupTeams, type LocalSetup } from '../localSetup';
+import type { Bout } from '../tourney';
 import { outcomeOf } from '../net/outcome';
 import { resolveDefs } from '../select';
 import { Devices } from '../input/devices';
@@ -14,7 +15,7 @@ import type { MenuEvent } from '../input/padMenu';
 import { MatchView } from '../render/MatchView';
 import { getBindings } from '../input/bindings';
 import { PauseOverlay } from '../render/PauseOverlay';
-import { LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
+import { BOUT_PAUSE_ITEMS, LOCAL_PAUSE_ITEMS, PauseMenu, type PauseAction } from '../pause';
 import { onKeyDown } from '../ui';
 import { announceOutcome, AUDIO, matchIntro } from '../audio/audio';
 
@@ -22,7 +23,7 @@ declare global {
   interface Window { __bf?: { world: World; place(id: number, x: number, z: number): void; setChars(a: CharacterDef, b: CharacterDef): void; item(kind: ItemKind, x: number, z: number): void } }
 }
 
-/** A local match: the players on this machine plus any bots, as chosen in LOCAL_SETUP. Seats: players first, then bots. */
+/** A local match: the players on this machine plus any bots, as chosen in LOCAL_SETUP, or one bout of a tournament (`bout`). Seats: players first, then bots. */
 export class VersusScene extends Phaser.Scene {
   private rig!: RigDef;
   private stage!: StageDef;
@@ -40,6 +41,8 @@ export class VersusScene extends Phaser.Scene {
   private leaving = false;
   private pauseView: PauseOverlay | null = null;
 
+  private setup: LocalSetup = LOCAL_SETUP;
+  private bout: Bout | null = null;
   private picks: number[] = [0, 1];
   private stageId = STAGE_IDS[0]!;
 
@@ -48,8 +51,10 @@ export class VersusScene extends Phaser.Scene {
   }
 
   /** `picks`: the players' tiles. Random bots and a RANDOM_STAGE are drawn once here, so Restart replays the same line-up. */
-  init(data: { picks?: number[]; stageId?: string }): void {
-    this.picks = matchPicks(LOCAL_SETUP, data.picks ?? [0, 1], Math.random);
+  init(data: { picks?: number[]; stageId?: string; bout?: Bout }): void {
+    this.bout = data.bout ?? null;
+    this.setup = this.bout?.setup ?? LOCAL_SETUP;
+    this.picks = matchPicks(this.setup, data.picks ?? [0, 1], Math.random);
     this.stageId = resolveStage(data.stageId ?? STAGE_IDS[0]!, STAGE_IDS, Math.random());
   }
 
@@ -62,7 +67,7 @@ export class VersusScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.devices.destroy());
     AUDIO.attach(this);
 
-    this.pause = new PauseMenu(LOCAL_PAUSE_ITEMS, LOCAL_SETUP.players);
+    this.pause = new PauseMenu(this.bout ? BOUT_PAUSE_ITEMS : LOCAL_PAUSE_ITEMS, this.setup.players);
     this.leaving = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.pauseView?.destroy(); this.pauseView = null; });
     onKeyDown(this, (e) => this.onKey(e));
@@ -89,28 +94,37 @@ export class VersusScene extends Phaser.Scene {
     // local versus: items drop in (the arena rule); the registry lets a scroll summon a helper hero.
     // A fresh seed per match so drops and scroll summons vary; ?test=1 keeps seed 1 for repeatable runs.
     const seed = new URLSearchParams(location.search).get('test') === '1' ? 1 : (Date.now() >>> 0) || 1;
-    const { players, bots, botKinds, practice, lives } = LOCAL_SETUP;
-    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: !practice, mode: setupMode(LOCAL_SETUP), stocks: practice ? 1 : lives, practice }, LOCAL_REGISTRY);
-    const teams = setupTeams(LOCAL_SETUP);
+    const { players, bots, botKinds, practice, lives } = this.setup;
+    this.world = createWorld(this.stage, seed, { ...CLASSIC_RULES, items: !practice, mode: setupMode(this.setup), stocks: practice ? 1 : lives, practice }, LOCAL_REGISTRY);
+    const teams = setupTeams(this.setup);
     this.chars.forEach((def, i) => addFighter(this.world, def, teams[i]!, i));
     this.minds = this.chars.map((_, i) => {
       const kind = i < players ? 'stand' : botKinds[i - players]!;
       return kind === 'stand' || kind === 'block' ? null : createBotMind(createRng((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0 || 1), kind);
     });
-    this.tags = bots > 0 ? seatNames(LOCAL_SETUP) : [];
+    this.tags = this.bout?.tags ?? (bots > 0 ? seatNames(this.setup) : []);
     this.view = new MatchView(this, this.rig, this.stage, this.world);
     this.view.focusIds = players === 1 ? [0] : [0, 1]; // the camera follows the players, not the bots
     this.view.solo = players === 1;
     this.stepper = new FixedStepper(TICK_MS, MAX_CATCHUP_STEPS);
     // created after the view so it draws over the HUD
     this.pauseView?.destroy();
-    this.pauseView = new PauseOverlay(this, this.pause, practice ? 'PRACTICE' : 'PAUSED', 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
-      (i) => ({ def: this.chars[i]!, keys: getBindings()[i]!, label: `Player ${i + 1}` }));
+    this.pauseView = new PauseOverlay(this, this.pause, practice ? 'PRACTICE' : 'PAUSED', this.bout?.title ?? 'The match is frozen', (i) => { const a = this.pause.choose(i); if (a) this.doPause(a); },
+      (i) => ({ def: this.chars[i]!, keys: getBindings()[this.device(i)], label: `Player ${this.device(i) + 1}` }));
     matchIntro();
   }
 
+  /** Which player's keys and pad drive seat `i`: in a tournament, player 2 may be fighting alone. */
+  private device(i: number): 0 | 1 {
+    return this.bout?.devices[i] ?? (i as 0 | 1);
+  }
+
+  /** Enter after the KO: the match again, or on to the bracket with a tournament bout's winner (a draw is fought again). */
   private restart(): void {
-    this.startMatch();
+    const won = this.world.over ? this.world.result?.winnerTeam ?? null : null;
+    if (!this.bout || won === null) { this.startMatch(); return; }
+    this.leaving = true;
+    this.scene.start('bracket', { bout: this.bout.id, side: this.bout.sides[this.world.fighters.findIndex((f) => f.team === won)] });
   }
 
   /** Esc pauses a running match (the sim freezes) or, after the KO, goes back to character select. */
@@ -118,7 +132,7 @@ export class VersusScene extends Phaser.Scene {
     if (e.repeat) return;
     if (this.world.over && !this.pause.open) {
       if (e.code === 'Enter') this.restart();
-      else if (e.code === 'Escape') this.scene.start('select', { fromMatch: true });
+      else if (e.code === 'Escape') { if (this.bout) this.restart(); else this.scene.start('select', { fromMatch: true }); }
       return;
     }
     if (e.code === 'Escape') { this.pause.toggle(); this.onPauseChange(); return; }
@@ -130,7 +144,7 @@ export class VersusScene extends Phaser.Scene {
   /** Gamepad menu events mirror the keyboard: Start is Esc (or Enter after the KO), then up/down/A/B drive the menu. */
   private onPadMenu(events: MenuEvent[]): void {
     for (const ev of events) {
-      if (this.world.over && !this.pause.open) { if (ev === 'start') this.restart(); continue; }
+      if (this.world.over && !this.pause.open) { if (ev === 'start') { this.restart(); if (this.leaving) return; } continue; }
       if (ev === 'start' || (ev === 'back' && this.pause.open)) { this.pause.toggle(); this.onPauseChange(); continue; }
       if (!this.pause.open) continue;
       if (ev === 'up') this.pause.move(-1);
@@ -150,8 +164,16 @@ export class VersusScene extends Phaser.Scene {
   private doPause(action: PauseAction): void {
     this.onPauseChange();
     if (action === 'restart') this.restart();
-    else if (action === 'select') { this.leaving = true; this.scene.start('select', { fromMatch: true }); }
+    else if (action === 'select') { this.leaving = true; this.scene.start(this.bout ? 'tourney' : 'select', { fromMatch: true }); }
     else if (action === 'title') { this.leaving = true; this.scene.start('title'); }
+  }
+
+  private endText(): [string, string?] {
+    const { kind, text } = outcomeOf(this.world)!;
+    if (!this.bout) return [text];
+    if (kind === 'draw') return [text, 'Enter: fight it again'];
+    const side = this.bout.sides[this.world.fighters.findIndex((f) => f.team === this.world.result?.winnerTeam)];
+    return [this.bout.sides.length > 2 ? 'BOUT OVER' : text, `${this.bout.names[side ?? 0]} ${this.bout.sides.length > 2 ? 'go' : 'goes'} through    Enter: bracket`];
   }
 
   override update(_t: number, dt: number): void {
@@ -161,14 +183,14 @@ export class VersusScene extends Phaser.Scene {
     if (this.pause.open) { view.render(this.world, undefined, undefined, this.tags); return; } // frozen: no steps, no particle ageing
     this.stepper.advance(dt, () => {
       const inputs: Record<number, number> = {};
-      const { players, botKinds } = LOCAL_SETUP;
+      const { players, botKinds } = this.setup;
       this.minds.forEach((mind, i) => {
-        inputs[i] = i < players ? this.devices.read(i as 0 | 1) : mind ? botInput(this.world, i, mind)
+        inputs[i] = i < players ? this.devices.read(this.device(i)) : mind ? botInput(this.world, i, mind)
           : botKinds[i - players] === 'block' ? blockingDummyInput(this.world, i) : 0;
       });
       step(this.world, inputs);
       for (const e of this.world.events) {
-        if (e.type === 'win' || e.type === 'draw') { view.hud.showBanner(outcomeOf(this.world)!.text); announceOutcome(e.type); }
+        if (e.type === 'win' || e.type === 'draw') { view.hud.showBanner(...this.endText()); announceOutcome(e.type); }
         view.applyEventFx(e, this.world);
       }
     });

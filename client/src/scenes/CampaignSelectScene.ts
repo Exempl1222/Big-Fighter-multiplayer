@@ -9,7 +9,7 @@ import { drawIdle, menuBackdrop, menuFighter } from '../render/menuBackdrop';
 import { onPadKeys } from '../input/padKeys';
 import { onKeyDown } from '../ui';
 
-type Row = 'difficulty' | 'players' | 'friends' | 'p1' | 'p2' | 'f1' | 'f2' | 'f3' | 'start';
+type Row = 'mode' | 'difficulty' | 'players' | 'friends' | 'p1' | 'p2' | 'f1' | 'f2' | 'f3' | 'start';
 const FRIEND_ROWS: readonly Row[] = ['f1', 'f2', 'f3'];
 
 /**
@@ -17,6 +17,7 @@ const FRIEND_ROWS: readonly Row[] = ['f1', 'f2', 'f3'];
  * most on the players' side) with theirs. Online co-op is set up from the lobby.
  */
 export class CampaignSelectScene extends Phaser.Scene {
+  private rush = false;
   private difficulty: Difficulty = 'normal';
   private players = 1;
   private friends = 0;
@@ -24,6 +25,7 @@ export class CampaignSelectScene extends Phaser.Scene {
   /** roster index per bot friend */
   private friendPicks = [2, 3, 4];
   private row = 0;
+  private about!: Phaser.GameObjects.Text;
   private texts: Phaser.GameObjects.Text[] = [];
   private previews: (FighterView | null)[] = [null, null];
 
@@ -32,7 +34,7 @@ export class CampaignSelectScene extends Phaser.Scene {
   }
 
   private rows(): Row[] {
-    return ['difficulty', 'players', 'friends', 'p1', ...(this.players === 2 ? ['p2' as const] : []), ...FRIEND_ROWS.slice(0, this.friends), 'start'];
+    return ['mode', 'difficulty', 'players', 'friends', 'p1', ...(this.players === 2 ? ['p2' as const] : []), ...FRIEND_ROWS.slice(0, this.friends), 'start'];
   }
 
   private maxFriends(): number {
@@ -44,8 +46,8 @@ export class CampaignSelectScene extends Phaser.Scene {
     this.row = 0;
     menuBackdrop(this, 'watchtower-road', 0.65);
     this.add.text(480, 40, 'CAMPAIGN', { fontSize: '48px', color: '#ffffff', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5);
-    this.add.text(480, 84, `${CAMPAIGN.stages.length} stages: waves of the Hollow, then a Hollowed champion. Bot friends fight on your side.`, { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
-    this.texts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => this.add.text(290, 132 + i * 40, '', { fontSize: '24px', color: '#ffffff' }).setOrigin(0, 0.5));
+    this.about = this.add.text(480, 84, '', { fontSize: '15px', color: '#c8c8e0' }).setOrigin(0.5);
+    this.texts = Array.from({ length: 9 }, (_, i) => this.add.text(290, 126 + i * 37, '', { fontSize: '24px', color: '#ffffff' }).setOrigin(0, 0.5));
     this.add.text(480, 520, 'Up/Down: choose   Left/Right: change   Enter: start   Esc: back', { fontSize: '14px', color: '#c8c8e0' }).setOrigin(0.5, 1);
     const keys = getBindings().map((m, i) => `P${i + 1}: ${moveKeys(m)}  attack ${keyLabel(m.attack)}  jump ${keyLabel(m.jump)}  defend ${keyLabel(m.defend)}`).join('    ');
     this.add.text(480, 470, `${keys}    Defend+Attack throws a weapon`, { fontSize: '13px', color: '#c8c8e0' }).setOrigin(0.5, 1);
@@ -68,7 +70,8 @@ export class CampaignSelectScene extends Phaser.Scene {
     if (e.code === 'ArrowUp' || e.code === 'KeyW') this.row = (this.row + rows.length - 1) % rows.length;
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.row = (this.row + 1) % rows.length;
     else if (dir !== 0) {
-      if (row === 'difficulty') this.difficulty = DIFFICULTIES[(DIFFICULTIES.indexOf(this.difficulty) + dir + 3) % 3]!;
+      if (row === 'mode') this.rush = !this.rush;
+      else if (row === 'difficulty') this.difficulty = DIFFICULTIES[(DIFFICULTIES.indexOf(this.difficulty) + dir + 3) % 3]!;
       else if (row === 'players') {
         this.players = this.players === 1 ? 2 : 1;
         this.friends = Math.min(this.friends, this.maxFriends());
@@ -86,7 +89,7 @@ export class CampaignSelectScene extends Phaser.Scene {
       AUDIO.play({ key: 'ui_select' });
       const seats = [...this.picks.slice(0, this.players), ...this.friendPicks.slice(0, this.friends)];
       const run: CampaignRun = {
-        difficulty: this.difficulty, picks: seats.map((i) => ROSTER[i]!.id), bots: this.friends, stage: 0, kos: [],
+        difficulty: this.difficulty, picks: seats.map((i) => ROSTER[i]!.id), bots: this.friends, stage: 0, kos: [], ...(this.rush ? { rush: true } : {}),
       };
       this.scene.start('campaign', run);
       return;
@@ -97,7 +100,9 @@ export class CampaignSelectScene extends Phaser.Scene {
 
   private draw(): void {
     const rows = this.rows();
+    this.about.setText(this.rush ? 'Every boss back to back, on one set of lives and against the clock.' : `${CAMPAIGN.stages.length} stages: waves of the Hollow, then a Hollowed champion. Bot friends fight on your side.`);
     const label = (r: Row): string => {
+      if (r === 'mode') return `Mode         < ${this.rush ? 'Boss Rush' : 'Story'} >`;
       if (r === 'difficulty') return `Difficulty   < ${DIFFICULTY_LABEL[this.difficulty]} >`;
       if (r === 'players') return `Players      < ${this.players} >`;
       if (r === 'p1') return `Player 1     < ${ROSTER[this.picks[0]!]!.name} >`;

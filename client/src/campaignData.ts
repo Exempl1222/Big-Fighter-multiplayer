@@ -9,6 +9,25 @@ export const CAMPAIGN: CampaignDef = (() => {
   return campaignJson as unknown as CampaignDef;
 })();
 
+/** Boss Rush: the campaign's boss waves alone, and no lives back between the fights. */
+export const BOSS_RUSH: CampaignDef = {
+  ...CAMPAIGN,
+  difficulty: Object.fromEntries(DIFFICULTIES.map((d) => [d, { ...CAMPAIGN.difficulty[d], clearLives: 0 }])) as CampaignDef['difficulty'],
+  stages: CAMPAIGN.stages.map((st) => ({ ...st, waves: st.waves.filter((w) => w.bosses?.length) })).filter((st) => st.waves.length > 0)
+    .map((st, i, all) => ({ ...st, name: `Boss Rush ${i + 1} / ${all.length}` })),
+};
+export const runDef = (run: Pick<CampaignRun, 'rush'>): CampaignDef => (run.rush ? BOSS_RUSH : CAMPAIGN);
+
+const bestKey = (run: CampaignRun): string => `bf-rush-${run.difficulty}-${run.picks.length}`;
+/** Best Boss Rush time in ticks for this difficulty and number of fighters, or null. Keeps `ticks` when it beats it. */
+export function bestRush(run: CampaignRun, ticks?: number): number | null {
+  try {
+    const best = Number(localStorage.getItem(bestKey(run))) || null;
+    if (ticks !== undefined && (best === null || ticks < best)) localStorage.setItem(bestKey(run), String(ticks));
+    return best;
+  } catch { return null; } // private mode: no record kept
+}
+
 /** Every def plus this run's Hollowed bosses. */
 export const runRegistry = (difficulty: Difficulty, players: number): CharacterRegistry =>
   campaignRegistry(LOCAL_REGISTRY, CAMPAIGN, difficulty, players);
@@ -28,4 +47,6 @@ export interface CampaignRun {
   stage: number;
   /** shared lives carried into this stage (undefined = the difficulty's starting lives) */ lives?: number;
   /** enemies KO'd per player so far */ kos: number[];
+  /** Boss Rush: bosses only, one set of lives, against the clock */ rush?: boolean;
+  /** Boss Rush: ticks fought in the stages before this one */ ticks?: number;
 }
