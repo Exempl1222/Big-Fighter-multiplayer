@@ -109,6 +109,61 @@ describe('campaign director', () => {
     expect((['easy', 'normal', 'hard'] as const).map((d) => jab(d, false))).toEqual([full, full, full]);
   });
 
+  /** A world standing at the start of the first wave that `is`. */
+  type Wave = NonNullable<World['campaign']>['waves'][number];
+  const atWave = (is: (wave: Wave) => boolean, players = ['sable']): World => {
+    for (let st = 0; st < def.stages.length; st++) {
+      const w = world(st, 'normal', players, 5, 99), c = w.campaign!, i = c.waves.findIndex(is);
+      if (i < 0) continue;
+      c.wave = i - 1; c.phase = 'break'; c.timer = 1;
+      step(w, {});
+      return w;
+    }
+    throw new Error('no such wave');
+  };
+  const foes = (w: World) => w.fighters.filter((f) => f.team === 1 && f.state !== 'ko');
+
+  it('an ambush drops the whole wave in around the player at once', () => {
+    const w = atWave((x) => x.ambush === true), p = w.fighters[0]!;
+    expect(foes(w)).toHaveLength(w.campaign!.waves[w.campaign!.wave]!.spawn.length);
+    expect(foes(w).every((f) => f.y > 100 && Math.abs(f.x - p.x) < 300)).toBe(true);
+    for (let i = 0; i < 40; i++) step(w, {});
+    expect(foes(w).some((f) => f.y > 100)).toBe(false); // they have landed
+  });
+
+  it('a rival is one no player has picked, and the wave lasts until they are beaten', () => {
+    const rival = (players: string[]) => atWave((x) => x.rival !== undefined, players);
+    expect(rival(['sable']).campaign!.waves.find((x) => x.rival)!.rival).toBe('rival-kael');
+    const w = rival(['kael']), boss = w.fighters[w.campaign!.bossIds[0]!]!;
+    expect(boss.def).toMatchObject({ id: 'rival-rook', name: 'Rival Rook' });
+    for (let i = 0; i < 60; i++) step(w, {});
+    for (const f of foes(w)) if (f !== boss) f.state = 'ko';
+    step(w, {});
+    expect(w.campaign!.phase).toBe('fight');
+  });
+
+  it('elites have twice the health', () => {
+    const w = atWave((x) => x.spawn.some((id) => id.startsWith('elite-')));
+    step(w, {}); // they walk in one by one, the elite first
+    expect(foes(w)[0]!.def.id).toBe('elite-npc-scrapper');
+    expect(foes(w)[0]!.hp).toBe(base['npc-scrapper']!.stats.hp * 2);
+  });
+
+  it('a survive wave replaces beaten enemies until the time is up, then the rest leave', () => {
+    const w = atWave((x) => x.survive !== undefined), c = w.campaign!, size = c.waves[c.wave]!.spawn.length;
+    let most = 0;
+    while (c.survive! > 0) {
+      step(w, {});
+      most = Math.max(most, foes(w).length);
+      if (w.tick % 200 === 0) for (const f of foes(w)) f.state = 'ko';
+    }
+    expect(most).toBe(size);
+    expect(w.fighters.filter((f) => f.team === 1).length).toBeGreaterThan(size * 2);
+    for (let i = 0; i < 3; i++) step(w, {});
+    expect(foes(w)).toHaveLength(0);
+    expect(c.phase).toBe('break');
+  });
+
   describe('bot friends have their own lives', () => {
     const withBots = (difficulty: Difficulty, botLives?: number[]): World => {
       const players = ['kael', 'rook', 'pyra'];

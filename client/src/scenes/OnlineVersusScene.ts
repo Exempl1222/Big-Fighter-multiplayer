@@ -4,7 +4,7 @@ import {
 } from '@bf/shared';
 import { EXTRA_DEFS, REGISTRY, STAGE_IDS, loadStage } from '../gameData';
 import { CAMPAIGN } from '../campaignData';
-import { CampaignHud, clearLine } from '../campaignHud';
+import { CampaignHud, clearLine, waveCall } from '../campaignHud';
 import { RIG } from '../roster';
 import { Devices } from '../input/devices';
 import type { MenuEvent } from '../input/padMenu';
@@ -280,13 +280,11 @@ export class OnlineVersusScene extends Phaser.Scene {
     this.drawStatus(now);
   }
 
-  /** Cosmetic fx, plus the campaign's wave and boss call-outs. */
+  /** Cosmetic fx, plus the campaign's wave call-outs. */
   private fx(e: SimEvent, w: World): void {
     this.view.applyEventFx(e, w);
-    const c = w.campaign;
-    if (!this.campaignHud || !c) return;
-    if (e.type === 'wave') this.campaignHud.flash(e.wave === e.of && c.waves[e.wave - 1]!.bosses.length ? 'BOSS' : `WAVE ${e.wave}`);
-    else if (e.type === 'boss') this.campaignHud.flash(e.ids.map((id) => w.fighters[id]?.def.name.toUpperCase() ?? '').join(' & '), 2200);
+    const call = this.campaignHud && waveCall(w, e);
+    if (call) this.campaignHud!.flash(...call);
   }
 
   private fixedStep(now: number): void {

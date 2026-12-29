@@ -1,7 +1,7 @@
 // Sprite frames: every fighter, enemy and boss is drawn from one image per pose name (PixelLab art, built by
 // tools/build_frames_pixellab.py). A pose a pack has no drawing for borrows the nearest one it has (posedIn).
 import type Phaser from 'phaser';
-import { baseDefId } from '@bf/shared';
+import { baseDefId, sourceId } from '@bf/shared';
 
 /** `grip`: the leading hand in frame px plus the direction a held weapon points (degrees, 0 = forward, 90 = up). Frames without one are drawn without the weapon. */
 export interface FrameImage { image: string; size: [number, number]; anchor: [number, number]; air: boolean; grip?: [number, number, number]; /** the grip hand is hidden behind the body: it does not glow, and a held item is drawn behind the fighter */ tucked?: boolean; /** the grip hand is out of sight: it does not glow, but a held item stays in front */ unlit?: boolean; /** hands the game sets alight: frame px and the way the flame blows (degrees, 0 = forward, 90 = up); the grip hand comes first. A fourth entry names that hand's own element (Solstice: one of each); such hands are listed only while on show, and lit in front of the body. Without it the fighter's aura colours the hand */ fire?: [number, number, number, HandElement?][] }
@@ -83,8 +83,8 @@ export const FRAME_SETS: ReadonlyMap<string, FrameSet> = new Map(Object.values(j
 const PHASE2_SETS: ReadonlyMap<string, FrameSet> = new Map([...FRAME_SETS.values()].filter((s) => s.phase2).map((s) => [s.id, {
   ...s, frames: Object.fromEntries(Object.entries(s.frames).map(([n, f]) => [n, { ...f, image: `${f.image}_phase2` }])),
 }]));
-/** The fighter whose drawings a def wears: a boss phase (`solstice@2`) its base's, a Hollowed mini-boss (`hollow-brakka`) the roster fighter's. */
-export const artId = (defId: string): string => baseDefId(defId).replace(/^hollow-/, '');
+/** The fighter whose drawings a def wears: a boss phase (`solstice@2`) its base's, a campaign copy (`hollow-brakka`, `rival-kael`, `elite-npc-lancer`) the original's. */
+export const artId = (defId: string): string => sourceId(baseDefId(defId));
 /** The art for a def id, null for an id nobody has. */
 export const framesFor = (defId: string): FrameSet | null => {
   const id = artId(defId);

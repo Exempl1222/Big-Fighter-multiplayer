@@ -14,13 +14,15 @@
   "boss": { "tier": 5, "attackPeriod": 5, "specialMin": 50, "specialSpread": 50, "branchChance": 0.7, "cancelChance": 0.75, "chaseChance": 0.75 },
   "hollowHp": 1.5,
   "groupHp": 0.7,
+  "eliteHp": 2,
+  "rivalHp": 1,
   "stages": [
     {
       "id": "c1", "stage": "old-market", "name": "Stage 1: Old Market",
       "waves": [
         { "enemies": [["npc-scrapper", 3]] },
-        { "enemies": [["npc-scrapper", 5]], "items": [{ "kind": "potion", "x": 900, "z": 100 }] },
-        { "enemies": [["npc-scrapper", 7]], "items": [{ "kind": "sword", "x": 700, "z": 60 }] },
+        { "ambush": true, "enemies": [["npc-scrapper", 5]], "items": [{ "kind": "potion", "x": 900, "z": 100 }] },
+        { "elites": [["npc-scrapper", 1]], "enemies": [["npc-scrapper", 5]], "items": [{ "kind": "sword", "x": 700, "z": 60 }] },
         { "bosses": ["brakka"] }
       ]
     },
@@ -29,16 +31,16 @@
       "waves": [
         { "enemies": [["npc-bruiser", 2], ["npc-scrapper", 2]], "items": [{ "kind": "barrel", "x": 500, "z": 60 }, { "kind": "barrel", "x": 1300, "z": 150 }] },
         { "enemies": [["npc-scrapper", 3], ["npc-bruiser", 3]], "items": [{ "kind": "rock", "x": 800, "z": 120 }, { "kind": "barrel", "x": 1000, "z": 40 }] },
-        { "enemies": [["npc-bruiser", 3], ["npc-scrapper", 4]], "items": [{ "kind": "beer", "x": 900, "z": 100 }, { "kind": "net", "x": 600, "z": 150 }] },
+        { "survive": 45, "enemies": [["npc-bruiser", 2], ["npc-scrapper", 3]], "items": [{ "kind": "beer", "x": 900, "z": 100 }, { "kind": "net", "x": 600, "z": 150 }] },
         { "bosses": ["tide"], "items": [{ "kind": "potion", "x": 900, "z": 60 }] }
       ]
     },
     {
       "id": "c3", "stage": "watchtower-road", "name": "Stage 3: Watchtower Road",
       "waves": [
-        { "enemies": [["npc-duelist", 2], ["npc-scrapper", 2]], "items": [{ "kind": "spear", "x": 800, "z": 100 }] },
-        { "enemies": [["npc-marksman", 2], ["npc-scrapper", 3]], "items": [{ "kind": "shuriken", "x": 700, "z": 60 }, { "kind": "milk", "x": 1100, "z": 140 }] },
-        { "enemies": [["npc-lancer", 2], ["npc-duelist", 1], ["npc-marksman", 1], ["npc-bruiser", 1]], "items": [{ "kind": "boomerang", "x": 900, "z": 100 }] },
+        { "enemies": [["npc-duelist", 1], ["npc-marksman", 1], ["npc-scrapper", 2]], "items": [{ "kind": "spear", "x": 800, "z": 100 }] },
+        { "rival": ["kael", "rook", "pyra"], "enemies": [["npc-scrapper", 2]], "items": [{ "kind": "shuriken", "x": 700, "z": 60 }, { "kind": "milk", "x": 1100, "z": 140 }] },
+        { "ambush": true, "enemies": [["npc-lancer", 2], ["npc-duelist", 1], ["npc-marksman", 1], ["npc-bruiser", 1]], "items": [{ "kind": "boomerang", "x": 900, "z": 100 }] },
         { "bosses": ["sable", "wren"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] }
       ]
     },
@@ -46,8 +48,8 @@
       "id": "c4", "stage": "ember-shrine", "name": "Stage 4: Ember Shrine",
       "waves": [
         { "enemies": [["npc-duelist", 2], ["npc-marksman", 2], ["npc-scrapper", 2]], "items": [{ "kind": "potion", "x": 700, "z": 100 }] },
-        { "enemies": [["npc-lancer", 2], ["npc-bruiser", 2], ["npc-marksman", 2]], "items": [{ "kind": "spear", "x": 900, "z": 60 }] },
-        { "enemies": [["npc-duelist", 2], ["npc-lancer", 2], ["npc-marksman", 2], ["npc-bruiser", 1]], "items": [{ "kind": "beer", "x": 800, "z": 140 }] },
+        { "rival": ["pyra", "rook", "kael"], "enemies": [["npc-lancer", 1], ["npc-marksman", 1]], "items": [{ "kind": "spear", "x": 900, "z": 60 }] },
+        { "elites": [["npc-duelist", 1]], "enemies": [["npc-lancer", 2], ["npc-marksman", 1], ["npc-bruiser", 1]], "items": [{ "kind": "beer", "x": 800, "z": 140 }] },
         { "bosses": ["morrow"], "items": [{ "kind": "milk", "x": 700, "z": 100 }] },
         { "bosses": ["solstice"], "items": [{ "kind": "potion", "x": 900, "z": 100 }] }
       ]
@@ -55,9 +57,9 @@
     {
       "id": "c5", "stage": "hollow-keep", "name": "Stage 5: Hollow Keep",
       "waves": [
-        { "enemies": [["npc-duelist", 3], ["npc-lancer", 2], ["npc-marksman", 2]], "items": [{ "kind": "potion", "x": 800, "z": 100 }] },
-        { "enemies": [["npc-bruiser", 3], ["npc-duelist", 2], ["npc-marksman", 3]], "items": [{ "kind": "boomerang", "x": 900, "z": 60 }] },
-        { "enemies": [["npc-lancer", 3], ["npc-duelist", 3], ["npc-marksman", 2], ["npc-bruiser", 2]], "items": [{ "kind": "milk", "x": 1000, "z": 140 }] },
+        { "ambush": true, "enemies": [["npc-duelist", 3], ["npc-lancer", 2], ["npc-marksman", 1]], "items": [{ "kind": "potion", "x": 800, "z": 100 }] },
+        { "rival": ["rook", "kael", "pyra"], "enemies": [["npc-bruiser", 2], ["npc-marksman", 1]], "items": [{ "kind": "boomerang", "x": 900, "z": 60 }] },
+        { "elites": [["npc-lancer", 1], ["npc-bruiser", 1]], "enemies": [["npc-lancer", 1], ["npc-duelist", 3], ["npc-marksman", 2]], "items": [{ "kind": "milk", "x": 1000, "z": 140 }] },
         { "bosses": ["vesh", "echo"], "items": [{ "kind": "scroll", "x": 900, "z": 100 }] }
       ]
     },

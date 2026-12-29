@@ -193,7 +193,7 @@ export function swooshFor(f: Fighter): Swoosh | null {
   const special = specialMoves(f.def).has(f.moveId);
   const weapon = f.moveId.startsWith('item:'); // a picked-up weapon's swing (item:sword1, ...): a clear steel arc
   const basic = BASIC_MOVES.has(f.moveId) || CUTS[artId(f.def.id)]?.[f.moveId] !== undefined; // a blade fighter's combo follow-ups trail too
-  if (!special && !weapon && (!basic || NO_BASIC_SWOOSH.has(f.def.id))) return null;
+  if (!special && !weapon && (!basic || NO_BASIC_SWOOSH.has(artId(f.def.id)))) return null;
   const fx = weapon ? WEAPON_FX : elementFx(elementOf(f.def, f.moveId));
   const x0 = f.facing === 1 ? f.x + hb.x : f.x - hb.x - hb.w, launch = isLaunch(hb.knockback[0], hb.knockback[1]);
   const jet = JETS[f.moveId], k = f.def.rigScale ?? 1;

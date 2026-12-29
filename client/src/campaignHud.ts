@@ -1,10 +1,22 @@
-import Phaser from 'phaser';
-import { botLivesLeft, type CampaignState, type World } from '@bf/shared';
+import type Phaser from 'phaser';
+import { TICK_HZ, botLivesLeft, type CampaignState, type SimEvent, type World } from '@bf/shared';
+import { clockText } from './results';
 
 const DEPTH = 100001;
 
 /** The line under STAGE CLEAR: the bonus lives, when there are any, and what is left with them counted in. */
 export const clearLine = (c: CampaignState): string => `${c.clearLives ? `+${c.clearLives} lives    ` : ''}Lives left: ${c.lives}`;
+
+/** The call-out as a wave starts, and how long it stays up (null: not a wave event). */
+export function waveCall(w: World, e: SimEvent): [string, number] | null {
+  const run = e.type === 'wave' ? w.campaign?.waves[e.wave - 1] : undefined;
+  if (e.type !== 'wave' || !run) return null;
+  const names = [...run.bosses, ...(run.rival ? [run.rival] : [])].map((id) => w.defs[id]!.name.toUpperCase()).join(' & ');
+  if (names) return [names, 2200];
+  if (run.ambush) return ['AMBUSH!', 1600];
+  if (run.survive) return [`HOLD OUT ${Math.round(run.survive / TICK_HZ)} SECONDS!`, 2200];
+  return [run.spawn.some((id) => id.startsWith('elite-')) ? `WAVE ${e.wave}: ELITE!` : `WAVE ${e.wave}`, 1600];
+}
 
 /** Campaign overlay: stage and wave, shared lives (and each bot friend's own), and a bar per living Hollowed boss along the bottom. */
 export class CampaignHud {
@@ -40,7 +52,8 @@ export class CampaignHud {
     const wave = c.wave < 0 ? 'Get ready' : `Wave ${c.wave + 1} / ${c.waves.length}`;
     // bot friends keep their own lives: "Bots: Rook 2  Pyra out"
     const bots = botLivesLeft(w).map((l, i) => `${w.fighters[c.botSeats![i]!]!.def.name} ${l < 0 ? 'out' : l}`);
-    this.info.setText(`${c.name}    ${wave}    Lives ${c.lives}${bots.length ? `    Bots: ${bots.join('  ')}` : ''}`);
+    const hold = c.survive ? `    HOLD OUT ${clockText(c.survive)}` : '';
+    this.info.setText(`${c.name}    ${wave}${hold}    Lives ${c.lives}${bots.length ? `    Bots: ${bots.join('  ')}` : ''}`);
     if (this.toast.visible && this.scene.time.now > this.toastUntil) this.toast.setVisible(false);
     const g = this.g.clear();
     const bosses = c.bossIds.map((id) => w.fighters[id]!).filter((f) => f.state !== 'ko');

@@ -3,7 +3,7 @@ import {
   botInput, botLivesLeft, createBotMind, createCampaignWorld, createRng, FixedStepper, MAX_CATCHUP_STEPS, step, TICK_MS, type BotMind, type World,
 } from '@bf/shared';
 import { AUDIO, fightTrack, matchIntro } from '../audio/audio';
-import { CampaignHud, clearLine } from '../campaignHud';
+import { CampaignHud, clearLine, waveCall } from '../campaignHud';
 import { bestRush, runDef, runRegistry, type CampaignRun } from '../campaignData';
 import { clockText } from '../results';
 import { loadStage } from '../gameData';
@@ -202,8 +202,8 @@ export class CampaignScene extends Phaser.Scene {
       step(this.world, inputs);
       for (const e of this.world.events) {
         view.applyEventFx(e, this.world);
-        if (e.type === 'wave') this.hud!.flash(e.wave === e.of && this.world.campaign!.waves[e.wave - 1]!.bosses.length ? 'BOSS' : `WAVE ${e.wave}`);
-        else if (e.type === 'boss') this.hud!.flash(e.ids.map((id) => this.world.fighters[id]!.def.name.toUpperCase()).join(' & '), 2200);
+        const call = waveCall(this.world, e);
+        if (call) this.hud!.flash(...call);
         else if (e.type === 'stageClear') this.onStageEnd('clear');
         else if (e.type === 'campaignFailed') this.onStageEnd('failed');
       }

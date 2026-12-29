@@ -1,4 +1,5 @@
 import { BOT_PROFILES, createAiState, type BotProfile } from './bot';
+import { isMadeDef } from './campaign';
 import { spawnFighter, type Fighter, type World } from './world';
 
 /** A scroll's helper hero stays this long (15 s). */
@@ -9,9 +10,9 @@ export const SUMMON_HP_FRACTION = 0.4;
 /** The helper fights like a normal-difficulty bot that never wanders off for items. */
 export const SUMMON_PROFILE: Readonly<BotProfile> = { ...BOT_PROFILES.normal };
 
-/** Characters a scroll can summon: every roster fighter in the world's registry (NPC and Hollowed defs excluded), by id. */
+/** Characters a scroll can summon: every roster fighter in the world's registry (NPCs and campaign-made copies excluded), by id. */
 export function summonPool(w: World): string[] {
-  return Object.keys(w.defs).filter((id) => !id.startsWith('npc-') && !id.startsWith('hollow-') && !w.defs[id]!.boss).sort();
+  return Object.keys(w.defs).filter((id) => !id.startsWith('npc-') && !isMadeDef(id) && !w.defs[id]!.boss).sort();
 }
 
 /** Read a scroll: a random roster hero (world RNG) appears beside the reader on its team, for SUMMON_TICKS. */

@@ -1,4 +1,5 @@
 // Pure draw descriptors (no Phaser): what to draw for projectiles, statuses and afterimages.
+import { sourceId } from '@bf/shared';
 import type { HistoryEntry, Projectile, Status } from '@bf/shared';
 
 /** Whether a projectile drops a ground shadow: anything in flight and standing walls do; floor areas, traps and rows of strikes do not. */
@@ -57,7 +58,7 @@ const LEVEL_ARCHERS: ReadonlySet<string> = new Set(['npc-marksman']);
 /** Extra drawn height of a projectile at its age, and the tilt (radians) of its settling path; 0 once it flies at its real height. `owner` = the character id of whoever fired it. */
 export function launchLift(p: Pick<Projectile, 'defKey' | 'age' | 'ownerId' | 'creditId' | 'defFrom' | 'vx'>, owner = ''): { y: number; tilt: number } {
   // a reflected arrow starts its age again at the wall, and a copied one leaves another fighter's hand: neither is lifted
-  const lift = p.creditId === p.ownerId && p.defFrom === p.ownerId && !LEVEL_ARCHERS.has(owner) ? LAUNCH_LIFT[p.defKey] ?? 0 : 0;
+  const lift = p.creditId === p.ownerId && p.defFrom === p.ownerId && !LEVEL_ARCHERS.has(sourceId(owner)) ? LAUNCH_LIFT[p.defKey] ?? 0 : 0;
   if (lift === 0 || p.age >= LIFT_TICKS) return { y: 0, tilt: 0 };
   return { y: lift * (1 - p.age / LIFT_TICKS), tilt: p.vx === 0 ? 0 : Math.atan(lift / LIFT_TICKS / p.vx) };
 }

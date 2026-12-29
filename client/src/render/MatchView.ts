@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ITEM_SPECS, isBotSeat, type Fighter, type RigDef, type StageDef, type World, moveOf } from '@bf/shared';
 import { carriesOverhead, carryBob, fighterPose, fighterPoseRef, spritePose } from './pose';
 import { COPY_TINTS, nextCopy } from './copies';
-import { artFor, marksHand, type FrameSet } from './frames';
+import { artFor, artId, marksHand, type FrameSet } from './frames';
 import { ITEM_SPIN, crackLevel, isHeldKind, itemKey, itemScale } from './itemArt';
 import { Hud } from '../hud';
 import { PARTICLE_GRAVITY, PARTICLE_LIFE, castVelocity, effectsFor, fxHash, launchVelocity, particleStart, particleVelocity, type Effect, type FxContext, type ParticleStyle } from '../fx';
@@ -69,6 +69,10 @@ export interface Offset { dx: number; dy: number; dz: number }
 
 /** Hollowed mini-bosses: the roster fighter's sprites, tinted by the crown's curse. */
 const HOLLOW_TINT = 0xb08cff;
+
+/** An elite enemy: its ordinary self in gold. */
+const ELITE_TINT = 0xffc84a;
+const madeTint = (id: string): number | null => (id.startsWith('hollow-') ? HOLLOW_TINT : id.startsWith('elite-') ? ELITE_TINT : null);
 
 /** NPCs and summons fade out a second after they are KO'd or leave, so the field does not fill with bodies. */
 function goneFade(w: World, f: Fighter, tick: number): number {
@@ -196,7 +200,7 @@ export class MatchView {
       const old = this.views[f.id], set = artFor(f.def.id);
       if (old && set === this.viewSets[f.id]) continue;
       old?.destroy(); // a boss changed phase and its new phase has its own art
-      const tint = this.tints?.[f.id] ?? (f.def.id.startsWith('hollow-') ? HOLLOW_TINT : null);
+      const tint = this.tints?.[f.id] ?? madeTint(f.def.id);
       const v = new FighterView(this.scene, this.rig, set, f.def.rigScale, { depthBias: f.id * 0.0001, tint, aura: auraFor(f.def.theme.element) });
       this.views[f.id] = v;
       this.viewSets[f.id] = set;
@@ -392,13 +396,13 @@ export class MatchView {
       if (startsSpecial(f, this.prevMove[f.id])) {
         const y = f.y + f.def.stats.hurtbox.h / 2;
         // gathered from behind and thrown the way the caster faces, in both of the element's colours
-        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: castStyle(el.cast, f.def.id), x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
+        for (const c of [0, 1] as const) this.applyEffect({ kind: 'particles', style: castStyle(el.cast, artId(f.def.id)), x: f.x - f.facing * 14, y, z: f.z, count: 3, color: el.colors[c] }, f.facing);
         this.applyEffect({ kind: 'burst', x: f.x, y, z: f.z, color: el.colors[0], size: 0.9 });
       }
       this.prevMove[f.id] = f.state === 'move' ? f.moveId : null;
       if (s?.special && !s.stageWide) {
         const hx = s.x0 + fxHash(this.fxSeq++) * (s.x1 - s.x0), hy = s.y0 + fxHash(this.fxSeq++) * (s.y1 - s.y0);
-        const style = castStyle(el.shape === 'rings' ? 'note' : el.impact, f.def.id);
+        const style = castStyle(el.shape === 'rings' ? 'note' : el.impact, artId(f.def.id));
         this.applyEffect({ kind: 'particles', style, x: hx, y: hy, z: s.z, count: 1, color: el.colors[fxHash(this.fxSeq++) < 0.5 ? 0 : 1] }, s.zRange ? Math.sign(hx - f.x) : f.facing);
       }
     }

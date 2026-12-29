@@ -67,7 +67,7 @@ shared/src/items.ts          item kinds/specs, pickup, drink, throw, flight (arc
 shared/src/moves.ts          generic item:* moves (weapons, toss, drink, read); moveOf(fighter, id); shared basic-attack hitboxes
 shared/src/summon.ts         scroll summons: a temporary AI helper hero
 shared/src/bot.ts            bot profiles, input-generator bots, in-sim AI (AiState, tokens, keepAway, items, combos: branches, cancels, jump-cancel chase)
-shared/src/campaign.ts       campaign director: waves, Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
+shared/src/campaign.ts       campaign director: waves (plain, elite, `ambush`, `rival`, `survive`), Hollowed bosses, shared lives, campaignRegistry, createCampaignWorld
 shared/src/bosses.ts         boss phases (def swap at HP thresholds), validateBoss, summons (Royal Decree)
 shared/src/match.ts          createMatchWorld / matchRegistry (arena or co-op campaign), ServerMatch
 shared/src/arena.ts          KOs, respawns, stocks, time limit, match result; isOut (out for good)

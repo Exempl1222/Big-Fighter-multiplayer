@@ -3,7 +3,7 @@ import { DEFAULT_RULES, SIM_VERSION, botInput, checksumWorld, createBotMind, cre
 import { loadGameData, stageById } from '../src/data';
 
 /** What these fixed bot matches end as. Data changes alter them too (dataVersion covers those): then only refresh the numbers. */
-const EXPECTED = { version: 1, checksums: [1285551374, 3583324398, 971388233] };
+const EXPECTED = { version: 2, checksums: [1285551374, 3583324398, 100871842] };
 
 const TICKS = 900;
 const data = loadGameData();
